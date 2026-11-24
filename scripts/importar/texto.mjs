@@ -75,13 +75,14 @@ export function cleanLines(value) {
  * Un texto del fabricante listo para usar: reparado si hace falta (`repairText`) y limpio (`cleanLines`). Si lleva
  * caracteres rotos que no se pueden reparar, `text` es '' y `broken` es true: ese texto no se usa.
  * @param {unknown} value
- * @returns {{ text: string, repaired: boolean, broken: boolean, before: string }}
+ * @returns {{ text: string, repaired: boolean, broken: boolean, before: string }} `before`: el texto como llegó, en una
+ *   línea, para el informe
  */
 export function readText(value) {
   const raw = typeof value === 'string' ? value : '';
   const repair = repairText(raw);
-  if (repair.broken) return { text: '', repaired: false, broken: true, before: cleanLines(raw) };
-  return { text: cleanLines(repair.text), repaired: repair.repaired, broken: false, before: cleanLines(raw) };
+  if (repair.broken) return { text: '', repaired: false, broken: true, before: cleanQuery(raw) };
+  return { text: cleanLines(repair.text), repaired: repair.repaired, broken: false, before: cleanQuery(raw) };
 }
 
 /**

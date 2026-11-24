@@ -21,6 +21,8 @@ import { MAX_ID_LENGTH, validateCatalog } from '../../src/lib/catalog-policy.mjs
 import { registryLeaks } from '../scan-dist.mjs';
 import { answered, fixAddress, listOf, pageAddress, rowName, textOf } from './entrada.mjs';
 import { categoriesOf, claimOf, idOf, modelOf, nameOf } from './identidad.mjs';
+import { characteristicsOf, descriptionOf, noteRepair, specificationsOf, standardsOf, textContext } from './contenido.mjs';
+import { proveOrigin } from './origen.mjs';
 import { modelKey, readText } from './texto.mjs';
 
 /** Quién aprueba una ficha importada: un papel, nunca el nombre de una persona (el repositorio es público). */
@@ -46,16 +48,6 @@ export function emptyReport(brand) {
     failedPages: [], otherBrand: [], omitted: [], out: [], held: [], kept: [], retired: [], retiredWithoutRecord: [],
     notices: [], dropped: new Map(), repairs: [], categories: new Map(), unlistedCategories: new Map(), blocks: null,
   };
-}
-
-/** Cuenta un texto que se dejó fuera: por campo y regla, con hasta tres ejemplos. */
-export function dropText(report, field, rule, example) {
-  const key = `${field}\u0000${rule}`;
-  if (!report.dropped.has(key)) report.dropped.set(key, { field, rule, count: 0, examples: [] });
-  const entry = report.dropped.get(key);
-  entry.count += 1;
-  const text = String(example ?? '');
-  if (text && entry.examples.length < 3 && !entry.examples.includes(text)) entry.examples.push(text);
 }
 
 /** La fecha (AAAA-MM-DD) de `fetchedAt`, o '' si no es una fecha. */
@@ -215,14 +207,29 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
 
   const records = [];
   const photoJobs = [];
+  /** La fila bajada de cada ficha nueva, para la prueba de origen. */
+  const rawById = new Map();
   for (const candidate of produced) {
     const record = { ...candidate.record };
     if (keptIds.has(record.id) || keptNames.has(normalizeText(record.name))) {
       report.held.push({ title: candidate.title, url: candidate.url, reason: 'una ficha de antes que se conserva tiene su id o su nombre' });
       continue;
     }
+    // El texto: lo que el fabricante publica y pasa, o nada.
+    const context = textContext({ report, leaks, title: candidate.title, url: candidate.url });
+    const title = readText(candidate.row.title);
+    if (title.repaired && !candidate.nameBase.fromNoun) noteRepair(report, { field: 'nombre', title: candidate.title, url: candidate.url, before: title.before, after: title.text });
+    const description = descriptionOf(candidate.row, settings, context);
+    const characteristics = characteristicsOf(candidate.row, settings, description, context);
+    const { specifications, norms } = specificationsOf(candidate.row, settings, new Set(), context);
+    const standards = standardsOf(candidate.row, norms, candidate.url, context);
+    Object.assign(record, {
+      ...(description && { description }), ...(characteristics && { characteristics }),
+      ...(specifications && { specifications }), ...(standards && { standards }),
+    });
     if (isRetired(record)) record.status = 'retired';
     records.push(record);
+    rawById.set(record.id, candidate.raw);
   }
   for (const previous of kept) {
     const record = { ...previous };
@@ -257,6 +264,15 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
       continue;
     }
     accepted.push(record);
+  }
+
+  // La prueba de origen: cada texto de cada ficha nueva está en su página bajada. Si no, no se escribe nada.
+  for (const record of accepted) {
+    const raw = rawById.get(record.id);
+    if (!raw) continue;
+    for (const { field, text } of proveOrigin(record, raw, settings)) {
+      stops.push(`La prueba de origen no encuentra en la página bajada ${field} de ${record.id} (${record.source.url}): «${text}». Es un defecto del importador o del lector de la marca; no se escribe nada.`);
+    }
   }
 
   const sorted = accepted.map(ordered).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

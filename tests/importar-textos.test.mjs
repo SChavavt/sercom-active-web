@@ -1,0 +1,223 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { characteristicsOf, descriptionOf, sentencesOf, specificationsOf, standardsOf, textContext } from '../scripts/importar/contenido.mjs';
+import { emptyReport } from '../scripts/importar/transformar.mjs';
+import { hasPageCode, readText, repairText } from '../scripts/importar/texto.mjs';
+import { registryLeaks } from '../scripts/scan-dist.mjs';
+import { readJson } from './helpers.mjs';
+
+// El texto de una ficha importada: como lo publica el fabricante, o nada (scripts/importar/contenido.mjs y texto.mjs).
+// Textos sintéticos, escritos para estas pruebas. Los límites esperados se escriben como números: no salen del código
+// que se prueba.
+const registry = await readJson('research/Sercom_Active_Fuentes_Catalogos.json');
+const brands = await readJson('src/data/brands.json');
+const leaks = registryLeaks(registry, brands);
+const URL = 'https://www.goldeneagle.com.mx/producto-sintetico/?p=1';
+const fresh = () => {
+  const report = emptyReport({ id: 'golden-eagle', name: 'Golden Eagle' });
+  return { report, context: textContext({ report, leaks, title: 'Producto sintético', url: URL }) };
+};
+const dropped = report => [...report.dropped.values()].map(entry => `${entry.field} · ${entry.rule} · ${entry.count}`);
+const describe = (row, settings = {}) => {
+  const { report, context } = fresh();
+  return { description: descriptionOf({ summary: '', description: [], ...row }, settings, context), report };
+};
+const words = (n, word = 'sintético') => Array.from({ length: n }, () => word).join(' ');
+
+test('los caracteres rotos se reparan solo cuando el texto entero vuelve a su forma', () => {
+  assert.deepEqual(repairText('Guante sintÃ©tico japonÃ©s'), { text: 'Guante sintético japonés', repaired: true, broken: false });
+  assert.deepEqual(repairText('Comillas â€œsintéticasâ€\u009d'), { text: 'Comillas â€œsintéticasâ€\u009d', repaired: false, broken: true });
+  assert.deepEqual(repairText('Comillas â€œsintÃ©ticasâ€\u009d'), { text: 'Comillas “sintéticas”', repaired: true, broken: false });
+  // Lo que no es un par roto no se toca: «Ã» sola, una «Â» de verdad.
+  assert.deepEqual(repairText('La letra Ã sola'), { text: 'La letra Ã sola', repaired: false, broken: false });
+  assert.deepEqual(repairText('ÂNGULO sintético'), { text: 'ÂNGULO sintético', repaired: false, broken: false });
+  // Mezclado con letras bien escritas, o con el carácter de reemplazo: no se puede devolver entero.
+  assert.equal(repairText('Guante sintético japonÃ©s').broken, true);
+  assert.equal(repairText('Guante sint�tico').broken, true);
+  assert.deepEqual(readText('Guante sintético japonÃ©s'), { text: '', repaired: false, broken: true, before: 'Guante sintético japonÃ©s' });
+});
+
+test('la limpieza permitida: una línea, sin ™ ® ©, sin viñeta, sin espacio de no separación ni caracteres que no se ven', () => {
+  assert.equal(readText('• Guante™ sintético para​ensayos\n  con® forro©').text, 'Guante sintético paraensayos con forro');
+  // Nada más: ni mayúsculas, ni puntos, ni ortografía.
+  assert.equal(readText('guante SINTETICO sin punto').text, 'guante SINTETICO sin punto');
+});
+
+test('el código de la página no es texto; los corchetes de la escritura de siempre sí', () => {
+  for (const code of ['[vc_row et_uniqid="x"]Texto', 'Texto [/vc_column_text]', '<p>Texto</p>', 'Texto&nbsp;sintético', '<!-- nota -->']) assert.equal(hasPageCode(code), true, code);
+  for (const text of ['Guante [opcionalmente en silicona]', 'Talla [M]', 'Medida [10 cm]', 'Correa [A-B]']) assert.equal(hasPageCode(text), false, text);
+  const withCode = describe({ description: ['[vc_row et_uniqid="x"][vc_column]Frase sintética para ensayos. Otra frase sintética para ensayos.'] });
+  assert.equal(withCode.description, undefined);
+  assert.deepEqual(dropped(withCode.report), ['descripción · código de la página · 1']);
+  assert.equal(describe({ summary: 'Guante sintético [opcionalmente en silicona] para ensayos.' }).description, 'Guante sintético [opcionalmente en silicona] para ensayos.');
+});
+
+test('la descripción son las frases del principio, enteras y en orden', () => {
+  assert.equal(describe({ summary: 'Frase sintética uno para ensayos. Frase sintética dos para ensayos!' }).description, 'Frase sintética uno para ensayos. Frase sintética dos para ensayos!');
+  // Sin resumen, el primer párrafo de description; con descriptionFrom, solo el que dice.
+  assert.equal(describe({ description: ['Párrafo sintético uno para ensayos.', 'Párrafo sintético dos.'] }).description, 'Párrafo sintético uno para ensayos.');
+  assert.equal(describe({ summary: 'Resumen sintético para ensayos.', description: ['Párrafo sintético para ensayos.'] }, { descriptionFrom: 'description' }).description, 'Párrafo sintético para ensayos.');
+  assert.equal(describe({ summary: '', description: ['Párrafo sintético para ensayos.'] }, { descriptionFrom: 'summary' }).description, undefined);
+  // Una abreviatura no termina la frase.
+  assert.deepEqual(sentencesOf('Guante sintético No. 5 para ensayos. Otra frase sintética.').map(sentence => sentence.text), ['Guante sintético No. 5 para ensayos.', 'Otra frase sintética.']);
+});
+
+test('la descripción se detiene antes de la primera frase que no pasa, y nunca pega una frase posterior', () => {
+  const rule = describe({ summary: 'Frase sintética buena para ensayos. Frase con calidad garantizada en todo. Frase sintética final para ensayos.' });
+  assert.equal(rule.description, 'Frase sintética buena para ensayos.');
+  assert.equal(dropped(rule.report).length, 1);
+  assert.match(dropped(rule.report)[0], /^descripción · R-RULE-06, .* · 1$/);
+  const english = describe({ summary: 'Frase sintética buena para ensayos. This synthetic glove is made for the tests and it is for your hands. Frase sintética final.' });
+  assert.equal(english.description, 'Frase sintética buena para ensayos.');
+  assert.deepEqual(dropped(english.report), ['descripción · en inglés · 1']);
+  // La primera frase no pasa: no hay descripción.
+  assert.equal(describe({ summary: 'Calidad garantizada en todo. Frase sintética para ensayos.' }).description, undefined);
+});
+
+test('la descripción cabe en 300 caracteres con frases enteras', () => {
+  const a = `${words(29)} uno.`;
+  assert.equal(a.length, 294);
+  const b = 'Ocho.';
+  const c = 'Nueve.';
+  assert.equal(describe({ summary: `${a} ${b} ${c}` }).description, `${a} ${b}`);
+  assert.equal(`${a} ${b}`.length, 300);
+  const long = describe({ summary: `${words(30)} uno. Frase sintética corta.` });
+  assert.equal(long.description, undefined);
+  assert.deepEqual(dropped(long.report), ['descripción · frase de más de 300 caracteres · 1']);
+});
+
+test('un texto cortado por la tienda, de menos de tres palabras o sin terminar no es una descripción', () => {
+  for (const summary of ['Frase sintética para ensayos que la tienda corta…', 'Frase sintética para ensayos que la tienda corta...', 'Guante sintético.', '#N/A']) {
+    assert.equal(describe({ summary }).description, undefined, summary);
+  }
+  assert.deepEqual(dropped(describe({ summary: 'Frase sintética que la tienda corta…' }).report), ['descripción · texto cortado por la tienda («…» al final) · 1']);
+  assert.deepEqual(dropped(describe({ summary: '#N/A' }).report), ['descripción · menos de tres palabras · 1']);
+  // Una línea sin punto seguida de otra con mayúscula es un pedazo sin terminar: la descripción se detiene ahí.
+  const heading = describe({ summary: 'Frase sintética uno para ensayos.\nCaracterísticas\nFrase sintética dos para ensayos.' });
+  assert.equal(heading.description, 'Frase sintética uno para ensayos.');
+  assert.deepEqual(dropped(heading.report), ['descripción · frase sin terminar · 1']);
+  // Seguida de otra con minúscula, la frase sigue en la línea siguiente.
+  assert.equal(describe({ summary: 'Una frase sintética partida\nen dos líneas por la página. Otra frase.' }).description, 'Una frase sintética partida en dos líneas por la página. Otra frase.');
+  assert.equal(describe({ summary: 'Línea sintética sin punto final' }).description, undefined);
+});
+
+test('una descripción con caracteres rotos se repara y se anota; una que no se puede reparar no se usa', () => {
+  const repaired = describe({ summary: 'Guante sintÃ©tico japonÃ©s para ensayos.' });
+  assert.equal(repaired.description, 'Guante sintético japonés para ensayos.');
+  assert.deepEqual(repaired.report.repairs, [{ field: 'descripción', title: 'Producto sintético', url: URL, before: 'Guante sintÃ©tico japonÃ©s para ensayos.', after: 'Guante sintético japonés para ensayos.' }]);
+  const broken = describe({ summary: 'Guante sintético japonÃ©s para ensayos.' });
+  assert.equal(broken.description, undefined);
+  assert.deepEqual(dropped(broken.report), ['descripción · caracteres rotos que no se pueden reparar · 1']);
+});
+
+test('las características: las líneas que pasan, de 160 caracteres como máximo, sin repetir, las primeras 8', () => {
+  const { report, context } = fresh();
+  const at160 = `${words(15)} sí`.padEnd(160, '.');
+  assert.equal(at160.length, 160);
+  const features = ['• Línea sintética uno™', `${at160}x`, at160, 'Línea sintética uno', 'Frase sintética de la descripción.', 'Calidad garantizada', ...Array.from({ length: 8 }, (_, i) => `Línea sintética extra ${i + 1}`)];
+  const result = characteristicsOf({ features }, {}, 'Frase sintética de la descripción. Otra.', context);
+  assert.deepEqual(result, ['Línea sintética uno', at160, 'Línea sintética extra 1', 'Línea sintética extra 2', 'Línea sintética extra 3', 'Línea sintética extra 4', 'Línea sintética extra 5', 'Línea sintética extra 6']);
+  const lines = dropped(report);
+  assert.match(lines[2], /^característica · R-RULE-06, .* · 1$/);
+  assert.deepEqual([...lines.slice(0, 2), ...lines.slice(3)], [
+    'característica · más de 160 caracteres · 1',
+    'característica · repite una frase de la descripción o una línea anterior · 2',
+    'característica · más de 8 en la ficha · 2',
+  ]);
+  assert.equal(characteristicsOf({ features }, { features: false }, undefined, fresh().context), undefined);
+  assert.equal(characteristicsOf({ features: [] }, {}, undefined, fresh().context), undefined);
+});
+
+test('las especificaciones: filas que pasan, en orden, dentro de los límites; las que nombra la configuración', () => {
+  const { report, context } = fresh();
+  const specs = [
+    { name: 'Material', value: 'Fibra sintética' },
+    { name: 'Norma', value: 'NORMA-SIN 1, NORMA-SIN 2' },
+    { name: 'Nombre', value: 'Descripción' },
+    { name: 'Talla', value: 'Chica, Mediana' },
+    { name: 'Color', value: 'Gris' },
+    { name: 'Otra fila', value: 'Fuera de la lista' },
+    { name: 'Acabado', value: 'Elige una opción Gris Negro' },
+    { name: 'material', value: 'Repetida' },
+    { name: 'Peso', value: '' },
+    { name: 'N'.repeat(60), value: 'Nombre de 60' },
+    { name: 'N'.repeat(61), value: 'Nombre de 61' },
+    { name: 'Valor', value: 'V'.repeat(200) },
+    { name: 'Valor largo', value: 'V'.repeat(201) },
+    { name: 'Garantía', value: 'Calidad garantizada' },
+  ];
+  const settings = {
+    normSpecs: ['Norma'], dropSpecs: ['Nombre'], variantSpecs: ['Talla', 'Color'], dropSpecValuesStartingWith: ['Elige una opción'],
+    specNames: ['Material', 'Talla', 'Color', 'Acabado', 'material', 'Peso', 'N'.repeat(60), 'N'.repeat(61), 'Valor', 'Valor largo', 'Garantía'],
+  };
+  const result = specificationsOf({ specs }, settings, new Set(['talla']), context);
+  const ruleDrops = dropped(report).filter(line => line.includes('R-RULE-'));
+  assert.equal(ruleDrops.length, 1);
+  assert.match(ruleDrops[0], /^especificación · R-RULE-06, .* · 1$/);
+  for (const key of [...report.dropped.keys()]) if (key.includes('R-RULE-')) report.dropped.delete(key);
+  assert.deepEqual(result.norms, ['NORMA-SIN 1', 'NORMA-SIN 2']);
+  assert.deepEqual(result.specifications, [
+    { name: 'Material', value: 'Fibra sintética' }, { name: 'Color', value: 'Gris' },
+    { name: 'N'.repeat(60), value: 'Nombre de 60' }, { name: 'Valor', value: 'V'.repeat(200) },
+  ]);
+  assert.deepEqual(dropped(report), [
+    'especificación · fila que la configuración no muestra · 1',
+    'especificación · la dicen las variantes · 1',
+    'especificación · nombre de fila fuera de la lista de la marca · 1',
+    'especificación · texto de un control del formulario · 1',
+    'especificación · nombre de fila repetido · 1',
+    'especificación · fila sin nombre o sin valor · 1',
+    'especificación · nombre de más de 60 caracteres · 1',
+    'especificación · valor de más de 200 caracteres · 1',
+  ]);
+});
+
+test('las especificaciones: las primeras 24', () => {
+  const { report, context } = fresh();
+  const specs = Array.from({ length: 26 }, (_, i) => ({ name: `Fila sintética ${i + 1}`, value: `Valor ${i + 1}` }));
+  const result = specificationsOf({ specs }, {}, new Set(), context);
+  assert.equal(result.specifications.length, 24);
+  assert.deepEqual(result.specifications.at(-1), { name: 'Fila sintética 24', value: 'Valor 24' });
+  assert.deepEqual(dropped(report), ['especificación · más de 24 en la ficha · 2']);
+  assert.equal(specificationsOf({ specs: [] }, {}, new Set(), fresh().context).specifications, undefined);
+});
+
+test('las normas: con una cifra, de 80 caracteres como máximo, que pasan, sin repetir, las primeras 12, con la página', () => {
+  const { report, context } = fresh();
+  const at80 = `NORMA-SIN ${'1'.repeat(70)}`;
+  assert.equal(at80.length, 80);
+  const norms = ['NORMA-SIN 1', 'NORMA', `${at80}1`, at80, 'norma-sin 1', 'NORMA-SIN 2 autorizada', ...Array.from({ length: 12 }, (_, i) => `NORMA-SIN ${i + 10}`)];
+  const result = standardsOf({ norms }, ['NORMA-SIN 3'], URL, context);
+  assert.equal(result.length, 12);
+  assert.deepEqual(result.slice(0, 3), [{ text: 'NORMA-SIN 1', sourceUrl: URL }, { text: at80, sourceUrl: URL }, { text: 'NORMA-SIN 10', sourceUrl: URL }]);
+  assert.deepEqual(dropped(report), [
+    'norma · no lleva una cifra · 1',
+    'norma · más de 80 caracteres · 1',
+    'norma · R-RULE-07, «oficial», «autorizado», distribuidor, sucursal o representante · 1',
+    'norma · más de 12 en la ficha · 3',
+  ]);
+  // En una norma, una norma sí puede ir (R-RULE-04 no se aplica); en una característica no.
+  assert.deepEqual(standardsOf({ norms: ['ANSI Z359.11-2014'] }, [], URL, fresh().context), [{ text: 'ANSI Z359.11-2014', sourceUrl: URL }]);
+  const characteristic = fresh();
+  assert.equal(characteristicsOf({ features: ['Cumple ANSI Z359.11-2014'] }, {}, undefined, characteristic.context), undefined);
+  assert.match(dropped(characteristic.report)[0], /^característica · R-RULE-04/);
+});
+
+test('la ficha lleva sus bloques de texto en su orden, y el informe anota la reparación del título', async () => {
+  const { transformRows } = await import('../scripts/importar/transformar.mjs');
+  const catalog = await readJson('src/data/catalog.json');
+  const result = transformRows({
+    brand: { id: 'golden-eagle', name: 'Golden Eagle' }, registry, brands,
+    rows: [{
+      url: URL, fetchedAt: '2026-11-20T10:00:00Z', status: 200, title: 'Guante sintÃ©tico japonÃ©s', codes: [{ label: 'Código', value: 'SIN-1' }],
+      categories: ['Guantes sintéticos'], summary: 'Frase sintética para ensayos.', features: ['Línea sintética'], specs: [{ name: 'Material', value: 'Fibra' }], norms: ['NORMA-SIN 1'],
+    }],
+    module: { settings: { approvedOn: '2026-11-23', modelLabels: ['Código'], categories: { 'Guantes sintéticos': { categoryIds: ['manos'] } } } },
+    handWritten: { schemaVersion: 1, categories: catalog.categories, products: [] },
+  });
+  assert.deepEqual(result.stops, []);
+  const [record] = result.records;
+  assert.deepEqual(Object.keys(record), ['id', 'brandId', 'model', 'name', 'categoryIds', 'status', 'description', 'characteristics', 'specifications', 'standards', 'source', 'approval']);
+  assert.equal(record.name, 'Guante sintético japonés SIN-1');
+  assert.deepEqual(result.report.repairs, [{ field: 'nombre', title: 'Guante sintético japonés', url: URL, before: 'Guante sintÃ©tico japonÃ©s', after: 'Guante sintético japonés' }]);
+});

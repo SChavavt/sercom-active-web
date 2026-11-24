@@ -1,0 +1,227 @@
+// El texto de una ficha importada: la descripción, las características, las especificaciones y las normas, tomados de
+// la fila bajada (ya leída por el lector de la marca, si tiene uno) como los publica el fabricante, o nada. Es puro.
+//
+// Cada texto pasa, en este orden: la reparación de los caracteres rotos (si no se puede reparar entero, no se usa), la
+// limpieza permitida (texto.mjs), el código de la página (no es texto: se deja fuera), las reglas del sitio con las
+// mismas funciones que usa el validador para ese campo, el inglés y los límites del contrato (importados de
+// src/lib/catalog-policy.mjs). Lo que no pasa se deja fuera y se cuenta en el informe por campo y por regla.
+import { cleanQuery, normalizeText } from '../../src/lib/text.mjs';
+import { MAX_IMPORTED_CHARACTERISTICS, MAX_SPECIFICATION_NAME_LENGTH, MAX_SPECIFICATION_VALUE_LENGTH, MAX_SPECIFICATIONS, MAX_STANDARD_LENGTH, MAX_STANDARDS } from '../../src/lib/catalog-policy.mjs';
+import { listOf, textOf } from './entrada.mjs';
+import { cleanLines, hasPageCode, isEnglish, readText, repairText, textProblems, wordCount } from './texto.mjs';
+
+/** El largo máximo de la descripción de una ficha importada: sus frases enteras hasta ese largo. */
+export const MAX_DESCRIPTION_LENGTH = 300;
+/** El largo máximo de una característica. */
+export const MAX_CHARACTERISTIC_LENGTH = 160;
+
+/** Cuántos caracteres lee una persona en un texto (como los cuenta el validador: en NFC, uno por carácter). */
+export const readLength = text => [...String(text).normalize('NFC')].length;
+
+/** Cuenta un texto que se dejó fuera: por campo y regla, con hasta tres ejemplos. */
+export function dropText(report, field, rule, example) {
+  const key = `${field}\u0000${rule}`;
+  if (!report.dropped.has(key)) report.dropped.set(key, { field, rule, count: 0, examples: [] });
+  const entry = report.dropped.get(key);
+  entry.count += 1;
+  const text = String(example ?? '');
+  if (text && entry.examples.length < 3 && !entry.examples.includes(text)) entry.examples.push(text);
+}
+
+/**
+ * Lo que la transformación de una ficha necesita para leer sus textos y contar lo que deja fuera.
+ * @param {{ report: any, leaks: { urls: string[], notes: string[] }, title: string, url: string }} where
+ */
+export function textContext({ report, leaks, title, url }) {
+  const drop = (field, rule, example) => dropText(report, field, rule, example);
+  return {
+    report, leaks, title, url, drop,
+    /** Lee un texto: reparado (y anotado en el informe) y limpio; '' si lleva caracteres rotos que no se reparan. */
+    read(field, value) {
+      const result = readText(value);
+      if (result.broken) { drop(field, 'caracteres rotos que no se pueden reparar', result.before); return ''; }
+      if (result.repaired) noteRepair(report, { field, title, url, before: result.before, after: result.text });
+      return result.text;
+    },
+    /** ¿Pasa el texto? Si no, se cuenta bajo cada regla que lo detiene. */
+    passes(field, text, kind = 'text') {
+      if (hasPageCode(text)) { drop(field, 'código de la página', text); return false; }
+      const problems = textProblems(text, kind, leaks);
+      for (const problem of problems) drop(field, problem.rule, text);
+      if (problems.length) return false;
+      if (isEnglish(text)) { drop(field, 'en inglés', text); return false; }
+      return true;
+    },
+  };
+}
+
+/** Anota una reparación de caracteres rotos, una vez por texto. */
+export function noteRepair(report, repair) {
+  if (!report.repairs.some(item => item.url === repair.url && item.before === repair.before)) report.repairs.push(repair);
+}
+
+// Una frase termina en «.», «!» o «?», con las comillas o los paréntesis que la cierran.
+const TERMINATED = /[.!?]["'”’»)\]]*$/;
+// Las abreviaturas que terminan en punto sin terminar la frase («No. 5», «Ref. A»).
+const ABBREVIATIONS = new Set(['no', 'núm', 'num', 'art', 'ref', 'mod', 'fig', 'aprox', 'máx', 'max', 'mín', 'min', 'pág', 'sr', 'sra', 'dr', 'ing', 'lic', 'ej', 'cía', 'cia']);
+// El final de una frase dentro de una línea: el signo, lo que la cierra, espacio y el principio de otra.
+const SENTENCE_END = /[.!?]+["'”’»)\]]*\s+(?=[\p{Lu}\p{N}¿¡"“«(])/gu;
+
+/** Las frases de una línea, partidas donde termina una frase y empieza otra (salvo después de una abreviatura). */
+function splitSentences(line) {
+  const out = [];
+  let start = 0;
+  for (const match of line.matchAll(SENTENCE_END)) {
+    const at = /** @type {number} */ (match.index);
+    const mark = match[0].trimEnd();
+    const word = /\p{L}+$/u.exec(line.slice(start, at))?.[0];
+    if (mark === '.' && word && ABBREVIATIONS.has(word.toLowerCase())) continue;
+    out.push(line.slice(start, at + mark.length));
+    start = at + match[0].length;
+  }
+  if (start < line.length) out.push(line.slice(start));
+  return out.map(sentence => sentence.trim()).filter(Boolean);
+}
+
+/**
+ * Las frases de un texto del fabricante, en su orden. Una línea que no termina en «.», «!» o «?» sigue en la línea
+ * siguiente solo si esa empieza con minúscula (la página partió la frase); si no, esa línea es un pedazo sin terminar.
+ * @returns {{ text: string, terminated: boolean }[]}
+ */
+export function sentencesOf(text) {
+  const lines = text.split(/\r\n|\r|\n/).map(cleanLines).filter(Boolean);
+  const out = [];
+  let buffer = '';
+  lines.forEach((line, i) => {
+    buffer = buffer ? `${buffer} ${line}` : line;
+    const next = lines[i + 1];
+    if (!TERMINATED.test(buffer) && next !== undefined && /^\p{Ll}/u.test(next)) return;
+    for (const sentence of splitSentences(buffer)) out.push({ text: sentence, terminated: TERMINATED.test(sentence) });
+    buffer = '';
+  });
+  return out;
+}
+
+/**
+ * La descripción: las frases del principio del texto del fabricante (`summary` y si no hay, el primer párrafo de
+ * `description`; o el que diga `descriptionFrom`), enteras y en orden, hasta `MAX_DESCRIPTION_LENGTH` caracteres. Se
+ * detiene antes de la primera frase que no pasa o no cabe: nunca una frase cortada, nunca una frase posterior pegada
+ * después de una que se dejó fuera. Un texto que la tienda cortó («…» al final) o de menos de tres palabras no es una
+ * descripción.
+ * @returns {string | undefined}
+ */
+export function descriptionOf(row, settings, context) {
+  const FIELD = 'descripción';
+  const summary = textOf(row.summary);
+  const first = textOf(listOf(row.description)[0]);
+  const from = settings.descriptionFrom;
+  const raw = from === 'summary' ? summary : from === 'description' ? first : (cleanLines(summary) ? summary : first);
+  if (!cleanLines(raw)) return undefined;
+  const repair = repairText(raw);
+  if (repair.broken) { context.drop(FIELD, 'caracteres rotos que no se pueden reparar', cleanQuery(raw)); return undefined; }
+  const whole = cleanLines(repair.text);
+  if (repair.repaired) noteRepair(context.report, { field: FIELD, title: context.title, url: context.url, before: cleanQuery(raw), after: whole });
+  if (/(?:…|\.\.\.)$/.test(whole)) { context.drop(FIELD, 'texto cortado por la tienda («…» al final)', whole); return undefined; }
+  if (wordCount(whole) < 3) { context.drop(FIELD, 'menos de tres palabras', whole); return undefined; }
+  const taken = [];
+  for (const sentence of sentencesOf(repair.text)) {
+    if (!sentence.terminated) { context.drop(FIELD, 'frase sin terminar', sentence.text); break; }
+    if (!context.passes(FIELD, sentence.text)) break;
+    const next = [...taken, sentence.text].join(' ');
+    if (readLength(next) > MAX_DESCRIPTION_LENGTH) {
+      if (!taken.length) context.drop(FIELD, `frase de más de ${MAX_DESCRIPTION_LENGTH} caracteres`, sentence.text);
+      break;
+    }
+    taken.push(sentence.text);
+  }
+  return taken.length ? taken.join(' ') : undefined;
+}
+
+/** Las frases de la descripción, para no repetirlas en las características. */
+const sentenceKeys = description => new Set(description ? sentencesOf(description).map(sentence => normalizeText(sentence.text)) : []);
+
+/**
+ * Las características: las líneas de `features` que pasan, en orden, de `MAX_CHARACTERISTIC_LENGTH` caracteres como
+ * máximo, sin repetir una frase de la descripción ni otra línea; las primeras `MAX_IMPORTED_CHARACTERISTICS`.
+ * @returns {string[] | undefined}
+ */
+export function characteristicsOf(row, settings, description, context) {
+  const FIELD = 'característica';
+  if (settings.features === false) return undefined;
+  const seen = sentenceKeys(description);
+  const out = [];
+  for (const value of listOf(row.features)) {
+    const text = context.read(FIELD, value);
+    if (!text) continue;
+    if (readLength(text) > MAX_CHARACTERISTIC_LENGTH) { context.drop(FIELD, `más de ${MAX_CHARACTERISTIC_LENGTH} caracteres`, text); continue; }
+    if (!context.passes(FIELD, text)) continue;
+    const key = normalizeText(text);
+    if (seen.has(key)) { context.drop(FIELD, 'repite una frase de la descripción o una línea anterior', text); continue; }
+    seen.add(key);
+    out.push(text);
+  }
+  for (const text of out.slice(MAX_IMPORTED_CHARACTERISTICS)) context.drop(FIELD, `más de ${MAX_IMPORTED_CHARACTERISTICS} en la ficha`, text);
+  return out.length ? out.slice(0, MAX_IMPORTED_CHARACTERISTICS) : undefined;
+}
+
+/**
+ * Las especificaciones: las filas de `specs` que pasan (nombre y valor), en orden, dentro de los límites del contrato y
+ * sin repetir un nombre. Las filas que la configuración nombra: las de normas (`normSpecs`) van a las normas, partidas
+ * en sus comas; las de `dropSpecs` nunca se muestran; las de `variantSpecs`, solo cuando las variantes escritas del
+ * producto llevan ese atributo (`variantAttributes`); con `specNames`, solo esos nombres; un valor que empieza como
+ * dice `dropSpecValuesStartingWith` es el texto de un control del formulario.
+ * @param {Set<string>} variantAttributes los atributos que llevan las variantes escritas (con `normalizeText`)
+ * @returns {{ specifications?: { name: string, value: string }[], norms: string[] }}
+ */
+export function specificationsOf(row, settings, variantAttributes, context) {
+  const FIELD = 'especificación';
+  const out = [];
+  const norms = [];
+  const names = new Set();
+  for (const spec of listOf(row.specs)) {
+    if (!spec || typeof spec !== 'object') continue;
+    const name = context.read(FIELD, spec.name);
+    const value = context.read(FIELD, spec.value);
+    const shown = `${name}: ${value}`;
+    if (!name || !value) { context.drop(FIELD, 'fila sin nombre o sin valor', shown); continue; }
+    if (listOf(settings.normSpecs).includes(name)) { norms.push(...value.split(',').map(part => part.trim()).filter(Boolean)); continue; }
+    if (listOf(settings.dropSpecs).includes(name)) { context.drop(FIELD, 'fila que la configuración no muestra', shown); continue; }
+    if (listOf(settings.variantSpecs).includes(name) && variantAttributes.has(normalizeText(name))) { context.drop(FIELD, 'la dicen las variantes', shown); continue; }
+    if (settings.specNames && !listOf(settings.specNames).includes(name)) { context.drop(FIELD, 'nombre de fila fuera de la lista de la marca', shown); continue; }
+    if (listOf(settings.dropSpecValuesStartingWith).some(start => value.startsWith(start))) { context.drop(FIELD, 'texto de un control del formulario', shown); continue; }
+    if (readLength(name) > MAX_SPECIFICATION_NAME_LENGTH) { context.drop(FIELD, `nombre de más de ${MAX_SPECIFICATION_NAME_LENGTH} caracteres`, shown); continue; }
+    if (readLength(value) > MAX_SPECIFICATION_VALUE_LENGTH) { context.drop(FIELD, `valor de más de ${MAX_SPECIFICATION_VALUE_LENGTH} caracteres`, shown); continue; }
+    if (!context.passes(FIELD, name) || !context.passes(FIELD, value)) continue;
+    const key = normalizeText(name);
+    if (names.has(key)) { context.drop(FIELD, 'nombre de fila repetido', shown); continue; }
+    names.add(key);
+    out.push({ name, value });
+  }
+  for (const spec of out.slice(MAX_SPECIFICATIONS)) context.drop(FIELD, `más de ${MAX_SPECIFICATIONS} en la ficha`, `${spec.name}: ${spec.value}`);
+  return { ...(out.length && { specifications: out.slice(0, MAX_SPECIFICATIONS) }), norms };
+}
+
+/**
+ * Las normas: cada designación de `norms` y de las filas de normas de la tabla que lleva una cifra, cabe en el
+ * contrato y pasa las reglas de una norma; sin repetir; las primeras `MAX_STANDARDS`. Nada se saca de un texto corrido.
+ * @param {string[]} fromSpecs las designaciones de las filas de normas, ya leídas
+ * @returns {{ text: string, sourceUrl: string }[] | undefined}
+ */
+export function standardsOf(row, fromSpecs, url, context) {
+  const FIELD = 'norma';
+  const out = [];
+  const seen = new Set();
+  const texts = [...listOf(row.norms).map(value => context.read(FIELD, value)), ...fromSpecs];
+  for (const text of texts) {
+    if (!text) continue;
+    if (!/\p{N}/u.test(text)) { context.drop(FIELD, 'no lleva una cifra', text); continue; }
+    if (readLength(text) > MAX_STANDARD_LENGTH) { context.drop(FIELD, `más de ${MAX_STANDARD_LENGTH} caracteres`, text); continue; }
+    if (!context.passes(FIELD, text, 'standard')) continue;
+    const key = normalizeText(text);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ text, sourceUrl: url });
+  }
+  for (const standard of out.slice(MAX_STANDARDS)) context.drop(FIELD, `más de ${MAX_STANDARDS} en la ficha`, standard.text);
+  return out.length ? out.slice(0, MAX_STANDARDS) : undefined;
+}
