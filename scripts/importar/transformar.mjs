@@ -115,11 +115,11 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
       }
     }
     const skip = listOf(settings.skip).find(item => (item.url && pageAddress(item.url) === pageAddress(url)));
-    if (skip) { report.omitted.push(entry(`no es un producto: ${skip.reason}`)); deliberatelyOut.add(pageAddress(url)); continue; }
+    if (skip) { report.omitted.push(entry(`la configuración la deja fuera: ${skip.reason}`)); deliberatelyOut.add(pageAddress(url)); continue; }
 
     const { model, problem: modelProblem } = modelOf(row, settings, url, leaks);
     const byModel = model !== undefined && listOf(settings.skip).find(item => item.model !== undefined && modelKey(item.model) === modelKey(model));
-    if (byModel) { report.omitted.push(entry(`no es un producto: ${byModel.reason}`)); deliberatelyOut.add(pageAddress(url)); continue; }
+    if (byModel) { report.omitted.push(entry(`la configuración la deja fuera: ${byModel.reason}`)); deliberatelyOut.add(pageAddress(url)); continue; }
     const categories = categoriesOf(row, settings, model, url);
     for (const name of categories.names) {
       const table = settings.categories ?? {};
