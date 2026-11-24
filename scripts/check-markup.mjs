@@ -597,10 +597,10 @@ export const RETIRED_PAGE_TEXTS = {
 export const FICHA_TEXTS = {
   actions: ['Cotizar este producto', 'Cotizar por correo', 'Solicitar ficha técnica'],
   availability: 'Disponibilidad y tiempo de entrega sujetos a confirmación al cotizar.',
-  parts: ['Características', 'Variantes', 'Documentación'],
+  parts: ['Características', 'Especificaciones', 'Variantes', 'Documentación'],
   helpBand: '¿Necesitas otra talla, color o presentación?',
 };
-const FICHA_CLASSES = ['producto__summary', 'producto__note', 'producto__part', 'producto__list', 'producto__chips', 'producto__docs', 'producto__help'];
+const FICHA_CLASSES = ['producto__summary', 'producto__note', 'producto__part', 'producto__list', 'producto__specs', 'producto__chips', 'producto__docs', 'producto__help'];
 
 /** El texto directo de un elemento, sin el de sus hijos. */
 const ownText = element => element.text.join(' ').replace(/\s+/g, ' ').trim();
@@ -1529,6 +1529,32 @@ export const CHECKS = [
           const shown = parts.findIndex(part => part.shown);
           if (word === -1 || (shown !== -1 && shown < word)) problems.push(`${where}, «${label}», lleva ${describe(code)} sin la palabra oculta «Código» (.vh) antes del código`);
           if (shown === -1) problems.push(`${where}, «${label}», lleva ${describe(code)} sin código: si la variante no tiene código propio, la página no imprime ese elemento`);
+        }
+      }
+      return problems;
+    },
+  },
+  // R-ESPEC-01 · Las especificaciones de una ficha (src/pages/productos/[id].astro): el bloque «Especificaciones» es un
+  // <dl class="producto__specs"> con una fila (.producto__spec) por cada una que publica el fabricante, cada una con su
+  // nombre (<dt>) y su valor (<dd>) con algo que se ve. Sin filas la ficha no imprime el bloque: uno vacío diría
+  // «Especificaciones» y nada más. Lo que se ve se lee como en R-VARIANTE-01 (`variantShown`).
+  {
+    id: 'R-ESPEC-01',
+    title: 'En la página de un producto, el bloque «Especificaciones» (dl.producto__specs) lleva filas, y cada fila (.producto__spec) un nombre (dt) y un valor (dd) con texto que se ve',
+    page(page) {
+      if (!isProductRoute(page.route)) return [];
+      const problems = [];
+      const seen = element => variantShown(element).some(part => part.shown);
+      for (const list of page.elements.filter(element => hasClass(element, 'producto__specs'))) {
+        const rows = allElements(list).filter(element => hasClass(element, 'producto__spec'));
+        if (!rows.length) problems.push(`el bloque «Especificaciones» (${describe(list)}) no tiene filas: un producto sin especificaciones no lo imprime`);
+        for (const [index, row] of rows.entries()) {
+          const inside = allElements(row);
+          const name = inside.find(element => element.name === 'dt');
+          const value = inside.find(element => element.name === 'dd');
+          const todo = 'cada fila lleva el nombre y el valor que publica el fabricante';
+          if (!name || !seen(name)) problems.push(`la fila ${index + 1} de «Especificaciones» no tiene nombre (dt): ${todo}`);
+          else if (!value || !seen(value)) problems.push(`la fila ${index + 1} de «Especificaciones», «${textOf(name)}», no tiene valor (dd): ${todo}`);
         }
       }
       return problems;

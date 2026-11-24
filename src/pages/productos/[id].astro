@@ -194,6 +194,22 @@ const moreOdd = more.items.length % 2 === 1;
         </section>
       )}
 
+      {/* Especificaciones: la tabla que publica el fabricante, una fila por dato con su nombre y su valor. Sin filas, no va. */}
+      {product.specifications.length > 0 && (
+        <section class="producto__part" aria-labelledby="especificaciones-title">
+          <h2 class="producto__part-title t-h3" id="especificaciones-title">Especificaciones</h2>
+          <dl class="producto__specs">
+            {product.specifications.map(row => (
+              <div class="producto__spec">
+                <dt class="producto__spec-name">{row.name}</dt>
+                <dd class="producto__spec-value">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <Note>Según la información publicada por el fabricante.</Note>
+        </section>
+      )}
+
       {product.standards.length > 0 && (
         <section class="producto__part" aria-labelledby="normas-title">
           <h2 class="producto__part-title t-h3" id="normas-title">Normas</h2>

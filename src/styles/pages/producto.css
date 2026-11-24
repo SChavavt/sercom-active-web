@@ -97,7 +97,7 @@
 .producto__summary { padding: var(--s-6) var(--pad) var(--s-7); }
 .producto__summary p { max-width: 62ch; font-size: 1.0625rem; text-wrap: pretty; }
 
-/* Bloques con título: Características, Normas, Variantes, Documentación */
+/* Bloques con título: Características, Especificaciones, Normas, Variantes, Documentación */
 .producto__part { display: grid; gap: var(--line); }
 .producto__part-title { padding: var(--s-7) var(--pad) var(--s-3); background: var(--surface); }
 
@@ -117,6 +117,25 @@
    (también una sin espacios) y nunca sale de ella. Debajo, la nota de dónde salen (.note) */
 .producto__norms { display: grid; gap: var(--line); }
 .producto__norm { padding: var(--s-4) var(--pad); background: var(--surface); overflow-wrap: anywhere; text-wrap: pretty; }
+
+/* Especificaciones: una fila blanca por dato, separadas por el filete, con su nombre en gris (como la clave de las
+   filas de datos) y su valor en peso normal, lado a lado mientras caben. Cuando la celda es angosta (celular) o la
+   letra crece, el valor baja bajo el nombre: la lista es su propio contenedor y el umbral se mide en rem (diseno.md
+   11.4). Un nombre de 60 caracteres y un valor de 200 se parten dentro de su celda; ninguna fila tiene alto fijo. */
+.producto__specs { container: especificaciones / inline-size; display: grid; gap: var(--line); }
+.producto__spec {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: baseline;
+  gap: 2px var(--s-5);
+  padding: var(--s-4) var(--pad);
+  background: var(--surface);
+}
+.producto__spec-name { color: var(--grey-600); overflow-wrap: anywhere; text-wrap: pretty; }
+.producto__spec-value { overflow-wrap: anywhere; text-wrap: pretty; }
+@container especificaciones (width < 26rem) {
+  .producto__spec { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Variantes: información, no controles (sin cursor ni cambio al pasar). En computadora, una fila por variante
    con su código a la derecha: en 5 columnas no cabe una división que caiga sobre la retícula. En tableta y
