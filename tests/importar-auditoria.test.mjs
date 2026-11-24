@@ -1,0 +1,153 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { auditRows, AUDIT_CHECKS } from '../scripts/importar/auditoria.mjs';
+import { parseRows } from '../scripts/importar/entrada.mjs';
+
+// La revisión de lo bajado antes de transformar nada (scripts/importar/auditoria.mjs). Filas sintéticas, escritas para
+// estas pruebas: ningún texto viene de un fabricante.
+
+const row = (n, extra = {}) => ({
+  url: `https://fabricante-sintetico.invalid/producto/${n}`, fetchedAt: '2026-11-20T10:00:00Z', status: 200, lang: 'es-MX',
+  title: `Producto sintético ${n}`, codes: [{ label: 'Código', value: `SIN-${n}00` }], categories: ['Categoría sintética'],
+  summary: 'Producto sintético de las pruebas.', description: [], features: [], specs: [], variants: [], norms: [], documents: [], images: [],
+  ...extra,
+});
+const many = (count, change = () => ({})) => Array.from({ length: count }, (_, i) => row(i + 1, change(i + 1)));
+const checks = findings => findings.map(finding => finding.check);
+const stopChecks = rows => checks(auditRows(rows, { modelLabels: ['Código'] }).stops);
+const noticeChecks = (rows, settings = { modelLabels: ['Código'] }) => checks(auditRows(rows, settings).notices);
+const variants = codes => codes.map(code => ({ label: `Talla ${code.slice(-1)}`, attributes: { Talla: code.slice(-1) }, code }));
+
+test('las filas de productos.jsonl: una línea que no es JSON o no es un objeto detiene la lectura y dice cuál', () => {
+  assert.deepEqual(parseRows(`${JSON.stringify(row(1))}\n\n${JSON.stringify(row(2))}\n`).rows.length, 2);
+  assert.match(parseRows(`${JSON.stringify(row(1))}\n{"url": \n`).error, /^La línea 2 de productos\.jsonl no es JSON; /);
+  assert.match(parseRows('[1, 2]\n').error, /^La línea 1 de productos\.jsonl no es un objeto/);
+});
+
+test('se detiene cuando dos productos llevan el mismo juego de códigos de variante (las variantes de otro producto)', () => {
+  // El defecto de una descarga real: el lector tomó el bloque de variantes de otro producto de la página.
+  const rows = many(4, n => ({ variants: variants([`SIN-${n}00-1`, `SIN-${n}00-2`]) }));
+  assert.deepEqual(stopChecks(rows), []);
+  rows[2].variants = variants(['SIN-200-2', 'SIN-200-1']);
+  const { stops } = auditRows(rows, { modelLabels: ['Código'] });
+  assert.deepEqual(checks(stops), ['juegos-de-variantes']);
+  assert.equal(stops[0].count, 2);
+  assert.ok(stops[0].examples.some(example => example.includes('Producto sintético 2') && example.includes('Producto sintético 3')), stops[0].examples.join('\n'));
+  assert.match(stops[0].meaning, /hay que corregir la descarga, no el importador/);
+  // Productos sin códigos de variante no se comparan.
+  assert.deepEqual(stopChecks(many(3, () => ({ variants: [{ label: 'Chica', attributes: {}, code: '' }] }))), []);
+});
+
+test('se detiene cuando más del 2 % de las tablas no cuadran (nombre con nombre, valor con valor)', () => {
+  const table = [{ name: 'Material', value: 'Poliéster sintético' }, { name: 'Color', value: 'Gris de prueba' }, { name: 'Peso', value: '1 kg' }];
+  // La tabla corrida: el valor de una fila es el nombre de otra fila que usan cinco productos o más.
+  const sideways = [{ name: 'Material', value: 'Color' }, { name: 'Poliéster sintético', value: 'Gris de prueba' }];
+  const rows = many(100, () => ({ specs: table }));
+  assert.deepEqual(stopChecks(rows), []);
+  rows[0].specs = sideways;
+  rows[1].specs = sideways;
+  // 2 de 100 es el límite: todavía es un aviso.
+  assert.deepEqual(stopChecks(rows), []);
+  assert.ok(noticeChecks(rows).includes('tablas-que-no-cuadran'));
+  rows[2].specs = [{ name: '', value: 'Gris de prueba' }, ...table];
+  // 3 de 100 pasa el límite.
+  const { stops } = auditRows(rows, { modelLabels: ['Código'] });
+  assert.deepEqual(checks(stops), ['tablas-que-no-cuadran']);
+  assert.equal(stops[0].count, 3);
+  assert.equal(stops[0].total, 100);
+  // Los productos sin tabla no cuentan en el total.
+  const fewer = many(40, n => ({ specs: n <= 30 ? table : [] }));
+  fewer[0].specs = sideways;
+  assert.deepEqual(stopChecks(fewer), ['tablas-que-no-cuadran']);
+});
+
+test('se detiene cuando más del 5 % de las páginas no respondieron 200', () => {
+  const rows = many(100, n => (n <= 5 ? { status: 404 } : {}));
+  assert.deepEqual(stopChecks(rows), []);
+  assert.ok(noticeChecks(rows).includes('paginas-sin-200'));
+  rows[5].status = 500;
+  const { stops } = auditRows(rows, { modelLabels: ['Código'] });
+  assert.deepEqual(checks(stops), ['paginas-sin-200']);
+  assert.equal(stops[0].count, 6);
+  assert.equal(stops[0].total, 100);
+});
+
+test('se detiene cuando dos productos tienen el mismo código principal, comparado como el catálogo compara modelos', () => {
+  const rows = many(3);
+  rows[1].codes = [{ label: 'Código', value: ' sin-100' }];
+  assert.deepEqual(stopChecks(rows), ['codigo-principal-repetido']);
+  // Con otro signo no es el mismo modelo para el catálogo.
+  rows[1].codes = [{ label: 'Código', value: 'SIN100' }];
+  assert.deepEqual(stopChecks(rows), []);
+  // El código principal es el de la etiqueta de la configuración, o el título.
+  const titled = many(2, () => ({ title: 'SIN-1', codes: [] }));
+  assert.deepEqual(checks(auditRows(titled, { titleIsModel: true }).stops), ['codigo-principal-repetido']);
+  assert.deepEqual(checks(auditRows(titled, { noModel: true }).stops), []);
+});
+
+test('un hallazgo reconocido en la configuración pasa a aviso con su motivo; con otros productos sigue deteniendo', () => {
+  const rows = many(4);
+  rows[1].codes = [{ label: 'Código', value: 'SIN-100' }];
+  const reason = 'Dos páginas sintéticas comparten el código; cada una lleva el suyo por su dirección.';
+  const acknowledged = [{ check: 'codigo-principal-repetido', products: [rows[0].url, rows[1].url], reason }];
+  const result = auditRows(rows, { modelLabels: ['Código'], acknowledged });
+  assert.deepEqual(checks(result.stops), []);
+  const notice = result.notices.find(finding => finding.check === 'codigo-principal-repetido');
+  assert.equal(notice.acknowledged, reason);
+  // Si el reconocimiento no nombra todos los productos del hallazgo, no lo cubre.
+  const partial = auditRows(rows, { modelLabels: ['Código'], acknowledged: [{ ...acknowledged[0], products: [rows[0].url] }] });
+  assert.deepEqual(checks(partial.stops), ['codigo-principal-repetido']);
+  // Un límite se reconoce sin nombrar productos.
+  const gone = many(10, n => (n === 1 ? { status: 404 } : {}));
+  assert.deepEqual(checks(auditRows(gone, { modelLabels: ['Código'] }).stops), ['paginas-sin-200']);
+  const accepted = auditRows(gone, { modelLabels: ['Código'], acknowledged: [{ check: 'paginas-sin-200', reason: 'Productos que el fabricante retiró y sigue listando.' }] });
+  assert.deepEqual(checks(accepted.stops), []);
+  assert.equal(accepted.notices.find(finding => finding.check === 'paginas-sin-200').acknowledged, 'Productos que el fabricante retiró y sigue listando.');
+});
+
+test('cada aviso con una entrada que lo provoca y otra que no', () => {
+  const cases = [
+    ['etiquetas-como-identificador', { variants: [{ label: 'njhv', attributes: {}, code: 'SIN-100-A' }] }, { variants: [{ label: 'Naranja', attributes: {}, code: 'SIN-100-A' }] }],
+    ['variantes-sin-parecido', { variants: [{ label: 'Chica', attributes: {}, code: 'ZZZZ-9' }] }, { variants: [{ label: 'Chica', attributes: {}, code: 'SIN-100-CH' }] }],
+    ['texto-en-ingles', { summary: 'This is the synthetic product of the tests and it is for the hands.' }, { summary: 'Este es el producto sintético de las pruebas y es para las manos.' }],
+    ['caracteres-rotos', { title: 'Producto sintÃ©tico 1' }, { title: 'Producto sintético 1' }],
+    ['titulo-de-relleno', { title: 'NUEVO' }, { title: 'Nuevo guante sintético' }],
+    ['texto-de-relleno', { summary: '#N/A' }, { summary: 'N/A en la tabla de prueba.' }],
+    ['sin-codigo', { codes: [] }, {}],
+    ['control-de-formulario', { specs: [{ name: 'Talla', value: 'Elige una opción Chica Mediana Limpiar' }] }, { specs: [{ name: 'Talla', value: 'Chica, Mediana' }] }],
+    ['resumen-cortado', { summary: 'Guante sintético de las pruebas con palma de…' }, { summary: 'Guante sintético de las pruebas…  con palma.' }],
+  ];
+  for (const [check, bad, good] of cases) {
+    assert.ok(check in AUDIT_CHECKS, check);
+    assert.ok(noticeChecks([row(1, bad), row(2)]).includes(check), `${check} con la entrada que lo provoca`);
+    assert.ok(!noticeChecks([row(1, good), row(2)]).includes(check), `${check} con la entrada que no`);
+  }
+  // La misma foto principal en dos productos; el mismo documento en tres.
+  const photo = n => ({ images: [{ role: 'main', file: `imagenes/${n}.jpg`, sha256: n <= 2 ? 'a'.repeat(64) : `${n}`.padStart(64, '0') }] });
+  assert.ok(noticeChecks(many(3, photo)).includes('misma-foto'));
+  assert.ok(!noticeChecks(many(3, n => ({ images: [{ role: 'main', sha256: `${n}`.padStart(64, '0') }] }))).includes('misma-foto'));
+  const document = { documents: [{ label: 'Ficha', url: 'https://fabricante-sintetico.invalid/catalogo.pdf' }] };
+  assert.ok(!noticeChecks(many(2, () => document)).includes('mismo-documento'));
+  assert.ok(noticeChecks(many(3, () => document)).includes('mismo-documento'));
+  // El código de la página distinto del título, solo si la configuración nombra la etiqueta que se compara.
+  const titled = [row(1, { title: 'SIN-100', codes: [{ label: 'SKU', value: 'SIN-100-X' }] }), row(2, { title: 'SIN-200', codes: [{ label: 'SKU', value: 'SIN-200' }] }), row(3, { title: 'SIN-300', codes: [{ label: 'SKU', value: 'sin-300' }] })];
+  assert.ok(!noticeChecks(titled, { titleIsModel: true }).includes('codigo-distinto-del-titulo'));
+  const differing = auditRows(titled, { titleIsModel: true, titleCodeLabel: 'SKU' }).notices.find(finding => finding.check === 'codigo-distinto-del-titulo');
+  // Una minúscula también es otro código: la página lo escribe distinto.
+  assert.equal(differing.count, 2);
+});
+
+test('un aviso dice cuántos y hasta cinco ejemplos', () => {
+  const notice = auditRows(many(8, () => ({ codes: [] })), {}).notices.find(finding => finding.check === 'sin-codigo');
+  assert.equal(notice.count, 8);
+  assert.equal(notice.examples.length, 5);
+});
+
+test('solo se revisan las filas que se leen: las de otra marca del mismo sitio no cuentan', () => {
+  const rows = many(4, n => ({ uvexInName: n <= 2 }));
+  rows[2].codes = rows[0].codes;
+  rows[3].codes = rows[0].codes;
+  assert.deepEqual(checks(auditRows(rows, { modelLabels: ['Código'], only: 'uvexInName' }).stops), []);
+  rows[1].codes = rows[0].codes;
+  assert.deepEqual(checks(auditRows(rows, { modelLabels: ['Código'], only: 'uvexInName' }).stops), ['codigo-principal-repetido']);
+});

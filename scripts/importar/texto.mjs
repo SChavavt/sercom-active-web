@@ -1,0 +1,175 @@
+// El texto de un fabricante tal como lo puede usar el importador: la única limpieza permitida, la reparación exacta de
+// los caracteres rotos, el código de la página, el inglés y las reglas de redacción del sitio. Todo es puro: no lee el
+// disco ni la red. Lo usan la revisión de lo bajado (auditoria.mjs), la transformación (transformar.mjs) y la prueba de
+// origen (origen.mjs), que limpian cada texto con las mismas funciones: así un texto escrito se busca en la página bajada
+// limpio de la misma forma.
+//
+// Lo que se permite hacer con un texto (y nada más): lo que hace `cleanQuery` (src/lib/text.mjs: una línea, sin
+// caracteres de control ni invisibles), quitar ™ ® ©, cambiar un espacio de no separación por un espacio, quitar una
+// viñeta al principio de una línea y reparar los caracteres rotos cuando el texto entero se puede devolver a su forma
+// (`repairText`). Ningún cambio de mayúsculas, de ortografía, de puntuación, ni una traducción.
+import { cleanQuery, normalizeText } from '../../src/lib/text.mjs';
+import { invisibleAt } from '../../src/lib/catalog-policy.mjs';
+import { emailAddresses, phoneShapedNumbers, registryFindings, textFindings } from '../scan-dist.mjs';
+
+/** Las marcas registradas que se quitan de un texto: ™ ® ©. */
+const MARKS = /[™®©]/g;
+/** Una viñeta al principio de una línea (con los espacios que la rodean). */
+const BULLET = /^[ \t ]*[•●▪◦‣∙][ \t ]*/;
+// Lo que no se ve y el validador no deja en una ficha aunque `cleanQuery` lo conserve (U+200C, U+200D, los selectores
+// de variante y los demás que Unicode marca para ignorar al dibujar).
+const IGNORABLE = /\p{DI}/gu;
+
+/**
+ * Un par de caracteres que delata un texto UTF-8 leído como Windows-1252: «Ã©» por «é», «Â°» por «°», «â€œ» por «“».
+ * Es la misma señal que usa la revisión de lo bajado para avisar.
+ */
+export const BROKEN_PAIR = /Ã[\u0080-¿ŒœŠšŸŽžƒˆ˜–—‘-„†-•…‰‹›€™]|Â[ -¿]|â€/;
+
+// Windows-1252: los caracteres de los bytes 0x80 a 0x9F que no son los de Latin-1. Los demás bytes de 0x80 a 0xFF son
+// el carácter del mismo número. Los cinco bytes que Windows-1252 no define no tienen carácter.
+const CP1252_HIGH = '€\u0000‚ƒ„…†‡ˆ‰Š‹Œ\u0000Ž\u0000\u0000‘’“”•–—˜™š›œ\u0000žŸ';
+const CP1252_BYTES = new Map([...CP1252_HIGH].map((character, index) => [character, 0x80 + index]).filter(([character]) => character !== '\u0000'));
+const UNDEFINED_CP1252 = [0x81, 0x8D, 0x8F, 0x90, 0x9D];
+const UTF8 = new TextDecoder('utf-8', { fatal: true });
+
+/**
+ * Repara un texto que la tienda sirvió con su UTF-8 leído como Windows-1252 («japonÃ©s» → «japonés»): solo cuando lleva
+ * uno de esos pares (`BROKEN_PAIR`) y el texto entero, escrito como bytes de Windows-1252 y leído como UTF-8, da un
+ * texto válido sin el carácter de reemplazo. Es exacto y reversible: no adivina ninguna letra.
+ * @param {string} text
+ * @returns {{ text: string, repaired: boolean, broken: boolean }} `repaired`: se usó la reparación; `broken`: lleva
+ *   un par roto y no se puede devolver entero (ese texto no se usa)
+ */
+export function repairText(text) {
+  // El carácter de reemplazo ya perdió la letra que había ahí: no hay nada que devolver.
+  if (text.includes('�')) return { text, repaired: false, broken: true };
+  if (!BROKEN_PAIR.test(text)) return { text, repaired: false, broken: false };
+  const bytes = [];
+  for (const character of text) {
+    const point = character.codePointAt(0) ?? 0;
+    // Los cinco bytes que Windows-1252 no define llegan como el control del mismo número (la lectura de Latin-1).
+    if (point < 0x80 || (point >= 0xA0 && point <= 0xFF) || UNDEFINED_CP1252.includes(point)) bytes.push(point);
+    else if (CP1252_BYTES.has(character)) bytes.push(/** @type {number} */ (CP1252_BYTES.get(character)));
+    else return { text, repaired: false, broken: true };
+  }
+  let decoded;
+  try { decoded = UTF8.decode(Uint8Array.from(bytes)); } catch { return { text, repaired: false, broken: true }; }
+  if (decoded.includes('�')) return { text, repaired: false, broken: true };
+  return { text: decoded, repaired: true, broken: false };
+}
+
+/**
+ * Un texto del fabricante limpio, sin reparar: cada línea sin su viñeta, sin ™ ® ©, el espacio de no separación como
+ * espacio, sin los caracteres que no se ven, y después `cleanQuery` (una línea, un solo espacio entre palabras).
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function cleanLines(value) {
+  if (typeof value !== 'string') return '';
+  const lines = value.split(/\r\n|\r|\n/).map(line => line.replace(BULLET, ''));
+  return cleanQuery(lines.join('\n').replace(MARKS, '').replace(/ /g, ' ').replace(IGNORABLE, ''));
+}
+
+/**
+ * Un texto del fabricante listo para usar: reparado si hace falta (`repairText`) y limpio (`cleanLines`). Si lleva
+ * caracteres rotos que no se pueden reparar, `text` es '' y `broken` es true: ese texto no se usa.
+ * @param {unknown} value
+ * @returns {{ text: string, repaired: boolean, broken: boolean, before: string }}
+ */
+export function readText(value) {
+  const raw = typeof value === 'string' ? value : '';
+  const repair = repairText(raw);
+  if (repair.broken) return { text: '', repaired: false, broken: true, before: cleanLines(raw) };
+  return { text: cleanLines(repair.text), repaired: repair.repaired, broken: false, before: cleanLines(raw) };
+}
+
+/**
+ * Las líneas de un texto, cada una reparada y limpia como `readText`, sin las vacías. La reparación se decide con el
+ * texto entero, como en `readText`.
+ * @param {unknown} value
+ * @returns {string[]}
+ */
+export function readLines(value) {
+  const raw = typeof value === 'string' ? value : '';
+  const repair = repairText(raw);
+  if (repair.broken) return [];
+  return repair.text.split(/\r\n|\r|\n/).map(cleanLines).filter(Boolean);
+}
+
+/**
+ * Código de la página que sobrevivió a la descarga: una etiqueta o una entidad de HTML, o el código corto de un
+ * constructor de páginas (un corchete seguido de un nombre en minúsculas con un guion bajo: «[vc_row …]»,
+ * «[/vc_column_text]»). Un corchete en la escritura de siempre («[opcionalmente en silicona]») es texto.
+ */
+const PAGE_CODE = /<\/?[a-z][a-z0-9]*(?:\s[^<>]*)?\/?>|<!--|&(?:[a-z][a-z0-9]{1,30}|#\d{1,7}|#x[0-9a-f]{1,6});|\[\/?[a-z][a-z0-9]*_[a-z0-9_]*(?=[\s\]=])/i;
+/** ¿El texto lleva código de la página? */
+export const hasPageCode = text => PAGE_CODE.test(String(text ?? ''));
+
+// El inglés, con la prueba de la revisión de lo bajado: un texto de ocho palabras o más con más palabras comunes del
+// inglés que del español, y al menos tres.
+const SPANISH_WORDS = new Set('el la los las de del en con para por que una un es se su sus al y o como más no sin sobre entre cuando este esta'.split(' '));
+const ENGLISH_WORDS = new Set('the of and for with to in is are this that your our from by on as it be can or you will which an at'.split(' '));
+/** ¿El texto está en inglés? Un texto de menos de ocho palabras no se puede decir. */
+export function isEnglish(text) {
+  const words = String(text ?? '').toLowerCase().match(/[a-záéíóúñ]+/g) ?? [];
+  if (words.length < 8) return false;
+  const spanish = words.filter(word => SPANISH_WORDS.has(word)).length;
+  const english = words.filter(word => ENGLISH_WORDS.has(word)).length;
+  return english > spanish && english >= 3;
+}
+
+/** Títulos que son de relleno, no el nombre de un producto. */
+export const PLACEHOLDER_TITLES = Object.freeze(['NUEVO', 'NEW', 'TEST', 'PRUEBA', 'PRODUCTO']);
+/** ¿Es un texto de relleno («#N/A», «Lorem ipsum»)? */
+export const isPlaceholderText = text => /^\s*(?:#?N\/A|#VALUE!|#REF!|null|undefined)\s*$/i.test(String(text ?? '')) || /lorem ipsum/i.test(String(text ?? ''));
+
+/** Cuántas palabras tiene un texto (tramos de letras o cifras). */
+export const wordCount = text => (String(text ?? '').match(/[\p{L}\p{N}]+/gu) ?? []).length;
+
+/**
+ * Lo que las reglas de redacción del sitio encuentran en un texto, con las mismas funciones que el validador usa para
+ * ese campo (scripts/catalog-text.mjs): las reglas del escáner (`textFindings`; en una norma, sin R-RULE-04), un número
+ * con forma de teléfono (salvo en un código), una dirección de correo y lo que no se publica del registro de
+ * investigación; además, que esté limpio como lo pide el validador (`cleanQuery` y sin caracteres invisibles). Cada
+ * regla una vez, con lo encontrado.
+ * @param {string} text el texto ya limpio
+ * @param {'text' | 'code' | 'standard'} kind
+ * @param {{ urls: string[], notes: string[] }} leaks lo que no se publica del registro (`registryLeaks`)
+ * @returns {{ rule: string, found: string }[]}
+ */
+export function textProblems(text, kind, leaks) {
+  const problems = [];
+  const seen = new Set();
+  const add = (rule, found) => {
+    if (seen.has(rule)) return;
+    seen.add(rule);
+    problems.push({ rule, found });
+  };
+  if (cleanQuery(text) !== text || invisibleAt(text)) add('texto que no está limpio', text);
+  for (const { id, title, found } of textFindings(text, { skip: kind === 'standard' ? ['R-RULE-04'] : [] })) add(`${id}, ${title}`, found);
+  if (kind !== 'code') for (const match of phoneShapedNumbers(text)) add('R-RULE-24, número con forma de teléfono', match[0]);
+  for (const address of emailAddresses(text)) add('R-RULE-24, dirección de correo', address);
+  const { urls, notes } = registryFindings(text, leaks);
+  for (const url of urls) add('R-RULE-13, enlace del registro de investigación', url);
+  for (const note of notes) add('R-RULE-13, nota del registro de investigación', note);
+  return problems;
+}
+
+/**
+ * Cómo compara el catálogo dos modelos de una marca (`validateCatalog`, src/lib/catalog-policy.mjs): sin acentos, sin
+ * los espacios de los extremos y en minúsculas; los guiones y los demás signos cuentan («AB-1» y «ab-1» son el mismo
+ * modelo; «AB-1» y «AB1», no). tests/importar-identidad.test.mjs comprueba que da lo mismo que el validador.
+ * @param {unknown} value
+ */
+export const modelKey = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
+
+/** Cómo compara el sitio dos textos (nombres, etiquetas): `normalizeText`. */
+export const sameText = (a, b) => normalizeText(a) === normalizeText(b);
+
+/**
+ * El identificador de un texto: sin acentos, en minúsculas, y cada tramo de lo que no es una letra inglesa o una cifra,
+ * un guion («Arnés PC-100/K» → «arnes-pc-100-k»).
+ * @param {unknown} value
+ */
+export const slugOf = value => normalizeText(value).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
