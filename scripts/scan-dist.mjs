@@ -31,15 +31,17 @@ import { DEVELOPMENT_NOTICE, EXAMPLE_TAG, PREVIEW_NOTICE } from '../src/lib/site
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SKIP_LINK_TEXT = 'Saltar al contenido';
 const TEXT_EXTENSIONS = new Set(['.html', '.htm', '.js', '.mjs', '.css', '.json', '.txt', '.xml', '.svg', '.webmanifest', '.map']);
-// R-PUB-05 · Archivos que admite la salida, páginas incluidas: Cloudflare Pages, el alojamiento propuesto para el
-// lanzamiento (docs/publicacion.md), admite en su plan gratuito 20,000 archivos por despliegue. El número y su motivo
-// van juntos: si cambia el alojamiento o su plan, se cambian los dos aquí (y docs/publicacion.md, sección 2). Con más
-// archivos el escáner falla; desde el 90 % del límite avisa, sin hacer fallar --strict, para que se vea antes de llegar.
-export const MAX_OUTPUT_FILES = 20000;
-const MAX_OUTPUT_FILES_REASON = 'Cloudflare Pages, plan gratuito, admite 20,000 archivos por despliegue';
-const OUTPUT_FILES_WARNING = Math.ceil(MAX_OUTPUT_FILES * 0.9);
 /** Una cifra con la coma de los miles («20,000»). */
 const thousands = number => number.toLocaleString('en-US');
+// R-PUB-05 · Archivos que admite la salida, páginas incluidas: Cloudflare Pages, el alojamiento propuesto para el
+// lanzamiento (docs/publicacion.md), admite en su plan gratuito 20,000 archivos por despliegue. El número se escribe
+// solo en MAX_OUTPUT_FILES; su motivo, MAX_OUTPUT_FILES_REASON, lo toma de ahí. Si cambia el alojamiento o su plan, se
+// cambia el número aquí, el nombre del alojamiento en el motivo si es otro, docs/publicacion.md (sección 2) y las cuatro
+// pruebas de R-PUB-05 de tests/scan-dist.test.mjs, que escriben el número y sus fronteras a mano. Con más archivos el
+// escáner falla; desde el 90 % del límite avisa, sin hacer fallar --strict, para que se vea antes de llegar.
+export const MAX_OUTPUT_FILES = 20000;
+const MAX_OUTPUT_FILES_REASON = `Cloudflare Pages, plan gratuito, admite ${thousands(MAX_OUTPUT_FILES)} archivos por despliegue`;
+const OUTPUT_FILES_WARNING = Math.ceil(MAX_OUTPUT_FILES * 0.9);
 
 // ---------------------------------------------------------------------------------------------------
 // Texto
@@ -1011,7 +1013,7 @@ export const CHECKS = [
   ['R-A11Y-06', 'Los enlaces y botones tienen texto o aria-label (WARN).'],
   ['R-A11Y-07', 'Cada imagen tiene atributo alt.'],
   ['BUILD', 'La carpeta no contiene restos de una compilación fallida (.prerender/).'],
-  ['R-PUB-05', `La carpeta que se revisa, en los dos modos, tiene como máximo ${thousands(MAX_OUTPUT_FILES)} archivos, páginas incluidas: ${MAX_OUTPUT_FILES_REASON}. Con más, FAIL; desde el 90 % (${thousands(OUTPUT_FILES_WARNING)} archivos), WARN, que no hace fallar --strict: avisa antes de llegar al límite. El resumen dice cuántos archivos tiene la salida. El número y su motivo están en MAX_OUTPUT_FILES de scripts/scan-dist.mjs: si cambia el alojamiento, se cambian ahí (docs/publicacion.md).`],
+  ['R-PUB-05', `La carpeta que se revisa, en los dos modos, tiene como máximo ${thousands(MAX_OUTPUT_FILES)} archivos, páginas incluidas: ${MAX_OUTPUT_FILES_REASON}. Con más, FAIL; desde el 90 % (${thousands(OUTPUT_FILES_WARNING)} archivos), WARN, que no hace fallar --strict: avisa antes de llegar al límite. El resumen dice cuántos archivos tiene la salida. El número está en MAX_OUTPUT_FILES de scripts/scan-dist.mjs y su motivo en MAX_OUTPUT_FILES_REASON, que toma el número de ahí: si cambia el alojamiento, se cambian ahí (docs/publicacion.md).`],
 ];
 
 // ---------------------------------------------------------------------------------------------------

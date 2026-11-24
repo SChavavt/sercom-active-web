@@ -2272,3 +2272,19 @@ test('R-PUB-05: el resumen dice cuántos archivos tiene la salida y el límite; 
     await removeTree(directory);
   }
 });
+
+test('R-PUB-05: el número del límite se escribe una sola vez, en MAX_OUTPUT_FILES, y su motivo lo toma de ahí; --rules dice dónde están', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const source = await readFile(join(ROOT, 'scripts', 'scan-dist.mjs'), 'utf8');
+  // Fuera de los comentarios, el número aparece una vez: en la constante.
+  const code = source.split('\n').filter(line => !/^\s*(\/\/|\/\*|\*)/.test(line)).join('\n');
+  assert.equal(code.match(/\b20,?000\b/g)?.length, 1, 'el límite se escribe una sola vez');
+  assert.match(source, /^export const MAX_OUTPUT_FILES = 20000;$/m);
+  const reason = source.match(/^const MAX_OUTPUT_FILES_REASON = (.+);$/m)?.[1] ?? '';
+  assert.match(reason, /\$\{[^}]*MAX_OUTPUT_FILES\)?\}/, 'el motivo toma el número de MAX_OUTPUT_FILES');
+  assert.doesNotMatch(reason.replace(/\$\{[^}]*\}/g, ''), /\d/, 'el motivo no escribe otro número');
+  const doc = CHECKS.filter(([id]) => id === 'R-PUB-05').map(([, text]) => text).join('\n');
+  assert.match(doc, /MAX_OUTPUT_FILES_REASON/);
+  assert.match(doc, /MAX_OUTPUT_FILES /);
+});
