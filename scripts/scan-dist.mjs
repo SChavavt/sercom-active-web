@@ -26,6 +26,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isPublicRetired } from '../src/lib/catalog-policy.mjs';
+import { readCatalog } from './catalog-files.mjs';
 import { DEVELOPMENT_NOTICE, EXAMPLE_TAG, PREVIEW_NOTICE } from '../src/lib/site-data-core.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -1008,11 +1009,15 @@ export const CHECKS = [
 // Datos del proyecto
 // ---------------------------------------------------------------------------------------------------
 
-/** Lee los datos que el escáner compara con la salida. */
+/**
+ * Lee los datos que el escáner compara con la salida. El catálogo es el que ve la compilación: catalog.json unido a los
+ * archivos del importador (`readCatalog`, scripts/catalog-files.mjs). Así las páginas de producto que espera R-RULE-14
+ * son las de todas las fichas, también las importadas: una compilación que perdiera esos archivos falla ahí.
+ */
 export async function loadProjectData(root = ROOT) {
   const read = async path => JSON.parse(await readFile(join(root, path), 'utf8'));
-  const [business, catalog, brands, examples, registry] = await Promise.all([
-    read('src/data/business.json'), read('src/data/catalog.json'), read('src/data/brands.json'),
+  const [business, { catalog }, brands, examples, registry] = await Promise.all([
+    read('src/data/business.json'), readCatalog(root), read('src/data/brands.json'),
     read('src/data/preview/example-products.json'), read('research/Sercom_Active_Fuentes_Catalogos.json'),
   ]);
   return { business, catalog, brands, examples, registry };

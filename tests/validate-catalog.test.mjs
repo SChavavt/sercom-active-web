@@ -263,3 +263,71 @@ test('la línea del registro dice cuántas entidades salieron del portal, solo s
   const references = registry.sources.reduce((count, source) => count + source.resources.length, 0);
   assert.equal(lines[0], `Registro: ${registry.sources.length} entidades (${withdrawn} ${withdrawn === 1 ? 'retirada' : 'retiradas'} del portal) / ${references} referencias.`);
 });
+
+// --- Archivos del importador (src/data/importado/): el validador revisa el catálogo unido, como lo ve la compilación ---
+const SOURCE = { url: 'https://example.invalid/importado', checkedOn: '2026-11-23' };
+const APPROVAL = { by: 'Revisor de prueba', on: '2026-11-23', supplyConfirmed: true };
+/** Una ficha importada sintética de Ansell, aprobada, con un texto como el de una escrita a mano. */
+const imported = (index, change = {}) => ({
+  id: `ansell-importado-${index}`, brandId: 'ansell', model: `IMP-${index}`, name: `Guante importado ${index} de las pruebas`, categoryIds: ['manos'], status: 'approved',
+  description: 'Guante importado que solo existe en las pruebas.', characteristics: ['Dato importado A', 'Dato importado B', 'Dato importado C'], saleUnit: 'par',
+  source: SOURCE, approval: APPROVAL, ...change,
+});
+const importedFile = (brandId, products) => JSON.stringify({ schemaVersion: 1, brandId, products });
+/** Corre el validador con el catálogo dado y estos archivos en src/data/importado/ (nombre → contenido). */
+async function validateImported(files, catalogData = catalogOf(product(1))) {
+  const tree = {
+    [DATA_FILES.catalog]: JSON.stringify(catalogData), [DATA_FILES.registry]: registryText, [DATA_FILES.brands]: brandsText, [DATA_FILES.examples]: examplesText,
+  };
+  for (const [name, content] of Object.entries(files)) tree[`src/data/importado/${name}`] = content;
+  const root = await makeTree(tree);
+  try {
+    return await validateProject(root);
+  } finally {
+    await removeTree(root);
+  }
+}
+const catalogLine = lines => lines.find(line => line.startsWith('Catálogo:'));
+
+test('con archivos importados válidos, el resumen dice cuántas fichas son escritas a mano y cuántas importadas, de cuántos archivos', async () => {
+  const result = await validateImported({ 'ansell.json': importedFile('ansell', [imported(1), imported(2, { status: 'draft' })]), 'LEEME.md': '# Nota\n', 'notas.txt': 'no se lee' });
+  assert.deepEqual(result.errors, []);
+  assert.equal(catalogLine(result.lines), 'Catálogo: 3 productos (1 escrito a mano y 2 importados de 1 archivo) / 2 aprobados / 0 retirados con página informativa.');
+  // Dos archivos (uno vacío también cuenta).
+  const two = await validateImported({ 'ansell.json': importedFile('ansell', [imported(1)]), '3m.json': importedFile('3m', []) }, catalogOf(product(1), product(2)));
+  assert.deepEqual(two.errors, []);
+  assert.equal(catalogLine(two.lines), 'Catálogo: 3 productos (2 escritos a mano y 1 importado de 2 archivos) / 3 aprobados / 0 retirados con página informativa.');
+  // Sin archivos .json (la carpeta con su nota, o sin carpeta), la línea es la de siempre.
+  for (const files of [{}, { 'LEEME.md': '# Nota\n' }]) {
+    const plain = await validateImported(files);
+    assert.deepEqual(plain.errors, []);
+    assert.equal(catalogLine(plain.lines), 'Catálogo: 1 productos / 1 aprobados / 0 retirados con página informativa.');
+  }
+});
+
+test('lo que impide unir un archivo importado se dice primero, y las demás revisiones siguen sobre lo que sí se unió', async () => {
+  const result = await validateImported({
+    'ansell.json': importedFile('ansell', [imported(1), imported(2, { id: 'guante-ficticio-1' })]),
+    // Una ficha que sí se une y rompe una regla: la revisa validateCatalog, con su etiqueta.
+    'otro.json': importedFile('ansell', [imported(3)]),
+  }, catalogOf(product(1, { status: 'approved', description: undefined })));
+  assert.deepEqual(result.errors, [
+    'importado/ansell.json: products[1] (guante-ficticio-1): ese id ya existe en catalog.json; un producto escrito a mano no se importa.',
+    'importado/otro.json: el brandId del archivo es "ansell"; el nombre de un archivo importado es su brandId (importado/ansell.json).',
+    'products[0]: falta descripción o unidad de venta.',
+  ]);
+});
+
+test('un archivo importado que no es JSON válido y una subcarpeta son errores que los nombran; otro archivo no se lee', async () => {
+  const result = await validateImported({
+    'ansell.json': '{ "schemaVersion": 1, ',
+    'sub/3m.json': importedFile('3m', []),
+    '.oculto.json': importedFile('3m', []),
+    'ansell.json.bak': 'no se lee',
+  });
+  assert.deepEqual(result.errors, [
+    'importado/.oculto.json: el nombre empieza con un punto y la compilación no lee ese archivo; el nombre de un archivo importado es su brandId.',
+    'importado/ansell.json: no es JSON válido; genera el archivo otra vez con el importador.',
+    'importado/sub: es una carpeta; los archivos importados van directamente en importado/ (la compilación no lee las subcarpetas).',
+  ]);
+});

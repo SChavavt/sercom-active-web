@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { CHECKS, RULES, SOON_EXPRESSIONS, scanDist } from '../scripts/scan-dist.mjs';
+import { CHECKS, loadProjectData as loadScannerData, RULES, SOON_EXPRESSIONS, scanDist } from '../scripts/scan-dist.mjs';
 import { DEVELOPMENT_NOTICE, EXAMPLE_TAG, PREVIEW_NOTICE } from '../src/lib/site-data-core.mjs';
 import { emptiedCatalog, loadProjectData, makeTree, readText, removeTree, ROOT } from './helpers.mjs';
 
@@ -2184,4 +2184,28 @@ test('R-FOTO-02: un punto antes del nombre lo hace otro nombre, con letras ingle
   for (const body of [`<img src="/_astro/x.${accented}" alt="A">`, `<img src="/_astro/.${accented}" alt="A">`]) {
     assert.deepEqual(failedIds(await scan({ [`_astro/${accented}`]: 'imagen', 'pagina/index.html': page(body) })), ['R-FOTO-02'], body);
   }
+});
+
+test('R-RULE-14: el escáner lee el catálogo unido con los archivos importados: una compilación que pierde la página de una ficha importada falla', async () => {
+  // Una carpeta de proyecto sintética: los datos del repositorio, un catálogo con una ficha escrita a mano y un archivo
+  // importado con otra. Solo lo que lee R-RULE-14 (id y estado). Datos exclusivamente de prueba.
+  const handWritten = { ...emptiedCatalog(data.catalog), products: [{ id: 'guante-escrito-a-mano', brandId: 'ansell', status: 'approved' }] };
+  const files = {
+    'src/data/catalog.json': JSON.stringify(handWritten),
+    'src/data/importado/ansell.json': JSON.stringify({ schemaVersion: 1, brandId: 'ansell', products: [{ id: 'ansell-importado-1', brandId: 'ansell', status: 'approved' }] }),
+  };
+  for (const path of ['src/data/business.json', 'src/data/brands.json', 'src/data/preview/example-products.json', 'research/Sercom_Active_Fuentes_Catalogos.json']) files[path] = await readText(path);
+  const root = await makeTree(files);
+  let loaded;
+  try {
+    loaded = await loadScannerData(root);
+  } finally {
+    await removeTree(root);
+  }
+  assert.deepEqual(loaded.catalog.products.map(product => product.id), ['guante-escrito-a-mano', 'ansell-importado-1']);
+  assert.deepEqual(loaded.catalog.origins, { 'ansell-importado-1': { file: 'src/data/importado/ansell.json', index: 0 } });
+  const pages = { 'productos/guante-escrito-a-mano/index.html': page(), 'productos/ansell-importado-1/index.html': page() };
+  assert.deepEqual(failures(await scan(pages, { data: loaded })), []);
+  const lost = await scan({ 'productos/guante-escrito-a-mano/index.html': page() }, { data: loaded });
+  assert.deepEqual(failures(lost).map(finding => [finding.id, finding.message]), [['R-RULE-14', 'falta la página de producto «ansell-importado-1»']]);
 });

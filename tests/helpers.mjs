@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
+import { readCatalog } from '../scripts/catalog-files.mjs';
 
 /** Carpeta del proyecto. */
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -11,10 +12,14 @@ export const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const readText = path => readFile(join(ROOT, path), 'utf8');
 export const readJson = async path => JSON.parse(await readText(path));
 
-/** Los archivos de datos del proyecto, tal como están en el repositorio. */
+/**
+ * Los archivos de datos del proyecto, tal como están en el repositorio. El catálogo es el que ve la compilación:
+ * catalog.json unido a los archivos del importador de src/data/importado/ (`readCatalog`, scripts/catalog-files.mjs),
+ * con `origins` para las fichas importadas.
+ */
 export async function loadProjectData() {
-  const [business, catalog, brands, examples, registry] = await Promise.all([
-    readJson('src/data/business.json'), readJson('src/data/catalog.json'), readJson('src/data/brands.json'),
+  const [business, { catalog }, brands, examples, registry] = await Promise.all([
+    readJson('src/data/business.json'), readCatalog(ROOT), readJson('src/data/brands.json'),
     readJson('src/data/preview/example-products.json'), readJson('research/Sercom_Active_Fuentes_Catalogos.json'),
   ]);
   return { business, catalog, brands, examples, registry };
