@@ -1,6 +1,8 @@
 ---
-// Fotografía de un producto (`PublicImage`), en la tarjeta (`place="card"`) y en la ficha (`place="page"`). Solo de
-// compilación. Dos formas:
+// Fotografía de un producto (`PublicImage`), en la tarjeta de una lista con barra lateral (`place="card"`: CatalogGrid),
+// en la de una fila de cuatro sobre toda la lámina (`place="card-row"`: ProductGrid y «Más productos…» de la ficha; las
+// dos tarjetas nombran los mismos archivos y solo cambia `sizes`) y en la ficha (`place="page"`). Solo de compilación.
+// Dos formas:
 //   - `file`: un archivo de src/assets/productos/. Se dibuja con un solo <img> (sin <picture> ni <source>): getImage
 //     de astro:assets lo convierte a WebP, el único formato, en los anchos de su lugar (`photoFiles` de
 //     src/lib/photo-sizes.mjs: 320, 640 y 1000 px en la ficha, 320 y 640 en la tarjeta, nunca más anchos que el
@@ -22,11 +24,10 @@
 // Qué archivo baja un navegador: el más chico de la lista que cubre el ancho que ocupa la foto (`sizes`) por la
 // densidad de la pantalla. Como 640 es el doble de 320 y 1000 es 1.56 veces 640, nunca baja un archivo de más del doble
 // de lo que ocupa la foto en píxeles de la pantalla, salvo debajo de 320: una foto que ocupa menos de 160 píxeles de
-// pantalla (una alta en una tarjeta de celular, a densidad 1) baja igual el de 320. Eso vale mientras `sizes` diga el
-// ancho que ocupa: en computadora la tarjeta declara el marco más ancho (323 px), y en una lista de tarjetas más
-// angostas (242 px en una categoría a 1440, 295 a 1280) una pantalla de densidad 1 baja el de 640. Los marcos son los que mide
-// src/lib/photo-sizes.mjs: la tarjeta, de 242 a 323 px en computadora, la mitad de la pantalla en celular y 359 px en
-// tableta (a densidad 2 pide hasta 718, y la lista de la tarjeta termina en 640); la ficha, hasta 690 px. El techo es
+// pantalla (una alta en una tarjeta de celular, a densidad 1) baja igual el de 320. Eso vale mientras `sizes` no diga
+// más de lo que ocupa la foto: las tarjetas declaran su caja rango por rango (src/lib/photo-sizes.mjs: de 227 a 323 px
+// de ancho en computadora según el lugar y el ancho de la ventana, la mitad de la pantalla en celular y de 325 a 524 en
+// tableta); la ficha, todavía un ancho fijo en tableta y en computadora (hasta 690 px). El techo es
 // la foto misma: el validador acepta desde 400 px por el lado más largo (scripts/product-photos.mjs), ningún archivo
 // es más ancho que el original y ninguno pasa de 1000 px; en una pantalla de densidad 2 o 3 que pide más, el navegador
 // amplía el más ancho que hay.
@@ -37,12 +38,13 @@
 import type { ImageMetadata } from 'astro';
 import { getImage } from 'astro:assets';
 import type { PublicImage } from '../types/site.ts';
-import { photoFiles, photoSizes } from '../lib/photo-sizes.mjs';
+import { photoFiles, photoSizes, type PhotoPlace } from '../lib/photo-sizes.mjs';
 
 interface Props {
   image: PublicImage;
-  /** `card`: tarjeta de producto. `page`: ficha del producto. */
-  place: 'card' | 'page';
+  /** `card`: tarjeta de una lista con barra lateral. `card-row`: tarjeta de una fila de cuatro sobre toda la lámina.
+   *  `page`: ficha del producto. Las dos tarjetas nombran los mismos archivos y solo cambian `sizes`. */
+  place: PhotoPlace;
   /** Clase del <img>. */
   class: string;
   /** Producto al que pertenece la foto: lo nombra el mensaje de error. */

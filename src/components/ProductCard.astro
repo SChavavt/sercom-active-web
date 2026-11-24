@@ -27,9 +27,13 @@ interface Props {
   headingLevel?: 2 | 3 | 4;
   /** Clases de columna, por ejemplo `span-3` (ProductGrid las pone). */
   class?: string;
+  /** La tarjeta va en una fila de cuatro sobre toda la lámina (ProductGrid y «Más productos…» de la ficha), no en una
+   *  lista junto a la barra lateral (CatalogGrid): desde 1360 px su marco es más ancho, y la foto lo dice en `sizes`.
+   *  No cambia nada más de la tarjeta. */
+  row?: boolean;
 }
 
-const { product, headingLevel = 3, class: className } = Astro.props;
+const { product, headingLevel = 3, class: className, row = false } = Astro.props;
 const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
 const pageUrl = absoluteUrl(product.url, Astro.site);
 const quote = contactLinks.product({ brandName: product.brandName, code: product.code, name: product.name, url: pageUrl });
@@ -40,7 +44,7 @@ const categoryId = product.categoryIds[0];
   <div class:list={['product__media', { 'product__media--photo': product.image }]}>
     {product.isExample && <Tag>{EXAMPLE_TAG}</Tag>}
     {product.image ? (
-      <ProductPhoto image={product.image} place="card" class="product__img" productId={product.id} />
+      <ProductPhoto image={product.image} place={row ? 'card-row' : 'card'} class="product__img" productId={product.id} />
     ) : (
       <span class="product__plate"><Icon name={categoryIcon(categoryId ?? '')} class="icon--fine" /></span>
     )}
