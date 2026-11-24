@@ -132,7 +132,7 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
   }
 
   let nouns = 0;
-  if ('categories' in settings) checkMap('categories', (key, name, entry) => {
+  if ('categories' in settings) checkMap('categories', (key, _name, entry) => {
     if (entry === null || entry === CATEGORY_OUT) return;
     if (!isRecord(entry)) return say(key, `debe ser { categoryIds, noun?, alone? }, null (no decide) o «${CATEGORY_OUT}» (fuera de las diez categorías).`);
     for (const field of Object.keys(entry)) if (!CATEGORY_ENTRY_KEYS.has(field)) say(`${key}.${field}`, 'clave desconocida; una entrada lleva categoryIds y, si hace falta, noun y alone.');

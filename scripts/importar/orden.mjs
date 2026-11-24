@@ -1,0 +1,216 @@
+// La orden del importador, sin la línea de comandos: lee la carpeta bajada y los datos del proyecto, revisa, transforma,
+// convierte las fotos, revisa el resultado entero con el validador y, si nada la detiene, escribe el archivo de la
+// marca, sus fotos y su informe. scripts/importar-catalogo.mjs la llama con los argumentos; las pruebas, con una copia
+// temporal de los datos del proyecto.
+//
+// Nada queda a medias: todo se arma en memoria (las fotos, en una carpeta temporal) y los archivos se reemplazan al
+// final. Si algo falla al escribir, se devuelve lo que había. Con `simulate` se hace todo, también convertir las fotos,
+// y no se escribe nada.
+import { existsSync } from 'node:fs';
+import { copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { mergeCatalog } from '../../src/lib/catalog-merge.mjs';
+import { photoSourceErrors, validateCatalog } from '../../src/lib/catalog-policy.mjs';
+import { CATALOG_FILE, IMPORTED_DIRECTORY, readImportedFiles } from '../catalog-files.mjs';
+import { reviewCatalogText } from '../catalog-text.mjs';
+import { checkProductPhotos, PHOTO_FOLDER } from '../product-photos.mjs';
+import { validateModule } from './ajustes.mjs';
+import { auditRows } from './auditoria.mjs';
+import { dropText } from './contenido.mjs';
+import { pageAddress, parseRows, ROWS_FILE, textOf } from './entrada.mjs';
+import { convertPhoto, imageFor, photoFile } from './fotos.mjs';
+import { countBlocks, renderFinding, renderReport, renderStops, renderSummary } from './informe.mjs';
+import { ordered, transformRows } from './transformar.mjs';
+
+/** La carpeta de los módulos de las marcas. */
+export const MODULES_DIRECTORY = fileURLToPath(new URL('./marcas/', import.meta.url));
+/** Los archivos de datos que lee la orden, relativos a la carpeta del proyecto. */
+const REGISTRY_FILE = 'research/Sercom_Active_Fuentes_Catalogos.json';
+const BRANDS_FILE = 'src/data/brands.json';
+const EXAMPLES_FILE = 'src/data/preview/example-products.json';
+/** Cuántas fotos se convierten a la vez. */
+const PHOTO_WORKERS = 4;
+
+/** El archivo de la marca y su informe, relativos a la carpeta del proyecto. */
+export const brandFile = brandId => `${IMPORTED_DIRECTORY}/${brandId}.json`;
+export const reportFile = brandId => `${IMPORTED_DIRECTORY}/${brandId}.informe.md`;
+/** El texto del archivo de una marca: JSON con dos espacios y un salto de línea al final. */
+export const fileText = (brandId, products) => `${JSON.stringify({ schemaVersion: 1, brandId, products }, null, 2)}\n`;
+
+/** Las filas en un orden que no depende del orden de la descarga: por su página y, entre iguales, por su texto. */
+const sortRows = rows => rows
+  .map(row => ({ row, key: pageAddress(row?.url), text: JSON.stringify(row) }))
+  .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.text < b.text ? -1 : a.text > b.text ? 1 : 0))
+  .map(entry => entry.row);
+
+/** Corre `work` sobre cada elemento, `workers` a la vez, y devuelve los resultados en el orden de la lista. */
+async function pool(items, workers, work) {
+  const results = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(workers, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      results[index] = await work(items[index]);
+    }
+  }));
+  return results;
+}
+
+const fail = (stops, brand) => ({ ok: false, stops, lines: renderStops(brand, stops) });
+
+/**
+ * Importa una marca.
+ * @param {{
+ *   root: string, brandId: string, folder: string, simulate?: boolean, acceptDrop?: boolean,
+ *   modulesDirectory?: string, module?: Record<string, any>,
+ *   beforeWrite?: (path: string) => void | Promise<void>,
+ * }} options `root`: la carpeta del proyecto; `folder`: la carpeta bajada; `module`: el módulo de la marca ya cargado
+ *   (si no, se carga de `modulesDirectory`); `beforeWrite`: se llama antes de escribir o quitar cada archivo (las
+ *   pruebas lo usan para hacer fallar una escritura a la mitad)
+ * @returns {Promise<{ ok: boolean, stops: string[], lines: string[], records?: any[], report?: any, written?: string[] }>}
+ */
+export async function importBrand({ root, brandId, folder, simulate = false, acceptDrop = false, modulesDirectory = MODULES_DIRECTORY, module, beforeWrite = () => {} }) {
+  const readJson = async path => JSON.parse(await readFile(join(root, path), 'utf8'));
+  const [brands, registry, handWritten, examples] = await Promise.all([readJson(BRANDS_FILE), readJson(REGISTRY_FILE), readJson(CATALOG_FILE), readJson(EXAMPLES_FILE)]);
+  const brand = (Array.isArray(brands) ? brands : []).find(entry => entry?.id === brandId);
+  if (!brand) return fail([`«${brandId}» no es una marca de ${BRANDS_FILE}; usa el id de una marca, como golden-eagle.`], { id: brandId, name: brandId });
+
+  // El módulo de la marca, revisado.
+  let brandModule = module;
+  if (!brandModule) {
+    const path = join(modulesDirectory, `${brandId}.mjs`);
+    if (!existsSync(path)) return fail([`${brand.name} no tiene módulo: escribe scripts/importar/marcas/${brandId}.mjs con su configuración (docs/importar-un-catalogo.md dice cómo).`], brand);
+    brandModule = { ...(await import(pathToFileURL(path).href)) };
+  }
+  const categories = Array.isArray(handWritten?.categories) ? handWritten.categories : [];
+  const moduleErrors = validateModule(brandModule, { categoryIds: categories.map(category => category.id), brandId, registry, categories });
+  if (moduleErrors.length) return fail(moduleErrors.map(error => `El módulo de ${brandId}: ${error}`), brand);
+  const { settings } = brandModule;
+
+  // Las filas bajadas.
+  const rowsPath = join(folder, ROWS_FILE);
+  if (!existsSync(rowsPath)) return fail([`${folder} no tiene ${ROWS_FILE}: pasa la carpeta de la descarga de la marca, la que tiene ${ROWS_FILE} e imagenes/.`], brand);
+  const parsed = parseRows(await readFile(rowsPath, 'utf8'));
+  if (parsed.error) return fail([parsed.error], brand);
+  const rows = sortRows(parsed.rows);
+
+  // La revisión de lo bajado, antes de transformar nada.
+  const audit = auditRows(rows, settings);
+  if (audit.stops.length) return fail(audit.stops.map(renderFinding), brand);
+
+  // Lo que ya hay: el archivo de esta marca y los de las otras.
+  const imported = await readImportedFiles(root);
+  if (imported.errors.length) return fail(imported.errors.map(error => `La carpeta ${IMPORTED_DIRECTORY}: ${error}`), brand);
+  const own = brandFile(brandId);
+  const existingFile = imported.files.find(entry => entry.file === own);
+  const otherFiles = imported.files.filter(entry => entry.file !== own);
+  const existing = existingFile?.data && Array.isArray(existingFile.data.products) ? existingFile.data : null;
+
+  const result = transformRows({ brand, rows, module: brandModule, handWritten, otherFiles, existing, registry, brands, notices: audit.notices, acceptDrop });
+  if (result.stops.length) return fail(result.stops, brand);
+  const { records, report } = result;
+
+  // Las fotos: cada una convertida en una carpeta temporal.
+  const work = await mkdtemp(join(tmpdir(), 'importar-'));
+  try {
+    const photosDir = join(work, 'fotos');
+    await mkdir(photosDir);
+    const byId = new Map(records.map(record => [record.id, record]));
+    const base = resolve(folder);
+    const converted = await pool(result.photoJobs, PHOTO_WORKERS, async job => {
+      const path = resolve(base, job.file);
+      if (!path.startsWith(base + sep)) return { job, problem: 'la foto está fuera de la carpeta de la descarga' };
+      let data;
+      try { data = await readFile(path); } catch { return { job, problem: 'el archivo de la foto no está en la carpeta' }; }
+      return { job, ...(await convertPhoto(data, (settings.placeholderPhotos ?? []).filter(value => /^[0-9a-f]{64}$/.test(value)))) };
+    });
+    const photos = new Map();
+    for (const item of converted) {
+      const record = byId.get(item.job.id);
+      if ('problem' in item) { dropText(report, 'foto', item.problem, textOf(record.source?.url)); continue; }
+      await writeFile(join(photosDir, photoFile(record.id)), item.data);
+      photos.set(photoFile(record.id), item.data);
+      record.image = imageFor(record);
+    }
+    const final = records.map(ordered);
+
+    // Las fotos de las fichas conservadas siguen en la carpeta del proyecto: se revisan con las nuevas.
+    for (const record of final) {
+      const file = record.image?.file;
+      if (record.status !== 'approved' || !file || photos.has(file)) continue;
+      const current = join(root, PHOTO_FOLDER, file);
+      if (existsSync(current)) await copyFile(current, join(photosDir, file));
+    }
+
+    // El resultado entero frente al validador: si algo no pasa, no se escribe nada.
+    const merged = mergeCatalog(handWritten, [...otherFiles, { file: own, data: { schemaVersion: 1, brandId, products: final } }]);
+    const errors = [
+      ...merged.errors, ...validateCatalog(merged.catalog, registry),
+      ...reviewCatalogText(merged.catalog, { registry, brands, examples }), ...photoSourceErrors(merged.catalog, registry),
+      ...await checkProductPhotos({ products: final }, photosDir, PHOTO_FOLDER),
+    ];
+    if (errors.length) return fail(['El resultado no pasa el validador del catálogo; es un defecto del importador o de la configuración de la marca:', ...errors], brand);
+
+    report.blocks = countBlocks(final);
+    report.written = final.length;
+    const json = fileText(brandId, final);
+    const markdown = renderReport(report, rows);
+    const lines = renderSummary(report, { simulate, photos: final.filter(record => record.image).length });
+    if (simulate) return { ok: true, stops: [], lines, records: final, report, written: [] };
+
+    // Las fotos de esta marca que ya no usa ninguna de sus fichas: las de su archivo de antes.
+    const used = new Set(final.map(record => record.image?.file).filter(Boolean));
+    const unused = [...new Set((existing?.products ?? []).map(record => record?.image?.file).filter(file => typeof file === 'string' && !used.has(file)))].sort();
+    const written = await replaceFiles(root, work, [
+      ...[...photos].map(([file, data]) => ({ path: `${PHOTO_FOLDER}/${file}`, data })),
+      { path: own, data: Buffer.from(json) },
+      { path: reportFile(brandId), data: Buffer.from(markdown) },
+      ...unused.map(file => ({ path: `${PHOTO_FOLDER}/${file}`, data: null })),
+    ], beforeWrite);
+    return { ok: true, stops: [], lines, records: final, report, written };
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Escribe (o quita, con `data: null`) cada archivo; si algo falla, devuelve todos a como estaban. Un archivo que ya
+ * tiene esos bytes no se toca.
+ * @returns {Promise<string[]>} los archivos que cambiaron
+ */
+async function replaceFiles(root, work, changes, beforeWrite) {
+  const backup = join(work, 'antes');
+  const done = [];
+  try {
+    for (const { path, data } of changes) {
+      const target = join(root, path);
+      const before = existsSync(target) ? await readFile(target) : null;
+      if (data === null ? before === null : before !== null && before.equals(data)) continue;
+      await beforeWrite(path);
+      const saved = join(backup, path);
+      if (before !== null) {
+        await mkdir(dirname(saved), { recursive: true });
+        await writeFile(saved, before);
+      }
+      done.push({ path, target, saved: before !== null ? saved : null });
+      if (data === null) await rm(target);
+      else {
+        await mkdir(dirname(target), { recursive: true });
+        const temporary = `${target}.importando`;
+        await writeFile(temporary, data);
+        await rename(temporary, target);
+      }
+    }
+  } catch (error) {
+    for (const { target, saved } of done.reverse()) {
+      await rm(`${target}.importando`, { force: true });
+      if (saved) await copyFile(saved, target);
+      else await rm(target, { force: true });
+    }
+    throw error;
+  }
+  return done.map(entry => entry.path);
+}
