@@ -136,6 +136,11 @@
 @container especificaciones (width < 26rem) {
   .producto__spec { grid-template-columns: minmax(0, 1fr); }
 }
+/* Letra agrandada: «Especificaciones», la palabra más larga de los títulos de la ficha, no cabe entera en un celular de
+   360 px con la letra al 200 %; se parte con guion dentro de su celda en lugar de ensanchar la página. */
+@container lamina (width < calc((1rem - 16px) * 400)) {
+  .producto__part-title { overflow-wrap: anywhere; hyphens: auto; }
+}
 
 /* Variantes: información, no controles (sin cursor ni cambio al pasar). En computadora, una fila por variante
    con su código a la derecha: en 5 columnas no cabe una división que caiga sobre la retícula. En tableta y

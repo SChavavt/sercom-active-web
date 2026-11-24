@@ -82,9 +82,17 @@ const attributesOf = html => [...html.matchAll(/<[a-zA-Z][^\s"'>/]*((?:"[^"]*"|'
   .map(match => [match[1], decodeEntities(match[2] ?? match[3] ?? match[4] ?? '')]);
 /** Texto que lee un visitante o un buscador: contenido de los elementos y atributos descriptivos. */
 function visibleText(html) {
+  return oneLine(decodeEntities(visibleParts(html).join(' \n ')));
+}
+/**
+ * Lo mismo que `visibleText`, por partes: el texto de la página y el valor de cada atributo de texto, cada uno solo.
+ * Para buscar un número (R-RULE-24): dos atributos seguidos («<option value="628768">», «<option value="9961">») no
+ * son un número.
+ */
+function visibleParts(html) {
   const body = withoutScripts(html);
   const attributes = attributesOf(body).filter(([name]) => TEXT_ATTRIBUTES.test(name)).map(([, value]) => value);
-  return oneLine(decodeEntities(`${body.replace(/<[^>]+>/g, ' ')} \n ${attributes.join(' \n ')}`));
+  return [body.replace(/<[^>]+>/g, ' '), ...attributes];
 }
 // Elementos en línea: no separan palabras, así que «GI<span>SA</span>» se lee «GISA».
 const INLINE_TAG = /<\/?(?:a|abbr|b|bdi|bdo|cite|code|data|del|dfn|em|font|i|ins|kbd|mark|q|s|samp|small|span|strong|sub|sup|time|u|var|wbr)\b[^>]*>/gi;
@@ -1825,9 +1833,12 @@ export async function scanDist(directory, options = {}) {
     }
     // Un número con forma de teléfono que no es el confirmado, salvo cuando es, entero, una aparición de un código
     // público de las fichas: un código no es un teléfono.
-    for (const match of phoneShapedNumbers(shown)) {
-      const number = match[0].replace(/\D/g, '');
-      if (!knownNumbers.has(number) && !insidePublicCode(shown, match, containing)) add('WARN', 'R-RULE-24', file, `número con forma de teléfono distinto del confirmado: ${match[0].trim()}`);
+    // Cada parte del texto visible por separado (`visibleParts`): dos atributos seguidos no forman un número.
+    for (const part of isHtml ? visibleParts(raw).map(piece => oneLine(decodeEntities(piece))) : []) {
+      for (const match of phoneShapedNumbers(part)) {
+        const number = match[0].replace(/\D/g, '');
+        if (!knownNumbers.has(number) && !insidePublicCode(part, match, containing)) add('WARN', 'R-RULE-24', file, `número con forma de teléfono distinto del confirmado: ${match[0].trim()}`);
+      }
     }
 
     // R-RULE-28, R-A11Y-06 y R-A11Y-07.

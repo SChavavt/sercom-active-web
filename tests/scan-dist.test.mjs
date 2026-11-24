@@ -2209,3 +2209,15 @@ test('R-RULE-14: el escáner lee el catálogo unido con los archivos importados:
   const lost = await scan({ 'productos/guante-escrito-a-mano/index.html': page() }, { data: loaded });
   assert.deepEqual(failures(lost).map(finding => [finding.id, finding.message]), [['R-RULE-14', 'falta la página de producto «ansell-importado-1»']]);
 });
+
+test('R-RULE-24: dos atributos seguidos no se leen como un solo número; uno con forma de teléfono sí da aviso', async () => {
+  // «Variante» de «Agregar a mi cotización» con los ids de variante que publica un fabricante: números de parte sueltos.
+  // Cada valor se lee solo: «628768» y «9961» no son el número «628768 9961».
+  const options = (...values) => `<h1>Acoples</h1><select>${values.map(value => `<option value="${value}">Pieza ${value}</option>`).join('')}</select>`;
+  assert.deepEqual((await scan({ 'pagina/index.html': page(options('628768', '9961', '62726')) })).findings, []);
+  assert.deepEqual((await scan({ 'pagina/index.html': page('<h1>Acoples</h1><img src="/a.png" alt="628768"><img src="/b.png" alt="9961">') })).findings, []);
+  // Un atributo que sí tiene forma de teléfono, o un texto visible con dos números juntos: aviso, como hoy.
+  for (const body of [options('5511223344'), options('55 1122 3344'), '<h1>Acoples</h1><p>628768 9961</p>', '<h1>Acoples</h1><p title="628768 9961">Pieza</p>']) {
+    assert.deepEqual(warnedIds(await scan({ 'pagina/index.html': page(body) })), ['R-RULE-24'], body);
+  }
+});

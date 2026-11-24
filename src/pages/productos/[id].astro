@@ -86,9 +86,15 @@ const description = product ? product.summary || undefined : `Este producto ya n
 const variantCount = product?.variants.length ?? 0;
 const variantFill = { 'data-fill-2': (2 - (variantCount % 2)) % 2, 'data-fill-4': (4 - (variantCount % 4)) % 4 };
 // Un código largo no cabe en una celda de tableta o celular sin partirse: entonces las variantes siguen en filas.
-// Una variante sin código propio (`code: ''`) muestra solo su etiqueta, sin elemento de código.
+// Una variante sin código propio (`code: ''`) muestra solo su etiqueta, sin elemento de código, y también la que lleva
+// su código como etiqueta (el importador lo hace cuando la del fabricante no sirve): el código se lee una vez.
+// Una etiqueta larga hace lo mismo que un código largo: con la letra al 200 %, una de 33 caracteres (la más larga de
+// las fichas escritas a mano) ocupa 6 renglones en una celda de tableta (768 px) y 5 en una de celular (360 px); las
+// de 34 a 42 caracteres medidas, de 4 a 8. Desde 34, las variantes van en filas (docs/diseno.md 11.4).
 const CHIP_CODE_MAX = 14;
-const variantRows = product?.variants.some(variant => variant.code.length > CHIP_CODE_MAX) ?? false;
+const CHIP_LABEL_MAX = 33;
+const shownCode = (variant: { label: string; code: string }) => (variant.code === variant.label ? '' : variant.code);
+const variantRows = product?.variants.some(variant => shownCode(variant).length > CHIP_CODE_MAX || [...variant.label].length > CHIP_LABEL_MAX) ?? false;
 
 // Más productos: primero los de sus categorías; si no hay otros, una selección variada del catálogo.
 const MORE_LIMIT = 4;
@@ -227,7 +233,7 @@ const moreOdd = more.items.length % 2 === 1;
             {product.variants.map(variant => (
               <li class="producto__chip">
                 <span class="producto__chip-label">{variant.label}</span>
-                {variant.code && <span class="producto__chip-code t-code"><span class="vh">Código </span>{variant.code}</span>}
+                {shownCode(variant) && <span class="producto__chip-code t-code"><span class="vh">Código </span>{variant.code}</span>}
               </li>
             ))}
             {!variantRows && <li class="producto__chip-fill" aria-hidden="true"></li>}
