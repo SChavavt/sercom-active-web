@@ -1,0 +1,89 @@
+---
+// Página de categoría (/categorias/{id}/) y, si tiene más de 48 productos, sus páginas siguientes
+// (/categorias/{id}/pagina/{n}/, de la 2 a la última): todas salen de este archivo. Una por categoría pública.
+// Página 1: bloque de título con el pictograma de 64 px, el nombre como H1 y la línea de subcategorías como entrada;
+// «Marcas en esta categoría» (R-CAT-05) solo si alguno de sus productos tiene una marca real; la misma barra
+// lateral y la misma retícula del catálogo (CatalogListing) con la fila de la categoría marcada; sin productos,
+// el estado vacío con WhatsApp a todo lo ancho; al final la banda de solicitud especial.
+// Página 2 en adelante: el título «{nombre}, página 2 de 11», la ruta con la categoría (enlace a la página 1) y
+// «Página 2 de 11» al final, el bloque de título con el pictograma y el nombre (sin la entrada ni «Marcas en esta
+// categoría», que son de la página 1), la misma barra lateral y la retícula con los productos de esa página.
+// Con más de una página, el paginador (Pager) va bajo la retícula en todas. El orden de los productos es el de su
+// listado (productsByCategory: una marca por turnos).
+// Sin campo de búsqueda: el encabezado ya tiene uno.
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import CatalogBand from '../../../components/CatalogBand.astro';
+import CatalogListing from '../../../components/CatalogListing.astro';
+import EmptyState from '../../../components/EmptyState.astro';
+import MoreLink from '../../../components/MoreLink.astro';
+import PageHeader from '../../../components/PageHeader.astro';
+import { contactDetails, contactLinks } from '../../../lib/contact.mjs';
+import { categoryIcon } from '../../../lib/icons.ts';
+import { pageCount, pageSlice } from '../../../lib/pagination.mjs';
+import { brands, categories, getBrand, getCategory, paths, productsByCategory, routes } from '../../../lib/site-data.mjs';
+import type { PublicBrand } from '../../../types/site.ts';
+import '../../../styles/pages/catalogo.css';
+
+// Una ruta por página: la 1 sin `pagina` (/categorias/{id}/) y las demás con «pagina/{n}», sacado de routes.
+export const getStaticPaths = (() => paths.categoryIds.flatMap(id => {
+  const count = pageCount(productsByCategory(id).length);
+  return Array.from({ length: count }, (_, index) => {
+    const page = index + 1;
+    return { params: { id, pagina: routes.categoryPage(id, page).slice(routes.category(id).length, -1) || undefined }, props: { page } };
+  });
+})) satisfies GetStaticPaths;
+
+const category = getCategory(Astro.params.id ?? '');
+if (!category) throw new Error(`Categoría desconocida: ${Astro.params.id}`);
+const { page } = Astro.props as { page: number };
+
+const list = productsByCategory(category.id);
+const count = pageCount(list.length);
+const first = page === 1;
+// R-CAT-05: marcas de la categoría, sacadas de sus productos con marca real (los ejemplos no tienen),
+// en el orden de «Marcas que manejamos». Solo en la página 1.
+const brandIds = new Set(list.map(product => product.brandId).filter(id => id !== null));
+const categoryBrands = first ? [...brandIds].map(id => getBrand(id)).filter((brand): brand is PublicBrand => Boolean(brand)) : [];
+categoryBrands.sort((a, b) => brands.indexOf(a) - brands.indexOf(b));
+// Descripción: nombre, línea de subcategorías y lugar, cada uno como frase propia (la línea de subcategorías
+// empieza con mayúscula, así que no va después de dos puntos). La misma en todas las páginas.
+const description = [category.name, category.summary, contactDetails.locationLabel].filter(Boolean).map(text => `${text.replace(/\.$/, '')}.`).join(' ');
+const pageLabel = `Página ${page} de ${count}`;
+const crumbs = [
+  { label: 'Inicio', href: routes.home },
+  { label: 'Catálogo', href: routes.catalog },
+  ...(first ? [{ label: category.name }] : [{ label: category.name, href: category.url }, { label: pageLabel }]),
+];
+const pager = { page, count, total: list.length, href: (n: number) => routes.categoryPage(category.id, n), name: category.name };
+---
+<BaseLayout title={first ? category.name : `${category.name}, página ${page} de ${count}`} description={description}>
+  <PageHeader
+    title={category.name}
+    breadcrumbs={crumbs}
+    icon={categoryIcon(category.id)}
+    lead={first ? category.summary || undefined : undefined}
+  />
+
+  {categoryBrands.length > 0 && (
+    <section class="catalog-related grid12" aria-labelledby="marcas-categoria-title">
+      <div class="catalog-related__head span-3"><h2 class="catalog-related__title label" id="marcas-categoria-title">Marcas en esta categoría</h2></div>
+      <ul class="catalog-related__list span-9">
+        {categoryBrands.map(brand => <li><MoreLink href={brand.url}>{brand.name}</MoreLink></li>)}
+      </ul>
+    </section>
+  )}
+
+  {list.length > 0 ? (
+    <CatalogListing products={pageSlice(list, page)} categories={categories} brands={brands} currentCategoryId={category.id} pager={pager} />
+  ) : (
+    <EmptyState
+      icon={categoryIcon(category.id)}
+      title="Estamos cargando los productos de esta categoría."
+      text="Mientras tanto, dinos qué necesitas y te ayudamos a cotizarlo."
+      action={{ href: contactLinks.category(category.name).whatsapp, label: 'Contactar por WhatsApp', icon: 'whatsapp' }}
+    />
+  )}
+
+  <CatalogBand />
+</BaseLayout>

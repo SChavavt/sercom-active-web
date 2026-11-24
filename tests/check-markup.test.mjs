@@ -306,7 +306,10 @@ const LOCATIONS = {
   'catalogo/index.html': { 'nav:/catalogo/': 'page' },
   'marcas/index.html': { 'nav:/marcas/': 'page' },
   'marcas/ansell/index.html': { 'nav:/marcas/': 'true' },
+  'marcas/ansell/pagina/3/index.html': { 'nav:/marcas/': 'true' },
   'categorias/manos/index.html': { 'nav:categorias': 'true', 'cat:/categorias/manos/': 'page' },
+  // Página 2 de un listado: la categoría del panel lleva a la página 1, así que marca la sección («true»), no la página.
+  'categorias/manos/pagina/2/index.html': { 'nav:categorias': 'true', 'cat:/categorias/manos/': 'true' },
   'productos/guante/index.html': { 'nav:/catalogo/': 'true' },
   'cotizar/index.html': { 'nav:/cotizar/': 'page', cta: 'page', 'dock:/cotizar/': 'page' },
   'contacto/index.html': { 'nav:/contacto/': 'page' },
@@ -393,7 +396,8 @@ const withFooter = (route, body, change) => page({}, body).replace(EMPTY_FOOTER,
 test('U-04: una celda de relleno vacía, oculta y sin foco pasa; con contenido, visible para el lector o enfocable falla', async () => {
   const grid = fill => `<ul class="grid12"><li class="cell span-3">Uno</li>${fill}</ul>`;
   const good = ['<li class="grid-fill" aria-hidden="true" data-hide="lg md" style="--fill-lg:9"></li>', '<li class="brands__fill span-3" aria-hidden="true"></li>',
-    '<div class="catalog-grid__fill" aria-hidden="true"></div>', '<li class="producto__more-fill" aria-hidden="true"></li>', '<li class="producto__chip-fill" aria-hidden="true"></li>'];
+    '<div class="catalog-grid__fill" aria-hidden="true"></div>', '<li class="producto__more-fill" aria-hidden="true"></li>', '<li class="producto__chip-fill" aria-hidden="true"></li>',
+    '<span class="pager__fill" aria-hidden="true"></span>'];
   assert.deepEqual(await check({ 'catalogo/index.html': page({}, grid(good.join(''))) }, { ids: ['U-04'] }), []);
   const bad = [
     ['<li class="grid-fill"></li>', /aria-hidden/],
@@ -402,6 +406,8 @@ test('U-04: una celda de relleno vacía, oculta y sin foco pasa; con contenido, 
     ['<div class="catalog-grid__fill" aria-hidden="true"><span></span></div>', /contenido/],
     ['<li class="producto__more-fill" aria-hidden="true" tabindex="0"></li>', /foco/],
     ['<a class="producto__chip-fill" aria-hidden="true" href="/catalogo/"></a>', /foco/],
+    // El lugar vacío de «Anterior» o «Siguiente» en el paginador.
+    ['<span class="pager__fill"></span>', /aria-hidden/],
   ];
   for (const [fill, expected] of bad) {
     const problems = await check({ 'catalogo/index.html': page({}, grid(fill)) }, { ids: ['U-04'] });

@@ -552,13 +552,18 @@ export function expectedLocation(route) {
   if (path === routes.contact) return { [`nav:${routes.contact}`]: 'page' };
   if (path === routes.quoteList) return { [`nav:${routes.quoteList}`]: 'page', cta: 'page', [`dock:${routes.quoteList}`]: 'page' };
   if (inside(routes.brand)) return { [`nav:${routes.brands}`]: 'true' };
-  if (inside(routes.category)) return { 'nav:categorias': 'true', [`cat:${path}`]: 'page' };
+  if (inside(routes.category)) {
+    // La categoría del panel lleva a la página 1 de su listado: en ella marca la página; en las siguientes
+    // («/categorias/manos/pagina/2/»), la sección.
+    const listing = routes.category(path.slice(prefix(routes.category).length).split('/')[0]);
+    return { 'nav:categorias': 'true', [`cat:${listing}`]: listing === path ? 'page' : 'true' };
+  }
   if (inside(routes.product)) return { [`nav:${routes.catalog}`]: 'true' };
   return {};
 }
 
 // Celdas que solo completan en blanco la última fila de una retícula (docs/diseno.md).
-const FILL_CLASSES = ['grid-fill', 'brands__fill', 'catalog-grid__fill', 'producto__more-fill', 'producto__chip-fill'];
+const FILL_CLASSES = ['grid-fill', 'brands__fill', 'catalog-grid__fill', 'producto__more-fill', 'producto__chip-fill', 'pager__fill'];
 const FOCUSABLE = ['a', 'button', 'input', 'select', 'textarea', 'summary'];
 /** El primer hijo de `element` si lleva la clase `name`; si no, `null`. */
 const leadingMark = (element, name) => (element.children[0] && hasClass(element.children[0], name) ? element.children[0] : null);
