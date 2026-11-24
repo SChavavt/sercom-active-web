@@ -1,0 +1,266 @@
+// La transformación de las filas bajadas de una marca en fichas importadas del sitio. Es pura: recibe las filas, el
+// módulo de la marca y lo que ya hay en el catálogo, y devuelve las fichas, el informe y las fotos que hay que
+// convertir. Leer la carpeta, convertir las fotos y escribir los archivos lo hace la orden
+// (scripts/importar-catalogo.mjs).
+//
+// Las tres leyes del importador (docs/importar-un-catalogo.md):
+//   1. nada se inventa y nada se reescribe: un texto del fabricante entra como lo publicó o no entra;
+//   2. lo bajado se revisa antes de confiar en ello (auditoria.mjs), y la importación se detiene si se ve mal leído;
+//   3. el programa prueba, de cada texto que escribe, que está en la página bajada (origen.mjs), y se detiene si no.
+//
+// Una fila termina de una de estas formas:
+//   - escrita: una ficha;
+//   - omitida: una ficha escrita a mano ya tiene ese producto, o la configuración dice que la página no es un producto;
+//   - fuera de las diez categorías del sitio: no se importa por ahora (no es un error y nadie tiene que hacer nada);
+//   - retenida: algo impide escribirla y alguien tiene que decidir (corregir la configuración o aceptar que no entra);
+//   - sin leer: la página no respondió 200, o es de otra marca del mismo sitio (`only`).
+// Una ficha que ya estaba en el archivo de la marca y que esta vez no sale (el producto ya no está en lo bajado, o esta
+// vez quedó retenido) se conserva tal como estaba: una descarga fallida nunca borra un producto.
+import { normalizeText } from '../../src/lib/text.mjs';
+import { MAX_ID_LENGTH, validateCatalog } from '../../src/lib/catalog-policy.mjs';
+import { registryLeaks } from '../scan-dist.mjs';
+import { answered, fixAddress, listOf, pageAddress, rowName, textOf } from './entrada.mjs';
+import { categoriesOf, claimOf, idOf, modelOf, nameOf } from './identidad.mjs';
+import { modelKey, readText } from './texto.mjs';
+
+/** Quién aprueba una ficha importada: un papel, nunca el nombre de una persona (el repositorio es público). */
+export const APPROVER = 'Propietario del proyecto';
+/** La proporción de las fichas de antes por debajo de la cual una importación parece incompleta. */
+export const MIN_PRODUCED_SHARE = 0.8;
+/** Las claves de una ficha importada, en el orden en que se escriben. */
+export const RECORD_KEYS = Object.freeze(['id', 'brandId', 'model', 'name', 'categoryIds', 'status', 'description', 'characteristics', 'saleUnit',
+  'specifications', 'standards', 'variants', 'documents', 'image', 'source', 'approval']);
+
+/** Una ficha con sus claves en el orden de `RECORD_KEYS` (las que no conoce, al final, para que el validador las vea). */
+export function ordered(record) {
+  const out = {};
+  for (const key of RECORD_KEYS) if (record[key] !== undefined) out[key] = record[key];
+  for (const key of Object.keys(record)) if (!(key in out)) out[key] = record[key];
+  return out;
+}
+
+/** El informe vacío de una marca: lo llenan la transformación y la orden. */
+export function emptyReport(brand) {
+  return {
+    brandId: brand.id, brandName: brand.name, pagesRead: 0, written: 0,
+    failedPages: [], otherBrand: [], omitted: [], out: [], held: [], kept: [], retired: [], retiredWithoutRecord: [],
+    notices: [], dropped: new Map(), repairs: [], categories: new Map(), unlistedCategories: new Map(), blocks: null,
+  };
+}
+
+/** Cuenta un texto que se dejó fuera: por campo y regla, con hasta tres ejemplos. */
+export function dropText(report, field, rule, example) {
+  const key = `${field}\u0000${rule}`;
+  if (!report.dropped.has(key)) report.dropped.set(key, { field, rule, count: 0, examples: [] });
+  const entry = report.dropped.get(key);
+  entry.count += 1;
+  const text = String(example ?? '');
+  if (text && entry.examples.length < 3 && !entry.examples.includes(text)) entry.examples.push(text);
+}
+
+/** La fecha (AAAA-MM-DD) de `fetchedAt`, o '' si no es una fecha. */
+const dateOf = value => {
+  const date = textOf(value).slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date ? date : '';
+};
+
+/**
+ * La unidad de venta de un producto: la de la configuración para sus categorías, solo si todas sus categorías están en
+ * la tabla y dan la misma unidad. Nunca se adivina.
+ */
+function saleUnitOf(ids, saleUnits) {
+  if (!saleUnits || !ids.length || !ids.every(id => Object.hasOwn(saleUnits, id))) return undefined;
+  const units = new Set(ids.map(id => saleUnits[id]));
+  return units.size === 1 ? [...units][0] : undefined;
+}
+
+/**
+ * Transforma las filas de una marca.
+ * @param {{
+ *   brand: { id: string, name: string },
+ *   rows: Record<string, any>[],
+ *   module: { settings: Record<string, any>, reader?: (row: any) => any, pageKey?: (url: string) => string | undefined },
+ *   handWritten: { categories: any[], products: any[] },
+ *   otherFiles?: { file: string, data: any }[],
+ *   existing?: { products: any[] } | null,
+ *   registry: unknown, brands: unknown[],
+ *   notices?: any[],
+ *   acceptDrop?: boolean,
+ * }} input
+ * @returns {{ stops: string[], records: any[], photoJobs: any[], report: ReturnType<typeof emptyReport> }}
+ */
+export function transformRows({ brand, rows, module, handWritten, otherFiles = [], existing = null, registry, brands, notices = [], acceptDrop = false }) {
+  const { settings } = module;
+  const brandId = brand.id;
+  const report = emptyReport(brand);
+  report.notices = notices;
+  const stops = [];
+  const leaks = registryLeaks(registry, brands);
+  const retiredModels = new Set(listOf(settings.retired).filter(entry => entry.model !== undefined).map(entry => modelKey(entry.model)));
+  const retiredIds = new Set(listOf(settings.retired).filter(entry => entry.id !== undefined).map(entry => entry.id));
+  const isRetired = record => retiredIds.has(record.id) || (record.model !== undefined && retiredModels.has(modelKey(record.model)));
+  /** Las páginas que esta vez se dejaron fuera a propósito: lo que había de ellas no se conserva. */
+  const deliberatelyOut = new Set();
+
+  const candidates = [];
+  for (const raw of rows) {
+    const url = fixAddress(raw.url);
+    const title = readText(raw.title).text || readText(raw.title).before || textOf(raw.url);
+    const entry = reason => ({ title, url, reason });
+    if (!answered(raw)) { report.failedPages.push({ title: rowName(raw), url, status: raw.status }); continue; }
+    if (settings.only && !raw[settings.only]) { report.otherBrand.push(entry('de otra marca del mismo sitio')); deliberatelyOut.add(pageAddress(url)); continue; }
+    report.pagesRead += 1;
+
+    // El lector de la marca recibe una copia: la fila bajada queda intacta para la prueba de origen.
+    let row = structuredClone(raw);
+    if (module.reader) {
+      row = module.reader(row);
+      if (!row || typeof row !== 'object' || Array.isArray(row)) {
+        stops.push(`El lector de ${brandId} no devolvió una fila para ${url}; es un defecto del lector de la marca.`);
+        continue;
+      }
+    }
+    const skip = listOf(settings.skip).find(item => (item.url && pageAddress(item.url) === pageAddress(url)));
+    if (skip) { report.omitted.push(entry(`no es un producto: ${skip.reason}`)); deliberatelyOut.add(pageAddress(url)); continue; }
+
+    const { model, problem: modelProblem } = modelOf(row, settings, url, leaks);
+    const byModel = model !== undefined && listOf(settings.skip).find(item => item.model !== undefined && modelKey(item.model) === modelKey(model));
+    if (byModel) { report.omitted.push(entry(`no es un producto: ${byModel.reason}`)); deliberatelyOut.add(pageAddress(url)); continue; }
+    const categories = categoriesOf(row, settings, model, url);
+    for (const name of categories.names) {
+      const table = settings.categories ?? {};
+      const action = !Object.hasOwn(table, name) ? null : table[name] === null ? 'no decide' : table[name] === 'out' ? 'fuera de las diez categorías'
+        : `${table[name].categoryIds.join(', ')}${table[name].alone ? ' (sola)' : ''}${table[name].noun ? `, sustantivo «${table[name].noun}»` : ''}`;
+      if (action === null) report.unlistedCategories.set(name, (report.unlistedCategories.get(name) ?? 0) + 1);
+      else {
+        const seen = report.categories.get(name) ?? { action, count: 0 };
+        seen.count += 1;
+        report.categories.set(name, seen);
+      }
+    }
+    const named = nameOf(row, settings, model, categories.noun, url, leaks);
+    const id = model !== undefined || named.name ? idOf(brandId, model, named.name) : '';
+    const claim = claimOf(handWritten, { brandId, model, url, id, name: named.name }, module.pageKey);
+    if (claim) { report.omitted.push(entry(claim)); deliberatelyOut.add(pageAddress(url)); continue; }
+    if (!categories.ids.length && categories.out.length) {
+      report.out.push({ title, url, categories: categories.out });
+      deliberatelyOut.add(pageAddress(url));
+      continue;
+    }
+    const held = reason => report.held.push(entry(reason));
+    if (row.leftOut) { held(String(row.leftOut)); continue; }
+    if (modelProblem) { held(modelProblem); continue; }
+    if (!categories.ids.length) {
+      held(`sin categoría del sitio (${categories.names.length ? `sus categorías del fabricante: ${categories.names.join(', ')}` : 'la página no tiene categorías'})`);
+      continue;
+    }
+    if (named.problem) { held(named.problem); continue; }
+    if (!id) { held('el código y el nombre no dan un id'); continue; }
+    if (id.length > MAX_ID_LENGTH) { held(`el id «${id}» tiene ${id.length} caracteres y el máximo es ${MAX_ID_LENGTH}`); continue; }
+    const checkedOn = dateOf(raw.fetchedAt);
+    if (!checkedOn) { held('la fila no dice cuándo se bajó la página (fetchedAt)'); continue; }
+
+    const record = {
+      id, brandId, ...(model !== undefined && { model }), name: named.name, categoryIds: categories.ids, status: 'approved',
+      ...(saleUnitOf(categories.ids, settings.saleUnits) && { saleUnit: saleUnitOf(categories.ids, settings.saleUnits) }),
+      source: { url, checkedOn }, approval: { by: APPROVER, on: settings.approvedOn, supplyConfirmed: true },
+    };
+    candidates.push({ record, raw, row, title, url, nameBase: named });
+  }
+
+  // Dos productos de la carpeta con el mismo id o el mismo nombre: los dos se retienen.
+  const count = (key) => candidates.reduce((map, candidate) => map.set(key(candidate), (map.get(key(candidate)) ?? 0) + 1), new Map());
+  const ids = count(candidate => candidate.record.id);
+  const names = count(candidate => normalizeText(candidate.record.name));
+  // Lo que ya está en el catálogo: los archivos de las otras marcas.
+  const elsewhere = new Map();
+  for (const { file, data } of otherFiles) {
+    for (const product of listOf(data?.products)) {
+      if (typeof product?.id === 'string') elsewhere.set(`id\u0000${product.id}`, `${product.id} de ${file.split('/').pop()}`);
+      if (typeof product?.name === 'string') elsewhere.set(`name\u0000${normalizeText(product.name)}`, `${product.id} de ${file.split('/').pop()}`);
+    }
+  }
+  const produced = [];
+  for (const candidate of candidates) {
+    const { record } = candidate;
+    const held = reason => report.held.push({ title: candidate.title, url: candidate.url, reason });
+    if (ids.get(record.id) > 1) { held(`otro producto de lo bajado da el mismo id (${record.id})`); continue; }
+    if (names.get(normalizeText(record.name)) > 1) { held(`otro producto de lo bajado tiene el mismo nombre («${record.name}»)`); continue; }
+    if (elsewhere.has(`id\u0000${record.id}`)) { held(`el id ${record.id} ya lo tiene ${elsewhere.get(`id\u0000${record.id}`)}`); continue; }
+    if (elsewhere.has(`name\u0000${normalizeText(record.name)}`)) { held(`el nombre «${record.name}» ya lo tiene ${elsewhere.get(`name\u0000${normalizeText(record.name)}`)}`); continue; }
+    produced.push(candidate);
+  }
+
+  // Lo que había en el archivo de la marca y esta vez no sale: se conserva, salvo lo que esta vez se dejó fuera a
+  // propósito (una ficha escrita a mano lo tiene, la configuración dice que no es un producto, quedó fuera de las diez
+  // categorías o es de otra marca del sitio).
+  const producedIds = new Set(produced.map(candidate => candidate.record.id));
+  const producedNames = new Set(produced.map(candidate => normalizeText(candidate.record.name)));
+  const kept = [];
+  for (const previous of listOf(existing?.products)) {
+    if (!previous || typeof previous !== 'object' || producedIds.has(previous.id)) continue;
+    const previousUrl = textOf(previous.source?.url);
+    const claim = claimOf(handWritten, { brandId, model: previous.model, url: previousUrl, id: previous.id, name: previous.name }, module.pageKey);
+    if (claim) { report.omitted.push({ title: previous.name, url: previousUrl, reason: `${claim}; la ficha importada de antes se quita` }); continue; }
+    if (deliberatelyOut.has(pageAddress(previousUrl))) continue;
+    if (producedNames.has(normalizeText(previous.name))) {
+      report.held.push({ title: previous.name, url: previousUrl, reason: `la ficha de antes (${previous.id}) tiene el nombre de un producto de esta vez; se quita la de antes` });
+      continue;
+    }
+    kept.push(previous);
+  }
+  // Una ficha conservada gana su id y su nombre: un producto nuevo que los repite se retiene.
+  const keptIds = new Set(kept.map(previous => previous.id));
+  const keptNames = new Set(kept.map(previous => normalizeText(previous.name)));
+
+  const records = [];
+  const photoJobs = [];
+  for (const candidate of produced) {
+    const record = { ...candidate.record };
+    if (keptIds.has(record.id) || keptNames.has(normalizeText(record.name))) {
+      report.held.push({ title: candidate.title, url: candidate.url, reason: 'una ficha de antes que se conserva tiene su id o su nombre' });
+      continue;
+    }
+    if (isRetired(record)) record.status = 'retired';
+    records.push(record);
+  }
+  for (const previous of kept) {
+    const record = { ...previous };
+    if (isRetired(record)) {
+      record.status = 'retired';
+      delete record.image;
+    }
+    records.push(record);
+    report.kept.push({ id: record.id, name: record.name, url: textOf(record.source?.url) });
+  }
+  for (const entry of listOf(settings.retired)) {
+    const found = records.some(record => (entry.id !== undefined ? record.id === entry.id : record.model !== undefined && modelKey(record.model) === modelKey(entry.model)));
+    if (!found) report.retiredWithoutRecord.push(entry);
+  }
+
+  // Una importación que da muchas menos fichas que las que hay parece una descarga incompleta.
+  const before = listOf(existing?.products).length;
+  const fresh = records.length - kept.length;
+  if (before && fresh < before * MIN_PRODUCED_SHARE && !acceptDrop) {
+    stops.push(`La descarga parece incompleta: esta vez salen ${fresh} fichas de lo bajado y el archivo de ${brandId} tiene ${before}. Revisa la descarga; si la baja es correcta, vuelve a correr la orden con --aceptar-baja.`);
+  }
+
+  // Cada ficha, sola, frente al validador del catálogo: lo que rechace se retiene con su mensaje.
+  const accepted = [];
+  for (const record of records) {
+    if (report.kept.some(previous => previous.id === record.id)) { accepted.push(record); continue; }
+    const errors = validateCatalog({ schemaVersion: 1, categories: handWritten.categories, products: [record], origins: { [record.id]: { file: `${brandId}.json`, index: 0 } } }, registry)
+      .filter(error => !error.includes('categoría pendiente de aprobación'));
+    if (errors.length) {
+      const candidate = produced.find(item => item.record.id === record.id);
+      report.held.push({ title: candidate?.title ?? record.name, url: textOf(record.source?.url), reason: `el validador del catálogo la rechaza: ${errors.join(' ')}` });
+      continue;
+    }
+    accepted.push(record);
+  }
+
+  const sorted = accepted.map(ordered).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  report.written = sorted.length;
+  report.retired = sorted.filter(record => record.status === 'retired').map(record => record.id);
+  return { stops, records: sorted, photoJobs, report };
+}
