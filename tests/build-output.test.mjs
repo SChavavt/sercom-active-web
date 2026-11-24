@@ -287,16 +287,17 @@ test('la sonda dibuja una foto local con el mismo componente que las fichas: un 
   // Tarjeta de una lista, 4:3 (la foto de 1200 × 900 y la de 700 × 525): el alto de la caja por 4/3 en cada rango, con
   // la barra de 17 px descontada desde 700 px (src/lib/photo-sizes.mjs). La de 400 × 600 (2/3) y la de 999 × 1000, igual.
   const cardSizes = '(max-width: 699px) calc(50vw - 1.9px), (max-width: 1099px) calc(41.66vw - 29.7px), (max-width: 1359px) calc(25vw - 30.9px), (max-width: 1456px) calc(18.75vw - 32.8px), 240.4px';
-  const pageSizes = '(max-width: 699px) calc(100vw - 40px), (max-width: 1099px) 347px, 627px';
+  // Ficha, 4:3: todo el ancho en celular y el alto de la caja por 4/3 en tableta y en computadora.
+  const pageSizes = '(max-width: 699px) calc(100vw - 40px), (max-width: 881px) calc(45.33vw - 53.4px), (max-width: 1099px) 346.5px, (max-width: 1359px) calc(58.33vw - 195.5px), (max-width: 1456px) calc(58.33vw - 223.5px), 626.4px';
   const cases = [
     ['tarjeta', 'card', 'foto-sintetica', ['320w', '640w'], ['1200', '900'], cardSizes],
     ['ficha', 'page', 'foto-sintetica', ['320w', '640w', '1000w'], ['1200', '900'], pageSizes],
     ['tarjeta-700', 'card', 'foto-sintetica-700', ['320w', '640w'], ['700', '525'], cardSizes],
     ['ficha-700', 'page', 'foto-sintetica-700', ['320w', '640w', '700w'], ['700', '525'], pageSizes],
     ['tarjeta-400', 'card', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 699px) calc(25vw - 1px), (max-width: 1099px) calc(20.83vw - 14.9px), (max-width: 1359px) calc(12.5vw - 15.5px), (max-width: 1456px) calc(9.37vw - 16.4px), 120.2px'],
-    ['ficha-400', 'page', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 699px) calc(50vw - 16px), (max-width: 1099px) 173px, 313px'],
+    ['ficha-400', 'page', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 699px) calc(50vw - 16px), (max-width: 881px) calc(22.66vw - 26.7px), (max-width: 1099px) 173.2px, (max-width: 1359px) calc(29.16vw - 97.8px), (max-width: 1456px) calc(29.16vw - 111.8px), 313.2px'],
     ['tarjeta-999', 'card', 'foto-sintetica-999', ['320w', '640w'], ['999', '1000'], '(max-width: 699px) calc(37.46vw - 1.4px), (max-width: 1099px) calc(31.21vw - 22.3px), (max-width: 1359px) calc(18.73vw - 23.2px), (max-width: 1456px) calc(14.04vw - 24.6px), 180.1px'],
-    ['ficha-999', 'page', 'foto-sintetica-999', ['320w', '640w', '999w'], ['999', '1000'], '(max-width: 699px) calc(74.9vw - 24px), (max-width: 1099px) 260px, 470px'],
+    ['ficha-999', 'page', 'foto-sintetica-999', ['320w', '640w', '999w'], ['999', '1000'], '(max-width: 699px) calc(74.92vw - 24px), (max-width: 881px) calc(33.96vw - 40px), (max-width: 1099px) 259.6px, (max-width: 1359px) calc(43.7vw - 146.5px), (max-width: 1456px) calc(43.7vw - 167.5px), 469.3px'],
   ];
   const published = new Map();
   for (const [id, place, stem, widths, [width, height], sizes] of cases) {

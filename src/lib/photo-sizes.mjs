@@ -21,7 +21,7 @@
 // necesario; si dice menos, puede bajar uno más chico y agrandarlo. Por eso `sizes` sigue a la caja de la foto (el <img>
 // menos su relleno) rango por rango (`PHOTO_BOXES`). Las cajas, medidas en Chromium en cada ancho de ventana de 320 a
 // 1920 px, de 20 en 20 y a los dos lados de cada frontera, sin barra de desplazamiento y con una de 15 px, coinciden con
-// estas fórmulas (que salen de components.css, layout.css, responsive.css y pages/catalogo.css) con menos de 0.02 px de
+// estas fórmulas (que salen de components.css, layout.css, responsive.css, pages/catalogo.css y pages/producto.css) con menos de 0.02 px de
 // diferencia; L es el ancho de la página (la ventana menos su barra) y V el de la ventana:
 //   Tarjeta (las dos, hasta 1359 px):
 //     hasta 699:     0.5L − 0.5 de ancho (159.5 a 320, 349 a 699) y 0.75 × ancho − 1 de alto (marco de 4:3 menos el filete)
@@ -30,9 +30,17 @@
 //   Tarjeta de una lista con barra lateral, desde 1360: 0.1875L − 28.1875 (226.8 a 1360) hasta que la lámina deja de
 //     crecer (L = 1440): 241.8 × 180.4.
 //   Tarjeta de una fila de cuatro, desde 1360: 0.25L − 37.25 (302.75 a 1360) hasta L = 1440: 322.75 × 241.06.
-// La ficha declara todavía un ancho fijo en tableta (el de un marco de 260 px de alto) y en computadora (690 × 470 px), y
-// en celular el marco de 4:3 de todo el ancho (`calc(100vw - 40px)` desde la proporción 1.3, y si no el alto por la
-// proporción).
+//   Ficha (el contenido del marco menos el relleno del <img>):
+//     hasta 699:     L − 40 × 0.75L − 24 (280 × 216 a 320, 659 × 500.25 a 699): el marco de 4:3 de todo el ancho
+//     700 a 881:     L − 98 × 0.34V − 40 (602 × 198 a 700, 783 × 259.5 a 881): el alto del marco es
+//                    clamp(200px, 34vw, 300px) y vw cuenta la ventana, con su barra
+//     882 a 1099:    L − 98 × 260 (259.88 a 882, donde 34vw todavía no llega a 300)
+//     1100 a 1359:   7L/12 − 105.58 × 0.4375L − 139.19 (536.08 × 342.06 a 1100, 687.16 × 455.36 a 1359): 7 de las 12
+//                    columnas, con el marco de 4:3
+//     desde 1360:    7L/12 − 149.58 × 0.4375L − 160.19 (643.75 × 434.81 a 1360) hasta L = 1440: 690.42 × 469.81
+//   En computadora el marco de la ficha tiene además un alto máximo, el de la pantalla menos la cabecera y el crédito
+//   (producto.css): las medidas son con 900 px de alto, donde no lo alcanza; en una pantalla de menos de unos 700 px de
+//   alto el marco es más bajo que esto y una foto que limita el alto ocupa menos de lo que se declara.
 // La barra de desplazamiento: en una computadora con Windows ocupa de 15 a 17 px. `vw` y las condiciones de `sizes`
 // cuentan la ventana con su barra y la página no: desde 700 px cada caja se declara para una barra de 17 px
 // (L = V − 17), así que `sizes` nunca dice más de lo que la foto ocupa, con barra o sin ella; sin barra (un teléfono,
@@ -83,7 +91,7 @@ const CARD_UP_TO_1359 = [
 
 /**
  * Las cajas de cada lugar, por rangos de menor a mayor.
- * @type {Readonly<Record<'card' | 'card-row', readonly BoxRange[]>>}
+ * @type {Readonly<Record<PhotoPlace, readonly BoxRange[]>>}
  */
 export const PHOTO_BOXES = Object.freeze({
   card: Object.freeze(/** @type {BoxRange[]} */ ([
@@ -99,6 +107,15 @@ export const PHOTO_BOXES = Object.freeze({
     // baja el archivo de 320 y lo agranda 1 %, en lugar de bajar el de 640 por 2.75 px.
     { upTo: 1445, width: [0.25, -37.25], height: [0.1875, -28.9375] },
     { upTo: null, width: [0, 320], height: [0, 239] },
+  ])),
+  page: Object.freeze(/** @type {BoxRange[]} */ ([
+    { upTo: 699, width: [1, -40], height: [0.75, -24] },
+    { upTo: 881, width: [1, -98], height: [0.34, -40, 'vw'] },
+    // 260 px desde 883; a 882 el marco mide 299.88 (34vw) y la caja 259.88: se declara el menor.
+    { upTo: 1099, width: [1, -98], height: [0, 259.88] },
+    { upTo: 1359, width: [7 / 12, -1267 / 12], height: [0.4375, -139.1875] },
+    { upTo: 1456, width: [7 / 12, -1795 / 12], height: [0.4375, -160.1875] },
+    { upTo: null, width: [0, 8285 / 12], height: [0, 469.8125] },
   ])),
 });
 
@@ -209,10 +226,5 @@ function sizesFromBoxes(ranges, ratio) {
 export function photoSizes(place, ratio) {
   widthsOf(place);
   if (typeof ratio !== 'number' || !Number.isFinite(ratio) || ratio <= 0) throw new RangeError(`La proporción de la foto debe ser un número mayor que cero; se recibió «${String(ratio)}».`);
-  if (place !== 'page') return sizesFromBoxes(PHOTO_BOXES[place], ratio);
-  // La ficha: en celular, el marco de 4:3 de todo el ancho; en tableta y en computadora, un ancho fijo por rango.
-  const px = (/** @type {number} */ box, /** @type {number} */ height) => `${Math.round(Math.min(box, height * ratio))}px`;
-  const tenths = (/** @type {number} */ value) => Math.round(value * 10) / 10;
-  const phone = ratio >= 1.3 ? 'calc(100vw - 40px)' : `calc(${tenths(75 * ratio)}vw - ${tenths(24 * ratio)}px)`;
-  return `(max-width: 699px) ${phone}, (max-width: 1099px) ${px(1049, 260)}, ${px(690, 470)}`;
+  return sizesFromBoxes(PHOTO_BOXES[/** @type {PhotoPlace} */ (place)], ratio);
 }
