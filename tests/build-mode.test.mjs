@@ -727,7 +727,8 @@ test('src/pages/ solo tiene páginas de los tipos que leen las pruebas de las fu
 // Los módulos para el navegador, cada uno con lo que carga al ejecutarse, en el orden del archivo.
 const BROWSER_MODULES = {
   'src/lib/text.mjs': [],
-  'src/lib/search.mjs': ['./text.mjs'],
+  'src/lib/pagination.mjs': [],
+  'src/lib/search.mjs': ['./pagination.mjs', './text.mjs'],
   'src/lib/routes.mjs': ['./search.mjs'],
   'src/lib/contact-core.mjs': ['./text.mjs'],
   'src/lib/catalog-filters.mjs': ['./routes.mjs', './search.mjs', './text.mjs'],

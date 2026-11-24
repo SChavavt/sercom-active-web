@@ -245,6 +245,8 @@ export interface SiteRoutes {
   categoryPage(id: string, page: number): string;
   /** Página `page` del listado de una marca: la 1 (o menos) es `/marcas/{id}/`; las demás, `/marcas/{id}/pagina/{n}/`. */
   brandPage(id: string, page: number): string;
+  /** Página `page` del catálogo: la 1 (o menos) es `/catalogo/`; las demás, `/catalogo/pagina/{n}/`. */
+  catalogPage(page: number): string;
   product(id: string): string;
   /** `/marcas/#catalogos`: la sección «Catálogos de los fabricantes» de la lista de marcas. */
   readonly brandCatalogs: string;

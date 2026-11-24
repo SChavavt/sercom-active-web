@@ -12,7 +12,8 @@
 // combinables (CatalogFilters, `js-only`) para quien sí; y cada tarjeta lleva sus fichas de filtro en `data-facets`
 // (CatalogGrid). Sin `facets` nada cambia: las páginas de categoría y de marca imprimen lo mismo que antes.
 //
-// `pager` (opcional): con él, `products` son solo los de la página actual (pageSlice de pagination.mjs) y bajo la
+// `pager` (opcional; el catálogo, las categorías y las marcas lo pasan): con él, `products` son solo los de la página
+// actual (pageSlice de pagination.mjs) y bajo la
 // retícula, dentro del área de productos, va el paginador (Pager) con lo que necesita: la página, el número de
 // páginas, el total de productos del listado, la dirección de cada página y el nombre del listado. Pager no se
 // imprime con una sola página, así que un listado de 48 productos o menos imprime lo mismo que sin `pager` (por eso
@@ -20,7 +21,7 @@
 //
 // Uso:  <CatalogListing products={list} categories={categories} brands={brands} currentBrandId={brand.id} />
 //       <CatalogListing products={pageSlice(list, n)} … pager={{ page: n, count, total: list.length, href, name }} />
-//       <CatalogListing products={products} categories={categories} brands={brands} facets={facetGroups}>…</CatalogListing>
+//       <CatalogListing products={pageSlice(products, n)} … facets={facetGroups} pager={…}>…</CatalogListing>   (el catálogo)
 import type { FacetGroup } from '../types/catalog-filters.ts';
 import type { PublicBrand, PublicCategory, PublicProduct } from '../types/site.ts';
 import CatalogFilters from './CatalogFilters.astro';

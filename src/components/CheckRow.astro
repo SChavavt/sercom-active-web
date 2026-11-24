@@ -7,8 +7,8 @@
 // forzados se ve la casilla nativa del sistema (responsive.css 6.8). Las opciones nunca se deshabilitan.
 // Un nombre largo pasa a otro renglón y el número se queda en el primero.
 //
-// Número (`count`, opcional; se imprime también con 0): la cifra visible (oculta al lector) y «N productos» solo
-// para el lector, en la celda del número. Un script que cambia el número reescribe con textContent la cifra
+// Número (`count`, opcional; se imprime también con 0): la cifra visible (oculta al lector; con la coma de los miles
+// desde 1,000, `formatCount`) y «N productos» solo para el lector, en la celda del número. Un script que cambia el número reescribe con textContent la cifra
 // (`[data-check-count-value]`) y el texto oculto (`[data-check-count-text]`: `resultSummary(n)` de search.mjs,
 // «1 producto», «12 productos»). El nombre accesible de la casilla es el de la fila, igual que en la barra lateral:
 // «Protección de manos, 12 productos». La coma no está en el HTML: la pone el CSS al final del nombre, sin tamaño
@@ -21,6 +21,7 @@
 //
 // Uso:  <ul class="check-list"><li><CheckRow name="categoria" value="manos" label="Protección de manos" count={12} /></li></ul>
 import type { HTMLAttributes } from 'astro/types';
+import { formatCount } from '../lib/pagination.mjs';
 import { resultSummary } from '../lib/search.mjs';
 import Icon from './Icon.astro';
 
@@ -40,5 +41,5 @@ const { name, value, label, count, checked = false, class: className, ...attrs }
 ---
 <label class:list={['check-row', className]}>
   <span class="check-row__control"><input class="check-row__input" type="checkbox" name={name} value={value} checked={checked} {...attrs} /><span class="check-row__box" aria-hidden="true"><Icon name="check" class="icon--16" /></span></span>
-  <span class:list={['check-row__name', count !== undefined && 'check-row__name--counted']}>{label}</span>{count !== undefined && ' '}{count !== undefined && <span class="check-row__count"><span aria-hidden="true" data-check-count-value>{count}</span><span class="vh" data-check-count-text>{resultSummary(count)}</span></span>}
+  <span class:list={['check-row__name', count !== undefined && 'check-row__name--counted']}>{label}</span>{count !== undefined && ' '}{count !== undefined && <span class="check-row__count"><span aria-hidden="true" data-check-count-value>{formatCount(count)}</span><span class="vh" data-check-count-text>{resultSummary(count)}</span></span>}
 </label>

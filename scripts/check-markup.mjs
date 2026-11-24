@@ -607,6 +607,9 @@ export function expectedLocation(route) {
   const inside = make => path.startsWith(prefix(make)) && path.length > prefix(make).length;
   if (path === routes.home) return { logo: 'page' };
   if (path === routes.catalog) return { [`nav:${routes.catalog}`]: 'page' };
+  // Las páginas siguientes del catálogo («/catalogo/pagina/2/»): «Catálogo» lleva a la página 1, así que marca la
+  // sección, como la categoría del panel en las páginas siguientes de su listado.
+  if (listingOf(path)?.catalog) return { [`nav:${routes.catalog}`]: 'true' };
   if (path === routes.brands) return { [`nav:${routes.brands}`]: 'page' };
   if (path === routes.contact) return { [`nav:${routes.contact}`]: 'page' };
   if (path === routes.quoteList) return { [`nav:${routes.quoteList}`]: 'page', cta: 'page', [`dock:${routes.quoteList}`]: 'page' };
@@ -663,28 +666,37 @@ const reads = (element, text) => bare(textOf(element)) === bare(text);
 /** ¿La ruta es la de un producto (/productos/{id}/)? */
 const isProductRoute = route => route.startsWith(prefix(routes.product)) && /^[^/]+\/$/.test(route.slice(prefix(routes.product).length));
 
-// Listados por páginas: la ruta de su página 1 y la de su página n (src/lib/routes.mjs).
+// Listados por páginas: la ruta de su página 1 y la de su página n (src/lib/routes.mjs). El catálogo es un listado sin
+// id: su página 1 es /catalogo/ y la n, /catalogo/pagina/{n}/.
 const LISTING_ROUTES = [
   { first: routes.category, page: routes.categoryPage },
   { first: routes.brand, page: routes.brandPage },
 ];
 /**
- * El listado de una ruta y su número de página: «/categorias/manos/» es la 1 y «/categorias/manos/pagina/3/» la 3. Con
- * `address(n)`, la dirección de su página n. Una ruta que no es la página de un listado: `null`.
+ * El listado de una ruta y su número de página: «/categorias/manos/» es la 1 y «/categorias/manos/pagina/3/» la 3;
+ * «/catalogo/» es la 1 del catálogo y «/catalogo/pagina/7/» la 7. Con `address(n)`, la dirección de su página n;
+ * `catalog` dice si es el catálogo (un listado sin id: ninguna fila de su barra lateral es la suya). Una ruta que no es
+ * la página de un listado: `null`.
  * @param {string} route
- * @returns {{ page: number, address: (n: number) => string } | null}
+ * @returns {{ page: number, address: (n: number) => string, catalog: boolean } | null}
  */
 export function listingOf(route) {
   const path = route.split(/[?#]/)[0];
+  if (path === routes.catalog) return { page: 1, address: routes.catalogPage, catalog: true };
+  if (path.startsWith(routes.catalogPage(2).slice(0, -2))) {
+    const number = Number(path.slice(routes.catalogPage(2).length - 2).split('/')[0]);
+    if (Number.isInteger(number) && number > 1 && path === routes.catalogPage(number)) return { page: number, address: routes.catalogPage, catalog: true };
+    return null;
+  }
   for (const listing of LISTING_ROUTES) {
     const start = prefix(listing.first);
     if (!path.startsWith(start)) continue;
     const id = path.slice(start.length).split('/')[0];
     if (!id) continue;
     const address = n => listing.page(id, n);
-    if (path === address(1)) return { page: 1, address };
+    if (path === address(1)) return { page: 1, address, catalog: false };
     const number = Number(path.slice(address(1).length).split('/')[1]);
-    if (Number.isInteger(number) && number > 1 && path === address(number)) return { page: number, address };
+    if (Number.isInteger(number) && number > 1 && path === address(number)) return { page: number, address, catalog: false };
   }
   return null;
 }
@@ -1570,7 +1582,8 @@ export const CHECKS = [
         const count = parts.find(element => hasClass(element, 'catalog-nav__count'));
         const name = parts.find(element => hasClass(element, 'catalog-nav__name'));
         if (!count || !name) continue;
-        const number = Number(textOf(count.children.find(element => element.attributes.get('aria-hidden') === 'true') ?? count).match(/\d+/)?.[0]);
+        // La cifra lleva la coma de los miles desde 1,000 («1,996»).
+        const number = Number(textOf(count.children.find(element => element.attributes.get('aria-hidden') === 'true') ?? count).match(/\d[\d,]*/)?.[0].replace(/,/g, ''));
         expectLabel(row, `${textOf(name)}, ${resultSummary(number)}`);
       }
       return problems;
@@ -1665,10 +1678,12 @@ export const CHECKS = [
   // se mira (en computadora, en su columna lateral; en tableta y celular, bajo el nombre).
   // En la barra lateral, si la página la lleva, solo se marca la fila del listado, que lleva a su página 1, con
   // aria-current="page" en la página 1 y "true" en las siguientes (marca la sección, no la página).
-  // Sin paginador, fuera de un listado de varias páginas: la retícula lleva PAGE_SIZE o menos, salvo en /catalogo/.
+  // El catálogo es un listado sin id (/catalogo/ y /catalogo/pagina/{n}/): lo mismo, salvo que en su barra lateral ninguna
+  // fila se marca.
+  // Sin paginador, fuera de un listado de varias páginas: la retícula lleva PAGE_SIZE o menos, también en /catalogo/.
   {
     id: 'R-PAGINA-01',
-    title: `Un listado se mide contra las páginas que hay en la compilación (N: la mayor «pagina/{n}/» bajo su dirección, o 1; sus productos: la suma de sus tarjetas): las páginas de la 2 a la N existen; con N > 1 cada página lleva el paginador, también la 1, y con N = 1 ninguna; el paginador marca un número actual igual a la página, va del 1 al N, lleva Anterior y Siguiente donde corresponde y cada número a su página, oculta cada «…» a las tecnologías de apoyo y sin foco, y su frase es la de pagerSentence con esa suma; ${PAGE_SIZE} productos en cada página menos la última; desde la página 2 el bloque de título lleva la misma frase que el paginador; en la barra lateral solo la fila del listado lleva aria-current, "page" en la página 1 y "true" en las siguientes, y lleva a la página 1; un listado sin paginador lleva ${PAGE_SIZE} o menos`,
+    title: `Un listado se mide contra las páginas que hay en la compilación (N: la mayor «pagina/{n}/» bajo su dirección, o 1; sus productos: la suma de sus tarjetas): las páginas de la 2 a la N existen; con N > 1 cada página lleva el paginador, también la 1, y con N = 1 ninguna; el paginador marca un número actual igual a la página, va del 1 al N, lleva Anterior y Siguiente donde corresponde y cada número a su página, oculta cada «…» a las tecnologías de apoyo y sin foco, y su frase es la de pagerSentence con esa suma; ${PAGE_SIZE} productos en cada página menos la última; desde la página 2 el bloque de título lleva la misma frase que el paginador; en la barra lateral solo la fila del listado lleva aria-current, "page" en la página 1 y "true" en las siguientes, y lleva a la página 1 (en el catálogo, /catalogo/ y /catalogo/pagina/{n}/, ninguna fila); un listado sin paginador lleva ${PAGE_SIZE} o menos`,
     page(page, options) {
       const problems = [];
       const grid = page.elements.find(element => element.name === 'ul' && hasClass(element, 'catalog-grid__list'));
@@ -1684,7 +1699,10 @@ export const CHECKS = [
       // la lleva: solo se marca la fila del listado, que lleva a su página 1, y se marca en cada forma: la página en la
       // 1 (aria-current="page") y la sección en las siguientes ("true").
       const rows = listing ? page.elements.filter(element => element.name === 'a' && hasClass(element, 'catalog-nav__link')) : [];
-      if (listing && rows.length) {
+      // El catálogo no es una categoría ni una marca: ninguna fila de su barra lateral se marca.
+      if (listing?.catalog) {
+        for (const row of rows.filter(element => element.attributes.has('aria-current'))) problems.push(`la fila de la barra lateral que lleva a ${row.attributes.get('href') || '(sin dirección)'} lleva aria-current en una página del catálogo: el catálogo no es una categoría ni una marca, y ninguna fila se marca`);
+      } else if (listing && rows.length) {
         const home = listing.address(1);
         const wanted = listing.page === 1 ? 'page' : 'true';
         if (!rows.some(row => row.attributes.has('aria-current'))) problems.push(`la barra lateral no marca ninguna fila con aria-current; marca la del listado (${home})`);
@@ -1698,8 +1716,6 @@ export const CHECKS = [
       if (!pager) {
         if (listing && survey && survey.count > 1) problems.push(`la página ${listing.page} de un listado no lleva el paginador (nav.pager): el listado tiene ${survey.count} páginas en la compilación, y sin paginador las demás no se alcanzan con enlaces`);
         if (!grid) return problems;
-        // /catalogo/ todavía imprime el catálogo completo (la búsqueda y los filtros trabajan sobre él).
-        if (page.route === routes.catalog) return problems;
         if (cards > PAGE_SIZE) problems.push(`el listado lleva ${cards} productos y no lleva paginador: lleva ${PAGE_SIZE} por página`);
         return problems;
       }

@@ -837,6 +837,64 @@ test('R-RULE-14: una categoría o una marca con más de 48 productos tiene sus p
   assert.deepEqual(failedFiles(await scanEmptied(listingPages('categorias', 'manos', [1, 2]), { data: fortySix })), [['R-RULE-14', 'categorias/manos/pagina/2']]);
 });
 
+test('R-RULE-14: el catálogo con más de 48 productos tiene sus páginas 2 en adelante en catalogo/pagina/{n}/, y ninguna otra', async () => {
+  // Las páginas del catálogo: la 1 en catalogo/ y las demás en catalogo/pagina/{n}/.
+  const catalogPages = pageNumbers => Object.fromEntries(pageNumbers.map(number => [
+    number === 1 ? 'catalogo/index.html' : `catalogo/pagina/${number}/index.html`, page(`<h1>Catálogo, página ${number}</h1>`),
+  ]));
+  const productPagesOf = products => Object.fromEntries(products.map(product => [`productos/${product.id}/index.html`, page(`<h1>${product.id}</h1>`)]));
+  // 97 fichas aprobadas: tres páginas (48 + 48 + 1). El sitio genera sus fichas.
+  const ninetySevenProducts = syntheticProducts(97);
+  const ninetySeven = catalogWith(...ninetySevenProducts);
+  const fichas = productPagesOf(ninetySevenProducts);
+  const complete = { ...fichas, ...catalogPages([1, 2, 3]) };
+  assert.deepEqual(failures(await scanEmptied(complete, { data: ninetySeven })), []);
+  // El índice de la búsqueda no es una página.
+  assert.deepEqual(failures(await scanEmptied({ ...complete, 'catalogo/indice.json': '{"version":1}' }, { data: ninetySeven })), []);
+  // Falta una página.
+  const { 'catalogo/pagina/3/index.html': _third, ...withoutThird } = complete;
+  const missing = await scanEmptied(withoutThird, { data: ninetySeven });
+  assert.deepEqual(failedFiles(missing), [['R-RULE-14', 'catalogo/pagina/3']]);
+  assert.match(failures(missing)[0].message, /falta la página 3 de 3 del catálogo/);
+  const { 'catalogo/pagina/2/index.html': _second, ...withoutSecond } = complete;
+  assert.deepEqual(failedFiles(await scanEmptied(withoutSecond, { data: ninetySeven })), [['R-RULE-14', 'catalogo/pagina/2']]);
+  // Una página de más, la página 1 con «pagina/1/» o una dirección que no es un número de página.
+  for (const extra of ['catalogo/pagina/4', 'catalogo/pagina/1', 'catalogo/pagina/0', 'catalogo/pagina/02', 'catalogo/pagina/dos', 'catalogo/pagina', 'catalogo/otra', 'catalogo/pagina/2/otra']) {
+    const result = await scanEmptied({ ...complete, [`${extra}/index.html`]: page() }, { data: ninetySeven });
+    assert.deepEqual(failedFiles(result), [['R-RULE-14', extra]], extra);
+  }
+  assert.deepEqual(failedFiles(await scanEmptied({ ...complete, 'catalogo/pagina/4.html': page() }, { data: ninetySeven })), [['R-RULE-14', 'catalogo/pagina/4']]);
+  // 48 fichas: una sola página; 49: dos.
+  const fortyEightProducts = syntheticProducts(48);
+  const fortyEight = catalogWith(...fortyEightProducts);
+  assert.deepEqual(failures(await scanEmptied({ ...productPagesOf(fortyEightProducts), ...catalogPages([1]) }, { data: fortyEight })), []);
+  assert.deepEqual(failedFiles(await scanEmptied({ ...productPagesOf(fortyEightProducts), ...catalogPages([1, 2]) }, { data: fortyEight })), [['R-RULE-14', 'catalogo/pagina/2']]);
+  const fortyNineProducts = syntheticProducts(49);
+  const fortyNine = catalogWith(...fortyNineProducts);
+  assert.deepEqual(failedFiles(await scanEmptied({ ...productPagesOf(fortyNineProducts), ...catalogPages([1]) }, { data: fortyNine })), [['R-RULE-14', 'catalogo/pagina/2']]);
+  assert.deepEqual(failures(await scanEmptied({ ...productPagesOf(fortyNineProducts), ...catalogPages([1, 2]) }, { data: fortyNine })), []);
+  // Un sitio que todavía no genera las fichas (solo las listas) no exige las páginas siguientes, pero tampoco acepta una
+  // de más.
+  assert.deepEqual(failures(await scanEmptied(catalogPages([1]), { data: ninetySeven })), []);
+  assert.deepEqual(failedFiles(await scanEmptied(catalogPages([1, 4]), { data: ninetySeven })), [['R-RULE-14', 'catalogo/pagina/4']]);
+  // Sin productos, el catálogo es una página y no tiene siguientes.
+  assert.deepEqual(failedFiles(await scanEmptied(catalogPages([1, 2]))), [['R-RULE-14', 'catalogo/pagina/2']]);
+  // Vista previa: los ejemplos no retirados cuentan. Con 46 fichas aprobadas son 62 productos y dos páginas.
+  const listedExamples = data.examples.filter(example => example.retired !== true).length;
+  assert.equal(listedExamples, 16, 'los ejemplos cambiaron: ajusta los números de esta prueba');
+  const fortySixProducts = syntheticProducts(46);
+  const fortySix = catalogWith(...fortySixProducts);
+  const previewSite = pageNumbers => ({
+    'index.html': previewPage('<h1>Inicio</h1>'),
+    ...Object.fromEntries(Object.keys({ ...productPagesOf(fortySixProducts), ...examplePages }).map(file => [file, examplePages[file] ?? previewPage('<h1>Ficha</h1>')])),
+    ...Object.fromEntries(Object.keys(catalogPages(pageNumbers)).map(file => [file, previewPage('<h1>Catálogo</h1>')])),
+  });
+  assert.deepEqual(failures(await scanEmptied(previewSite([1, 2]), { data: fortySix, preview: true })), []);
+  assert.deepEqual(failedFiles(await scanEmptied(previewSite([1]), { data: fortySix, preview: true })), [['R-RULE-14', 'catalogo/pagina/2']]);
+  // En producción las mismas 46 fichas son una página.
+  assert.deepEqual(failedFiles(await scanEmptied({ ...productPagesOf(fortySixProducts), ...catalogPages([1, 2]) }, { data: fortySix })), [['R-RULE-14', 'catalogo/pagina/2']]);
+});
+
 test('R-RULE-04: en la página de una ficha aprobada, sus propias normas no son aviso; la misma norma en otra página sí', async () => {
   const withNorms = catalogWith(
     { id: 'guante-con-normas', status: 'approved', standards: standardsOf(...SYNTHETIC_NORMS) },
