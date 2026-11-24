@@ -11,9 +11,10 @@
 //      constantes del contrato. Es la forma de compilar la ficha real (src/pages/productos/[id].astro) y la tarjeta
 //      (ProductCard) con lo que solo trae una ficha importada (sin código, sin descripción, una variante cuya etiqueta
 //      es su código, especificaciones, una etiqueta larga), sin depender de los datos del repositorio. Se compila como
-//      `npm run build`: los pasos de package.json, el validador primero.
+//      `npm run build`: los pasos de package.json, el validador primero;
+//   5. la misma copia, en vista previa, como `npm run build:preview`.
 // La copia se hace al empezar la prueba: un cambio en src/ (o uno hecho a propósito para ver fallar una prueba) llega a
-// esa compilación.
+// esas dos compilaciones.
 // La vista previa sirve de control: los mismos archivos sí contienen los ejemplos cuando la bandera está activa.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
@@ -217,7 +218,7 @@ before(async () => {
     ['malformed', [astroBin, 'build', ...PROBE_ARGS], 'si'],
     ['preview', ['scripts/catalog-preview.mjs', 'build', ...PROBE_ARGS], undefined],
   ];
-  // 4: la copia del proyecto con el catálogo sintético y el archivo importado sintético, que deben ser válidos.
+  // 4 y 5: la copia del proyecto con el catálogo sintético y el archivo importado sintético, que deben ser válidos.
   assert.deepEqual(validateCatalog(normsCatalog, data.registry), [], 'el catálogo sintético debe ser válido');
   const merged = mergeCatalog(HAND_WRITTEN, [{ file: IMPORTED_FILE, data: IMPORTED_DATA }]);
   assert.deepEqual(merged.errors, [], 'el archivo importado sintético debe unirse');
@@ -231,7 +232,7 @@ before(async () => {
     assert.equal(result.code, 0, `la compilación «${name}» falló:\n${result.output}`);
     builds[name] = { directory, output: result.output, files: await readOutput(directory) };
   }
-  for (const [name, script] of [['norms', 'build']]) {
+  for (const [name, script] of [['norms', 'build'], ['importedPreview', 'build:preview']]) {
     const directory = join(temporary, name);
     const result = await buildProject(site, script, directory);
     assert.equal(result.code, 0, `la compilación «${name}» de la copia del proyecto falló:\n${result.output}`);
@@ -472,7 +473,7 @@ test('la ficha real muestra sus normas en «Normas», después de «Característ
   assert.ok(retired && !retired.includes('normas-title'), 'la página del retirado no lleva «Normas»');
 });
 
-// --- La ficha y la tarjeta con lo que solo trae una ficha importada (compilación 4, la copia del proyecto) --------------
+// --- La ficha y la tarjeta con lo que solo trae una ficha importada (compilaciones 4 y 5, la copia del proyecto) ------
 
 /** Los elementos de una página compilada, leídos con el analizador de scripts/check-markup.mjs. */
 function pageElements(build, path) {
@@ -556,5 +557,42 @@ test('una etiqueta de variante de 34 caracteres pone las variantes en filas; con
     assert.ok(list, `${path}: falta la lista de variantes`);
     assert.equal(hasClass(list, 'producto__chips--rows'), rows,
       `${path}: con su etiqueta más larga de ${Math.max(...record.variants.map(variant => [...variant.label].length))} caracteres, las variantes ${rows ? 'van' : 'no van'} en filas (producto__chips--rows)`);
+  }
+});
+
+// --- La compilación lee los archivos importados (src/lib/site-data.mjs carga la carpeta con import.meta.glob) ---------
+
+test('cada ficha importada aprobada tiene su página en producción y en vista previa, y está en su categoría, su marca y el catálogo', () => {
+  const approved = IMPORTED_RECORDS.filter(record => record.status === 'approved');
+  assert.match(builds.importedPreview.output, /Vista previa de diseño \(CATALOG_PREVIEW\)/, 'la compilación «importedPreview» es la vista previa');
+  assert.equal(approved.length, 5);
+  for (const build of ['norms', 'importedPreview']) {
+    for (const record of approved) {
+      assert.ok(builds[build].files.has(pathOf(record)), `compilación «${build}»: falta la página ${pathOf(record)} de la ficha importada ${record.id}; la compilación no leyó ${IMPORTED_FILE}`);
+      for (const listing of ['catalogo/index.html', `categorias/${record.categoryIds[0]}/index.html`, `marcas/${record.brandId}/index.html`]) {
+        assert.ok(cardOf(pageElements(build, listing), record.id), `compilación «${build}»: ${listing} no muestra la tarjeta de la ficha importada ${record.id}`);
+      }
+    }
+  }
+});
+
+test('el validador que corre antes de cada compilación de la copia cuenta las fichas importadas', () => {
+  // Tres escritas a mano (dos aprobadas y un retirado que fue público) y las cinco importadas, aprobadas.
+  const line = 'Catálogo: 8 productos (3 escritos a mano y 5 importados de 1 archivo) / 7 aprobados / 1 retirados con página informativa.';
+  for (const build of ['norms', 'importedPreview']) assert.ok(builds[build].output.includes(line), `compilación «${build}»: el validador no imprimió «${line}»:\n${builds[build].output}`);
+});
+
+test('una subcarpeta en importado/ detiene la compilación de la copia en el validador, con su frase, antes de compilar', async () => {
+  const folder = join(site, IMPORTED_DIRECTORY, 'subcarpeta');
+  const outDir = join(temporary, 'subcarpeta');
+  await mkdir(folder);
+  await writeFile(join(folder, `${BRAND.id}.json`), JSON.stringify(IMPORTED_DATA));
+  try {
+    const result = await buildProject(site, 'build', outDir);
+    assert.notEqual(result.code, 0, 'la compilación debe detenerse');
+    assert.ok(result.output.includes('importado/subcarpeta: es una carpeta; los archivos importados van directamente en importado/ (la compilación no lee las subcarpetas).'), result.output);
+    await assert.rejects(readdir(outDir), { code: 'ENOENT' }, 'la compilación se detuvo antes de escribir la salida');
+  } finally {
+    await rm(folder, { recursive: true, force: true });
   }
 });
