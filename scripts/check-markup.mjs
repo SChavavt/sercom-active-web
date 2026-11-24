@@ -1658,7 +1658,10 @@ export const CHECKS = [
   // apoyo y sin nada que tome el foco; la retícula lleva PAGE_SIZE productos en cada página menos la última, y de 1 a
   // PAGE_SIZE en la última; y la frase es exactamente pagerSentence(página, suma) (se compara cuando todas las páginas
   // tienen las tarjetas que deben: si no, el problema es el de las tarjetas, y se dice en su página).
-  // Desde la página 2, el bloque de título (section.page-head) lleva un elemento con la misma frase que el paginador.
+  // Desde la página 2, el bloque de título (section.page-head) lleva un elemento con la frase del listado, la misma del
+  // paginador: con el listado completo se compara con pagerSentence(página, suma), para que una frase equivocada en el
+  // paginador se diga una sola vez, en el paginador; si no, con la que dice el paginador. Dónde va dentro del bloque no
+  // se mira (en computadora, en su columna lateral; en tableta y celular, bajo el nombre).
   // En la barra lateral, si la página la lleva, solo se marca la fila del listado, que lleva a su página 1, con
   // aria-current="page" en la página 1 y "true" en las siguientes (marca la sección, no la página).
   // Sin paginador, fuera de un listado de varias páginas: la retícula lleva PAGE_SIZE o menos, salvo en /catalogo/.
@@ -1745,10 +1748,12 @@ export const CHECKS = [
         if (said !== expected) problems.push(`la frase del paginador dice «${said || '(sin frase)'}» y debe decir «${expected}» (${total} productos en las ${count} páginas del listado)`);
       }
       // Desde la página 2, el bloque de título (PageHeader, section.page-head) dice la misma frase: en un celular la
-      // ruta esconde su último elemento («Página 2 de 11») y sin ella la página n se vería como la 1.
-      if (current > 1 && said) {
+      // ruta esconde su último elemento («Página 2 de 11») y sin ella la página n se vería como la 1. Con el listado
+      // completo, la frase es la que debe decir el paginador; si no, la que dice.
+      const headSentence = survey.complete ? pagerSentence(current, total) : said;
+      if (current > 1 && headSentence) {
         const head = page.elements.find(element => element.name === 'section' && hasClass(element, 'page-head'));
-        if (!head || !allElements(head).some(element => element !== head && textOf(element) === said)) problems.push(`el bloque de título de la página ${current} no lleva la frase del paginador («${said}»): bajo el nombre dice en qué página está`);
+        if (!head || !allElements(head).some(element => element !== head && textOf(element) === headSentence)) problems.push(`el bloque de título de la página ${current} no lleva la frase del paginador («${headSentence}»): el bloque dice en qué página está`);
       }
       return problems;
     },
