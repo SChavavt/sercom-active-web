@@ -2612,3 +2612,31 @@ test('R-PUB-05: el resumen dice cuántos archivos tiene la salida y el límite; 
     await removeTree(directory);
   }
 });
+
+test('R-PUB-05: el número del límite se escribe una sola vez, en MAX_OUTPUT_FILES, y su motivo lo toma de ahí; --rules dice dónde están', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const source = await readFile(join(ROOT, 'scripts', 'scan-dist.mjs'), 'utf8');
+  // Fuera de los comentarios, el número aparece una vez: en la constante.
+  const code = source.split('\n').filter(line => !/^\s*(\/\/|\/\*|\*)/.test(line)).join('\n');
+  assert.equal(code.match(/\b20,?000\b/g)?.length, 1, 'el límite se escribe una sola vez');
+  assert.match(source, /^export const MAX_OUTPUT_FILES = 20000;$/m);
+  const reason = source.match(/^const MAX_OUTPUT_FILES_REASON = (.+);$/m)?.[1] ?? '';
+  assert.match(reason, /\$\{[^}]*MAX_OUTPUT_FILES\)?\}/, 'el motivo toma el número de MAX_OUTPUT_FILES');
+  assert.doesNotMatch(reason.replace(/\$\{[^}]*\}/g, ''), /\d/, 'el motivo no escribe otro número');
+  const doc = CHECKS.filter(([id]) => id === 'R-PUB-05').map(([, text]) => text).join('\n');
+  assert.match(doc, /MAX_OUTPUT_FILES_REASON/);
+  assert.match(doc, /MAX_OUTPUT_FILES /);
+});
+
+test('el resumen escribe cada cuenta con la coma de los miles desde 1,000, como el sitio', async () => {
+  const { directory } = await siteWithFiles(1234);
+  try {
+    const run = spawnSync(process.execPath, ['scripts/scan-dist.mjs', directory], { cwd: ROOT, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.match(run.stdout, /^Reglas · .+ · modo producción: 1,234 archivos, 1 páginas HTML, 0 FAIL, 0 WARN\.$/m);
+    assert.match(run.stdout, /^Archivos de la salida \(R-PUB-05\): 1,234 archivos de 20,000 /m);
+  } finally {
+    await removeTree(directory);
+  }
+});

@@ -28,6 +28,7 @@ import { routes } from '../src/lib/routes.mjs';
 import { PAGE_SIZE, pagerSentence } from '../src/lib/pagination.mjs';
 import { isLongProductName } from '../src/lib/product-title.mjs';
 import { resultSummary } from '../src/lib/search.mjs';
+import { thousands } from './numbers.mjs';
 
 // ---------------------------------------------------------------------------------------------------
 // Lectura de HTML: un árbol de elementos sencillo (Astro escribe HTML bien formado)
@@ -2138,7 +2139,7 @@ async function main(argv) {
     return 2;
   }
   for (const problem of result.problems) console.log(`FAIL  ${problem.id}  ${problem.file}  ${problem.message}`);
-  console.log(`${result.problems.length ? '\n' : ''}Marcado · ${target} · modo ${preview ? 'vista previa' : 'producción'}: ${result.pages} páginas HTML, ${result.sheets} hojas de estilo, ${CHECKS.length} comprobaciones (${CHECKS.map(check => check.id).join(', ')}), ${result.problems.length} problemas.`);
+  console.log(`${result.problems.length ? '\n' : ''}Marcado · ${target} · modo ${preview ? 'vista previa' : 'producción'}: ${thousands(result.pages)} páginas HTML, ${thousands(result.sheets)} hojas de estilo, ${thousands(CHECKS.length)} comprobaciones (${CHECKS.map(check => check.id).join(', ')}), ${thousands(result.problems.length)} problemas.`);
   return result.problems.length ? 1 : 0;
 }
 

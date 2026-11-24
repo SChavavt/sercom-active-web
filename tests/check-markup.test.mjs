@@ -1011,3 +1011,16 @@ test('V-06: una tarjeta sin código lleva la marca sola; un separador sin códig
     assert.match(problems[0].message, /sin código/, meta);
   }
 });
+
+test('el resumen escribe cada cuenta con la coma de los miles desde 1,000, como el sitio', async () => {
+  const pages = Object.fromEntries(Array.from({ length: 1000 }, (_, index) => [`p/${index}/index.html`, page({ marks: { logo: 'page' } })]));
+  const many = await makeTree({ 'index.html': page({ marks: { logo: 'page' } }), '_astro/sitio.css': STYLE, ...pages });
+  try {
+    const run = spawnSync(process.execPath, ['scripts/check-markup.mjs', many, '--preview'], { cwd: ROOT, encoding: 'utf8' });
+    // Las mil páginas interiores marcan el logotipo como página actual (U-05): mil problemas.
+    assert.equal(run.status, 1);
+    assert.match(run.stdout, /^Marcado · .+ · modo vista previa: 1,001 páginas HTML, 1 hojas de estilo, \d+ comprobaciones \(.+\), 1,000 problemas\.$/m);
+  } finally {
+    await removeTree(many);
+  }
+});

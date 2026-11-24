@@ -285,7 +285,7 @@ const moreOdd = more.items.length % 2 === 1;
     <section class="section" aria-labelledby="mas-title">
       <SectionHead title={more.title} id="mas-title" more={{ href: routes.catalog, label: 'Ver todo el catálogo' }} />
       <div class="products grid12">
-        {more.items.map(item => <ProductCard product={item} class="span-3" />)}
+        {more.items.map(item => <ProductCard product={item} class="span-3" row />)}
         {moreFillSpan > 0 && <div class:list={['producto__more-fill', 'cell', `span-${moreFillSpan}`, { 'producto__more-fill--odd': moreOdd }]} aria-hidden="true"></div>}
       </div>
     </section>

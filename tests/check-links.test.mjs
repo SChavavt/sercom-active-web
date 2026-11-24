@@ -230,3 +230,18 @@ test('línea de comandos: informe claro y código de salida', async () => {
     await Promise.all([clean, broken, empty].map(removeTree));
   }
 });
+
+test('el resumen escribe cada cuenta con la coma de los miles desde 1,000, como el sitio', async () => {
+  const cli = (...args) => spawnSync(process.execPath, ['scripts/check-links.mjs', ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, SITE_URL: '' } });
+  // Una portada con 1,500 enlaces a sí misma (más el de «Saltar al contenido») y 1,200 a otro sitio.
+  const links = '<a href="/">Inicio</a>'.repeat(1500) + Array.from({ length: 1200 }, (_, index) => `<a href="https://fabricante.example/p/${index}/">Externo</a>`).join('');
+  const many = await makeTree({ 'index.html': page(links) });
+  try {
+    const run = cli(many);
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.match(run.stdout, /: 1 archivos, 1 páginas HTML, 1,501 referencias internas revisadas, 0 con problemas\./);
+    assert.match(run.stdout, /No se consultaron 1,200 enlaces externos ni 0 de correo/);
+  } finally {
+    await removeTree(many);
+  }
+});
