@@ -32,6 +32,9 @@ const data = await loadProjectData();
 // catálogo del repositorio, sea cual sea.
 const real = publicCatalog(data.catalog);
 const listedIn = (html, attribute) => [...html.matchAll(new RegExp(`${attribute}="([^"]+)"`, 'g'))].map(match => match[1]);
+// Las fichas salen en el orden del catálogo (el que revisa tests/site-data.test.mjs), no en el de los datos: aquí se
+// compara qué fichas hay.
+const sorted = list => [...list].sort();
 // Los dieciséis ejemplos de los listados; el ejemplo retirado solo tiene su página informativa.
 const listedExamples = data.examples.filter(example => example.retired !== true);
 const retiredExamples = data.examples.filter(example => example.retired === true);
@@ -148,11 +151,11 @@ test('producción: la sonda imprime exactamente las categorías y las fichas apr
   for (const brand of data.brands) assert.ok(index.includes(`<li data-brand="${brand.id}">${brand.name}</li>`), brand.id);
   // Nada sin aprobar llega a la salida: ni una categoría en borrador ni una ficha en borrador, en revisión o retirada.
   assert.deepEqual(listedIn(index, 'data-category'), real.approvedCategoryIds);
-  assert.deepEqual(listedIn(index, 'data-product'), real.approvedProductIds);
+  assert.deepEqual(sorted(listedIn(index, 'data-product')), sorted(real.approvedProductIds));
   assert.deepEqual(listedIn(index, 'data-retired'), real.publicRetiredIds);
   const json = JSON.parse(files.get('datos.json'));
   assert.equal(json.mode, 'production');
-  assert.deepEqual(json.products.map(product => product.id), real.approvedProductIds);
+  assert.deepEqual(sorted(json.products.map(product => product.id)), sorted(real.approvedProductIds));
   assert.ok(json.products.every(product => product.isExample === false));
   assert.deepEqual(json.retiredProducts.map(product => product.id), real.publicRetiredIds);
   assert.deepEqual(json.categories.map(category => category.id), real.approvedCategoryIds);
@@ -218,8 +221,10 @@ test('vista previa (control): los mismos archivos sí contienen los dieciséis e
   }
   const json = JSON.parse(files.get('datos.json'));
   assert.equal(json.mode, 'preview');
-  // Las fichas aprobadas del catálogo real van primero; después, los ejemplos.
-  assert.deepEqual(json.products.map(product => product.id), [...real.approvedProductIds, ...listedExamples.map(example => example.id)]);
+  // Las fichas aprobadas del catálogo real van primero (en el orden del catálogo); después, los ejemplos, en el suyo.
+  const realCount = real.approvedProductIds.length;
+  assert.deepEqual(sorted(json.products.slice(0, realCount).map(product => product.id)), sorted(real.approvedProductIds));
+  assert.deepEqual(json.products.slice(realCount).map(product => product.id), listedExamples.map(example => example.id));
   const exampleProducts = json.products.filter(product => product.isExample === true);
   assert.deepEqual(exampleProducts.map(product => product.id), listedExamples.map(example => example.id));
   assert.deepEqual(json.retiredProducts.filter(product => product.isExample === true).map(product => [product.id, product.isExample, product.brandId, Object.keys(product).length]), retiredExamples.map(example => [example.id, true, null, 9]));
