@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PHOTO_FORMAT, PHOTO_WIDTHS, photoImageOptions, photoSizes, photoWidths } from '../src/lib/photo-sizes.mjs';
+import { PHOTO_FORMAT, PHOTO_WIDTHS, photoFiles, photoSizes, photoWidths } from '../src/lib/photo-sizes.mjs';
 
 // Medidas de la foto de un producto (src/lib/photo-sizes.mjs): los anchos de sus archivos y `sizes`, el ancho que ocupa
 // contenida en el marco de la tarjeta y de la ficha. Lo esperado está escrito a mano: los anchos acordados y, para
@@ -87,18 +87,43 @@ test('un ancho mayor que el del archivo se cambia por el del archivo, y la lista
   assert.deepEqual(PHOTO_WIDTHS.page, [320, 640, 1000]);
 });
 
-test('lo que se pide a getImage: WebP, la lista del lugar y, como ancho de src, el mayor de la lista', () => {
-  assert.deepEqual(photoImageOptions('card', 1200), { format: 'webp', widths: [320, 640], width: 640 });
-  assert.deepEqual(photoImageOptions('page', 1200), { format: 'webp', widths: [320, 640, 1000], width: 1000 });
-  assert.deepEqual(photoImageOptions('page', 700), { format: 'webp', widths: [320, 640, 700], width: 700 });
-  assert.deepEqual(photoImageOptions('card', 400), { format: 'webp', widths: [320, 400], width: 400 });
-  assert.deepEqual(photoImageOptions('card', 124), { format: 'webp', widths: [124], width: 124 });
+test('lo que se pide a getImage: un archivo por ancho, en WebP, con el alto de la proporción del original', () => {
+  const sizes = files => files.map(({ format, width, height }) => `${format} ${width}×${height}`);
+  assert.deepEqual(sizes(photoFiles('card', 1200, 900)), ['webp 320×240', 'webp 640×480']);
+  assert.deepEqual(sizes(photoFiles('page', 1200, 900)), ['webp 320×240', 'webp 640×480', 'webp 1000×750']);
+  assert.deepEqual(sizes(photoFiles('page', 700, 525)), ['webp 320×240', 'webp 640×480', 'webp 700×525']);
+  assert.deepEqual(sizes(photoFiles('card', 400, 600)), ['webp 320×480', 'webp 400×600']);
+  assert.deepEqual(sizes(photoFiles('card', 124, 600)), ['webp 124×600']);
+  // 999 × 1000: 320 × 1000 / 999 = 320.3 y 640 × 1000 / 999 = 640.6. Con la proporción redondeada del `src` de la
+  // tarjeta (640 × 641) el de 320 saldría de 321 de alto; con la del original, de 320, como en la ficha.
+  assert.deepEqual(sizes(photoFiles('card', 999, 1000)), ['webp 320×320', 'webp 640×641']);
+  assert.deepEqual(sizes(photoFiles('page', 999, 1000)), ['webp 320×320', 'webp 640×641', 'webp 999×1000']);
+  // 1000 × 189: 320 × 189 / 1000 = 60.48 y 640 × 189 / 1000 = 120.96.
+  assert.deepEqual(sizes(photoFiles('page', 1000, 189)), ['webp 320×60', 'webp 640×121', 'webp 1000×189']);
+  // Muy ancha: el alto nunca es 0.
+  assert.deepEqual(sizes(photoFiles('page', 4000, 1)), ['webp 320×1', 'webp 640×1', 'webp 1000×1']);
 });
 
-test('un ancho de archivo o un lugar que no son válidos se rechazan con un mensaje', () => {
+test('la tarjeta y la ficha piden los mismos archivos: cada archivo de la tarjeta es igual a uno de la ficha', () => {
+  for (let width = 1; width <= 2400; width += 7) {
+    for (const height of [1, 189, 339, 525, 600, 999, 1000, 1131, 1748, 1868, 4000]) {
+      const card = photoFiles('card', width, height);
+      const page = photoFiles('page', width, height);
+      for (const file of card) assert.ok(page.some(other => other.width === file.width && other.height === file.height && other.format === file.format), `${width} × ${height}: ${JSON.stringify(file)}`);
+      // El más ancho de la ficha tiene las medidas del original cuando el original no pasa de 1000 px.
+      if (width <= 1000) assert.deepEqual([page.at(-1).width, page.at(-1).height], [width, height], `${width} × ${height}`);
+    }
+  }
+});
+
+test('un ancho, un alto o un lugar que no son válidos se rechazan con un mensaje', () => {
   for (const width of [0, -320, 320.5, Number.NaN, '640']) {
     assert.throws(() => photoWidths('page', width), /El ancho del archivo debe ser un número entero mayor que cero/, String(width));
   }
   assert.throws(() => photoWidths('ficha', 640), /El lugar de la foto es «card» o «page»; se recibió «ficha»/);
-  assert.throws(() => photoImageOptions('tarjeta', 640), /El lugar de la foto es «card» o «page»; se recibió «tarjeta»/);
+  assert.throws(() => photoFiles('tarjeta', 640, 480), /El lugar de la foto es «card» o «page»; se recibió «tarjeta»/);
+  assert.throws(() => photoFiles('page', 0, 480), /El ancho del archivo debe ser un número entero mayor que cero/);
+  for (const height of [0, -1, 1.5, Number.NaN, '480']) {
+    assert.throws(() => photoFiles('page', 640, height), /El alto del archivo debe ser un número entero mayor que cero/, String(height));
+  }
 });

@@ -2,9 +2,10 @@
 // Fotografía de un producto (`PublicImage`), en la tarjeta (`place="card"`) y en la ficha (`place="page"`). Solo de
 // compilación. Dos formas:
 //   - `file`: un archivo de src/assets/productos/. Se dibuja con un solo <img> (sin <picture> ni <source>): getImage
-//     de astro:assets lo convierte a WebP, el único formato, en los anchos de su lugar (`photoImageOptions` de
+//     de astro:assets lo convierte a WebP, el único formato, en los anchos de su lugar (`photoFiles` de
 //     src/lib/photo-sizes.mjs: 320, 640 y 1000 px en la ficha, 320 y 640 en la tarjeta, nunca más anchos que el
-//     archivo), y el <img> lleva `src` (el más ancho de la lista), `srcset` con la lista, `sizes` según el lugar y la
+//     archivo; cada uno se pide aparte con el alto que le da la proporción del original, para que la tarjeta y la
+//     ficha pidan exactamente los mismos archivos), y el <img> lleva `src` (el más ancho de la lista), `srcset` con la lista, `sizes` según el lugar y la
 //     proporción de la foto (`photoSizes`), y `width` y `height` del archivo, para que la página no salte al cargarla.
 //     Una foto da como máximo tres archivos, los mismos en la tarjeta y en la ficha. El original no se publica: ninguna
 //     página lo nombra, así que la compilación lo borra de la salida después de convertirlo.
@@ -34,7 +35,7 @@
 import type { ImageMetadata } from 'astro';
 import { getImage } from 'astro:assets';
 import type { PublicImage } from '../types/site.ts';
-import { photoImageOptions, photoSizes } from '../lib/photo-sizes.mjs';
+import { photoFiles, photoSizes } from '../lib/photo-sizes.mjs';
 
 interface Props {
   image: PublicImage;
@@ -61,12 +62,14 @@ if ('file' in image) {
 }
 // Los archivos de la foto en este lugar. Solo se lee el ancho y el alto de la foto, nunca su `src`: así la compilación
 // sabe que ninguna página usa el original y no lo deja en la salida.
-const converted = photo ? await getImage({ src: photo, ...photoImageOptions(place, photo.width) }) : undefined;
+const files = photo ? photoFiles(place, photo.width, photo.height) : [];
+const converted = await Promise.all(files.map(options => getImage({ src: photo!, ...options })));
+const srcset = converted.map((file, index) => `${file.src} ${files[index].width}w`).join(', ');
 ---
-{photo && converted ? (
+{photo && converted.length ? (
   <img
-    src={converted.src}
-    srcset={converted.srcSet.attribute}
+    src={converted[converted.length - 1].src}
+    srcset={srcset}
     alt={image.alt}
     sizes={photoSizes(place, photo.width / photo.height)}
     decoding="async"

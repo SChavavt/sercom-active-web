@@ -9,7 +9,11 @@
 // 359 px (718 a densidad 2), y una lista que no nombra el de 1000 no lo hace bajar. Un ancho mayor que el del archivo se
 // cambia por el del archivo (nunca se agranda una foto), como hace astro:assets: una foto de 400 px da 320 y 400 en los
 // dos lugares; una de 700, 320 y 640 en la tarjeta y 320, 640 y 700 en la ficha. Así una foto da como máximo tres
-// archivos, que la tarjeta y la ficha comparten.
+// archivos, que la tarjeta y la ficha comparten. Para compartirlos, cada archivo se pide por separado con su ancho y su
+// alto, calculado con las medidas del archivo original (`photoFiles`): astro:assets nombra un archivo por su ancho, su
+// alto y su formato, y con `widths` calcula el alto de cada uno con la proporción ya redondeada del `src` de ese lugar,
+// que no es la misma en la tarjeta (640 px) que en la ficha (1000 px o el ancho del archivo). En una foto de 999 × 1000,
+// por ejemplo, el de 320 px saldría de 321 px de alto en la tarjeta y de 320 en la ficha: dos archivos.
 //
 // `sizes` describe el marco, no los archivos. Sale de los marcos medidos en el navegador a 1440, 1280, 768, 390 y
 // 360 px de ancho. El marco tiene proporción fija y la foto se contiene en él, así que el ancho que ocupa depende de
@@ -45,16 +49,19 @@ export function photoWidths(place, fileWidth) {
 }
 
 /**
- * Lo que se pide a `getImage` de astro:assets para dibujar una foto de `fileWidth` px de ancho en `place`: el formato,
- * los anchos del `srcset` y, como ancho de `src`, el mayor de ellos (así `src` es uno de los archivos de la lista y no
- * otro). Con las mismas opciones, la misma foto da los mismos archivos en cualquier página.
+ * Los archivos que nombra el `srcset` de una foto de `fileWidth` × `fileHeight` px en `place`, de menor a mayor, cada
+ * uno con lo que se pide a `getImage` de astro:assets: el formato, el ancho (`photoWidths`) y el alto que le da la
+ * proporción del archivo original, redondeado (nunca menos de 1). Dependen solo de la foto y del ancho, no del lugar:
+ * un ancho que nombran la tarjeta y la ficha es el mismo archivo. El `src` del <img> es el último, el más ancho.
  * @param {'card' | 'page'} place
- * @param {number} fileWidth
- * @returns {{ format: 'webp', widths: number[], width: number }}
+ * @param {number} fileWidth Ancho del archivo en píxeles, entero positivo.
+ * @param {number} fileHeight Alto del archivo en píxeles, entero positivo.
+ * @returns {{ format: 'webp', width: number, height: number }[]}
  */
-export function photoImageOptions(place, fileWidth) {
+export function photoFiles(place, fileWidth, fileHeight) {
   const widths = photoWidths(place, fileWidth);
-  return { format: PHOTO_FORMAT, widths, width: widths[widths.length - 1] };
+  if (!Number.isInteger(fileHeight) || fileHeight <= 0) throw new RangeError(`El alto del archivo debe ser un número entero mayor que cero; se recibió «${String(fileHeight)}».`);
+  return widths.map(width => ({ format: PHOTO_FORMAT, width, height: Math.max(1, Math.round((width * fileHeight) / fileWidth)) }));
 }
 
 /**

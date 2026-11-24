@@ -279,7 +279,8 @@ test('la sonda dibuja una foto local con el mismo componente que las fichas: un 
   const attribute = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
   const entries = srcset => srcset.split(',').map(entry => entry.trim().split(/\s+/));
   // Las imágenes sintéticas: 1200 × 900, más ancha que el archivo más ancho que se publica; 700 × 525, que cambia 1000
-  // por 700 en la ficha, y 400 × 600, que cambia 640 por 400 en los dos lugares. La tarjeta nombra 320 y 640, la ficha
+  // por 700 en la ficha; 400 × 600, que cambia 640 por 400 en los dos lugares, y 999 × 1000, cuyo alto no es entero en
+  // 320 ni en 640 px (los archivos de la tarjeta deben ser los de la ficha). La tarjeta nombra 320 y 640, la ficha
   // 320, 640 y 1000, y lo que pasa del ancho del archivo se cambia por ese ancho. `sizes`: el ancho que ocupa la foto
   // contenida en el marco de cada lugar (en la ficha en celular, el marco de 4:3 de todo el ancho menos 20 px de
   // relleno a cada lado, medido en el navegador).
@@ -292,6 +293,8 @@ test('la sonda dibuja una foto local con el mismo componente que las fichas: un 
     ['ficha-700', 'page', 'foto-sintetica-700', ['320w', '640w', '700w'], ['700', '525'], pageSizes],
     ['tarjeta-400', 'card', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 699px) 25vw, (max-width: 1099px) 19.6vw, 161px'],
     ['ficha-400', 'page', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 699px) calc(50vw - 16px), (max-width: 1099px) 173px, 313px'],
+    ['tarjeta-999', 'card', 'foto-sintetica-999', ['320w', '640w'], ['999', '1000'], '(max-width: 699px) 37.5vw, (max-width: 1099px) 29.3vw, 242px'],
+    ['ficha-999', 'page', 'foto-sintetica-999', ['320w', '640w', '999w'], ['999', '1000'], '(max-width: 699px) calc(74.9vw - 24px), (max-width: 1099px) 260px, 470px'],
   ];
   const published = new Map();
   for (const [id, place, stem, widths, [width, height], sizes] of cases) {
@@ -321,7 +324,7 @@ test('la sonda dibuja una foto local con el mismo componente que las fichas: un 
   }
   // La tarjeta y la ficha comparten archivos: de cada foto, la salida tiene exactamente los de la ficha, todos WebP,
   // y ninguno más (ni otro formato, ni otro ancho, ni el original).
-  for (const [stem, count] of [['foto-sintetica', 3], ['foto-sintetica-700', 3], ['foto-sintetica-400', 2]]) {
+  for (const [stem, count] of [['foto-sintetica', 3], ['foto-sintetica-700', 3], ['foto-sintetica-400', 2], ['foto-sintetica-999', 3]]) {
     const output = [...files.keys()].filter(path => path.startsWith(`_astro/${stem}.`));
     assert.equal(output.length, count, `${stem}: ${output.join(', ')}`);
     assert.ok(output.every(path => path.endsWith('.webp') && published.has(`/${path}`)), `${stem}: ${output.join(', ')}`);
@@ -380,13 +383,13 @@ test('la ficha real muestra sus normas en «Normas», después de «Característ
 
 test('el original de una foto no se publica: ningún archivo de la salida tiene los bytes de una de las fotos de la sonda', async () => {
   // La compilación copia a _astro/ cada imagen importada y borra la copia después de convertirla, salvo que una página
-  // nombre el original (por ejemplo, leyendo su `src`). La sonda dibuja sus tres fotos solo convertidas: la salida no
+  // nombre el original (por ejemplo, leyendo su `src`). La sonda dibuja sus cuatro fotos solo convertidas: la salida no
   // lleva ninguna con sus bytes ni con su formato. (Las fotos de src/assets/productos/ que la sonda no dibuja sí quedan
   // copiadas en la salida de la sonda: es lo que revisan el validador y R-FOTO-02 del escáner en el sitio real.)
   const { createHash } = await import('node:crypto');
   const digest = bytes => createHash('sha256').update(bytes).digest('hex');
   const originals = new Map();
-  for (const name of ['foto-sintetica.png', 'foto-sintetica-700.png', 'foto-sintetica-400.png']) originals.set(digest(await readFile(join(PROBE, 'src', name))), name);
+  for (const name of ['foto-sintetica.png', 'foto-sintetica-700.png', 'foto-sintetica-400.png', 'foto-sintetica-999.png']) originals.set(digest(await readFile(join(PROBE, 'src', name))), name);
   const { directory, files } = builds.production;
   let photos = 0;
   for (const path of files.keys()) {
@@ -397,5 +400,5 @@ test('el original de una foto no se publica: ningún archivo de la salida tiene 
       assert.match(path, /\.webp$/, path);
     }
   }
-  assert.equal(photos, 8, 'la sonda publica tres archivos de la foto de 1200 px, tres de la de 700 y dos de la de 400');
+  assert.equal(photos, 11, 'la sonda publica tres archivos de la foto de 1200 px, tres de la de 700, dos de la de 400 y tres de la de 999');
 });
