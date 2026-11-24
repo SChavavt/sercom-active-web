@@ -147,6 +147,7 @@ export interface SiteData {
   readonly isPreview: boolean;
   readonly categories: readonly PublicCategory[];
   readonly brands: readonly PublicBrand[];
+  /** Productos públicos en el orden del catálogo (product-order.mjs: una marca por turnos); los ejemplos al final. */
   readonly products: readonly PublicProduct[];
   readonly paths: SitePaths;
   getCategory(id: string): PublicCategory | undefined;
@@ -155,9 +156,15 @@ export interface SiteData {
   /** Retirados públicos en el modo actual, en el orden del catálogo (los ejemplos al final, solo en la vista previa). */
   readonly retiredProducts: readonly PublicRetiredProduct[];
   getRetiredProduct(id: string): PublicRetiredProduct | undefined;
-  /** Productos de una categoría, en el orden del catálogo. Lista vacía si no existe o no es pública. */
+  /**
+   * Productos de una categoría, en el orden de su listado (product-order.mjs: una marca por turnos), calculado una vez
+   * por compilación; cada llamada entrega una lista nueva. Vacía si la categoría no existe o no es pública.
+   */
   productsByCategory(id: string): PublicProduct[];
-  /** Productos de una marca, en el orden del catálogo. Lista vacía si no existe. */
+  /**
+   * Productos de una marca, en el orden de su listado (product-order.mjs: por categoría), calculado una vez por
+   * compilación; cada llamada entrega una lista nueva. Vacía si la marca no existe.
+   */
   productsByBrand(id: string): PublicProduct[];
   /** Selección variada para la portada: recorre las categorías por turnos. Por defecto, hasta ocho. */
   featuredProducts(limit?: number): PublicProduct[];
@@ -216,6 +223,10 @@ export interface SiteRoutes {
   readonly privacy: string;
   category(id: string): string;
   brand(id: string): string;
+  /** Página `page` del listado de una categoría: la 1 (o menos) es `/categorias/{id}/`; las demás, `/categorias/{id}/pagina/{n}/`. */
+  categoryPage(id: string, page: number): string;
+  /** Página `page` del listado de una marca: la 1 (o menos) es `/marcas/{id}/`; las demás, `/marcas/{id}/pagina/{n}/`. */
+  brandPage(id: string, page: number): string;
   product(id: string): string;
   /** `/marcas/#catalogos`: la sección «Catálogos de los fabricantes» de la lista de marcas. */
   readonly brandCatalogs: string;

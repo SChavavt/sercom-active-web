@@ -50,7 +50,7 @@ export const {
   categories,
   /** Las diecinueve «Marcas que manejamos», en el orden de la empresa. */
   brands,
-  /** Productos públicos: fichas aprobadas y, solo en la vista previa, los ejemplos. */
+  /** Productos públicos en el orden del catálogo: fichas aprobadas y, solo en la vista previa, los ejemplos al final. */
   products,
   /** Identificadores para `getStaticPaths()`: `categoryIds`, `brandIds`, `productIds`. */
   paths,

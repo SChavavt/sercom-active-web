@@ -60,6 +60,36 @@ function syntheticCatalog(change = () => {}) {
   return copy;
 }
 
+// El orden de los listados (src/lib/product-order.mjs), escrito aquí de otra forma, a propósito: lo esperado sobre los
+// datos reales no sale de la regla que se prueba. Allá se reparte por turnos; aquí, cada producto recibe su número de
+// turno dentro de su grupo (después de ordenar el grupo: foto primero, luego nombre y id) y la lista se ordena por
+// turno y, en el mismo turno, por el lugar de su grupo.
+const brandIndex = id => brandIds.indexOf(id);
+const categoryIndex = id => categoryIds.indexOf(id);
+const groupSort = (a, b) => Number(!a.image) - Number(!b.image)
+  || a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' }) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+/** Ordena `list` por turnos entre los grupos que da `groupOf` (cada grupo ya en su orden), y los grupos por `place`. */
+function byTurns(list, groupOf, place) {
+  const turn = new Map();
+  const seen = new Map();
+  for (const product of list) {
+    const group = groupOf(product);
+    seen.set(group, (seen.get(group) ?? -1) + 1);
+    turn.set(product, seen.get(group));
+  }
+  return [...list].sort((a, b) => turn.get(a) - turn.get(b) || place(groupOf(a)) - place(groupOf(b)));
+}
+/** Las fichas aprobadas del catálogo real, tal como están en catalog.json. */
+const firstCategoryOf = product => product.categoryIds[0];
+const expectedCategoryOrder = id => byTurns(real.approvedProducts.filter(product => product.categoryIds.includes(id)).sort(groupSort), product => product.brandId, brandIndex).map(product => product.id);
+const expectedBrandOrder = id => real.approvedProducts.filter(product => product.brandId === id)
+  .sort((a, b) => categoryIndex(firstCategoryOf(a)) - categoryIndex(firstCategoryOf(b)) || groupSort(a, b)).map(product => product.id);
+const expectedCatalogOrder = () => {
+  // Dentro de cada marca, sus categorías por turnos; después, las marcas por turnos.
+  const brandSequences = brandIds.flatMap(id => byTurns(real.approvedProducts.filter(product => product.brandId === id).sort(groupSort), firstCategoryOf, categoryIndex));
+  return byTurns(brandSequences, product => product.brandId, brandIndex).map(product => product.id);
+};
+
 /**
  * Lo que un sitio armado con el catálogo real muestra, comparado con lo que se deriva de los mismos datos: en
  * producción, exactamente las categorías y las fichas aprobadas; en la vista previa, además las categorías en borrador
@@ -70,7 +100,9 @@ function assertRealData(site) {
   const isPreview = site.isPreview;
   const categoryStatus = new Map(catalog.categories.map(category => [category.id, category.status]));
   const visibleCategoryIds = isPreview ? categoryIds : real.approvedCategoryIds;
-  const listedIds = isPreview ? [...real.approvedProductIds, ...exampleIds] : real.approvedProductIds;
+  // En el orden del catálogo: una marca por turnos y, dentro de una, sus categorías por turnos; los ejemplos al final.
+  const listedIds = isPreview ? [...expectedCatalogOrder(), ...exampleIds] : expectedCatalogOrder();
+  assert.deepEqual([...listedIds].sort(), (isPreview ? [...real.approvedProductIds, ...exampleIds] : real.approvedProductIds).sort());
   assert.deepEqual(site.paths, { categoryIds: visibleCategoryIds, brandIds, productIds: listedIds });
   assert.deepEqual(site.categories.map(category => [category.id, category.isDraft]), visibleCategoryIds.map(id => [id, categoryStatus.get(id) !== 'approved']));
   assert.deepEqual(site.products.map(product => product.id), listedIds);
@@ -81,14 +113,17 @@ function assertRealData(site) {
   for (const id of real.unlistedProductIds) assert.equal(site.getProduct(id), undefined, id);
   for (const id of real.publicRetiredIds) assert.equal(site.getRetiredProduct(id)?.id, id);
   if (!isPreview) for (const id of exampleIds) assert.equal(site.getProduct(id), undefined, id);
-  // Conteos y listados por categoría y por marca: solo lo listado (los ejemplos no tienen marca real).
+  // Conteos y listados por categoría y por marca: solo lo listado (los ejemplos no tienen marca real), cada listado en
+  // su orden: la categoría, una marca por turnos, con sus ejemplos al final en el orden de su archivo; la marca, por
+  // categoría.
   for (const category of site.categories) {
-    const expected = site.products.filter(product => product.categoryIds.includes(category.id)).map(product => product.id);
+    const examplesHere = isPreview ? examples.filter(example => example.retired !== true && example.categoryIds.includes(category.id)).map(example => example.id) : [];
+    const expected = [...expectedCategoryOrder(category.id), ...examplesHere];
     assert.deepEqual(site.productsByCategory(category.id).map(product => product.id), expected, category.id);
     assert.equal(category.productCount, expected.length, category.id);
   }
   for (const brand of site.brands) {
-    const expected = real.approvedProducts.filter(product => product.brandId === brand.id).map(product => product.id);
+    const expected = expectedBrandOrder(brand.id);
     assert.deepEqual(site.productsByBrand(brand.id).map(product => product.id), expected, brand.id);
     assert.equal(brand.productCount, expected.length, brand.id);
   }
@@ -111,7 +146,8 @@ test('vista previa con los datos reales: lo de producción, las categorías en b
   assert.equal(site.isPreview, true);
   assertRealData(site);
   // Las fichas reales van antes que los ejemplos.
-  assert.deepEqual(site.products.filter(product => !product.isExample).map(product => product.id), real.approvedProductIds);
+  assert.deepEqual(site.products.filter(product => !product.isExample).map(product => product.id), expectedCatalogOrder());
+  assert.deepEqual(site.products.slice(-exampleIds.length).map(product => product.id), exampleIds);
 });
 
 test('producción ignora los ejemplos aunque se le entreguen, incluso si son inválidos', () => {
@@ -402,6 +438,10 @@ test('rutas del sitio: todas con diagonal final y la consulta codificada', () =>
   assert.equal(routes.category('manos'), '/categorias/manos/');
   assert.equal(routes.brand('mcr-safety'), '/marcas/mcr-safety/');
   assert.equal(routes.product('ejemplo-orejera'), '/productos/ejemplo-orejera/');
+  assert.equal(routes.categoryPage('manos', 1), '/categorias/manos/');
+  assert.equal(routes.categoryPage('manos', 2), '/categorias/manos/pagina/2/');
+  assert.equal(routes.brandPage('mcr-safety', 1), '/marcas/mcr-safety/');
+  assert.equal(routes.brandPage('mcr-safety', 12), '/marcas/mcr-safety/pagina/12/');
   assert.equal(routes.brandCatalogs, '/marcas/#catalogos');
   assert.equal(routes.search('guante 37-175 señalización'), '/catalogo/?q=guante%2037-175%20se%C3%B1alizaci%C3%B3n');
   assert.equal(routes.search('  '), '/catalogo/');
