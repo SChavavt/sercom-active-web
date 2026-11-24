@@ -767,14 +767,23 @@ test('la línea de comandos termina con 1 si hay problemas, 0 si no y 2 si la ca
 // Un listado sintético: la retícula con `cards` tarjetas y, con `pager`, el paginador como lo imprime Pager.astro.
 const gridOf = cards => `<ul class="catalog-grid__list">${'<li class="catalog-grid__item"><article class="product"><h3>Producto</h3></article></li>'.repeat(cards)}<li class="catalog-grid__fill" aria-hidden="true"></li></ul>`;
 const pageHref = (base, n) => (n === 1 ? base : `${base}pagina/${n}/`);
-/** El paginador de la página `current` de `count`, con todos los números (o los de `numbers`). */
-function pagerOf(base, current, count, { numbers, prev = pageHref(base, current - 1), next = pageHref(base, current + 1) } = {}) {
+// La frase del paginador, escrita aquí aparte de pagerSentence: «Página 2 de 3 · productos 49 a 96 de 97».
+const statusOf = (current, count, total) => {
+  const first = (current - 1) * 48 + 1;
+  const last = Math.min(current * 48, total);
+  return `Página ${current} de ${count} · ${first === last ? `producto ${first}` : `productos ${first} a ${last}`} de ${total}`;
+};
+/**
+ * El paginador de la página `current` de `count`, con todos los números (o los de `numbers`). La frase es la de un
+ * listado de `total` productos (por omisión, 48 en cada página y 1 en la última).
+ */
+function pagerOf(base, current, count, { numbers, prev = pageHref(base, current - 1), next = pageHref(base, current + 1), total = (count - 1) * 48 + 1, status = statusOf(current, count, total) } = {}) {
   const list = (numbers ?? Array.from({ length: count }, (_, index) => index + 1)).map(n => (n === 'gap' ? '<li class="pager__gap" aria-hidden="true">…</li>'
     : n === current ? `<li><span class="pager__number pager__number--current" aria-current="page"><span class="vh">Página </span>${n}</span></li>`
       : `<li><a class="pager__number" href="${pageHref(base, n)}"><span class="vh">Página </span>${n}</a></li>`)).join('');
   return '<nav class="pager" aria-label="Páginas de Protección de manos">'
     + (current > 1 ? `<a class="pager__step pager__step--prev cell-link" href="${prev}" rel="prev"><span>Anterior</span></a>` : '<span class="pager__fill" aria-hidden="true"></span>')
-    + `<div class="pager__main"><p class="pager__status t-small">Página ${current} de ${count}</p><ol class="pager__list">${list}</ol></div>`
+    + `<div class="pager__main"><p class="pager__status t-small">${status}</p><ol class="pager__list">${list}</ol></div>`
     + (current < count ? `<a class="pager__step pager__step--next cell-link" href="${next}" rel="next"><span>Siguiente</span></a>` : '<span class="pager__fill" aria-hidden="true"></span>')
     + '</nav>';
 }
@@ -782,6 +791,12 @@ const MANOS = '/categorias/manos/';
 const fileOf = (base, n) => `${pageHref(base, n).slice(1)}index.html`;
 const listingPage = (cards, pager = '') => page({}, `<h1>Protección de manos</h1><section class="catalog-body__results">${gridOf(cards)}${pager}</section>`);
 const pagerProblems = files => check(files, { ids: ['R-PAGINA-01'] });
+/** Las tres páginas de un listado de 97 productos (48, 48 y 1), cada una con su paginador. */
+const manosListing = () => ({
+  [fileOf(MANOS, 1)]: listingPage(48, pagerOf(MANOS, 1, 3)),
+  [fileOf(MANOS, 2)]: listingPage(48, pagerOf(MANOS, 2, 3)),
+  [fileOf(MANOS, 3)]: listingPage(1, pagerOf(MANOS, 3, 3)),
+});
 
 test('R-PAGINA-01: la página de un listado sale de la ruta', () => {
   assert.equal(listingOf('/categorias/manos/').page, 1);
@@ -803,8 +818,8 @@ test('R-PAGINA-01: un listado de tres páginas con su paginador pasa; uno de una
     'catalogo/index.html': listingPage(120),
   };
   assert.deepEqual(await pagerProblems(files), []);
-  // Con más de siete páginas, con «…».
-  const many = { [fileOf(MANOS, 5)]: listingPage(48, pagerOf(MANOS, 5, 11, { numbers: [1, 'gap', 3, 4, 5, 6, 7, 'gap', 11] })) };
+  // Con más de siete páginas, con «…» (en la página 5; las demás muestran todos los números).
+  const many = Object.fromEntries(Array.from({ length: 11 }, (_, index) => index + 1).map(n => [fileOf(MANOS, n), listingPage(n === 11 ? 1 : 48, pagerOf(MANOS, n, 11, n === 5 ? { numbers: [1, 'gap', 3, 4, 5, 6, 7, 'gap', 11] } : {}))]));
   assert.deepEqual(await pagerProblems(many), []);
 });
 
@@ -838,11 +853,72 @@ test('R-PAGINA-01: un paginador que no corresponde a la ruta, o una retícula de
     // Un paginador fuera de un listado.
     ['productos/guante/index.html', page({}, `<h1>Guante</h1>${pagerOf('/productos/guante/', 1, 2)}`), /no es de un listado/],
   ];
-  // El segundo número marcado es además un enlace: dos problemas.
+  // El segundo número marcado es además un enlace: dos problemas. Cada página cambiada va dentro del listado completo de
+  // tres páginas: el número de páginas sale de las que hay en la compilación.
   for (const [file, html, expected, count = 1] of cases) {
-    const problems = await pagerProblems({ [file]: html });
+    const problems = await pagerProblems({ ...manosListing(), [file]: html });
     assert.equal(problems.length, count, `${file}: ${problems.map(problem => problem.message).join(' | ')}`);
     assert.match(problems[0].message, expected, file);
     assert.equal(problems[0].file, file);
+  }
+});
+
+// El número de páginas y de productos de un listado sale de la compilación: las páginas «pagina/{n}/» que hay bajo su
+// dirección y la suma de sus tarjetas. Así un paginador que falta o que se queda corto se nota.
+test('R-PAGINA-01: el listado se mide contra la compilación, no contra su paginador', async () => {
+  const PAGE_3_LINK = '<li><a class="pager__number" href="/categorias/manos/pagina/3/"><span class="vh">Página </span>3</a></li>';
+  const NEXT = /<a class="pager__step pager__step--next[^]*?<\/a>/;
+  const FILL = '<span class="pager__fill" aria-hidden="true"></span>';
+  const cases = [
+    // La página 1 de un listado de tres páginas sin paginador: las páginas 2 y 3 no se alcanzan con enlaces.
+    [fileOf(MANOS, 1), listingPage(48), [/la página 1 de un listado no lleva el paginador \(nav\.pager\): el listado tiene 3 páginas/]],
+    // La página 2 de 3 se dice la última: sin «Siguiente» y sin el número 3.
+    [fileOf(MANOS, 2), listingPage(48, pagerOf(MANOS, 2, 3).replace(NEXT, FILL).replace(PAGE_3_LINK, '')), [/llega a la página 2 y el listado tiene 3 páginas/, /la página 2 de 3 lleva 0 enlaces «Siguiente»/]],
+    // La página 1 sin el último número.
+    [fileOf(MANOS, 1), listingPage(48, pagerOf(MANOS, 1, 3).replace(PAGE_3_LINK, '')), [/llega a la página 2 y el listado tiene 3 páginas/]],
+    // Un paginador que no empieza en el 1.
+    [fileOf(MANOS, 3), listingPage(1, pagerOf(MANOS, 3, 3, { numbers: [2, 3] })), [/el paginador empieza en el número 2; empieza en el 1/]],
+    // Una frase equivocada: la de otra página, la de otro total, o ninguna.
+    [fileOf(MANOS, 2), listingPage(48, pagerOf(MANOS, 2, 3, { status: 'Página 1 de 3 · productos 1 a 48 de 97' })), [/la frase del paginador dice «Página 1 de 3 · productos 1 a 48 de 97» y debe decir «Página 2 de 3 · productos 49 a 96 de 97»/]],
+    [fileOf(MANOS, 1), listingPage(48, pagerOf(MANOS, 1, 3, { total: 98 })), [/debe decir «Página 1 de 3 · productos 1 a 48 de 97»/]],
+    [fileOf(MANOS, 3), listingPage(1, pagerOf(MANOS, 3, 3).replace(/<p class="pager__status[^]*?<\/p>/, '')), [/la frase del paginador dice «\(sin frase\)» y debe decir «Página 3 de 3 · producto 97 de 97»/]],
+    // Un paginador sin ningún número marcado.
+    [fileOf(MANOS, 2), listingPage(48, pagerOf(MANOS, 2, 3).replace(' aria-current="page"', '')), [/el paginador marca 0 números con aria-current/]],
+  ];
+  for (const [file, html, expected] of cases) {
+    const problems = await pagerProblems({ ...manosListing(), [file]: html });
+    assert.equal(problems.length, expected.length, `${file}: ${problems.map(problem => problem.message).join(' | ')}`);
+    expected.forEach((pattern, index) => {
+      assert.match(problems[index].message, pattern, file);
+      assert.equal(problems[index].file, file);
+    });
+  }
+});
+
+test('R-PAGINA-01: un hueco entre las páginas, un paginador en un listado de una página o «…» visible o enfocable falla', async () => {
+  // Las páginas 1 y 3 sin la 2: el hueco se dice una vez, en la primera página del listado que hay.
+  const hole = manosListing();
+  delete hole[fileOf(MANOS, 2)];
+  const holeProblems = await pagerProblems(hole);
+  assert.equal(holeProblems.length, 1, holeProblems.map(problem => problem.message).join(' | '));
+  assert.match(holeProblems[0].message, /al listado \/categorias\/manos\/ le falta en la compilación la página 2 \(el listado llega a la 3\)/);
+  assert.equal(holeProblems[0].file, fileOf(MANOS, 1));
+  // Una sola página en la compilación y un paginador de dos.
+  const single = await pagerProblems({ [fileOf(MANOS, 1)]: listingPage(48, pagerOf(MANOS, 1, 2)) });
+  assert.deepEqual(single.map(problem => problem.message), ['el listado tiene una sola página en la compilación y la página lleva paginador (nav.pager): un listado de una página no lo lleva']);
+  // «…»: oculto a las tecnologías de apoyo y sin nada que tome el foco.
+  const eleven = Object.fromEntries(Array.from({ length: 11 }, (_, index) => index + 1).map(n => [fileOf(MANOS, n), listingPage(n === 11 ? 1 : 48, pagerOf(MANOS, n, 11))]));
+  const gapped = numbers => listingPage(48, pagerOf(MANOS, 5, 11, { numbers }));
+  const GAPS = [1, 'gap', 3, 4, 5, 6, 7, 'gap', 11];
+  assert.deepEqual(await pagerProblems({ ...eleven, [fileOf(MANOS, 5)]: gapped(GAPS) }), []);
+  const cases = [
+    [gapped(GAPS).replace('<li class="pager__gap" aria-hidden="true">…</li>', '<li class="pager__gap">…</li>'), /«…» del paginador \(<li\.pager__gap>\) no lleva aria-hidden="true"/],
+    [gapped(GAPS).replace('<li class="pager__gap" aria-hidden="true">…</li>', '<li class="pager__gap" aria-hidden="true"><a href="/categorias/manos/pagina/2/">…</a></li>'), /«…» del paginador \(<li\.pager__gap>\) lleva <a>, que toma el foco/],
+    [gapped(GAPS).replace('<li class="pager__gap" aria-hidden="true">…</li>', '<li class="pager__gap" aria-hidden="true"><span tabindex="0">…</span></li>'), /«…» del paginador \(<li\.pager__gap>\) lleva <span>, que toma el foco/],
+  ];
+  for (const [html, expected] of cases) {
+    const problems = await pagerProblems({ ...eleven, [fileOf(MANOS, 5)]: html });
+    assert.equal(problems.length, 1, problems.map(problem => problem.message).join(' | '));
+    assert.match(problems[0].message, expected);
   }
 });

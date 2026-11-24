@@ -25,7 +25,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { routes } from '../src/lib/routes.mjs';
-import { PAGE_SIZE } from '../src/lib/pagination.mjs';
+import { PAGE_SIZE, pagerSentence } from '../src/lib/pagination.mjs';
 import { isLongProductName } from '../src/lib/product-title.mjs';
 import { resultSummary } from '../src/lib/search.mjs';
 
@@ -629,6 +629,48 @@ export function listingOf(route) {
     if (Number.isInteger(number) && number > 1 && path === address(number)) return { page: number, address };
   }
   return null;
+}
+/** Tarjetas de la retícula de un listado (ul.catalog-grid__list > li.catalog-grid__item); sin retícula, 0. */
+const cardsOf = page => {
+  const grid = page.elements.find(element => element.name === 'ul' && hasClass(element, 'catalog-grid__list'));
+  return grid ? grid.children.filter(element => element.name === 'li' && hasClass(element, 'catalog-grid__item')).length : 0;
+};
+/** Los listados de cada compilación, medidos una sola vez para todas sus páginas (`surveyListings`). */
+const surveys = new WeakMap();
+/**
+ * Los listados por páginas de una compilación, medidos en lo que la compilación tiene y no en sus paginadores: por la
+ * dirección de su página 1, las páginas que existen (la 1 y cada «pagina/{n}/») con sus tarjetas; `count`, el número
+ * de páginas (la mayor que existe; 1 si no hay ninguna «pagina/{n}/»); `missing`, las de la 2 a la última que faltan;
+ * `total`, la suma de sus tarjetas; y `complete`, si están todas, de la 1 a la última, con PAGE_SIZE tarjetas cada una
+ * menos la última, que lleva de 1 a PAGE_SIZE (solo entonces la suma es el número de productos del listado). Se
+ * calcula una vez por compilación, no por página.
+ * @param {Page[]} pages
+ * @returns {Map<string, { cards: Map<number, number>, count: number, missing: number[], total: number, complete: boolean, first: number }>}
+ */
+function surveyListings(pages) {
+  const known = surveys.get(pages);
+  if (known) return known;
+  const listings = new Map();
+  for (const page of pages) {
+    const listing = listingOf(page.route);
+    if (!listing) continue;
+    const key = listing.address(1);
+    if (!listings.has(key)) listings.set(key, { cards: new Map() });
+    listings.get(key).cards.set(listing.page, cardsOf(page));
+  }
+  for (const survey of listings.values()) {
+    const numbers = [...survey.cards.keys()];
+    survey.count = Math.max(1, ...numbers);
+    survey.first = Math.min(...numbers);
+    survey.missing = Array.from({ length: survey.count - 1 }, (_, index) => index + 2).filter(n => !survey.cards.has(n));
+    survey.total = [...survey.cards.values()].reduce((sum, cards) => sum + cards, 0);
+    survey.complete = Array.from({ length: survey.count }, (_, index) => index + 1).every(n => {
+      const cards = survey.cards.get(n);
+      return cards !== undefined && (n < survey.count ? cards === PAGE_SIZE : cards >= 1 && cards <= PAGE_SIZE);
+    });
+  }
+  surveys.set(pages, listings);
+  return listings;
 }
 /** Contenido principal de la página (<main>); el pie repite el aviso de disponibilidad y no cuenta. */
 const mainOf = page => page.elements.find(element => element.name === 'main') ?? null;
@@ -1537,47 +1579,69 @@ export const CHECKS = [
     },
   },
   // R-PAGINA-01 · Los listados por páginas (Pager, src/lib/pagination.mjs). La página de un listado sale de la ruta:
-  // la de su dirección es la 1 y «pagina/{n}/» la n (LISTING_ROUTES). Con paginador: un solo número actual
-  // (aria-current="page") igual a esa página; «Anterior» (rel="prev") solo desde la 2, a la dirección de la anterior
-  // (la de la página 1 es la del listado); «Siguiente» (rel="next") solo antes de la última; cada número lleva a su
-  // página; la retícula lleva PAGE_SIZE productos en cada página menos la última, y de 1 a PAGE_SIZE en la última.
-  // Sin paginador: la retícula lleva PAGE_SIZE o menos, y la ruta es la página 1.
+  // la de su dirección es la 1 y «pagina/{n}/» la n (LISTING_ROUTES). El listado se mide contra la compilación, nunca
+  // contra el paginador que se revisa (`surveyListings`): su número de páginas N es el de las páginas que existen bajo
+  // su dirección (1 si no hay ninguna «pagina/{n}/»), y su número de productos, la suma de las tarjetas de sus páginas.
+  // Las páginas de la 2 a la N existen todas (un hueco se dice una vez, en la primera página del listado que hay; que
+  // existan las que piden los datos lo revisa además el escáner, R-RULE-14).
+  // Con N > 1, cada página lleva el paginador, también la 1; con N = 1, ninguna lo lleva. En el paginador: un solo número
+  // actual (aria-current="page") igual a la página de la ruta; el primer número es el 1 y el último el N; «Anterior»
+  // (rel="prev") solo desde la 2, a la dirección de la anterior (la de la página 1 es la del listado); «Siguiente»
+  // (rel="next") solo antes de la N; cada número lleva a su página; cada «…» (.pager__gap) va oculto a las tecnologías de
+  // apoyo y sin nada que tome el foco; la retícula lleva PAGE_SIZE productos en cada página menos la última, y de 1 a
+  // PAGE_SIZE en la última; y la frase es exactamente pagerSentence(página, suma) (se compara cuando todas las páginas
+  // tienen las tarjetas que deben: si no, el problema es el de las tarjetas, y se dice en su página).
+  // Sin paginador, fuera de un listado de varias páginas: la retícula lleva PAGE_SIZE o menos, salvo en /catalogo/.
   {
     id: 'R-PAGINA-01',
-    title: `Un listado por páginas lleva el paginador correcto para su ruta (un número actual igual a la página, Anterior y Siguiente donde corresponde, cada número a su página) y ${PAGE_SIZE} productos en cada página menos la última; un listado sin paginador lleva ${PAGE_SIZE} o menos`,
-    page(page) {
+    title: `Un listado se mide contra las páginas que hay en la compilación (N: la mayor «pagina/{n}/» bajo su dirección, o 1; sus productos: la suma de sus tarjetas): las páginas de la 2 a la N existen; con N > 1 cada página lleva el paginador, también la 1, y con N = 1 ninguna; el paginador marca un número actual igual a la página, va del 1 al N, lleva Anterior y Siguiente donde corresponde y cada número a su página, oculta cada «…» a las tecnologías de apoyo y sin foco, y su frase es la de pagerSentence con esa suma; ${PAGE_SIZE} productos en cada página menos la última; un listado sin paginador lleva ${PAGE_SIZE} o menos`,
+    page(page, options) {
       const problems = [];
       const grid = page.elements.find(element => element.name === 'ul' && hasClass(element, 'catalog-grid__list'));
       const pager = page.elements.find(element => element.name === 'nav' && hasClass(element, 'pager'));
-      if (!grid && !pager) return problems;
-      const cards = grid ? grid.children.filter(element => element.name === 'li' && hasClass(element, 'catalog-grid__item')).length : 0;
+      const cards = cardsOf(page);
       const listing = listingOf(page.route);
+      const survey = listing ? surveyListings(options?.pages ?? [page]).get(listing.address(1)) : undefined;
+      if (listing && survey && survey.missing.length && listing.page === survey.first) {
+        const [one, many] = [`le falta en la compilación la página ${survey.missing[0]}`, `le faltan en la compilación las páginas ${survey.missing.join(', ')}`];
+        problems.push(`al listado ${listing.address(1)} ${survey.missing.length === 1 ? one : many} (el listado llega a la ${survey.count}): las páginas van de la 2 a la última, sin huecos`);
+      }
       if (!pager) {
-        if (listing && listing.page > 1) problems.push(`la página ${listing.page} de un listado no lleva el paginador (nav.pager)`);
+        if (listing && survey && survey.count > 1) problems.push(`la página ${listing.page} de un listado no lleva el paginador (nav.pager): el listado tiene ${survey.count} páginas en la compilación, y sin paginador las demás no se alcanzan con enlaces`);
+        if (!grid) return problems;
         // /catalogo/ todavía imprime el catálogo completo (la búsqueda y los filtros trabajan sobre él).
         if (page.route === routes.catalog) return problems;
         if (cards > PAGE_SIZE) problems.push(`el listado lleva ${cards} productos y no lleva paginador: lleva ${PAGE_SIZE} por página`);
         return problems;
       }
-      if (!listing) return [`${describe(pager)}: paginador en una página que no es de un listado por páginas (LISTING_ROUTES)`];
+      if (!listing || !survey) return [`${describe(pager)}: paginador en una página que no es de un listado por páginas (LISTING_ROUTES)`];
       const { page: current, address } = listing;
+      const { count, total } = survey;
+      if (count === 1) return [...problems, 'el listado tiene una sola página en la compilación y la página lleva paginador (nav.pager): un listado de una página no lo lleva'];
       const inPager = allElements(pager);
       const numberOf = element => Number(textOf(element).match(/(\d+)\s*$/)?.[1]);
       const numbers = inPager.filter(element => hasClass(element, 'pager__number'));
-      const count = Math.max(0, ...numbers.map(numberOf).filter(Number.isFinite));
+      const shown = numbers.map(numberOf).filter(Number.isFinite);
       const marked = inPager.filter(element => element.attributes.has('aria-current'));
       if (marked.length !== 1) problems.push(`el paginador marca ${marked.length} números con aria-current; marca uno, el de la página actual`);
       for (const element of marked) {
         if (element.attributes.get('aria-current') !== 'page' || !hasClass(element, 'pager__number--current') || element.name === 'a') problems.push(`${describe(element)} lleva aria-current y no es el número actual (span.pager__number--current con aria-current="page")`);
         else if (numberOf(element) !== current) problems.push(`el número actual del paginador es ${numberOf(element)} y la ruta es la página ${current}`);
       }
-      // Una ruta más allá de la última: lo demás (Anterior, Siguiente, la retícula) se mide contra páginas que no existen.
-      if (current > count) return [...problems, `la ruta es la página ${current} y el paginador llega a la ${count}`];
+      if (shown.length && shown[0] !== 1) problems.push(`el paginador empieza en el número ${shown[0]}; empieza en el 1`);
+      const last = shown.length ? shown[shown.length - 1] : 0;
+      if (last !== count) problems.push(`el paginador llega a la página ${last} y el listado tiene ${count} páginas en la compilación: su último número es el ${count}`);
       for (const link of numbers.filter(element => element.name === 'a')) {
         const number = numberOf(link);
         const href = link.attributes.get('href') ?? '';
         if (!Number.isFinite(number) || number < 1 || number > count) problems.push(`el número «${textOf(link)}» del paginador no es una página del listado`);
         else if (href !== address(number)) problems.push(`el número ${number} del paginador lleva a ${href || '(sin dirección)'} y no a ${address(number)}`);
+      }
+      for (const gap of inPager.filter(element => hasClass(element, 'pager__gap'))) {
+        if (gap.attributes.get('aria-hidden') !== 'true') problems.push(`«…» del paginador (${describe(gap)}) no lleva aria-hidden="true": las tecnologías de apoyo lo leerían`);
+        for (const inside of allElements(gap).filter(element => FOCUSABLE.includes(element.name) || element.attributes.has('tabindex') || element.attributes.has('href'))) {
+          problems.push(`«…» del paginador (${describe(gap)}) lleva ${describe(inside)}, que toma el foco: «…» no es un enlace ni un control`);
+        }
       }
       const step = (rel, name, wanted, target) => {
         const links = inPager.filter(element => element.name === 'a' && (element.attributes.get('rel') ?? '').split(/\s+/).includes(rel));
@@ -1589,6 +1653,12 @@ export const CHECKS = [
       step('next', 'Siguiente', current < count, address(current + 1));
       if (current < count && cards !== PAGE_SIZE) problems.push(`la página ${current} de ${count} lleva ${cards} productos; cada página menos la última lleva ${PAGE_SIZE}`);
       if (current === count && (cards < 1 || cards > PAGE_SIZE)) problems.push(`la última página lleva ${cards} productos; lleva de 1 a ${PAGE_SIZE}`);
+      if (survey.complete) {
+        const status = inPager.find(element => hasClass(element, 'pager__status'));
+        const said = status ? textOf(status) : '';
+        const expected = pagerSentence(current, total);
+        if (said !== expected) problems.push(`la frase del paginador dice «${said || '(sin frase)'}» y debe decir «${expected}» (${total} productos en las ${count} páginas del listado)`);
+      }
       return problems;
     },
   },
