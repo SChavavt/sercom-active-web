@@ -1,0 +1,104 @@
+// La foto de una ficha importada: solo la foto principal bajada, convertida una vez a WebP en
+// src/assets/productos/{id}.webp. Elegir la foto, armar `image` y revisar el servidor de la página de la foto son
+// puros; convertir el archivo usa sharp, la biblioteca con la que compila el sitio, y lo llama la orden
+// (scripts/importar-catalogo.mjs).
+//
+// La conversión: el primer cuadro (una animación se escribe quieta), girado como dice su EXIF, a 1000 px como máximo
+// por su lado más largo y nunca agrandado, en sRGB (los fabricantes publican JPEG en CMYK) y WebP de calidad 80. La
+// transparencia se conserva: el marco de la foto en la ficha ya es blanco (ProductPhoto.astro dibuja la foto sobre
+// la superficie de la lámina) y las fotos escritas a mano en WebP la conservan. La misma foto bajada da los mismos
+// bytes en cada corrida.
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
+import { MAX_IMAGE_ALT, photoSourceErrors } from '../../src/lib/catalog-policy.mjs';
+import { PHOTO_MIN_SIDE } from '../product-photos.mjs';
+import { mainImage, textOf } from './entrada.mjs';
+
+/** El lado más largo de una foto escrita, en píxeles: nunca se agranda. */
+export const PHOTO_LONG_SIDE = 1000;
+/** La calidad del WebP escrito. */
+export const PHOTO_QUALITY = 80;
+
+/** El archivo de la foto de una ficha. */
+export const photoFile = id => `${id}.webp`;
+
+/** El texto alternativo de la foto: el nombre del producto, cortado en el límite del contrato donde termina una palabra. */
+export function altOf(name) {
+  const characters = [...name];
+  if (characters.length <= MAX_IMAGE_ALT) return name;
+  const cut = characters.slice(0, MAX_IMAGE_ALT + 1).join('');
+  const space = cut.lastIndexOf(' ');
+  return (space > 0 ? cut.slice(0, space) : characters.slice(0, MAX_IMAGE_ALT).join('')).trimEnd();
+}
+
+/** `image` de una ficha con foto: el archivo, el nombre como texto alternativo y la página del producto. */
+export const imageFor = record => ({ file: photoFile(record.id), alt: altOf(record.name), sourceUrl: record.source.url, usageConfirmed: true });
+
+/**
+ * La foto principal que hay que convertir para una ficha, o por qué no tiene: sin foto principal bajada, o una que la
+ * configuración lista como de relleno (por su dirección; por su sha256 lo decide la conversión, que lee el archivo).
+ * @returns {{ job?: { id: string, file: string, url: string }, reason?: string }}
+ */
+export function photoJobFor(row, record, settings) {
+  const image = mainImage(row);
+  const file = textOf(image?.file);
+  if (!image || !file) return { reason: 'sin foto principal bajada' };
+  const url = textOf(image.url);
+  if (url && (settings.placeholderPhotos ?? []).includes(url)) return { reason: 'foto de relleno (configuración)' };
+  return { job: { id: record.id, file, url } };
+}
+
+/**
+ * Antes de convertir nada: el servidor de las páginas de las fotos tiene que ser un sitio de la marca en el registro
+ * de investigación (el validador lo exige, `photoSourceErrors`). Se prueba una vez por servidor con una página que no
+ * está en el registro; después, cada página por sí misma, por si el registro dice que esa página no se publica.
+ * @param {{ id: string, brandId: string, url: string }[]} pages la página de cada ficha con foto
+ * @returns {{ hosts: string[], hidden: Set<string> }} los servidores que el registro no tiene para la marca, y las
+ *   fichas cuya página el registro no deja publicar
+ */
+export function checkPhotoPages(pages, registry) {
+  const probe = (brandId, url) => photoSourceErrors({ products: [{ id: 'prueba', brandId, status: 'approved', image: { sourceUrl: url } }] }, registry);
+  const hosts = [];
+  const checked = new Map();
+  for (const { brandId, url } of pages) {
+    const origin = new URL(url).origin;
+    if (checked.has(origin)) continue;
+    const ok = probe(brandId, `${origin}/pagina-de-producto-que-no-esta-en-el-registro`).length === 0;
+    checked.set(origin, ok);
+    if (!ok) hosts.push(new URL(url).hostname);
+  }
+  const hidden = new Set(pages.filter(page => checked.get(new URL(page.url).origin) && probe(page.brandId, page.url).length).map(page => page.id));
+  return { hosts, hidden };
+}
+
+/** El sha256 de un archivo, en hexadecimal. */
+export const sha256Of = data => createHash('sha256').update(data).digest('hex');
+
+/**
+ * Convierte una foto bajada. Pasa solo si se decodifica entera, mide `PHOTO_MIN_SIDE` px o más por su lado más largo
+ * y no es una foto de relleno de la configuración (por su sha256).
+ * @param {Buffer} data el archivo bajado
+ * @param {string[]} placeholders sha256 de las fotos de relleno
+ * @returns {Promise<{ data: Buffer, width: number, height: number } | { problem: string }>}
+ */
+export async function convertPhoto(data, placeholders = []) {
+  if (placeholders.includes(sha256Of(data))) return { problem: 'foto de relleno (configuración)' };
+  let metadata;
+  try { metadata = await sharp(data).metadata(); } catch { return { problem: 'el archivo no es una imagen que se pueda leer' }; }
+  const swap = (metadata.orientation ?? 1) >= 5;
+  const width = swap ? metadata.height : metadata.width;
+  const height = swap ? metadata.width : metadata.pageHeight ?? metadata.height;
+  if (!width || !height) return { problem: 'el archivo no es una imagen que se pueda leer' };
+  if (Math.max(width, height) < PHOTO_MIN_SIDE) return { problem: `menos de ${PHOTO_MIN_SIDE} px por su lado más largo` };
+  try {
+    const { data: out, info } = await sharp(data, { pages: 1 })
+      .rotate()
+      .resize({ width: PHOTO_LONG_SIDE, height: PHOTO_LONG_SIDE, fit: 'inside', withoutEnlargement: true })
+      .toColourspace('srgb')
+      .webp({ quality: PHOTO_QUALITY })
+      .toBuffer({ resolveWithObject: true });
+    return { data: out, width: info.width, height: info.height };
+  } catch {
+    return { problem: 'la imagen no se decodifica entera' };
+  }
+}

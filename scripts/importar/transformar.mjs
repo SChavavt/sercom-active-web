@@ -21,7 +21,8 @@ import { MAX_ID_LENGTH, validateCatalog } from '../../src/lib/catalog-policy.mjs
 import { registryLeaks } from '../scan-dist.mjs';
 import { answered, fixAddress, listOf, pageAddress, rowName, textOf } from './entrada.mjs';
 import { categoriesOf, claimOf, idOf, modelOf, nameOf } from './identidad.mjs';
-import { characteristicsOf, descriptionOf, noteRepair, specificationsOf, standardsOf, textContext } from './contenido.mjs';
+import { characteristicsOf, descriptionOf, dropText, noteRepair, specificationsOf, standardsOf, textContext } from './contenido.mjs';
+import { checkPhotoPages, photoJobFor } from './fotos.mjs';
 import { proveOrigin } from './origen.mjs';
 import { documentsOf, variantsOf } from './variantes.mjs';
 import { modelKey, readText } from './texto.mjs';
@@ -210,6 +211,8 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
   const photoJobs = [];
   /** La fila bajada de cada ficha nueva, para la prueba de origen. */
   const rawById = new Map();
+  /** La fila de cada ficha nueva como la dejó el lector de la marca. */
+  const rowById = new Map();
   for (const candidate of produced) {
     const record = { ...candidate.record };
     if (keptIds.has(record.id) || keptNames.has(normalizeText(record.name))) {
@@ -234,6 +237,7 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     if (isRetired(record)) record.status = 'retired';
     records.push(record);
     rawById.set(record.id, candidate.raw);
+    rowById.set(record.id, candidate.row);
   }
   for (const previous of kept) {
     const record = { ...previous };
@@ -279,8 +283,25 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     }
   }
 
+  // La foto principal de cada ficha nueva aprobada: la orden la convierte. Antes, el servidor de sus páginas.
+  for (const record of accepted) {
+    const raw = rawById.get(record.id);
+    if (!raw || record.status !== 'approved') continue;
+    const { job, reason } = photoJobFor(rowById.get(record.id), record, settings);
+    if (job) photoJobs.push(job);
+    else dropText(report, 'foto', /** @type {string} */ (reason), record.source.url);
+  }
+  const pageOf = new Map(accepted.map(record => [record.id, textOf(record.source?.url)]));
+  const pages = photoJobs.map(job => ({ id: job.id, brandId, url: /** @type {string} */ (pageOf.get(job.id)) }));
+  const { hosts, hidden } = checkPhotoPages(pages, registry);
+  for (const host of hosts) {
+    stops.push(`Las fotos de ${brand.name} vienen de ${host}, que no es un sitio de ${brand.name} en el registro de investigación. Agrega ese sitio a la marca en research/Sercom_Active_Fuentes_Catalogos.json, con su verificación, y vuelve a correr la orden.`);
+  }
+  for (const id of hidden) dropText(report, 'foto', 'el registro de investigación no deja publicar la página del producto', pageOf.get(id));
+  const jobs = photoJobs.filter(job => !hidden.has(job.id)).sort((a, b) => (a.id < b.id ? -1 : 1));
+
   const sorted = accepted.map(ordered).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   report.written = sorted.length;
   report.retired = sorted.filter(record => record.status === 'retired').map(record => record.id);
-  return { stops, records: sorted, photoJobs, report };
+  return { stops, records: sorted, photoJobs: jobs, report };
 }
