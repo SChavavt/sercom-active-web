@@ -377,3 +377,25 @@ test('la ficha real muestra sus normas en «Normas», después de «Característ
   assert.ok(retired && !retired.includes('normas-title'), 'la página del retirado no lleva «Normas»');
 });
 
+
+test('el original de una foto no se publica: ningún archivo de la salida tiene los bytes de una de las fotos de la sonda', async () => {
+  // La compilación copia a _astro/ cada imagen importada y borra la copia después de convertirla, salvo que una página
+  // nombre el original (por ejemplo, leyendo su `src`). La sonda dibuja sus tres fotos solo convertidas: la salida no
+  // lleva ninguna con sus bytes ni con su formato. (Las fotos de src/assets/productos/ que la sonda no dibuja sí quedan
+  // copiadas en la salida de la sonda: es lo que revisan el validador y R-FOTO-02 del escáner en el sitio real.)
+  const { createHash } = await import('node:crypto');
+  const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+  const originals = new Map();
+  for (const name of ['foto-sintetica.png', 'foto-sintetica-700.png', 'foto-sintetica-400.png']) originals.set(digest(await readFile(join(PROBE, 'src', name))), name);
+  const { directory, files } = builds.production;
+  let photos = 0;
+  for (const path of files.keys()) {
+    const bytes = await readFile(join(directory, ...path.split('/')));
+    assert.ok(!originals.has(digest(bytes)), `${path} es el original ${originals.get(digest(bytes))}`);
+    if (/^_astro\/foto-sintetica/.test(path)) {
+      photos++;
+      assert.match(path, /\.webp$/, path);
+    }
+  }
+  assert.equal(photos, 8, 'la sonda publica tres archivos de la foto de 1200 px, tres de la de 700 y dos de la de 400');
+});
