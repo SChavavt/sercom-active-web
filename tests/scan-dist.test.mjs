@@ -771,6 +771,71 @@ const normsList = norms => `<ul>${norms.map(norm => `<li>${norm}</li>`).join('')
 // En la vista previa, con páginas de producto, deben estar también las de todos los ejemplos (R-RULE-14).
 const examplePages = Object.fromEntries(data.examples.map(example => [`productos/${example.id}/index.html`, previewPage(exampleCard(example))]));
 
+// Listados por páginas: una categoría o una marca con más de 48 productos tiene páginas /pagina/2/ en adelante. Fichas
+// sintéticas de una sola categoría y una sola marca; los números de páginas van escritos aquí, no calculados.
+const syntheticProducts = (count, { categoryId = 'manos', brandId = 'ansell', prefix = 'guante-sintetico' } = {}) =>
+  Array.from({ length: count }, (_, index) => ({ id: `${prefix}-${index + 1}`, status: 'approved', categoryIds: [categoryId], brandId }));
+/** Las páginas de un listado: la 1 en su dirección y las demás en pagina/{n}/. */
+const listingPages = (folder, id, pageNumbers) => Object.fromEntries(pageNumbers.map(number => [
+  number === 1 ? `${folder}/${id}/index.html` : `${folder}/${id}/pagina/${number}/index.html`, page(`<h1>Página ${number}</h1>`),
+]));
+const failedFiles = result => failures(result).map(finding => [finding.id, finding.file]);
+
+test('R-RULE-14: una categoría o una marca con más de 48 productos tiene sus páginas 2 en adelante, y ninguna otra', async () => {
+  // 97 fichas en «manos», de Ansell: tres páginas en cada listado (48 + 48 + 1).
+  const ninetySeven = catalogWith(...syntheticProducts(97));
+  const complete = { ...listingPages('categorias', 'manos', [1, 2, 3]), ...listingPages('marcas', 'ansell', [1, 2, 3]) };
+  assert.deepEqual(failures(await scanEmptied(complete, { data: ninetySeven })), []);
+  // Falta una página.
+  const { 'categorias/manos/pagina/3/index.html': _third, ...withoutThird } = complete;
+  const missing = await scanEmptied(withoutThird, { data: ninetySeven });
+  assert.deepEqual(failedFiles(missing), [['R-RULE-14', 'categorias/manos/pagina/3']]);
+  assert.match(failures(missing)[0].message, /falta la página 3 de 3 de la categoría «manos»/);
+  const { 'marcas/ansell/pagina/2/index.html': _second, ...withoutBrandSecond } = complete;
+  assert.deepEqual(failedFiles(await scanEmptied(withoutBrandSecond, { data: ninetySeven })), [['R-RULE-14', 'marcas/ansell/pagina/2']]);
+  // Una página de más, la página 1 con «pagina/1/» o una dirección que no es un número de página.
+  for (const extra of ['categorias/manos/pagina/4', 'categorias/manos/pagina/1', 'categorias/manos/pagina/0', 'categorias/manos/pagina/02',
+    'categorias/manos/pagina/dos', 'categorias/manos/pagina', 'categorias/manos/otra', 'marcas/ansell/pagina/4', 'marcas/ansell/pagina/1']) {
+    const result = await scanEmptied({ ...complete, [`${extra}/index.html`]: page() }, { data: ninetySeven });
+    assert.deepEqual(failedFiles(result), [['R-RULE-14', extra]], extra);
+  }
+  // También como archivo .html suelto.
+  assert.deepEqual(failedFiles(await scanEmptied({ ...complete, 'categorias/manos/pagina/4.html': page() }, { data: ninetySeven })), [['R-RULE-14', 'categorias/manos/pagina/4']]);
+
+  // 48 fichas: una sola página, sin «pagina/2/»; 49: dos.
+  const fortyEight = catalogWith(...syntheticProducts(48));
+  const single = { ...listingPages('categorias', 'manos', [1]), ...listingPages('marcas', 'ansell', [1]) };
+  assert.deepEqual(failures(await scanEmptied(single, { data: fortyEight })), []);
+  assert.deepEqual(failedFiles(await scanEmptied({ ...single, ...listingPages('categorias', 'manos', [2]) }, { data: fortyEight })), [['R-RULE-14', 'categorias/manos/pagina/2']]);
+  assert.deepEqual(failedFiles(await scanEmptied({ ...single, ...listingPages('marcas', 'ansell', [2]) }, { data: fortyEight })), [['R-RULE-14', 'marcas/ansell/pagina/2']]);
+  const fortyNine = catalogWith(...syntheticProducts(49));
+  assert.deepEqual(failedFiles(await scanEmptied(single, { data: fortyNine })), [['R-RULE-14', 'categorias/manos/pagina/2'], ['R-RULE-14', 'marcas/ansell/pagina/2']]);
+  assert.deepEqual(failures(await scanEmptied({ ...single, ...listingPages('categorias', 'manos', [2]), ...listingPages('marcas', 'ansell', [2]) }, { data: fortyNine })), []);
+
+  // Solo cuentan las fichas aprobadas; la marca cuenta solo las suyas; una marca sin página no exige las siguientes.
+  const mixed = catalogWith(...syntheticProducts(48), ...syntheticProducts(10, { prefix: 'guante-borrador' }).map(product => ({ ...product, status: 'draft' })),
+    ...syntheticProducts(10, { brandId: 'uvex', prefix: 'guante-otra-marca' }));
+  assert.deepEqual(failures(await scanEmptied({ ...listingPages('categorias', 'manos', [1, 2]), ...listingPages('marcas', 'ansell', [1]) }, { data: mixed })), []);
+  assert.deepEqual(failures(await scanEmptied(listingPages('categorias', 'manos', [1, 2]), { data: mixed })), []);
+  // La página siguiente de una categoría que no es pública falla como su página 1.
+  assert.deepEqual(failedFiles(await scanEmptied(listingPages('categorias', 'ojos-y-cara', [2]), { data: ninetySeven })).map(([id]) => id), ['R-RULE-14']);
+  // Una marca que no existe tampoco tiene páginas siguientes.
+  assert.deepEqual(failedFiles(await scanEmptied({ ...complete, ...listingPages('marcas', 'marca-desconocida', [2]) }, { data: ninetySeven })).map(([id]) => id), ['R-RULE-14']);
+
+  // Vista previa: los ejemplos (no el retirado) cuentan en sus categorías. «manos» tiene tres ejemplos: con 46 fichas
+  // aprobadas son 49 productos y dos páginas; en producción, 46 y una.
+  const examplesInManos = data.examples.filter(example => example.retired !== true && example.categoryIds.includes('manos')).length;
+  assert.equal(examplesInManos, 3, 'los ejemplos de «manos» cambiaron: ajusta los números de esta prueba');
+  const fortySix = catalogWith(...syntheticProducts(46));
+  const home = { 'index.html': previewPage('<h1>Inicio</h1>') };
+  const previewListing = pageNumbers => Object.fromEntries(Object.entries(listingPages('categorias', 'manos', pageNumbers)).map(([file]) => [file, previewPage('<h1>Protección de manos</h1>')]));
+  const allCategoriesFirst = Object.fromEntries(emptiedData.catalog.categories.map(category => [`categorias/${category.id}/index.html`, previewPage(`<h1>${category.name}</h1>`)]));
+  assert.deepEqual(failures(await scanEmptied({ ...home, ...allCategoriesFirst, ...previewListing([1, 2]) }, { data: fortySix, preview: true })), []);
+  assert.deepEqual(failedFiles(await scanEmptied({ ...home, ...allCategoriesFirst }, { data: fortySix, preview: true })), [['R-RULE-14', 'categorias/manos/pagina/2']]);
+  assert.deepEqual(failures(await scanEmptied(listingPages('categorias', 'manos', [1]), { data: fortySix })), []);
+  assert.deepEqual(failedFiles(await scanEmptied(listingPages('categorias', 'manos', [1, 2]), { data: fortySix })), [['R-RULE-14', 'categorias/manos/pagina/2']]);
+});
+
 test('R-RULE-04: en la página de una ficha aprobada, sus propias normas no son aviso; la misma norma en otra página sí', async () => {
   const withNorms = catalogWith(
     { id: 'guante-con-normas', status: 'approved', standards: standardsOf(...SYNTHETIC_NORMS) },

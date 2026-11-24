@@ -25,6 +25,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { routes } from '../src/lib/routes.mjs';
+import { PAGE_SIZE } from '../src/lib/pagination.mjs';
 import { isLongProductName } from '../src/lib/product-title.mjs';
 import { resultSummary } from '../src/lib/search.mjs';
 
@@ -603,6 +604,32 @@ const bare = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowe
 const reads = (element, text) => bare(textOf(element)) === bare(text);
 /** ¿La ruta es la de un producto (/productos/{id}/)? */
 const isProductRoute = route => route.startsWith(prefix(routes.product)) && /^[^/]+\/$/.test(route.slice(prefix(routes.product).length));
+
+// Listados por páginas: la ruta de su página 1 y la de su página n (src/lib/routes.mjs).
+const LISTING_ROUTES = [
+  { first: routes.category, page: routes.categoryPage },
+  { first: routes.brand, page: routes.brandPage },
+];
+/**
+ * El listado de una ruta y su número de página: «/categorias/manos/» es la 1 y «/categorias/manos/pagina/3/» la 3. Con
+ * `address(n)`, la dirección de su página n. Una ruta que no es la página de un listado: `null`.
+ * @param {string} route
+ * @returns {{ page: number, address: (n: number) => string } | null}
+ */
+export function listingOf(route) {
+  const path = route.split(/[?#]/)[0];
+  for (const listing of LISTING_ROUTES) {
+    const start = prefix(listing.first);
+    if (!path.startsWith(start)) continue;
+    const id = path.slice(start.length).split('/')[0];
+    if (!id) continue;
+    const address = n => listing.page(id, n);
+    if (path === address(1)) return { page: 1, address };
+    const number = Number(path.slice(address(1).length).split('/')[1]);
+    if (Number.isInteger(number) && number > 1 && path === address(number)) return { page: number, address };
+  }
+  return null;
+}
 /** Contenido principal de la página (<main>); el pie repite el aviso de disponibilidad y no cuenta. */
 const mainOf = page => page.elements.find(element => element.name === 'main') ?? null;
 const inMain = page => {
@@ -1506,6 +1533,61 @@ export const CHECKS = [
           if (!visibleText(code).trim()) problems.push(`${where}, «${label}», lleva ${describe(code)} sin código: si la variante no tiene código propio, la página no imprime ese elemento`);
         }
       }
+      return problems;
+    },
+  },
+  // R-PAGINA-01 · Los listados por páginas (Pager, src/lib/pagination.mjs). La página de un listado sale de la ruta:
+  // la de su dirección es la 1 y «pagina/{n}/» la n (LISTING_ROUTES). Con paginador: un solo número actual
+  // (aria-current="page") igual a esa página; «Anterior» (rel="prev") solo desde la 2, a la dirección de la anterior
+  // (la de la página 1 es la del listado); «Siguiente» (rel="next") solo antes de la última; cada número lleva a su
+  // página; la retícula lleva PAGE_SIZE productos en cada página menos la última, y de 1 a PAGE_SIZE en la última.
+  // Sin paginador: la retícula lleva PAGE_SIZE o menos, y la ruta es la página 1.
+  {
+    id: 'R-PAGINA-01',
+    title: `Un listado por páginas lleva el paginador correcto para su ruta (un número actual igual a la página, Anterior y Siguiente donde corresponde, cada número a su página) y ${PAGE_SIZE} productos en cada página menos la última; un listado sin paginador lleva ${PAGE_SIZE} o menos`,
+    page(page) {
+      const problems = [];
+      const grid = page.elements.find(element => element.name === 'ul' && hasClass(element, 'catalog-grid__list'));
+      const pager = page.elements.find(element => element.name === 'nav' && hasClass(element, 'pager'));
+      if (!grid && !pager) return problems;
+      const cards = grid ? grid.children.filter(element => element.name === 'li' && hasClass(element, 'catalog-grid__item')).length : 0;
+      const listing = listingOf(page.route);
+      if (!pager) {
+        if (listing && listing.page > 1) problems.push(`la página ${listing.page} de un listado no lleva el paginador (nav.pager)`);
+        // /catalogo/ todavía imprime el catálogo completo (la búsqueda y los filtros trabajan sobre él).
+        if (page.route === routes.catalog) return problems;
+        if (cards > PAGE_SIZE) problems.push(`el listado lleva ${cards} productos y no lleva paginador: lleva ${PAGE_SIZE} por página`);
+        return problems;
+      }
+      if (!listing) return [`${describe(pager)}: paginador en una página que no es de un listado por páginas (LISTING_ROUTES)`];
+      const { page: current, address } = listing;
+      const inPager = allElements(pager);
+      const numberOf = element => Number(textOf(element).match(/(\d+)\s*$/)?.[1]);
+      const numbers = inPager.filter(element => hasClass(element, 'pager__number'));
+      const count = Math.max(0, ...numbers.map(numberOf).filter(Number.isFinite));
+      const marked = inPager.filter(element => element.attributes.has('aria-current'));
+      if (marked.length !== 1) problems.push(`el paginador marca ${marked.length} números con aria-current; marca uno, el de la página actual`);
+      for (const element of marked) {
+        if (element.attributes.get('aria-current') !== 'page' || !hasClass(element, 'pager__number--current') || element.name === 'a') problems.push(`${describe(element)} lleva aria-current y no es el número actual (span.pager__number--current con aria-current="page")`);
+        else if (numberOf(element) !== current) problems.push(`el número actual del paginador es ${numberOf(element)} y la ruta es la página ${current}`);
+      }
+      if (current > count) problems.push(`la ruta es la página ${current} y el paginador llega a la ${count}`);
+      for (const link of numbers.filter(element => element.name === 'a')) {
+        const number = numberOf(link);
+        const href = link.attributes.get('href') ?? '';
+        if (!Number.isFinite(number) || number < 1 || number > count) problems.push(`el número «${textOf(link)}» del paginador no es una página del listado`);
+        else if (href !== address(number)) problems.push(`el número ${number} del paginador lleva a ${href || '(sin dirección)'} y no a ${address(number)}`);
+      }
+      const step = (rel, name, wanted, target) => {
+        const links = inPager.filter(element => element.name === 'a' && (element.attributes.get('rel') ?? '').split(/\s+/).includes(rel));
+        if (!wanted) { if (links.length) problems.push(`la página ${current} de ${count} lleva «${name}» (rel="${rel}")`); return; }
+        if (links.length !== 1) problems.push(`la página ${current} de ${count} lleva ${links.length} enlaces «${name}» (rel="${rel}"); lleva uno`);
+        for (const link of links) if (link.attributes.get('href') !== target) problems.push(`«${name}» lleva a ${link.attributes.get('href') ?? '(sin dirección)'} y no a ${target}`);
+      };
+      step('prev', 'Anterior', current > 1, address(current - 1));
+      step('next', 'Siguiente', current < count, address(current + 1));
+      if (current < count && cards !== PAGE_SIZE) problems.push(`la página ${current} de ${count} lleva ${cards} productos; cada página menos la última lleva ${PAGE_SIZE}`);
+      if (current === count && (cards < 1 || cards > PAGE_SIZE)) problems.push(`la última página lleva ${cards} productos; lleva de 1 a ${PAGE_SIZE}`);
       return problems;
     },
   },
