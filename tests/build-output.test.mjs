@@ -5,18 +5,28 @@
 //   1. producción, sin la bandera y con un archivo .env que intenta activarla;
 //   2. producción, con un valor no reconocido en la bandera;
 //   3. vista previa, con el mismo lanzador que usa `npm run build:preview`;
-//   4. el sitio real, en producción, con un catálogo sintético en lugar de src/data/catalog.json (una configuración
-//      temporal que importa la del proyecto y solo cambia ese archivo): la única forma de compilar la ficha real
-//      (src/pages/productos/[id].astro) con normas mientras el catálogo del repositorio no tiene productos.
+//   4. el sitio real, en producción, con datos sintéticos: una copia temporal del proyecto (src/, public/, scripts/,
+//      research/ y la configuración, con node_modules enlazado) cuyo src/data/catalog.json es un catálogo sintético y
+//      cuya carpeta src/data/importado/ lleva solo un archivo importado sintético, escrito por la prueba con las
+//      constantes del contrato. Es la forma de compilar la ficha real (src/pages/productos/[id].astro) y la tarjeta
+//      (ProductCard) con lo que solo trae una ficha importada (sin código, sin descripción, una variante cuya etiqueta
+//      es su código, especificaciones, una etiqueta larga), sin depender de los datos del repositorio. Se compila como
+//      `npm run build`: los pasos de package.json, el validador primero.
+// La copia se hace al empezar la prueba: un cambio en src/ (o uno hecho a propósito para ver fallar una prueba) llega a
+// esa compilación.
 // La vista previa sirve de control: los mismos archivos sí contienen los ejemplos cuando la bandera está activa.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { allElements, hasClass, parseHtml, textOf } from '../scripts/check-markup.mjs';
+import { CATALOG_FILE, IMPORTED_DIRECTORY } from '../scripts/catalog-files.mjs';
 import { scanDist } from '../scripts/scan-dist.mjs';
+import { PHOTO_FOLDER } from '../scripts/product-photos.mjs';
+import { IMPORTED_FILE_KEYS, IMPORTED_SCHEMA_VERSION, mergeCatalog } from '../src/lib/catalog-merge.mjs';
 import { validateCatalog } from '../src/lib/catalog-policy.mjs';
 import { matchesSearchText, SEARCH_PARAM } from '../src/lib/search.mjs';
 import { listFiles, loadProjectData, publicCatalog, ROOT } from './helpers.mjs';
@@ -66,17 +76,66 @@ const normsCatalog = {
   ],
 };
 
+// El archivo importado sintético de la compilación 4, de la primera marca: cinco fichas aprobadas con lo que solo trae
+// una ficha importada. Una sin modelo y otra sin descripción solo son válidas como importadas; el validador de las
+// escritas a mano no se toca. Fichas, códigos, etiquetas y filas inventados.
+const BRAND = data.brands[0];
+const imported = (id, name, change) => ({
+  id, brandId: BRAND.id, name, categoryIds: ['manos'], status: 'approved',
+  description: 'Guante sintético importado que solo existe en la prueba de la ficha.',
+  source: { url: 'https://fabricante.example/importado-sintetico', checkedOn: '2026-11-23' },
+  approval: { by: 'Prueba de compilación', on: '2026-11-23', supplyConfirmed: true },
+  ...change,
+});
+// Una etiqueta de 33 caracteres (la más larga que cabe en una celda de variante) y una de 34.
+const LABEL_33 = 'Talla grande con puño largo sonda';
+const LABEL_34 = 'Talla grande con puño largo, sonda';
+const SPECIFICATIONS = [
+  { name: 'Material', value: 'Nitrilo inventado para la sonda' },
+  { name: 'Largo', value: '30 cm' },
+  { name: 'Color', value: 'Azul de la sonda' },
+];
+// Sin `model`: la ficha no tiene código propio.
+const NO_CODE = imported('importado-sin-codigo', 'Guante sintético importado sin código');
+const VARIANTS = imported('importado-variantes', 'Guante sintético importado con variantes', {
+  model: 'SONDA-VAR',
+  variants: [
+    // El importador escribe el código como etiqueta cuando la del fabricante no sirve.
+    { id: 'prb-0001', label: 'PRB-0001', manufacturerCode: 'PRB-0001' },
+    { id: 'talla-chica', label: 'Talla chica', manufacturerCode: 'PRB-0002' },
+    { id: 'talla-grande', label: LABEL_33 },
+  ],
+});
+const NO_DESCRIPTION = imported('importado-sin-descripcion', 'Guante sintético importado sin descripción', { model: 'SONDA-SDE' });
+delete NO_DESCRIPTION.description;
+const WITH_SPECIFICATIONS = imported('importado-especificaciones', 'Guante sintético importado con especificaciones', {
+  model: 'SONDA-ESP',
+  characteristics: ['Dato sintético importado uno', 'Dato sintético importado dos'],
+  specifications: SPECIFICATIONS,
+  standards: [{ text: 'Norma sintética PRUEBA-E4', sourceUrl: NORM_SOURCE }],
+});
+const LONG_LABEL = imported('importado-etiqueta-larga', 'Guante sintético importado con etiqueta larga', {
+  model: 'SONDA-LAR',
+  variants: [{ id: 'talla-larga', label: LABEL_34 }, { id: 'talla-9', label: 'Talla 9' }],
+});
+const IMPORTED_RECORDS = [NO_CODE, VARIANTS, NO_DESCRIPTION, WITH_SPECIFICATIONS, LONG_LABEL];
+// El archivo, con las constantes del contrato: sus claves en su orden, la versión y la ruta de la carpeta.
+const IMPORTED_DATA = Object.fromEntries(IMPORTED_FILE_KEYS.map(key => [key, { schemaVersion: IMPORTED_SCHEMA_VERSION, brandId: BRAND.id, products: IMPORTED_RECORDS }[key]]));
+const IMPORTED_FILE = `${IMPORTED_DIRECTORY}/${BRAND.id}.json`;
+// catalog.json de la copia: solo las claves de un catálogo escrito a mano.
+const HAND_WRITTEN = { schemaVersion: normsCatalog.schemaVersion, categories: normsCatalog.categories, products: normsCatalog.products };
+
 const astroPackage = new URL('../node_modules/astro/package.json', import.meta.url);
 const { bin } = JSON.parse(await readFile(astroPackage, 'utf8'));
 const astroBin = fileURLToPath(new URL(typeof bin === 'string' ? bin : bin.astro, astroPackage));
 
-/** Ejecuta un comando de Node en la carpeta del proyecto y devuelve su código de salida y lo que imprimió. */
-function run(args, catalogPreview) {
+/** Ejecuta un comando de Node en la carpeta del proyecto (u otra) y devuelve su código de salida y lo que imprimió. */
+function run(args, catalogPreview, cwd = ROOT) {
   const env = { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' };
   delete env.CATALOG_PREVIEW;
   if (catalogPreview !== undefined) env.CATALOG_PREVIEW = catalogPreview;
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, args, { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let output = '';
     child.stdout.on('data', chunk => { output += chunk; });
     child.stderr.on('data', chunk => { output += chunk; });
@@ -92,7 +151,61 @@ async function readOutput(directory) {
   return files;
 }
 
+/**
+ * Los pasos de un script de package.json («npm run validate:catalog && astro build») como argumentos de Node, en su
+ * orden: así la copia se compila con los mismos pasos que `npm run build` y `npm run build:preview`, sin npm.
+ * @param {Record<string, string>} scripts @param {string} name
+ * @returns {string[][]}
+ */
+function scriptSteps(scripts, name) {
+  assert.equal(typeof scripts[name], 'string', `package.json no tiene el script «${name}»`);
+  return scripts[name].split('&&').flatMap(step => {
+    const [program, ...args] = step.trim().split(/\s+/);
+    if (program === 'npm' && args[0] === 'run' && args.length === 2) return scriptSteps(scripts, args[1]);
+    if (program === 'node') return [args];
+    if (program === 'astro') return [[astroBin, ...args]];
+    throw new Error(`package.json: la prueba no sabe ejecutar el paso «${step.trim()}» del script «${name}»`);
+  });
+}
+
+/**
+ * Compila la copia del proyecto `site` con un script de su package.json, con `--outDir` en el último paso. Se detiene
+ * en el primer paso que falla, como `&&`.
+ */
+async function buildProject(site, name, outDir) {
+  const { scripts } = JSON.parse(await readFile(join(site, 'package.json'), 'utf8'));
+  const steps = scriptSteps(scripts, name);
+  let output = '';
+  for (const [index, args] of steps.entries()) {
+    const result = await run(index === steps.length - 1 ? [...args, '--outDir', outDir] : args, undefined, site);
+    output += result.output;
+    if (result.code !== 0) return { code: result.code, output };
+  }
+  return { code: 0, output };
+}
+
+/**
+ * Una copia del proyecto en `site` para compilarla con datos sintéticos: src/, public/, scripts/ (el validador),
+ * research/ (el registro que lee el validador) y la configuración, con node_modules enlazado. Su catalog.json es
+ * `HAND_WRITTEN`, su carpeta de importados lleva solo `IMPORTED_DATA` (los .json que tenga el repositorio no se copian;
+ * la nota LEEME.md sí, y no se lee) y su carpeta de fotos queda vacía: ninguna ficha sintética tiene foto, y el
+ * validador rechaza un archivo que ninguna ficha aprobada usa.
+ */
+async function copyProject(site) {
+  await mkdir(site, { recursive: true });
+  for (const folder of ['src', 'public', 'scripts', 'research']) await cp(join(ROOT, folder), join(site, folder), { recursive: true });
+  for (const file of ['astro.config.mjs', 'package.json', 'tsconfig.json']) await cp(join(ROOT, file), join(site, file));
+  await symlink(join(ROOT, 'node_modules'), join(site, 'node_modules'), 'junction');
+  await writeFile(join(site, CATALOG_FILE), JSON.stringify(HAND_WRITTEN));
+  await mkdir(join(site, IMPORTED_DIRECTORY), { recursive: true });
+  for (const name of await readdir(join(site, IMPORTED_DIRECTORY))) if (name.endsWith('.json')) await rm(join(site, IMPORTED_DIRECTORY, name), { recursive: true });
+  await writeFile(join(site, IMPORTED_FILE), JSON.stringify(IMPORTED_DATA));
+  await rm(join(site, PHOTO_FOLDER), { recursive: true, force: true });
+  await mkdir(join(site, PHOTO_FOLDER), { recursive: true });
+}
+
 let temporary;
+let site;
 const builds = {};
 
 before(async () => {
@@ -104,25 +217,13 @@ before(async () => {
     ['malformed', [astroBin, 'build', ...PROBE_ARGS], 'si'],
     ['preview', ['scripts/catalog-preview.mjs', 'build', ...PROBE_ARGS], undefined],
   ];
-  // 4: la configuración del proyecto, con src/data/catalog.json resuelto al catálogo sintético.
+  // 4: la copia del proyecto con el catálogo sintético y el archivo importado sintético, que deben ser válidos.
   assert.deepEqual(validateCatalog(normsCatalog, data.registry), [], 'el catálogo sintético debe ser válido');
-  const catalogFile = join(ROOT, 'src', 'data', 'catalog.json');
-  const syntheticFile = join(temporary, 'catalogo-sintetico.json');
-  await writeFile(syntheticFile, JSON.stringify(normsCatalog));
-  const config = join(temporary, 'astro.config.normas.mjs');
-  await writeFile(config, [
-    "import { dirname, resolve } from 'node:path';",
-    `import base from ${JSON.stringify(pathToFileURL(join(ROOT, 'astro.config.mjs')).href)};`,
-    `const catalog = ${JSON.stringify(catalogFile)};`,
-    'const swap = {',
-    "  name: 'prueba:catalogo-sintetico', enforce: 'pre',",
-    "  resolveId(source, importer) { return importer && resolve(dirname(importer.split('?')[0]), source.split('?')[0]) === catalog ? " + `${JSON.stringify(syntheticFile)} : null; },`,
-    '};',
-    'export default { ...base, vite: { ...base.vite, plugins: [...(base.vite?.plugins ?? []), swap] } };',
-    '',
-  ].join('\n'));
-  // --config se resuelve desde la carpeta del proyecto, también cuando es una ruta absoluta: va relativa.
-  plan.push(['norms', [astroBin, 'build', '--config', relative(ROOT, config)], undefined]);
+  const merged = mergeCatalog(HAND_WRITTEN, [{ file: IMPORTED_FILE, data: IMPORTED_DATA }]);
+  assert.deepEqual(merged.errors, [], 'el archivo importado sintético debe unirse');
+  assert.deepEqual(validateCatalog(merged.catalog, data.registry), [], 'el catálogo sintético con el archivo importado debe ser válido');
+  site = join(temporary, 'proyecto');
+  await copyProject(site);
   // Una tras otra: las tres primeras escriben en las mismas carpetas de trabajo de la sonda, y nunca dos a la vez.
   for (const [name, args, flag] of plan) {
     const directory = join(temporary, name);
@@ -130,7 +231,13 @@ before(async () => {
     assert.equal(result.code, 0, `la compilación «${name}» falló:\n${result.output}`);
     builds[name] = { directory, output: result.output, files: await readOutput(directory) };
   }
-}, { timeout: 300_000 });
+  for (const [name, script] of [['norms', 'build']]) {
+    const directory = join(temporary, name);
+    const result = await buildProject(site, script, directory);
+    assert.equal(result.code, 0, `la compilación «${name}» de la copia del proyecto falló:\n${result.output}`);
+    builds[name] = { directory, output: result.output, files: await readOutput(directory) };
+  }
+}, { timeout: 420_000 });
 
 after(async () => {
   await Promise.all([
@@ -365,3 +472,89 @@ test('la ficha real muestra sus normas en «Normas», después de «Característ
   assert.ok(retired && !retired.includes('normas-title'), 'la página del retirado no lleva «Normas»');
 });
 
+// --- La ficha y la tarjeta con lo que solo trae una ficha importada (compilación 4, la copia del proyecto) --------------
+
+/** Los elementos de una página compilada, leídos con el analizador de scripts/check-markup.mjs. */
+function pageElements(build, path) {
+  const html = builds[build].files.get(path);
+  assert.ok(html, `compilación «${build}»: falta la página ${path}`);
+  return allElements(parseHtml(html).root);
+}
+const withClass = (elements, name) => elements.filter(element => hasClass(element, name));
+/** La tarjeta (article.product) cuyo «Ver ficha» lleva a la ficha `id`. */
+const cardOf = (elements, id) => elements.find(element => element.name === 'article' && hasClass(element, 'product')
+  && allElements(element).some(link => link.name === 'a' && hasClass(link, 'product__action--sheet') && link.attributes.get('href') === `/productos/${id}/`));
+/** El texto del mensaje de un enlace de WhatsApp. */
+const whatsappText = link => new URL(link.attributes.get('href') ?? '').searchParams.get('text') ?? '';
+const pathOf = record => `productos/${record.id}/index.html`;
+
+test('una ficha importada sin código: su página no lleva la fila «Código», su tarjeta muestra la marca sola y «Cotizar» nombra la marca y el producto', () => {
+  const path = pathOf(NO_CODE);
+  const elements = pageElements('norms', path);
+  const keys = withClass(elements, 'data__key').map(textOf);
+  assert.deepEqual(keys, ['Marca'], `${path}: la ficha de un producto sin código lleva las filas ${keys.map(key => `«${key}»`).join(', ')}; sin código no va la fila «Código»`);
+  assert.deepEqual(withClass(elements, 'producto__code'), [], `${path}: la ficha de un producto sin código lleva un elemento de código`);
+  // El mensaje de «Cotizar este producto» y el de «Cotizar» de cada tarjeta: «Marca (Nombre)», sin paréntesis vacíos.
+  const product = `\nProducto: ${BRAND.name} (${NO_CODE.name})\n`;
+  const direct = elements.find(element => element.name === 'a' && element.attributes.has('data-quote-direct') && (element.attributes.get('href') ?? '').startsWith('https://wa.me/'));
+  assert.ok(direct && whatsappText(direct).includes(product), `${path}: el mensaje de «Cotizar este producto» no dice «${product.trim()}»: ${direct && whatsappText(direct)}`);
+  for (const listing of ['catalogo/index.html', 'categorias/manos/index.html']) {
+    const card = cardOf(pageElements('norms', listing), NO_CODE.id);
+    assert.ok(card, `${listing}: falta la tarjeta de ${NO_CODE.id}`);
+    const [meta] = withClass(allElements(card), 'product__meta');
+    assert.equal(textOf(meta), BRAND.name, `${listing}: la tarjeta de ${NO_CODE.id}, sin código, debe mostrar la marca sola y muestra «${textOf(meta)}»`);
+    const extra = allElements(meta).filter(element => hasClass(element, 'sep') || hasClass(element, 't-code'));
+    assert.deepEqual(extra.map(element => element.attributes.get('class')), [], `${listing}: la tarjeta de ${NO_CODE.id}, sin código, lleva un separador o un elemento de código`);
+    const quote = allElements(card).find(element => element.name === 'a' && hasClass(element, 'product__action--quote'));
+    const text = quote ? whatsappText(quote) : '';
+    assert.ok(text.includes(product), `${listing}: el mensaje de «Cotizar» de ${NO_CODE.id} no dice «${product.trim()}»: ${text}`);
+    assert.doesNotMatch(text, /\(\s*\)/, `${listing}: el mensaje de «Cotizar» de ${NO_CODE.id} lleva paréntesis vacíos`);
+  }
+});
+
+test('cada variante muestra su código una vez: la que lleva su código como etiqueta, sin elemento de código; la de otro código, las dos cosas; la que no tiene, su etiqueta sola', () => {
+  const path = pathOf(VARIANTS);
+  const chips = withClass(pageElements('norms', path), 'producto__chip');
+  const read = chip => {
+    const inside = allElements(chip);
+    const codes = withClass(inside, 'producto__chip-code');
+    return [withClass(inside, 'producto__chip-label').map(textOf).join(' | '), codes.length ? codes.map(textOf).join(' | ') : null];
+  };
+  assert.deepEqual(chips.map(read), [['PRB-0001', null], ['Talla chica', 'Código PRB-0002'], [LABEL_33, null]],
+    `${path}: cada variante, [etiqueta, código]; la variante cuya etiqueta es su código no lleva elemento de código`);
+  const [first] = chips;
+  assert.equal(textOf(first).split('PRB-0001').length - 1, 1, `${path}: la variante cuya etiqueta es su código lo imprime ${textOf(first).split('PRB-0001').length - 1} veces`);
+});
+
+test('una ficha importada sin descripción deja la descripción del sitio en la página y no imprime un resumen vacío', () => {
+  const path = pathOf(NO_DESCRIPTION);
+  const elements = pageElements('norms', path);
+  const meta = elements.filter(element => element.name === 'meta' && element.attributes.get('name') === 'description');
+  assert.deepEqual(meta.map(element => element.attributes.get('content')), ['Venta, entrega y asesoría de productos de seguridad industrial. Atención comercial en Puebla.'],
+    `${path}: la ficha sin descripción debe llevar la descripción del sitio en <meta name="description">`);
+  assert.deepEqual(withClass(elements, 'producto__summary').map(textOf), [], `${path}: la ficha sin descripción imprime un resumen`);
+});
+
+test('«Especificaciones» va después de «Características» y antes de «Normas», con sus filas en el orden de los datos', () => {
+  const path = pathOf(WITH_SPECIFICATIONS);
+  const elements = pageElements('norms', path);
+  assert.deepEqual(withClass(elements, 'producto__part-title').map(textOf), ['Características', 'Especificaciones', 'Normas', 'Documentación'], `${path}: los bloques de la ficha, en su orden`);
+  const rows = withClass(elements, 'producto__spec').map(row => {
+    const inside = allElements(row);
+    return { name: textOf(inside.find(element => element.name === 'dt') ?? row), value: textOf(inside.find(element => element.name === 'dd') ?? row) };
+  });
+  assert.deepEqual(rows, SPECIFICATIONS, `${path}: las filas de «Especificaciones», con su nombre y su valor, en el orden de los datos`);
+  assert.equal(withClass(elements, 'producto__specs').length, 1, `${path}: una sola lista de especificaciones`);
+});
+
+test('una etiqueta de variante de 34 caracteres pone las variantes en filas; con etiquetas de 33 o menos van en celdas', () => {
+  assert.equal([...LABEL_33].length, 33);
+  assert.equal([...LABEL_34].length, 34);
+  for (const [record, rows] of [[LONG_LABEL, true], [VARIANTS, false]]) {
+    const path = pathOf(record);
+    const [list] = withClass(pageElements('norms', path), 'producto__chips');
+    assert.ok(list, `${path}: falta la lista de variantes`);
+    assert.equal(hasClass(list, 'producto__chips--rows'), rows,
+      `${path}: con su etiqueta más larga de ${Math.max(...record.variants.map(variant => [...variant.label].length))} caracteres, las variantes ${rows ? 'van' : 'no van'} en filas (producto__chips--rows)`);
+  }
+});
