@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SETTINGS_KEYS, validateModule } from '../scripts/importar/ajustes.mjs';
+import { readJson } from './helpers.mjs';
+
+// La configuración de una marca se revisa estrictamente (scripts/importar/ajustes.mjs). Configuraciones sintéticas.
+const catalog = await readJson('src/data/catalog.json');
+const registry = await readJson('research/Sercom_Active_Fuentes_Catalogos.json');
+const categoryIds = catalog.categories.map(category => category.id);
+const context = { categoryIds, brandId: 'golden-eagle', registry, categories: catalog.categories };
+const base = { approvedOn: '2026-11-23', modelLabels: ['Código'], categories: { 'Guantes sintéticos': { categoryIds: ['manos'] } } };
+const errorsOf = (settings, extra = {}) => validateModule({ settings, ...extra }, context);
+
+test('una configuración completa y correcta no da errores', () => {
+  assert.deepEqual(errorsOf(base), []);
+  assert.deepEqual(errorsOf({
+    ...base, modelByUrl: { 'https://fabricante-sintetico.invalid/p/1': 'SIN-1+' }, titleCodeLabel: 'SKU', only: 'marcaPropia',
+    skip: [{ model: 'SIN-9', reason: 'Es una página de relleno del sitio sintético.' }, { url: 'https://fabricante-sintetico.invalid/p/2', reason: 'Es una tarjeta de regalo.' }],
+    categories: { Arneses: { categoryIds: ['alturas'], noun: 'Arnés' }, Guantes: { categoryIds: ['manos'], alone: true }, Accesorios: null, Detectores: 'out' },
+    defaultCategoryIds: ['ropa'], productCategoryIds: { 'SIN-3': ['manos', 'soldadura'] }, nameFrom: 'noun', names: { 'SIN-4': 'Nombre sintético' },
+    descriptionFrom: 'description', features: false, normSpecs: ['Norma'], dropSpecs: ['Nombre'], variantSpecs: ['Talla'], specNames: ['Material'],
+    dropSpecValuesStartingWith: ['Elige una opción'], variantLabels: { njhv: 'Naranja' }, codeAsLabel: true,
+    variantsNotOffered: [{ attribute: 'Estado', value: 'Descontinuado' }], documentLabels: { one: 'Ficha técnica (PDF)', several: 'Ficha técnica: {nombre} (PDF)' },
+    saleUnits: { calzado: 'par' }, placeholderPhotos: ['a'.repeat(64), 'https://fabricante-sintetico.invalid/sin-foto.png'],
+    retired: [{ model: 'SIN-5', reason: 'El negocio dejó de ofrecerlo.' }], acknowledged: [{ check: 'paginas-sin-200', reason: 'Páginas que el fabricante retiró.' }],
+  }), []);
+  // Cada clave que acepta está documentada.
+  assert.ok(Object.values(SETTINGS_KEYS).every(text => typeof text === 'string' && text.length > 10));
+});
+
+test('una clave desconocida es un error que la nombra, también dentro de una entrada', () => {
+  assert.deepEqual(errorsOf({ ...base, modelLabel: ['Código'] }), ['settings.modelLabel: clave desconocida; las claves de la configuración están en docs/importar-un-catalogo.md.']);
+  assert.match(errorsOf({ ...base, categories: { Guantes: { categoryIds: ['manos'], nombre: 'Guante' } } }).join('\n'), /settings\.categories\["Guantes"\]\.nombre: clave desconocida/);
+  assert.match(errorsOf({ ...base, skip: [{ model: 'SIN-1', motivo: 'x' }] }).join('\n'), /settings\.skip\[0\]\.motivo: clave desconocida/);
+  assert.match(errorsOf({ ...base, acknowledged: [{ check: 'paginas-sin-200', reason: 'Revisado.', productos: ['x'] }] }).join('\n'), /settings\.acknowledged\[0\]\.productos: clave desconocida/);
+});
+
+test('un tipo equivocado es un error con la clave', () => {
+  const cases = [
+    [{ titleIsModel: 'sí' }, /settings\.titleIsModel: debe ser true o false/],
+    [{ modelLabels: 'Código' }, /settings\.modelLabels: debe ser una lista de textos/],
+    [{ approvedOn: '2026-02-30' }, /settings\.approvedOn: falta o no es una fecha/],
+    [{ nameFrom: 'titulo' }, /settings\.nameFrom: debe ser «title» o «noun»/],
+    [{ categories: { Guantes: 'manos' } }, /settings\.categories\["Guantes"\]: debe ser \{ categoryIds/],
+    [{ categories: { Guantes: { categoryIds: ['manos'], alone: false } } }, /alone: solo puede ser true/],
+    [{ documentLabels: { one: 'Ficha (PDF)', several: 'Ficha (PDF)' } }, /settings\.documentLabels\.several: debe llevar \{nombre\}/],
+    [{ placeholderPhotos: ['abc'] }, /settings\.placeholderPhotos: debe ser una lista de sha256/],
+    [{ acknowledged: [{ check: 'variantes', reason: 'Revisado.' }] }, /settings\.acknowledged\[0\]\.check: «variantes» no es una revisión/],
+    [{ acknowledged: [{ check: 'paginas-sin-200' }] }, /settings\.acknowledged\[0\]\.reason: falta el motivo/],
+    [{ retired: [{ model: 'SIN-1', id: 'golden-eagle-sin-1', reason: 'Ya no se ofrece.' }] }, /settings\.retired\[0\]: lleva model o id, uno de los dos/],
+    [{ noModel: true }, /settings\.noModel: una marca sin códigos no lleva modelLabels/],
+    [{ modelLabels: [] }, /settings\.modelLabels: falta: di qué etiqueta/],
+    [{ nameFrom: 'noun' }, /settings\.nameFrom: «noun» necesita el sustantivo/],
+  ];
+  for (const [change, pattern] of cases) assert.match(errorsOf({ ...base, ...change }).join('\n'), pattern, JSON.stringify(change));
+  const { approvedOn, ...withoutDate } = base;
+  assert.match(errorsOf(withoutDate).join('\n'), /settings\.approvedOn: falta/);
+});
+
+test('una categoría que no está en el catálogo es un error que dice cuáles hay', () => {
+  const [message] = errorsOf({ ...base, categories: { Guantes: { categoryIds: ['guantes'] } } });
+  assert.match(message, /^settings\.categories\["Guantes"\]\.categoryIds: «guantes» no es una categoría del catálogo; usa una de manos, /);
+  assert.match(errorsOf({ ...base, defaultCategoryIds: ['ropa', 'chalecos'] }).join('\n'), /settings\.defaultCategoryIds: «chalecos» no es una categoría/);
+  assert.match(errorsOf({ ...base, saleUnits: { botas: 'par' } }).join('\n'), /settings\.saleUnits\["botas"\]: «botas» no es una categoría/);
+});
+
+test('la unidad de venta se revisa con la regla del validador', () => {
+  assert.match(errorsOf({ ...base, saleUnits: { calzado: 'pares' } }).join('\n'), /settings\.saleUnits\["calzado"\]: la primera palabra va en singular; cambia «pares» por «par»/);
+});
+
+test('el módulo exporta solo settings, reader y pageKey, y las dos últimas son funciones', () => {
+  assert.deepEqual(validateModule({ settings: base, reader: row => row, pageKey: url => url }, context), []);
+  assert.match(validateModule({ settings: base, lector: row => row }, context).join('\n'), /el módulo exporta «lector», que el importador no lee/);
+  assert.match(validateModule({ settings: base, reader: 'fila' }, context).join('\n'), /reader debe ser una función/);
+  assert.match(validateModule({}, context).join('\n'), /falta settings/);
+});
