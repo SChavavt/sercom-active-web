@@ -246,3 +246,18 @@ test('más productos: un retirado empieza por el principio del anillo de su prim
   // Una categoría sin listado (no es pública en el modo) es como no tener ninguna.
   assert.deepEqual(moreOf(listings, thing('otro', 'botas')), { fromCategory: false, items: [thing('respaldo-otro-4')] });
 });
+
+test('compareProducts: dos nombres que solo cambian en mayúsculas o acentos van por id; «Nube» va antes que «Ñandú»', () => {
+  // Mismo nombre para la comparación: el id decide, llegue en el orden que llegue.
+  const twins = [
+    item('gemelo-b', 'marca-a', ['cascos'], { name: 'Arnés Ligero' }),
+    item('gemelo-a', 'marca-a', ['cascos'], { name: 'arnes ligero' }),
+    item('gemelo-c', 'marca-a', ['cascos'], { name: 'ARNÉS LIGERO' }),
+  ];
+  for (const seed of [1, 2, 3, 4]) assert.deepEqual(ids(shuffled(twins, seed).sort(compareProducts)), ['gemelo-a', 'gemelo-b', 'gemelo-c'], `barajado ${seed}`);
+  assert.deepEqual(ids([...twins].reverse().sort(compareProducts)), ['gemelo-a', 'gemelo-b', 'gemelo-c']);
+  // El orden del español: la ñ va después de la n (en otro idioma, «Ñandú» quedaría entre las enes).
+  const spanish = [item('p-nandu', 'marca-a', ['cascos'], { name: 'Ñandú' }), item('p-nube', 'marca-a', ['cascos'], { name: 'Nube' }), item('p-oso', 'marca-a', ['cascos'], { name: 'Oso' })];
+  assert.deepEqual(ids([...spanish].sort(compareProducts)), ['p-nube', 'p-nandu', 'p-oso']);
+  assert.deepEqual(ids([...spanish].reverse().sort(compareProducts)), ['p-nube', 'p-nandu', 'p-oso']);
+});
