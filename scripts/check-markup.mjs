@@ -1591,12 +1591,13 @@ export const CHECKS = [
   // apoyo y sin nada que tome el foco; la retícula lleva PAGE_SIZE productos en cada página menos la última, y de 1 a
   // PAGE_SIZE en la última; y la frase es exactamente pagerSentence(página, suma) (se compara cuando todas las páginas
   // tienen las tarjetas que deben: si no, el problema es el de las tarjetas, y se dice en su página).
+  // Desde la página 2, el bloque de título (section.page-head) lleva un elemento con la misma frase que el paginador.
   // En la barra lateral, si la página la lleva, solo se marca la fila del listado, que lleva a su página 1, con
   // aria-current="page" en la página 1 y "true" en las siguientes (marca la sección, no la página).
   // Sin paginador, fuera de un listado de varias páginas: la retícula lleva PAGE_SIZE o menos, salvo en /catalogo/.
   {
     id: 'R-PAGINA-01',
-    title: `Un listado se mide contra las páginas que hay en la compilación (N: la mayor «pagina/{n}/» bajo su dirección, o 1; sus productos: la suma de sus tarjetas): las páginas de la 2 a la N existen; con N > 1 cada página lleva el paginador, también la 1, y con N = 1 ninguna; el paginador marca un número actual igual a la página, va del 1 al N, lleva Anterior y Siguiente donde corresponde y cada número a su página, oculta cada «…» a las tecnologías de apoyo y sin foco, y su frase es la de pagerSentence con esa suma; ${PAGE_SIZE} productos en cada página menos la última; en la barra lateral solo la fila del listado lleva aria-current, "page" en la página 1 y "true" en las siguientes, y lleva a la página 1; un listado sin paginador lleva ${PAGE_SIZE} o menos`,
+    title: `Un listado se mide contra las páginas que hay en la compilación (N: la mayor «pagina/{n}/» bajo su dirección, o 1; sus productos: la suma de sus tarjetas): las páginas de la 2 a la N existen; con N > 1 cada página lleva el paginador, también la 1, y con N = 1 ninguna; el paginador marca un número actual igual a la página, va del 1 al N, lleva Anterior y Siguiente donde corresponde y cada número a su página, oculta cada «…» a las tecnologías de apoyo y sin foco, y su frase es la de pagerSentence con esa suma; ${PAGE_SIZE} productos en cada página menos la última; desde la página 2 el bloque de título lleva la misma frase que el paginador; en la barra lateral solo la fila del listado lleva aria-current, "page" en la página 1 y "true" en las siguientes, y lleva a la página 1; un listado sin paginador lleva ${PAGE_SIZE} o menos`,
     page(page, options) {
       const problems = [];
       const grid = page.elements.find(element => element.name === 'ul' && hasClass(element, 'catalog-grid__list'));
@@ -1670,11 +1671,17 @@ export const CHECKS = [
       step('next', 'Siguiente', current < count, address(current + 1));
       if (current < count && cards !== PAGE_SIZE) problems.push(`la página ${current} de ${count} lleva ${cards} productos; cada página menos la última lleva ${PAGE_SIZE}`);
       if (current === count && (cards < 1 || cards > PAGE_SIZE)) problems.push(`la última página lleva ${cards} productos; lleva de 1 a ${PAGE_SIZE}`);
+      const status = inPager.find(element => hasClass(element, 'pager__status'));
+      const said = status ? textOf(status) : '';
       if (survey.complete) {
-        const status = inPager.find(element => hasClass(element, 'pager__status'));
-        const said = status ? textOf(status) : '';
         const expected = pagerSentence(current, total);
         if (said !== expected) problems.push(`la frase del paginador dice «${said || '(sin frase)'}» y debe decir «${expected}» (${total} productos en las ${count} páginas del listado)`);
+      }
+      // Desde la página 2, el bloque de título (PageHeader, section.page-head) dice la misma frase: en un celular la
+      // ruta esconde su último elemento («Página 2 de 11») y sin ella la página n se vería como la 1.
+      if (current > 1 && said) {
+        const head = page.elements.find(element => element.name === 'section' && hasClass(element, 'page-head'));
+        if (!head || !allElements(head).some(element => element !== head && textOf(element) === said)) problems.push(`el bloque de título de la página ${current} no lleva la frase del paginador («${said}»): bajo el nombre dice en qué página está`);
       }
       return problems;
     },

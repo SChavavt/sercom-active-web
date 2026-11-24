@@ -6,8 +6,10 @@
 // lateral y la misma retícula del catálogo (CatalogListing) con la fila de la categoría marcada; sin productos,
 // el estado vacío con WhatsApp a todo lo ancho; al final la banda de solicitud especial.
 // Página 2 en adelante: el título «{nombre}, página 2 de 11», la ruta con la categoría (enlace a la página 1) y
-// «Página 2 de 11» al final, el bloque de título con el pictograma y el nombre (sin la entrada ni «Marcas en esta
-// categoría», que son de la página 1), la misma barra lateral y la retícula con los productos de esa página.
+// «Página 2 de 11» al final, el bloque de título con el pictograma y el nombre y, donde la página 1 lleva su entrada,
+// la frase del paginador («Página 2 de 11 · productos 49 a 96 de 512»: en un celular la ruta no muestra su último
+// elemento); sin «Marcas en esta categoría», que es de la página 1; la misma barra lateral y la retícula con los
+// productos de esa página.
 // Con más de una página, el paginador (Pager) va bajo la retícula en todas. El orden de los productos es el de su
 // listado (productsByCategory: una marca por turnos).
 // Sin campo de búsqueda: el encabezado ya tiene uno.
@@ -20,7 +22,7 @@ import MoreLink from '../../../components/MoreLink.astro';
 import PageHeader from '../../../components/PageHeader.astro';
 import { contactDetails, contactLinks } from '../../../lib/contact.mjs';
 import { categoryIcon } from '../../../lib/icons.ts';
-import { pageCount, pageSlice } from '../../../lib/pagination.mjs';
+import { pageCount, pageSlice, pagerSentence } from '../../../lib/pagination.mjs';
 import { brands, categories, getBrand, getCategory, paths, productsByCategory, routes } from '../../../lib/site-data.mjs';
 import type { PublicBrand } from '../../../types/site.ts';
 import '../../../styles/pages/catalogo.css';
@@ -62,7 +64,7 @@ const pager = { page, count, total: list.length, href: (n: number) => routes.cat
     title={category.name}
     breadcrumbs={crumbs}
     icon={categoryIcon(category.id)}
-    lead={first ? category.summary || undefined : undefined}
+    lead={first ? category.summary || undefined : pagerSentence(page, list.length)}
   />
 
   {categoryBrands.length > 0 && (

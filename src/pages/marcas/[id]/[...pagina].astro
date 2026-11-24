@@ -13,8 +13,9 @@
 //     disponibilidad. Sin productos y sin enlaces el bloque de título no tiene celda lateral: el título ocupa la fila
 //     entera.
 // Página 2 en adelante: el título «{nombre}, página 2 de 11», la ruta con la marca (enlace a la página 1) y «Página 2
-// de 11» al final, el bloque de título con el nombre ocupando la fila entera (la columna de los enlaces del fabricante
-// y de WhatsApp es de la página 1), la misma barra lateral y la retícula con los productos de esa página.
+// de 11» al final, el bloque de título con el nombre y, como entrada, la frase del paginador («Página 2 de 11 ·
+// productos 49 a 96 de 454»: en un celular la ruta no muestra su último elemento; la columna de los enlaces del
+// fabricante y de WhatsApp es de la página 1), la misma barra lateral y la retícula con los productos de esa página.
 // Con más de una página, el paginador (Pager) va bajo la retícula en todas. El orden de los productos es el de su
 // listado (productsByBrand: por categoría).
 // Ninguna frase sobre la disponibilidad del portafolio de la marca ni sobre una relación con ella (R-CAT-12);
@@ -31,7 +32,7 @@ import Note from '../../../components/Note.astro';
 import PageHeader from '../../../components/PageHeader.astro';
 import SectionHead from '../../../components/SectionHead.astro';
 import { contactDetails, contactLinks } from '../../../lib/contact.mjs';
-import { pageCount, pageSlice } from '../../../lib/pagination.mjs';
+import { pageCount, pageSlice, pagerSentence } from '../../../lib/pagination.mjs';
 import { brands, categories, getBrand, paths, productsByBrand, routes } from '../../../lib/site-data.mjs';
 import '../../../styles/pages/catalogo.css';
 
@@ -78,7 +79,7 @@ const pager = { page, count, total: list.length, href: (n: number) => routes.bra
       {hasProducts && <ActionRow href={whatsapp} primary icon="whatsapp">Contactar por WhatsApp</ActionRow>}
     </PageHeader>
   ) : (
-    <PageHeader title={brand.name} breadcrumbs={crumbs} />
+    <PageHeader title={brand.name} breadcrumbs={crumbs} lead={first ? undefined : pagerSentence(page, list.length)} />
   )}
 
   {hasProducts ? (

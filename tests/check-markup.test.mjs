@@ -789,7 +789,13 @@ function pagerOf(base, current, count, { numbers, prev = pageHref(base, current 
 }
 const MANOS = '/categorias/manos/';
 const fileOf = (base, n) => `${pageHref(base, n).slice(1)}index.html`;
-const listingPage = (cards, pager = '') => page({}, `<h1>Protección de manos</h1><section class="catalog-body__results">${gridOf(cards)}${pager}</section>`);
+/**
+ * Una página del listado. Desde la página 2 (un paginador con «Anterior»), el bloque de título dice bajo el nombre la
+ * frase del paginador, como PageHeader con `lead`; con `head`, otra frase (o ninguna, con `null`).
+ */
+const listingPage = (cards, pager = '', { head = pager.includes('rel="prev"') ? pager.match(/<p class="pager__status[^>]*>([^<]*)<\/p>/)?.[1] ?? null : null } = {}) => page({}, '<section class="page-head grid12" aria-labelledby="titulo"><div class="page-head__main cell span-8"><h1 class="page-head__title t-title" id="titulo">Protección de manos</h1></div>'
+  + `${head === null ? '' : `<div class="page-head__side span-4"><div class="page-head__intro"><p class="t-lead">${head}</p></div></div>`}</section>`
+  + `<section class="catalog-body__results">${gridOf(cards)}${pager}</section>`);
 const pagerProblems = files => check(files, { ids: ['R-PAGINA-01'] });
 /** Las tres páginas de un listado de 97 productos (48, 48 y 1), cada una con su paginador. */
 const manosListing = () => ({
@@ -952,4 +958,22 @@ test('R-PAGINA-01: la fila del listado en la barra lateral marca la página en l
     assert.match(problems[0].message, expected, file);
     assert.equal(problems[0].file, file);
   }
+});
+
+// Desde la página 2, el bloque de título dice en qué página está con la misma frase que el paginador: en un celular
+// la ruta no muestra su último elemento.
+test('R-PAGINA-01: desde la página 2, el bloque de título lleva la frase del paginador', async () => {
+  const cases = [
+    [fileOf(MANOS, 2), listingPage(48, pagerOf(MANOS, 2, 3), { head: null }), /el bloque de título de la página 2 no lleva la frase del paginador \(«Página 2 de 3 · productos 49 a 96 de 97»\)/],
+    [fileOf(MANOS, 3), listingPage(1, pagerOf(MANOS, 3, 3), { head: 'Página 2 de 3 · productos 49 a 96 de 97' }), /el bloque de título de la página 3 no lleva la frase del paginador \(«Página 3 de 3 · producto 97 de 97»\)/],
+    [fileOf(MANOS, 2), page({}, `<h1>Protección de manos</h1><section class="catalog-body__results">${gridOf(48)}${pagerOf(MANOS, 2, 3)}</section>`), /el bloque de título de la página 2 no lleva la frase del paginador/],
+  ];
+  for (const [file, html, expected] of cases) {
+    const problems = await pagerProblems({ ...manosListing(), [file]: html });
+    assert.equal(problems.length, 1, `${file}: ${problems.map(problem => problem.message).join(' | ')}`);
+    assert.match(problems[0].message, expected, file);
+    assert.equal(problems[0].file, file);
+  }
+  // La página 1 no la necesita.
+  assert.deepEqual(await pagerProblems({ ...manosListing(), [fileOf(MANOS, 1)]: listingPage(48, pagerOf(MANOS, 1, 3), { head: null }) }), []);
 });
