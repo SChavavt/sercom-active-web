@@ -463,7 +463,7 @@ test('aviso de sitio en preparación de la compilación de producción, hasta el
 
 // --- Módulo de entrada que usan las páginas -----------------------------------------------------------------
 // Astro define la constante __CATALOG_PREVIEW__ al compilar; aquí se define a mano antes de cargar el módulo.
-const EXPORTS = ['DEVELOPMENT_NOTICE', 'EXAMPLE_TAG', 'PREVIEW_NOTICE', 'brands', 'categories', 'featuredProducts', 'getBrand', 'getCategory', 'getProduct', 'getRetiredProduct', 'isPreview', 'mode', 'paths', 'products', 'productsByBrand', 'productsByCategory', 'retiredProducts', 'routes'];
+const EXPORTS = ['DEVELOPMENT_NOTICE', 'EXAMPLE_TAG', 'PREVIEW_NOTICE', 'brands', 'categories', 'featuredProducts', 'getBrand', 'getCategory', 'getProduct', 'getRetiredProduct', 'isPreview', 'mode', 'moreProducts', 'paths', 'products', 'productsByBrand', 'productsByCategory', 'retiredProducts', 'routes'];
 
 test('site-data.mjs en producción: solo las categorías y las fichas aprobadas, sin ejemplos', async () => {
   globalThis.__CATALOG_PREVIEW__ = false;
@@ -511,4 +511,22 @@ test('site-data.mjs no se puede cargar en un navegador ni fuera de una compilaci
     delete globalThis.document;
     delete globalThis.__CATALOG_PREVIEW__;
   }
+});
+
+test('«Más productos…» de una ficha: los que le siguen en el anillo de su primera categoría; sin otros, del catálogo', () => {
+  // Solo los ejemplos: «manos» tiene tres (EJ-1001, EJ-1003, EJ-1004, en ese orden) y el retirado EJ-1002; «auditiva», uno.
+  const site = emptyPreview();
+  const codes = (id, limit) => {
+    const more = site.moreProducts(id, limit);
+    return [more.fromCategory, more.items.map(product => product.code)];
+  };
+  assert.deepEqual(codes('ejemplo-guante-de-nitrilo'), [true, ['EJ-1004', 'EJ-1001']]);
+  assert.deepEqual(codes('ejemplo-guante-de-carnaza'), [true, ['EJ-1001', 'EJ-1003']]);
+  assert.deepEqual(codes('ejemplo-guante-recubierto', 1), [true, ['EJ-1003']]);
+  // El retirado empieza por el principio del anillo.
+  assert.deepEqual(codes(RETIRED_EXAMPLE_ID), [true, ['EJ-1001', 'EJ-1003', 'EJ-1004']]);
+  // Solo en su categoría: los destacados y después el resto del catálogo, sin el producto mismo.
+  assert.deepEqual(codes('ejemplo-orejera'), [false, ['EJ-1001', 'EJ-2001', 'EJ-3001', 'EJ-4001']]);
+  assert.deepEqual(codes('no-existe'), [false, []]);
+  assert.notEqual(site.moreProducts('ejemplo-guante-de-nitrilo').items, site.moreProducts('ejemplo-guante-de-nitrilo').items);
 });

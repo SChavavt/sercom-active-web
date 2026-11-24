@@ -168,6 +168,12 @@ export interface SiteData {
   productsByBrand(id: string): PublicProduct[];
   /** Selección variada para la portada: recorre las categorías por turnos. Por defecto, hasta ocho. */
   featuredProducts(limit?: number): PublicProduct[];
+  /**
+   * «Más productos…» de la ficha de un producto o de un retirado (product-order.mjs, createMoreProducts): hasta `limit`
+   * (cuatro por omisión) de la primera categoría del producto, los que le siguen en su anillo; `fromCategory` es
+   * `false` cuando ningún otro producto tiene esa categoría, y entonces la lista es una selección del catálogo.
+   */
+  moreProducts(id: string, limit?: number): { fromCategory: boolean, items: PublicProduct[] };
 }
 
 /** Datos que recibe `createSiteData`. Se validan al construir; por eso llegan sin tipo estricto. */

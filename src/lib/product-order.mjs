@@ -1,7 +1,8 @@
 // @ts-check
 // El orden de los productos en cada listado (docs/diseno.md, «Orden de los productos»). Funciones puras, sin datos ni
 // APIs de Node o de Astro: `createSiteData` (site-data-core.mjs) ordena con ellas, una vez por compilación, la lista
-// pública `products` (el catálogo, la búsqueda, los destacados) y el listado de cada categoría y de cada marca.
+// pública `products` (el catálogo, la búsqueda, los destacados) y el listado de cada categoría y de cada marca, y
+// prepara con `createMoreProducts` los «Más productos…» de cada ficha.
 //
 //   - Categoría: un producto de cada marca por turnos, las marcas en el orden de brands.json; dentro de una marca,
 //     primero los que tienen foto y después los demás, cada grupo por nombre. Así la primera página muestra la variedad
@@ -167,4 +168,62 @@ export function pickDistinct(sources, limit, skipId) {
     }
   }
   return picked;
+}
+
+/**
+ * «Más productos de esta categoría» en la ficha de un producto (src/pages/productos/[id].astro), elegidos con una sola
+ * regla. Se prepara una vez por compilación con el listado de cada categoría pública (en su orden) y devuelve la
+ * función que elige los de cada ficha:
+ *   - la categoría de la ficha es la primera de las del producto (las públicas: la que se imprime sobre el título y en
+ *     la ruta); nunca se toma un producto de sus otras categorías;
+ *   - el anillo de una categoría son los productos cuya primera categoría es esa, en el orden de su listado. La ficha
+ *     muestra los hasta `limit` que siguen a su producto en el anillo, volviendo al principio después del último; un
+ *     producto que no está en el anillo (un retirado) empieza por el principio;
+ *   - si el anillo da menos de `limit`, se completa con los productos que tienen esa categoría como otra de las suyas
+ *     (no la primera), en el orden del listado: siempre después de los del anillo;
+ *   - nunca el producto mismo ni un producto dos veces.
+ * Si ningún otro producto tiene esa categoría (o el producto no tiene ninguna pública), `fromCategory` es `false` y la
+ * lista es la de `fallback` («Más productos del catálogo»). El anillo, lo que lo completa y la posición de cada producto
+ * se calculan aquí una vez: elegir los de una ficha cuesta lo que se muestra, sin recorrer el listado.
+ * @template {{ id: string, categoryIds: readonly string[] }} T
+ * @param {Iterable<readonly [string, readonly T[]]>} listings El listado de cada categoría pública, en su orden.
+ * @param {(product: { id: string, categoryIds: readonly string[] }, limit: number) => T[]} fallback
+ * @returns {(product: { id: string, categoryIds: readonly string[] }, limit: number) => { fromCategory: boolean, items: T[] }}
+ */
+export function createMoreProducts(listings, fallback) {
+  /** @type {Map<string, { ring: T[], rest: T[], position: Map<string, number> }>} */
+  const byCategory = new Map();
+  for (const [categoryId, listing] of listings) {
+    /** @type {T[]} */
+    const ring = [];
+    /** @type {T[]} */
+    const rest = [];
+    /** @type {Map<string, number>} */
+    const position = new Map();
+    for (const entry of listing) {
+      if (entry.categoryIds[0] === categoryId) {
+        position.set(entry.id, ring.length);
+        ring.push(entry);
+      } else rest.push(entry);
+    }
+    byCategory.set(categoryId, { ring, rest, position });
+  }
+  return (product, limit) => {
+    const max = Math.max(0, Math.trunc(Number(limit)) || 0);
+    const category = product.categoryIds.length > 0 ? byCategory.get(product.categoryIds[0]) : undefined;
+    /** @type {T[]} */
+    const items = [];
+    if (category) {
+      const { ring, rest, position } = category;
+      const start = (position.get(product.id) ?? -1) + 1;
+      for (let step = 0; step < ring.length && items.length < max; step += 1) {
+        const entry = ring[(start + step) % ring.length];
+        if (entry.id !== product.id) items.push(entry);
+      }
+      for (let index = 0; index < rest.length && items.length < max; index += 1) {
+        if (rest[index].id !== product.id) items.push(rest[index]);
+      }
+    }
+    return items.length > 0 ? { fromCategory: true, items } : { fromCategory: false, items: fallback(product, max) };
+  };
 }

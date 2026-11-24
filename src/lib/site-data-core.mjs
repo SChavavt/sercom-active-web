@@ -7,7 +7,7 @@
  * @import { BrandRecord, ExampleProductRecord, PublicBrand, PublicCategory, PublicProduct, PublicRetiredProduct, SiteData, SiteSources } from '../types/site.ts'
  */
 import { BLOCKED_RESOURCE_TYPES, getPublishedProducts, getRetiredProducts, isHttpsAddress, mentionsExcludedBrand } from './catalog-policy.mjs';
-import { orderBrandListing, orderCatalog, orderCategoryListing } from './product-order.mjs';
+import { createMoreProducts, orderBrandListing, orderCatalog, orderCategoryListing, pickDistinct } from './product-order.mjs';
 import { routes } from './routes.mjs';
 import { cleanQuery, normalizeText } from './text.mjs';
 
@@ -364,7 +364,7 @@ export function assertDistinctProductIds(products, retiredProducts) {
  * - El alcance de marcas sale de `brands.json` (el validador comprueba que coincide con el registro de investigación).
  *
  * Todo lo que devuelve está congelado: para ordenar o filtrar, copia antes (`[...products]`). `productsByCategory`,
- * `productsByBrand` y `featuredProducts` entregan listas nuevas.
+ * `productsByBrand`, `featuredProducts` y `moreProducts` entregan listas nuevas.
  * @param {SiteSources} sources
  * @returns {SiteData}
  */
@@ -546,6 +546,16 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
     return picked;
   };
 
+  // «Más productos…» de cada ficha: los anillos de cada categoría y la posición de cada producto se arman aquí una vez
+  // (createMoreProducts). Sin otro producto en su categoría, una selección variada del catálogo: los destacados y
+  // después el resto, sin el producto mismo.
+  const chooseMore = createMoreProducts(categoryListings, (product, limit) => pickDistinct([featuredProducts(limit + 1), products], limit, product.id));
+  /** @param {string} id @param {number} [limit] */
+  const moreProducts = (id, limit = 4) => {
+    const item = productById.get(id) ?? retiredById.get(id);
+    return item ? chooseMore(item, limit) : { fromCategory: false, items: [] };
+  };
+
   /** @type {SiteData} */
   const site = {
     mode,
@@ -566,6 +576,7 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
     productsByCategory,
     productsByBrand,
     featuredProducts,
+    moreProducts,
   };
   return Object.freeze(site);
 }

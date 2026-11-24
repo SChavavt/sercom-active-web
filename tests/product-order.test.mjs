@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compareProducts, following, groupInOrder, orderBrandListing, orderCatalog, orderCategoryListing, pickDistinct, roundRobin } from '../src/lib/product-order.mjs';
+import { compareProducts, createMoreProducts, following, groupInOrder, orderBrandListing, orderCatalog, orderCategoryListing, pickDistinct, roundRobin } from '../src/lib/product-order.mjs';
 
 // Productos sintéticos de prueba: solo lo que lee el orden. Las marcas y las categorías son las de un catálogo
 // inventado («marca-a», «cascos»…), no las del sitio.
@@ -152,4 +152,97 @@ test('pickDistinct: hasta el límite, sin repetidos ni el producto, en el orden 
   // Con el listado de una categoría: los cuatro que siguen al penúltimo vuelven al principio.
   const listing = Array.from({ length: 50 }, (_, index) => ({ id: `p-${index}` }));
   assert.deepEqual(ids(pickDistinct([following(listing, 'p-48')], 4, 'p-48')), ['p-49', 'p-0', 'p-1', 'p-2']);
+});
+
+// «Más productos de esta categoría»: la elección completa de la ficha, con productos sintéticos y listas esperadas
+// escritas a mano. Cada listado va ya en su orden (el de la categoría); la función no lo cambia.
+const thing = (id, ...categoryIds) => ({ id, categoryIds });
+/** La lista de respaldo de las pruebas: dice para quién y con qué límite se pidió. */
+const fallback = (product, limit) => [thing(`respaldo-${product.id}-${limit}`)];
+const moreOf = (listings, product, limit = 4) => createMoreProducts(listings, fallback)(product, limit);
+const near = (listings, product, limit) => {
+  const result = moreOf(listings, product, limit);
+  assert.equal(result.fromCategory, true, `${product.id}: debía elegir de su categoría`);
+  return ids(result.items);
+};
+
+test('más productos: los cuatro que siguen al producto en el anillo de su categoría, volviendo al principio', () => {
+  // Siete cascos y, en medio del listado de «cascos», un guante que también es casco (su primera categoría es otra).
+  const cascos = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'].map(id => thing(id, 'cascos'));
+  const gx = thing('gx', 'guantes', 'cascos');
+  const listings = new Map([['cascos', [cascos[0], cascos[1], gx, ...cascos.slice(2)]], ['guantes', [thing('g1', 'guantes'), gx]]]);
+  assert.deepEqual(near(listings, cascos[0]), ['c2', 'c3', 'c4', 'c5']);
+  assert.deepEqual(near(listings, cascos[2]), ['c4', 'c5', 'c6', 'c7']);
+  assert.deepEqual(near(listings, cascos[4]), ['c6', 'c7', 'c1', 'c2']);
+  assert.deepEqual(near(listings, cascos[6]), ['c1', 'c2', 'c3', 'c4']);
+  // Dos productos del anillo nunca muestran los mismos cuatro, y ninguno se muestra a sí mismo ni repite.
+  const shown = cascos.map(product => near(listings, product));
+  assert.equal(new Set(shown.map(list => [...list].sort().join())).size, cascos.length);
+  shown.forEach((list, index) => {
+    assert.ok(!list.includes(cascos[index].id), cascos[index].id);
+    assert.equal(new Set(list).size, list.length, cascos[index].id);
+    // El guante que también es casco no está en el anillo: con siete cascos nunca hace falta.
+    assert.ok(!list.includes('gx'), cascos[index].id);
+  });
+  // El guante va con su primera categoría, «guantes»: nunca recibe cascos.
+  assert.deepEqual(near(listings, gx), ['g1']);
+  // Con otro límite.
+  assert.deepEqual(near(listings, cascos[5], 2), ['c7', 'c1']);
+});
+
+test('más productos: anillos de uno a cinco, y lo que completa una lista corta va después de los del anillo', () => {
+  const ring = n => ['a', 'b', 'c', 'd', 'e'].slice(0, n).map(id => thing(id, 'lentes'));
+  const others = n => ['o1', 'o2', 'o3', 'o4'].slice(0, n).map(id => thing(id, 'cascos', 'lentes'));
+  const only = list => new Map([['lentes', list]]);
+  // Anillo de uno, sin nada más en la categoría: la lista de respaldo, con el límite pedido.
+  const alone = ring(1);
+  assert.deepEqual(moreOf(only(alone), alone[0]), { fromCategory: false, items: [thing('respaldo-a-4')] });
+  // Anillo de uno con dos que tienen la categoría en segundo lugar.
+  const withOthers = [others(2)[0], ...alone, others(2)[1]];
+  assert.deepEqual(near(only(withOthers), alone[0]), ['o1', 'o2']);
+  // Dos, tres, cuatro y cinco.
+  const two = ring(2);
+  assert.deepEqual(near(only(two), two[0]), ['b']);
+  assert.deepEqual(near(only(two), two[1]), ['a']);
+  const three = ring(3);
+  assert.deepEqual(near(only(three), three[1]), ['c', 'a']);
+  assert.deepEqual(near(only(three), three[2]), ['a', 'b']);
+  const four = ring(4);
+  assert.deepEqual(near(only(four), four[2]), ['d', 'a', 'b']);
+  const five = ring(5);
+  assert.deepEqual(near(only(five), five[3]), ['e', 'a', 'b', 'c']);
+  assert.deepEqual(near(only(five), five[4]), ['a', 'b', 'c', 'd']);
+  // Los que tienen la categoría en segundo lugar completan una lista corta, en el orden del listado y siempre después
+  // de los del anillo, aunque en el listado vayan antes.
+  assert.deepEqual(near(only([others(4)[0], two[0], others(4)[1], two[1], others(4)[2]]), two[1]), ['a', 'o1', 'o2', 'o3']);
+  assert.deepEqual(near(only([...others(3), ...three]), three[1]), ['c', 'a', 'o1', 'o2']);
+  assert.deepEqual(near(only([...four, ...others(2)]), four[0]), ['b', 'c', 'd', 'o1']);
+  // Con un anillo de cinco no hace falta completar.
+  assert.deepEqual(near(only([...others(2), ...five]), five[0]), ['b', 'c', 'd', 'e']);
+});
+
+test('más productos: nada de las otras categorías del producto; sin otros en la suya, la lista de respaldo', () => {
+  // «s» tiene «soldadura» primero y «manos» después; nadie más tiene «soldadura»: no recibe guantes.
+  const s = thing('s', 'soldadura', 'manos');
+  const guantes = ['m1', 'm2', 'm3'].map(id => thing(id, 'manos'));
+  const listings = new Map([['soldadura', [s]], ['manos', [guantes[0], s, guantes[1], guantes[2]]]]);
+  assert.deepEqual(moreOf(listings, s), { fromCategory: false, items: [thing('respaldo-s-4')] });
+  // Un guante sí recibe a «s», después de los guantes de su anillo.
+  assert.deepEqual(near(listings, guantes[2]), ['m1', 'm2', 's']);
+  // Un producto que lleva otra categoría además de la suya no recibe nada de esa otra.
+  const t = thing('t', 'manos', 'soldadura');
+  const mixed = new Map([['manos', [t, ...guantes]], ['soldadura', [s, t]]]);
+  assert.deepEqual(near(mixed, t), ['m1', 'm2', 'm3']);
+  assert.deepEqual(moreOf(mixed, s), { fromCategory: true, items: [t] });
+});
+
+test('más productos: un retirado empieza por el principio del anillo de su primera categoría pública; sin ninguna, la lista de respaldo', () => {
+  const cascos = ['c1', 'c2', 'c3', 'c4', 'c5'].map(id => thing(id, 'cascos'));
+  const listings = new Map([['cascos', [thing('o1', 'guantes', 'cascos'), ...cascos]]]);
+  // El retirado no está en ningún listado.
+  assert.deepEqual(near(listings, thing('retirado', 'cascos')), ['c1', 'c2', 'c3', 'c4']);
+  assert.deepEqual(near(new Map([['cascos', [thing('o1', 'guantes', 'cascos'), cascos[0]]]]), thing('retirado', 'cascos')), ['c1', 'o1']);
+  assert.deepEqual(moreOf(listings, thing('retirado')), { fromCategory: false, items: [thing('respaldo-retirado-4')] });
+  // Una categoría sin listado (no es pública en el modo) es como no tener ninguna.
+  assert.deepEqual(moreOf(listings, thing('otro', 'botas')), { fromCategory: false, items: [thing('respaldo-otro-4')] });
 });

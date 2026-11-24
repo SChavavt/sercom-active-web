@@ -370,3 +370,49 @@ test('la ficha real muestra sus normas en «Normas», después de «Característ
   assert.ok(retired && !retired.includes('normas-title'), 'la página del retirado no lleva «Normas»');
 });
 
+
+/**
+ * «Más productos…» de cada ficha y de cada retirado de una compilación, comparado con las categorías de los datos (no
+ * con la regla que elige): bajo «Más productos de esta categoría», cada tarjeta es de un producto que tiene la primera
+ * categoría pública de la ficha, las que tienen esa categoría como primera van antes que las demás, ninguna es el
+ * producto mismo ni se repite, y hay tantas como el menor entre cuatro y los otros productos listados con esa categoría.
+ * Sin otro producto en esa categoría, la sección es «Más productos del catálogo». Devuelve cuántas fichas revisó.
+ */
+function assertMoreProducts(files, catalog) {
+  const publicCategories = new Set(catalog.categories.filter(category => category.status === 'approved').map(category => category.id));
+  const byId = new Map(catalog.products.map(product => [product.id, product]));
+  const listed = catalog.products.filter(product => product.status === 'approved');
+  const firstPublic = product => product.categoryIds.find(id => publicCategories.has(id));
+  let checked = 0;
+  for (const [path, html] of files) {
+    const id = path.match(/^productos\/([^/]+)\/index\.html$/)?.[1];
+    if (!id) continue;
+    const product = byId.get(id);
+    assert.ok(product, `${path}: la ficha no está en los datos`);
+    const category = firstPublic(product);
+    const section = html.match(/<section class="section" aria-labelledby="mas-title">([\s\S]*?)<\/section>/)?.[1] ?? '';
+    const heading = section.match(/id="mas-title">([^<]*)</)?.[1];
+    const cards = [...section.matchAll(/product__action--sheet" href="\/productos\/([^/"]+)\/"/g)].map(match => match[1]);
+    const others = category ? listed.filter(other => other.id !== id && other.categoryIds.includes(category)) : [];
+    if (others.length === 0) {
+      assert.notEqual(heading, 'Más productos de esta categoría', `${path}: ningún otro producto tiene su categoría`);
+      continue;
+    }
+    checked += 1;
+    assert.equal(heading, 'Más productos de esta categoría', path);
+    assert.equal(cards.length, Math.min(4, others.length), `${path}: ${cards.join(', ')}`);
+    assert.equal(new Set(cards).size, cards.length, `${path}: una tarjeta repetida`);
+    assert.ok(!cards.includes(id), `${path}: la ficha se muestra a sí misma`);
+    for (const card of cards) assert.ok(byId.get(card)?.categoryIds.includes(category), `${path}: «${card}» no tiene la categoría «${category}»`);
+    const own = cards.map(card => firstPublic(byId.get(card)) === category);
+    assert.ok(own.every((value, index) => index === 0 || value <= own[index - 1]), `${path}: una tarjeta de otra primera categoría va antes que una de «${category}»`);
+  }
+  return checked;
+}
+
+test('«Más productos de esta categoría» de cada ficha y del retirado muestra solo productos de su primera categoría, los de esa categoría primero', () => {
+  const checked = assertMoreProducts(builds.norms.files, normsCatalog);
+  // Las dos fichas y el retirado del catálogo sintético tienen otro producto en «manos».
+  assert.equal(checked, 3);
+  assert.ok(builds.norms.files.get('productos/guante-retirado-normas/index.html').includes('href="/productos/guante-con-normas/"'));
+});
