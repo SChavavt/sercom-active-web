@@ -922,3 +922,34 @@ test('R-PAGINA-01: un hueco entre las páginas, un paginador en un listado de un
     assert.match(problems[0].message, expected);
   }
 });
+
+// La barra lateral de un listado por páginas: la fila del listado (la que lleva a su página 1) marca la página en la
+// página 1 (aria-current="page") y la sección en las siguientes (aria-current="true"); ninguna otra fila se marca.
+test('R-PAGINA-01: la fila del listado en la barra lateral marca la página en la página 1 y la sección en las siguientes', async () => {
+  const side = (marks, href = MANOS) => '<aside class="catalog-nav"><ul class="catalog-nav__list">'
+    + `<li><a class="catalog-nav__link" href="${href}"${marks.manos ? ` aria-current="${marks.manos}"` : ''}><span class="catalog-nav__name">Protección de manos</span></a></li>`
+    + `<li><a class="catalog-nav__link" href="/categorias/cabeza/"${marks.cabeza ? ` aria-current="${marks.cabeza}"` : ''}><span class="catalog-nav__name">Protección de cabeza</span></a></li>`
+    + '</ul></aside>';
+  const withSide = (html, marks, href) => html.replace('<section class="catalog-body__results">', `${side(marks, href)}<section class="catalog-body__results">`);
+  const good = () => ({
+    [fileOf(MANOS, 1)]: withSide(listingPage(48, pagerOf(MANOS, 1, 3)), { manos: 'page' }),
+    [fileOf(MANOS, 2)]: withSide(listingPage(48, pagerOf(MANOS, 2, 3)), { manos: 'true' }),
+    [fileOf(MANOS, 3)]: withSide(listingPage(1, pagerOf(MANOS, 3, 3)), { manos: 'true' }),
+  });
+  assert.deepEqual(await pagerProblems(good()), []);
+  const cases = [
+    [fileOf(MANOS, 2), withSide(listingPage(48, pagerOf(MANOS, 2, 3)), { manos: 'page' }), /la fila del listado en la barra lateral lleva aria-current="page"; en la página 2 lleva "true"/],
+    [fileOf(MANOS, 1), withSide(listingPage(48, pagerOf(MANOS, 1, 3)), { manos: 'true' }), /la fila del listado en la barra lateral lleva aria-current="true"; en la página 1 lleva "page"/],
+    [fileOf(MANOS, 3), withSide(listingPage(1, pagerOf(MANOS, 3, 3)), {}), /la barra lateral no marca ninguna fila con aria-current; marca la del listado \(\/categorias\/manos\/\)/],
+    [fileOf(MANOS, 2), withSide(listingPage(48, pagerOf(MANOS, 2, 3)), { manos: 'true' }, '/categorias/manos/pagina/2/'), /la fila marcada de la barra lateral lleva a \/categorias\/manos\/pagina\/2\/; solo se marca la del listado, que lleva a su página 1 \(\/categorias\/manos\/\)/],
+    [fileOf(MANOS, 1), withSide(listingPage(48, pagerOf(MANOS, 1, 3)), { manos: 'page', cabeza: 'true' }), /la fila marcada de la barra lateral lleva a \/categorias\/cabeza\//],
+    // Las dos formas de la barra: la de celular sin la marca.
+    [fileOf(MANOS, 2), withSide(withSide(listingPage(48, pagerOf(MANOS, 2, 3)), { manos: 'true' }), {}), /la fila del listado en la barra lateral lleva ningún aria-current; en la página 2 lleva "true"/],
+  ];
+  for (const [file, html, expected] of cases) {
+    const problems = await pagerProblems({ ...good(), [file]: html });
+    assert.equal(problems.length, 1, `${file}: ${problems.map(problem => problem.message).join(' | ')}`);
+    assert.match(problems[0].message, expected, file);
+    assert.equal(problems[0].file, file);
+  }
+});

@@ -1591,10 +1591,12 @@ export const CHECKS = [
   // apoyo y sin nada que tome el foco; la retícula lleva PAGE_SIZE productos en cada página menos la última, y de 1 a
   // PAGE_SIZE en la última; y la frase es exactamente pagerSentence(página, suma) (se compara cuando todas las páginas
   // tienen las tarjetas que deben: si no, el problema es el de las tarjetas, y se dice en su página).
+  // En la barra lateral, si la página la lleva, solo se marca la fila del listado, que lleva a su página 1, con
+  // aria-current="page" en la página 1 y "true" en las siguientes (marca la sección, no la página).
   // Sin paginador, fuera de un listado de varias páginas: la retícula lleva PAGE_SIZE o menos, salvo en /catalogo/.
   {
     id: 'R-PAGINA-01',
-    title: `Un listado se mide contra las páginas que hay en la compilación (N: la mayor «pagina/{n}/» bajo su dirección, o 1; sus productos: la suma de sus tarjetas): las páginas de la 2 a la N existen; con N > 1 cada página lleva el paginador, también la 1, y con N = 1 ninguna; el paginador marca un número actual igual a la página, va del 1 al N, lleva Anterior y Siguiente donde corresponde y cada número a su página, oculta cada «…» a las tecnologías de apoyo y sin foco, y su frase es la de pagerSentence con esa suma; ${PAGE_SIZE} productos en cada página menos la última; un listado sin paginador lleva ${PAGE_SIZE} o menos`,
+    title: `Un listado se mide contra las páginas que hay en la compilación (N: la mayor «pagina/{n}/» bajo su dirección, o 1; sus productos: la suma de sus tarjetas): las páginas de la 2 a la N existen; con N > 1 cada página lleva el paginador, también la 1, y con N = 1 ninguna; el paginador marca un número actual igual a la página, va del 1 al N, lleva Anterior y Siguiente donde corresponde y cada número a su página, oculta cada «…» a las tecnologías de apoyo y sin foco, y su frase es la de pagerSentence con esa suma; ${PAGE_SIZE} productos en cada página menos la última; en la barra lateral solo la fila del listado lleva aria-current, "page" en la página 1 y "true" en las siguientes, y lleva a la página 1; un listado sin paginador lleva ${PAGE_SIZE} o menos`,
     page(page, options) {
       const problems = [];
       const grid = page.elements.find(element => element.name === 'ul' && hasClass(element, 'catalog-grid__list'));
@@ -1605,6 +1607,21 @@ export const CHECKS = [
       if (listing && survey && survey.missing.length && listing.page === survey.first) {
         const [one, many] = [`le falta en la compilación la página ${survey.missing[0]}`, `le faltan en la compilación las páginas ${survey.missing.join(', ')}`];
         problems.push(`al listado ${listing.address(1)} ${survey.missing.length === 1 ? one : many} (el listado llega a la ${survey.count}): las páginas van de la 2 a la última, sin huecos`);
+      }
+      // La barra lateral (CatalogNavList, que la página imprime en sus dos formas, computadora y celular), si la página
+      // la lleva: solo se marca la fila del listado, que lleva a su página 1, y se marca en cada forma: la página en la
+      // 1 (aria-current="page") y la sección en las siguientes ("true").
+      const rows = listing ? page.elements.filter(element => element.name === 'a' && hasClass(element, 'catalog-nav__link')) : [];
+      if (listing && rows.length) {
+        const home = listing.address(1);
+        const wanted = listing.page === 1 ? 'page' : 'true';
+        if (!rows.some(row => row.attributes.has('aria-current'))) problems.push(`la barra lateral no marca ninguna fila con aria-current; marca la del listado (${home})`);
+        else for (const row of rows) {
+          const href = row.attributes.get('href') ?? '';
+          const mark = row.attributes.get('aria-current');
+          if (mark !== undefined && href !== home) problems.push(`la fila marcada de la barra lateral lleva a ${href || '(sin dirección)'}; solo se marca la del listado, que lleva a su página 1 (${home})`);
+          else if (href === home && mark !== wanted) problems.push(`la fila del listado en la barra lateral lleva ${mark === undefined ? 'ningún aria-current' : `aria-current="${mark}"`}; en la página ${listing.page} lleva "${wanted}"`);
+        }
       }
       if (!pager) {
         if (listing && survey && survey.count > 1) problems.push(`la página ${listing.page} de un listado no lleva el paginador (nav.pager): el listado tiene ${survey.count} páginas en la compilación, y sin paginador las demás no se alcanzan con enlaces`);
