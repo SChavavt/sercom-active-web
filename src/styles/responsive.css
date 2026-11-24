@@ -263,9 +263,11 @@
   .product__action--quote { padding-left: var(--pad); border-left: 0; border-top: var(--line) solid var(--rule-soft); }
   /* El marco de toda tarjeta, con foto o con pictograma, mide 4:3 del ancho y nunca menos que la fila de la etiqueta,
      la placa, el aire de abajo y el filete: así las tarjetas de una fila empiezan su texto a la misma altura. La placa
-     queda centrada en lo que deja la fila de la etiqueta. */
+     queda centrada en lo que deja la fila de la etiqueta. La fila mide 46 px con la letra normal y crece con la letra:
+     lo que baja la etiqueta (--s-3), su alto (un renglón de 1.3 por su letra más 7 px de relleno) y el mismo aire
+     debajo; con la letra al doble la etiqueta «Ejemplo» ya no toca la placa. */
   .product__media {
-    --media-tag-row: 46px;
+    --media-tag-row: max(46px, calc(var(--s-3) + 1.3 * var(--label-sm) + 7px + var(--s-3)));
     --media-plate: 76px;
     aspect-ratio: 4 / 3;
     min-height: calc(var(--media-tag-row) + var(--media-plate) + var(--s-5) + var(--line));
