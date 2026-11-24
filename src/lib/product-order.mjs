@@ -125,3 +125,46 @@ export function orderCatalog(list, { brandIds, categoryIds }) {
   return realFirst(list, real => roundRobin(groupInOrder(real, brandOf, brandIds)
     .map(brand => roundRobin(groupInOrder(brand, firstCategory, categoryIds).map(sorted)))));
 }
+
+/**
+ * Los productos que siguen a `id` en `list`, en orden y volviendo al principio al llegar al final, sin el producto
+ * `id`. Si `id` no está en la lista (un producto retirado), desde el principio. Se lee bajo demanda: quien toma cuatro
+ * no recorre el resto.
+ * `following([a, b, c, d], 'c')` → c es el tercero: `d, a, b`.
+ * @template {{ id: string }} T
+ * @param {readonly T[]} list
+ * @param {string} id
+ * @returns {Generator<T>}
+ */
+export function* following(list, id) {
+  const start = list.findIndex(entry => entry.id === id) + 1;
+  for (let step = 0; step < list.length; step += 1) {
+    const entry = list[(start + step) % list.length];
+    if (entry.id !== id) yield entry;
+  }
+}
+
+/**
+ * Hasta `limit` productos distintos (por id), sin `skipId`, tomados de las fuentes en orden: primero todo lo que da
+ * la primera, después la segunda… Deja de leer en cuanto tiene `limit`.
+ * @template {{ id: string }} T
+ * @param {Iterable<Iterable<T>>} sources
+ * @param {number} limit
+ * @param {string} [skipId]
+ * @returns {T[]}
+ */
+export function pickDistinct(sources, limit, skipId) {
+  const seen = new Set(skipId === undefined ? [] : [skipId]);
+  /** @type {T[]} */
+  const picked = [];
+  if (limit <= 0) return picked;
+  for (const source of sources) {
+    for (const entry of source) {
+      if (seen.has(entry.id)) continue;
+      seen.add(entry.id);
+      picked.push(entry);
+      if (picked.length >= limit) return picked;
+    }
+  }
+  return picked;
+}

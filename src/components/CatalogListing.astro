@@ -15,7 +15,8 @@
 // `pager` (opcional): con él, `products` son solo los de la página actual (pageSlice de pagination.mjs) y bajo la
 // retícula, dentro del área de productos, va el paginador (Pager) con lo que necesita: la página, el número de
 // páginas, el total de productos del listado, la dirección de cada página y el nombre del listado. Pager no se
-// imprime con una sola página, así que un listado de 48 productos o menos imprime lo mismo que sin `pager`.
+// imprime con una sola página, así que un listado de 48 productos o menos imprime lo mismo que sin `pager` (por eso
+// va pegado a la retícula, en la misma línea: así no agrega ni un espacio).
 //
 // Uso:  <CatalogListing products={list} categories={categories} brands={brands} currentBrandId={brand.id} />
 //       <CatalogListing products={pageSlice(list, n)} … pager={{ page: n, count, total: list.length, href, name }} />
@@ -52,8 +53,7 @@ const { products, categories, brands, currentCategoryId, currentBrandId, facets,
   )}
   <section class="catalog-body__results span-9 span-md-12" aria-labelledby="productos-title">
     <h2 class="vh" id="productos-title">Productos</h2>
-    <CatalogGrid products={products} facets={facets !== undefined} />
-    {pager && <Pager {...pager} />}
+    <CatalogGrid products={products} facets={facets !== undefined} />{pager && <Pager {...pager} />}
     <slot />
   </section>
 </div>

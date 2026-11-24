@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compareProducts, groupInOrder, orderBrandListing, orderCatalog, orderCategoryListing, roundRobin } from '../src/lib/product-order.mjs';
+import { compareProducts, following, groupInOrder, orderBrandListing, orderCatalog, orderCategoryListing, pickDistinct, roundRobin } from '../src/lib/product-order.mjs';
 
 // Productos sintéticos de prueba: solo lo que lee el orden. Las marcas y las categorías son las de un catálogo
 // inventado («marca-a», «cascos»…), no las del sitio.
@@ -122,4 +122,34 @@ test('los ejemplos van después de los productos reales y conservan su orden; si
   assert.deepEqual(ids(orderCategoryListing([...examples].reverse(), BRANDS)), ['ejemplo-1', 'ejemplo-2']);
   assert.deepEqual(ids(orderCatalog([examples[0], CATALOG[0], examples[1]], { brandIds: BRANDS, categoryIds: CATEGORIES })), ['a-casco-2', 'ejemplo-2', 'ejemplo-1']);
   assert.deepEqual(orderCatalog([], { brandIds: BRANDS, categoryIds: CATEGORIES }), []);
+});
+
+// «Más productos de esta categoría»: los que siguen a un producto en el listado, volviendo al principio.
+const row = (...names) => names.map(id => ({ id }));
+
+test('following: los que siguen al producto, volviendo al principio, sin él; si no está, desde el principio', () => {
+  const list = row('a', 'b', 'c', 'd', 'e');
+  assert.deepEqual(ids([...following(list, 'c')]), ['d', 'e', 'a', 'b']);
+  assert.deepEqual(ids([...following(list, 'e')]), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(ids([...following(list, 'a')]), ['b', 'c', 'd', 'e']);
+  // Un retirado no está en el listado.
+  assert.deepEqual(ids([...following(list, 'z')]), ['a', 'b', 'c', 'd', 'e']);
+  assert.deepEqual(ids([...following(row('a'), 'a')]), []);
+  assert.deepEqual(ids([...following([], 'a')]), []);
+});
+
+test('pickDistinct: hasta el límite, sin repetidos ni el producto, en el orden de las fuentes; deja de leer al llenar', () => {
+  assert.deepEqual(ids(pickDistinct([row('b', 'c'), row('c', 'a', 'd', 'e', 'f')], 4, 'a')), ['b', 'c', 'd', 'e']);
+  assert.deepEqual(ids(pickDistinct([row('b'), [], row('b', 'c')], 4)), ['b', 'c']);
+  assert.deepEqual(pickDistinct([row('a')], 4, 'a'), []);
+  assert.deepEqual(pickDistinct([row('a', 'b')], 0), []);
+  // Una fuente que no se acaba: se deja de leer en el cuarto.
+  let read = 0;
+  function* endless() { for (let index = 0; ; index += 1) { read += 1; yield { id: `p-${index}` }; } }
+  const exploded = { [Symbol.iterator]() { throw new Error('la segunda fuente no se lee si la primera alcanza'); } };
+  assert.deepEqual(ids(pickDistinct([endless(), exploded], 4)), ['p-0', 'p-1', 'p-2', 'p-3']);
+  assert.equal(read, 4);
+  // Con el listado de una categoría: los cuatro que siguen al penúltimo vuelven al principio.
+  const listing = Array.from({ length: 50 }, (_, index) => ({ id: `p-${index}` }));
+  assert.deepEqual(ids(pickDistinct([following(listing, 'p-48')], 4, 'p-48')), ['p-49', 'p-0', 'p-1', 'p-2']);
 });
