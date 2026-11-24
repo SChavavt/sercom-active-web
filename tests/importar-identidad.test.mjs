@@ -153,7 +153,7 @@ test('un código retirado en la configuración se escribe retirado; cada ficha l
   assert.deepEqual(result.records.map(record => [record.id, record.status]), [['golden-eagle-sin-100', 'retired'], ['golden-eagle-sin-200', 'approved']]);
   assert.deepEqual(result.records[1].source, { url: `${SITE}/producto-sintetico/?p=2`, checkedOn: '2026-11-21' });
   assert.deepEqual(result.records[1].approval, { by: 'Propietario del proyecto', on: '2026-11-23', supplyConfirmed: true });
-  assert.deepEqual(Object.keys(result.records[1]), ['id', 'brandId', 'model', 'name', 'categoryIds', 'status', 'source', 'approval']);
+  assert.deepEqual(Object.keys(result.records[1]), ['id', 'brandId', 'model', 'name', 'categoryIds', 'status', 'documents', 'source', 'approval']);
 });
 
 test('las mismas filas en otro orden dan las mismas fichas y el mismo informe', () => {

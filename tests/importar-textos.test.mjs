@@ -217,7 +217,7 @@ test('la ficha lleva sus bloques de texto en su orden, y el informe anota la rep
   });
   assert.deepEqual(result.stops, []);
   const [record] = result.records;
-  assert.deepEqual(Object.keys(record), ['id', 'brandId', 'model', 'name', 'categoryIds', 'status', 'description', 'characteristics', 'specifications', 'standards', 'source', 'approval']);
+  assert.deepEqual(Object.keys(record), ['id', 'brandId', 'model', 'name', 'categoryIds', 'status', 'description', 'characteristics', 'specifications', 'standards', 'documents', 'source', 'approval']);
   assert.equal(record.name, 'Guante sintético japonés SIN-1');
   assert.deepEqual(result.report.repairs, [{ field: 'nombre', title: 'Guante sintético japonés', url: URL, before: 'Guante sintÃ©tico japonÃ©s', after: 'Guante sintético japonés' }]);
 });

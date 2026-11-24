@@ -23,6 +23,7 @@ import { answered, fixAddress, listOf, pageAddress, rowName, textOf } from './en
 import { categoriesOf, claimOf, idOf, modelOf, nameOf } from './identidad.mjs';
 import { characteristicsOf, descriptionOf, noteRepair, specificationsOf, standardsOf, textContext } from './contenido.mjs';
 import { proveOrigin } from './origen.mjs';
+import { documentsOf, variantsOf } from './variantes.mjs';
 import { modelKey, readText } from './texto.mjs';
 
 /** Quién aprueba una ficha importada: un papel, nunca el nombre de una persona (el repositorio es público). */
@@ -221,11 +222,14 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     if (title.repaired && !candidate.nameBase.fromNoun) noteRepair(report, { field: 'nombre', title: candidate.title, url: candidate.url, before: title.before, after: title.text });
     const description = descriptionOf(candidate.row, settings, context);
     const characteristics = characteristicsOf(candidate.row, settings, description, context);
-    const { specifications, norms } = specificationsOf(candidate.row, settings, new Set(), context);
+    const { variants, attributes } = variantsOf(candidate.row, settings, context);
+    const { specifications, norms } = specificationsOf(candidate.row, settings, attributes, context);
     const standards = standardsOf(candidate.row, norms, candidate.url, context);
+    const documents = documentsOf(candidate.row, settings, candidate.url, context);
     Object.assign(record, {
       ...(description && { description }), ...(characteristics && { characteristics }),
       ...(specifications && { specifications }), ...(standards && { standards }),
+      ...(variants && { variants }), ...(documents && { documents }),
     });
     if (isRetired(record)) record.status = 'retired';
     records.push(record);
