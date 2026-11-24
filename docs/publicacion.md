@@ -34,6 +34,8 @@ El sitio es estático: el alojamiento solo compila y sirve la carpeta `dist/`. N
 
 Los tres últimos pasos de la compilación revisan `dist/` (reglas, enlaces y marcado): si alguno falla, la compilación falla y no se publica nada. La misma orden está en `vercel.json` (`buildCommand`). Si el alojamiento no permite definir la instalación, se deja que la detecte por `package-lock.json`.
 
+**Límite de archivos.** El plan gratuito de Cloudflare Pages admite 20,000 archivos por despliegue, páginas incluidas. El escáner (`scripts/scan-dist.mjs`, regla R-PUB-05) cuenta los archivos de la salida en cada compilación y dice cuántos son; avisa desde 18,000 (el aviso no detiene la compilación) y falla con más de 20,000, así que una salida que no cabe no se publica. Lo que más archivos agrega son las fotos de producto: hasta tres WebP por foto (320, 640 y 1000 px), más una página por producto. Si se elige otro alojamiento u otro plan, se cambian el número y su motivo en `MAX_OUTPUT_FILES` y `MAX_OUTPUT_FILES_REASON`, al principio de `scripts/scan-dist.mjs`, y la prueba que los fija en `tests/scan-dist.test.mjs`.
+
 ## 3. Alojamiento propuesto
 
 Propuesto el 18 de noviembre de 2026; **el propietario no ha respondido**. Los fundamentos y la comparación están en [`arquitectura.md`](arquitectura.md).
