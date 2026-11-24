@@ -530,3 +530,55 @@ test('«Más productos…» de una ficha: los que le siguen en el anillo de su p
   assert.deepEqual(codes('no-existe'), [false, []]);
   assert.notEqual(site.moreProducts('ejemplo-guante-de-nitrilo').items, site.moreProducts('ejemplo-guante-de-nitrilo').items);
 });
+
+// Destacados de la portada: un producto de cada categoría por turnos y, en cada una, el primero del listado que tenga
+// foto y una marca que todavía no salió; si no hay, uno con foto; si no, uno de una marca nueva; si no, el primero.
+// Catálogo sintético: tres categorías aprobadas y ocho fichas inventadas; lo esperado está escrito a mano.
+function featuredCatalog() {
+  return syntheticCatalog(copy => {
+    for (const category of copy.categories.slice(0, 3)) category.status = 'approved';
+    const template = copy.products.pop();
+    const add = (id, brandId, categoryId, photo) => {
+      const { image, ...rest } = structuredClone(template);
+      copy.products.push({
+        ...rest, id, brandId, model: `SINT-${copy.products.length + 1}`, name: `Producto sintético ${id}`, categoryIds: [categoryId], variants: [],
+        ...(photo ? { image: { ...image, url: `https://example.invalid/${id}.png` } } : {}),
+      });
+    };
+    // «manos»: Ansell con foto, Ansell sin foto, 3M con foto → listado m-ansell-foto, m-3m-foto, m-ansell.
+    add('m-ansell-foto', 'ansell', 'manos', true);
+    add('m-ansell', 'ansell', 'manos', false);
+    add('m-3m-foto', '3m', 'manos', true);
+    // «ojos-y-cara»: Ansell con foto, Uvex sin foto, MSA con foto → listado o-ansell-foto, o-uvex, o-msa-foto.
+    add('o-ansell-foto', 'ansell', 'ojos-y-cara', true);
+    add('o-uvex', 'uvex', 'ojos-y-cara', false);
+    add('o-msa-foto', 'msa', 'ojos-y-cara', true);
+    // «cabeza»: Ansell y Duramil, sin foto → listado c-ansell, c-duramil.
+    add('c-ansell', 'ansell', 'cabeza', false);
+    add('c-duramil', 'duramil', 'cabeza', false);
+  });
+}
+
+test('destacados: en cada turno, foto y marca nueva; si no, foto; si no, marca nueva; si no, el primero', () => {
+  const site = createSiteData({ mode: 'production', catalog: featuredCatalog(), brands, exampleProducts: examples });
+  assert.deepEqual(site.productsByCategory('ojos-y-cara').map(product => product.id), ['o-ansell-foto', 'o-uvex', 'o-msa-foto']);
+  const featured = limit => site.featuredProducts(limit).map(product => product.id);
+  // Primera vuelta: «manos» da m-ansell-foto (foto y marca nueva); «ojos-y-cara» salta a o-msa-foto (Ansell ya salió);
+  // «cabeza», sin fotos, da c-duramil (marca nueva). Segunda vuelta: m-3m-foto (foto y marca nueva), o-ansell-foto (foto,
+  // aunque Uvex sería marca nueva), c-ansell (el único que queda). Tercera: m-ansell y o-uvex.
+  const all = ['m-ansell-foto', 'o-msa-foto', 'c-duramil', 'm-3m-foto', 'o-ansell-foto', 'c-ansell', 'm-ansell', 'o-uvex'];
+  assert.deepEqual(featured(), all);
+  assert.deepEqual(featured(3), all.slice(0, 3));
+  assert.deepEqual(featured(99), all);
+  assert.deepEqual(featured(0), []);
+  assert.equal(new Set(featured(99)).size, 8);
+  // La misma lista cada vez, sin azar.
+  assert.deepEqual(featured(), featured());
+  // En la vista previa, los ejemplos (sin marca) nunca son una marca nueva: en la segunda vuelta, «cabeza» da c-ansell,
+  // el primero que queda, y no el ejemplo que lo sigue.
+  const preview = createSiteData({ mode: 'preview', catalog: featuredCatalog(), brands, exampleProducts: examples });
+  assert.deepEqual(preview.featuredProducts(13).map(product => product.id), [
+    'm-ansell-foto', 'o-msa-foto', 'c-duramil', 'ejemplo-respirador-de-media-cara', 'ejemplo-orejera', 'ejemplo-arnes-de-cuerpo-completo',
+    'ejemplo-overol', 'ejemplo-bota-con-casquillo', 'ejemplo-cono-de-71-cm', 'ejemplo-careta-para-soldar', 'm-3m-foto', 'o-ansell-foto', 'c-ansell',
+  ]);
+});

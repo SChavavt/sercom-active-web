@@ -529,17 +529,45 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
   const categoryById = new Map(categories.map(category => [category.id, category]));
   const brandById = new Map(publicBrands.map(brand => [brand.id, brand]));
 
+  // Destacados de la portada: un producto de cada categoría por turnos, las categorías en el orden del catálogo. En
+  // cada turno, entre los que todavía no salieron y en el orden del listado de la categoría: el primero con foto y de
+  // una marca que todavía no salió; si no hay, el primero con foto; si no, el primero de una marca nueva; si no, el
+  // primero. Un producto sin marca (un ejemplo de la vista previa) nunca cuenta como marca nueva. Sin azar: los mismos
+  // datos dan la misma lista. Lo que ya salió se lleva en conjuntos, y cada turno recorre una vez su listado.
   /** @param {number} [limit] */
   const featuredProducts = (limit = 8) => {
     const max = Math.min(Math.max(0, Math.trunc(Number(limit)) || 0), products.length);
     /** @type {PublicProduct[]} */
     const picked = [];
-    const queues = categories.map(category => productsByCategory(category.id));
+    /** @type {Set<string>} */
+    const taken = new Set();
+    /** @type {Set<string>} */
+    const brandsTaken = new Set();
+    const queues = categories.map(category => categoryListings.get(category.id) ?? []);
+    /** @param {readonly PublicProduct[]} queue */
+    const choose = queue => {
+      /** @type {(PublicProduct | undefined)[]} foto y marca nueva, foto, marca nueva, el primero */
+      const tiers = [undefined, undefined, undefined, undefined];
+      for (const product of queue) {
+        if (taken.has(product.id)) continue;
+        const newBrand = product.brandId !== null && !brandsTaken.has(product.brandId);
+        const photo = product.image !== null;
+        if (photo && newBrand) return product;
+        if (photo) tiers[1] ??= product;
+        if (newBrand) tiers[2] ??= product;
+        tiers[3] ??= product;
+      }
+      return tiers[1] ?? tiers[2] ?? tiers[3];
+    };
     while (picked.length < max) {
       const before = picked.length;
       for (const queue of queues) {
-        const next = queue.find(product => !picked.includes(product));
-        if (next && picked.length < max) picked.push(next);
+        if (picked.length >= max) break;
+        const next = choose(queue);
+        if (!next) continue;
+        picked.push(next);
+        taken.add(next.id);
+        if (next.brandId !== null) brandsTaken.add(next.brandId);
       }
       if (picked.length === before) break;
     }
