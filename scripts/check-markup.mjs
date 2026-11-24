@@ -1571,7 +1571,8 @@ export const CHECKS = [
         if (element.attributes.get('aria-current') !== 'page' || !hasClass(element, 'pager__number--current') || element.name === 'a') problems.push(`${describe(element)} lleva aria-current y no es el número actual (span.pager__number--current con aria-current="page")`);
         else if (numberOf(element) !== current) problems.push(`el número actual del paginador es ${numberOf(element)} y la ruta es la página ${current}`);
       }
-      if (current > count) problems.push(`la ruta es la página ${current} y el paginador llega a la ${count}`);
+      // Una ruta más allá de la última: lo demás (Anterior, Siguiente, la retícula) se mide contra páginas que no existen.
+      if (current > count) return [...problems, `la ruta es la página ${current} y el paginador llega a la ${count}`];
       for (const link of numbers.filter(element => element.name === 'a')) {
         const number = numberOf(link);
         const href = link.attributes.get('href') ?? '';

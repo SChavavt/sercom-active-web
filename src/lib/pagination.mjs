@@ -12,6 +12,7 @@
 //   pageSlice(lista, 2)        → lista.slice(48, 96)
 //   pageRange(2, 512)          → { first: 49, last: 96 }
 //   pagerItems(11, 38)         → [1, 'gap', 9, 10, 11, 12, 13, 'gap', 38]
+//   pagerSequence(11, 38)      → lo mismo, con lo que se ve en un paginador angosto: 1 … 10 11 12 … 38
 //   formatCount(1854)          → '1,854'
 
 /** Productos por página: 12 filas de 4, 16 de 3 o 24 de 2. */
@@ -22,6 +23,10 @@ export const PAGER_ALL_UP_TO = 7;
 
 /** Números a cada lado de la página actual que el paginador muestra cuando no caben todos. */
 export const PAGER_NEIGHBOURS = 2;
+
+/** Números a cada lado de la página actual en un paginador angosto (un celular): nueve celdas de 44 px no caben en
+ * 320 px; siete sí. */
+export const PAGER_NARROW_NEIGHBOURS = 1;
 
 /** Un entero de 0 en adelante (lo demás cuenta como 0). */
 const whole = (/** @type {unknown} */ value) => Math.max(0, Math.trunc(Number(value)) || 0);
@@ -76,12 +81,7 @@ export function pageRange(page, total, size = PAGE_SIZE) {
  * @returns {(number | 'gap')[]}
  */
 export function pagerItems(current, count) {
-  const total = whole(count);
-  if (total <= 1) return [];
-  const all = Array.from({ length: total }, (_, index) => index + 1);
-  if (total <= PAGER_ALL_UP_TO) return all;
-  const page = Math.min(Math.max(1, Math.trunc(Number(current)) || 1), total);
-  const shown = all.filter(number => number === 1 || number === total || Math.abs(number - page) <= PAGER_NEIGHBOURS);
+  const shown = shownNumbers(current, count, PAGER_NEIGHBOURS);
   /** @type {(number | 'gap')[]} */
   const items = [];
   shown.forEach((number, index) => {
@@ -89,6 +89,51 @@ export function pagerItems(current, count) {
     items.push(number);
   });
   return items;
+}
+
+/**
+ * Los números que se ven con `neighbours` a cada lado de la actual (todos con PAGER_ALL_UP_TO páginas o menos).
+ * @param {number} current
+ * @param {number} count
+ * @param {number} neighbours
+ * @returns {number[]}
+ */
+function shownNumbers(current, count, neighbours) {
+  const total = whole(count);
+  if (total <= 1) return [];
+  const all = Array.from({ length: total }, (_, index) => index + 1);
+  if (total <= PAGER_ALL_UP_TO) return all;
+  const page = Math.min(Math.max(1, Math.trunc(Number(current)) || 1), total);
+  return all.filter(number => number === 1 || number === total || Math.abs(number - page) <= neighbours);
+}
+
+/**
+ * Lo que imprime el paginador, para sus dos tamaños: los números y los «…» de `pagerItems` (el ancho) y, en un
+ * paginador angosto, solo la primera, la última y `PAGER_NARROW_NEIGHBOURS` a cada lado de la actual, con sus propios
+ * «…». Cada elemento dice en cuál se ve: `wide` en el ancho, `narrow` en el angosto. Un número que se ve en el
+ * angosto se ve también en el ancho; un «…» puede verse en uno solo (en el angosto, donde se saltan los números que
+ * solo están en el ancho).
+ * `pagerSequence(4, 11)`: ancho 1 2 3 4 5 6 … 11; angosto 1 … 3 4 5 … 11.
+ * @param {number} current
+ * @param {number} count
+ * @returns {({ page: number, wide: true, narrow: boolean } | { gap: true, wide: boolean, narrow: boolean })[]}
+ */
+export function pagerSequence(current, count) {
+  const narrowSet = new Set(shownNumbers(current, count, PAGER_NARROW_NEIGHBOURS));
+  /** @type {({ page: number, wide: true, narrow: boolean } | { gap: true, wide: boolean, narrow: boolean })[]} */
+  const sequence = [];
+  let lastWide = 0;
+  let lastNarrow = 0;
+  for (const number of shownNumbers(current, count, PAGER_NEIGHBOURS)) {
+    const narrow = narrowSet.has(number);
+    const wideGap = lastWide > 0 && number - lastWide > 1;
+    const narrowGap = narrow && lastNarrow > 0 && number - lastNarrow > 1;
+    if (wideGap || narrowGap) sequence.push({ gap: true, wide: wideGap, narrow: narrowGap });
+    sequence.push({ page: number, wide: true, narrow });
+    lastWide = number;
+    if (narrow) lastNarrow = number;
+  }
+  return sequence;
 }
 
 /**

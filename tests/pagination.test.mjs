@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatCount, PAGE_SIZE, pageCount, pageRange, pagerItems, pagerSentence, pageSlice } from '../src/lib/pagination.mjs';
+import { formatCount, PAGE_SIZE, pageCount, pageRange, pagerItems, pagerSentence, pagerSequence, pageSlice } from '../src/lib/pagination.mjs';
 import { routes } from '../src/lib/routes.mjs';
 
 test('páginas de 48: 12 filas de 4, 16 de 3 y 24 de 2', () => {
@@ -101,4 +101,33 @@ test('las direcciones de las páginas: la 1 es la del listado, nunca /pagina/1/'
   }
   // Un número con decimales cuenta por su parte entera.
   assert.equal(routes.categoryPage('manos', 2.7), '/categorias/manos/pagina/2/');
+});
+
+/** Lo que se ve de una secuencia en un tamaño: los números y «…». */
+const seen = (sequence, size) => sequence.filter(item => item[size]).map(item => ('gap' in item ? '…' : item.page)).join(' ');
+
+test('pagerSequence: el ancho es pagerItems; el angosto, la primera, la última y una a cada lado, con sus propios «…»', () => {
+  const cases = [
+    // [actual, páginas, ancho, angosto]
+    [6, 11, '1 … 4 5 6 7 8 … 11', '1 … 5 6 7 … 11'],
+    [4, 11, '1 2 3 4 5 6 … 11', '1 … 3 4 5 … 11'],
+    [3, 11, '1 2 3 4 5 … 11', '1 2 3 4 … 11'],
+    [1, 11, '1 2 3 … 11', '1 2 … 11'],
+    [11, 11, '1 … 9 10 11', '1 … 10 11'],
+    [9, 11, '1 … 7 8 9 10 11', '1 … 8 9 10 11'],
+    [8, 10, '1 … 6 7 8 9 10', '1 … 7 8 9 10'],
+    // Con siete páginas o menos, todas en los dos.
+    [4, 7, '1 2 3 4 5 6 7', '1 2 3 4 5 6 7'],
+    [2, 2, '1 2', '1 2'],
+  ];
+  for (const [current, count, wide, narrow] of cases) {
+    const sequence = pagerSequence(current, count);
+    assert.equal(seen(sequence, 'wide'), wide, `${current} de ${count}, ancho`);
+    assert.equal(seen(sequence, 'narrow'), narrow, `${current} de ${count}, angosto`);
+    // El ancho es exactamente pagerItems.
+    assert.equal(seen(sequence, 'wide'), pagerItems(current, count).map(item => (item === 'gap' ? '…' : item)).join(' '));
+  }
+  assert.deepEqual(pagerSequence(1, 1), []);
+  // El angosto nunca pasa de siete celdas.
+  for (let count = 8; count <= 40; count += 1) for (let current = 1; current <= count; current += 1) assert.ok(pagerSequence(current, count).filter(item => item.narrow).length <= 7, `${current} de ${count}`);
 });

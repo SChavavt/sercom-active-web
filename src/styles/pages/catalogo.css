@@ -257,7 +257,7 @@
 
 /* 2.5 Paginador (Pager): bajo la retícula, dentro del área de productos. Una fila de celdas blancas sobre el filete
    que llena el ancho del área: «Anterior» a la izquierda, la frase y los números en medio, «Siguiente» a la derecha
-   (1 + 2 + 1). El filete de arriba es el relleno azul de 1 px del paginador, que cae sobre el filete inferior de la
+   (1 + 2 + 1, bajo las cuatro columnas de tarjetas). El filete de arriba es el relleno azul de 1 px del paginador, que cae sobre el filete inferior de la
    retícula (el mismo píxel); el de abajo es el recurso del filete inferior, arriba. Sin «Anterior» o sin «Siguiente»,
    su lugar es una celda blanca vacía (`.pager__fill`). En tableta y celular, y con la letra agrandada, los dos enlaces
    van lado a lado y los números debajo; en un celular angosto con la letra agrandada, uno debajo del otro. */
@@ -281,10 +281,11 @@
   align-items: center;
   justify-content: center;
   gap: var(--s-2);
-  padding: var(--s-4) var(--s-3);
+  padding: var(--s-4) var(--s-1);
   text-align: center;
+  container: pager / inline-size;
 }
-.pager__status { color: var(--grey-700); font-variant-numeric: tabular-nums; }
+.pager__status { padding-inline: var(--s-2); color: var(--grey-700); font-variant-numeric: tabular-nums; }
 .pager__list { display: flex; flex-wrap: wrap; justify-content: center; }
 .pager__number,
 .pager__gap {
@@ -303,6 +304,13 @@ a.pager__number:focus-visible { outline-offset: -3px; }
 /* La página actual: el número en blanco sobre un cuadro azul sólido */
 .pager__number--current { background: var(--blue); color: var(--white); }
 .pager__gap { color: var(--grey-600); }
+/* Celda del medio angosta (menos de nueve celdas de 44 px: un celular, la columna de 1100 px): una página a cada lado
+   de la actual, con sus propios «…» (pagerSequence en src/lib/pagination.mjs). */
+.pager__narrow { display: none; }
+@container pager (width < 400px) {
+  .pager__wide { display: none; }
+  .pager__narrow { display: flex; }
+}
 .pager__step {
   display: flex;
   align-items: center;
@@ -321,12 +329,21 @@ a.pager__number:focus-visible { outline-offset: -3px; }
 .pager__step .icon { flex: none; transition: transform var(--ease); }
 .pager__step--prev:hover .icon { transform: translateX(-4px); }
 .pager__step--next:hover .icon { transform: translateX(4px); }
-/* Tableta y celular, y la letra agrandada desde 1100 px (con la letra normal la condición no se cumple: responsive.css
-   6.9): los dos enlaces lado a lado y, debajo, la frase y los números a todo lo ancho. */
+/* De 1100 a 1359 px la retícula tiene tres columnas: los filetes del paginador siguen los de las tarjetas. «Anterior»
+   bajo la primera, una celda blanca vacía bajo la segunda (::before, nada que parezca un control), «Siguiente» bajo la
+   tercera y, debajo, la frase y los números a todo lo ancho (en un tercio no caben ni siete números). */
+@media (min-width: 1100px) and (max-width: 1359px) {
+  .pager { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "prev blank next" "main main main"; }
+  .pager::before { content: ""; grid-area: blank; background: var(--surface); }
+}
+/* Tableta y celular: los dos enlaces lado a lado y, debajo, la frase y los números a todo lo ancho. */
 @media (max-width: 1099px) {
   .pager { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "prev next" "main main"; }
 }
-@media (min-width: 1100px) {
+/* Lo mismo con la letra agrandada desde 1360 px (con la letra normal la condición no se cumple: responsive.css 6.9):
+   con cuatro columnas de tarjetas, «Anterior» y «Siguiente» ya no caben en un cuarto y van cada uno bajo dos. De 1100 a
+   1359 px se quedan en su tercio, que les alcanza. */
+@media (min-width: 1360px) {
   @container lamina (width < calc((1rem - 16px) * 400)) {
     .pager { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "prev next" "main main"; }
   }

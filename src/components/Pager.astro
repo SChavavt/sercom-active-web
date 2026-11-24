@@ -5,17 +5,22 @@
 //   - «Anterior» (rel="prev") a la izquierda y «Siguiente» (rel="next") a la derecha, cada uno una celda que es todo el
 //     enlace. En la primera página no hay «Anterior» y en la última no hay «Siguiente»: su lugar queda como una celda
 //     blanca vacía (`.pager__fill`, oculta a las tecnologías de apoyo), nada que parezca un control.
-//   - En medio, la frase («Página 2 de 11 · productos 49 a 96 de 512») y los números de página (`pagerItems`): con 7
+//   - En medio, la frase («Página 2 de 11 · productos 49 a 96 de 512») y los números de página (`pagerSequence`): con 7
 //     páginas o menos, todos; con más, la primera, la última, la actual y dos a cada lado, con «…» (oculto a las
 //     tecnologías de apoyo, no es un enlace) donde se saltan números. Cada número es un enlace que se llama
-//     «Página 5»; el actual no es un enlace y lleva aria-current="page".
-//   - En computadora, las tres celdas en una fila (1 + 2 + 1); en tableta y celular, y con la letra agrandada, los dos
-//     enlaces lado a lado y los números debajo; en un celular angosto con la letra agrandada, uno debajo del otro
-//     (catalogo.css 2.5). Los números pasan a otro renglón cuando no caben; la página nunca se desplaza a los lados.
+//     «Página 5»; el actual no es un enlace y lleva aria-current="page". Cuando la celda del medio es angosta (un
+//     celular), nueve celdas de 44 px no caben en una fila: se ve una a cada lado de la actual
+//     (`.pager__wide` se oculta y `.pager__narrow`, un «…» propio, aparece; catalogo.css 2.5). Lo oculto lleva
+//     display: none, así que tampoco lo leen las tecnologías de apoyo ni lo alcanza el teclado.
+//   - En computadora, las tres celdas en una fila (1 + 2 + 1, bajo las cuatro columnas de tarjetas; de 1100 a 1359 px,
+//     con tres columnas de tarjetas, Anterior, una celda vacía y Siguiente bajo ellas y los números debajo); en tableta
+//     y celular, y con la letra agrandada desde 1360 px, los dos enlaces lado a lado y los números debajo; en un
+//     celular angosto con la letra agrandada, uno debajo del otro (catalogo.css 2.5). Los números pasan a otro renglón
+//     cuando no caben; la página nunca se desplaza a los lados.
 // Sin JavaScript: son enlaces; cada página del listado se alcanza desde las demás.
 //
 // Uso:  <Pager page={2} count={11} total={512} href={n => routes.categoryPage(id, n)} name="Protección de manos" />
-import { pagerItems, pagerSentence } from '../lib/pagination.mjs';
+import { pagerSentence, pagerSequence } from '../lib/pagination.mjs';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -34,7 +39,9 @@ interface Props {
 }
 
 const { page, count, total, href, name, label } = Astro.props;
-const items = pagerItems(page, count);
+const items = pagerSequence(page, count);
+/** Lo que solo se ve en el paginador ancho (`pager__wide`) o solo en el angosto (`pager__narrow`); lo demás, en los dos. */
+const sizeClass = (item: { wide: boolean, narrow: boolean }) => (item.wide && !item.narrow ? 'pager__wide' : item.narrow && !item.wide ? 'pager__narrow' : undefined);
 ---
 {count > 1 && (
   <nav class="pager" aria-label={label ?? `Páginas de ${name}`}>
@@ -44,12 +51,12 @@ const items = pagerItems(page, count);
     <div class="pager__main">
       <p class="pager__status t-small">{pagerSentence(page, total)}</p>
       <ol class="pager__list">
-        {items.map(item => item === 'gap' ? (
-          <li class="pager__gap" aria-hidden="true">…</li>
-        ) : item === page ? (
-          <li><span class="pager__number pager__number--current" aria-current="page"><span class="vh">Página </span>{item}</span></li>
+        {items.map(item => 'gap' in item ? (
+          <li class:list={['pager__gap', sizeClass(item)]} aria-hidden="true">…</li>
+        ) : item.page === page ? (
+          <li><span class="pager__number pager__number--current" aria-current="page"><span class="vh">Página </span>{item.page}</span></li>
         ) : (
-          <li><a class="pager__number" href={href(item)}><span class="vh">Página </span>{item}</a></li>
+          <li class={sizeClass(item)}><a class="pager__number" href={href(item.page)}><span class="vh">Página </span>{item.page}</a></li>
         ))}
       </ol>
     </div>
