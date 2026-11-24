@@ -25,7 +25,10 @@
 // pages/producto.css) con menos de 0.02 px de diferencia; L es el ancho de la página (la ventana menos su barra) y V el
 // de la ventana:
 //   Tarjeta (las dos, hasta 1359 px):
-//     hasta 699:     0.5L − 0.5 de ancho (159.5 a 320, 349 a 699) y 0.75 × ancho − 1 de alto (marco de 4:3 menos el filete)
+//     hasta 382:     0.5L − 0.5 de ancho (159.5 a 320, 190.5 a 382) y 142 de alto: en celular el marco de la tarjeta
+//                    no baja de 143 px (la fila de la etiqueta, la placa de 76 px, el aire de abajo y el filete, para
+//                    que una tarjeta con foto y una con pictograma midan lo mismo: responsive.css)
+//     383 a 699:     0.5L − 0.5 de ancho (191 a 383, 349 a 699) y 0.75 × ancho − 1 de alto (marco de 4:3 menos el filete)
 //     700 a 1099:    0.5L − 25.5 (324.5 a 700, 524 a 1099) y ancho ÷ 1.6 − 1 de alto (16:10)
 //     1100 a 1359:   0.25L − 25.25 (249.75 a 1100, 314.5 a 1359) y 0.75 × ancho − 1
 //   Tarjeta de una lista con barra lateral, desde 1360: 0.1875L − 28.1875 (226.8 a 1360) hasta que la lámina deja de
@@ -58,7 +61,10 @@
 //   - una ventana de computadora de menos de 700 px con barra: hasta 699 px se declara la caja sin barra, así que con
 //     una de 17 px se declaran hasta 17 px más de lo que ocupa la foto en la ficha (de 2.6 a 6.5 %) y 8.5 en la
 //     tarjeta;
-//   - la ficha en una pantalla de computadora de menos de unos 700 px de alto (arriba).
+//   - la ficha en una pantalla de computadora de menos de unos 700 px de alto (arriba);
+//   - la letra agrandada en el navegador: en celular el mínimo del marco de la tarjeta crece con la fila de la etiqueta
+//     (157.9 px con la letra al doble, hasta 422 px de ventana), y una foto que limita el alto ocupa hasta un 11 % más
+//     de lo que se declara.
 // La proporción de la foto (ancho ÷ alto) decide qué lado de la caja la limita: ocupa todo el ancho si es al menos la
 // de la caja, y si no, el alto por su proporción. La proporción de la caja cambia un poco dentro de un rango; cuando la
 // de la foto cae entre la del principio y la del final, el rango se parte en el ancho de ventana donde las dos son
@@ -95,8 +101,10 @@ const NARROWEST_WINDOW = 320;
  * @typedef {{ upTo: number | null, width: BoxLength, height: BoxLength }} BoxRange
  */
 
-/** @type {readonly BoxRange[]} Los tres primeros rangos, iguales para las dos tarjetas. */
+/** @type {readonly BoxRange[]} Los cuatro primeros rangos, iguales para las dos tarjetas. */
 const CARD_UP_TO_1359 = [
+  // El marco no baja de 143 px (142 de caja): 0.375L − 1.375 lo alcanza a 382.3 px.
+  { upTo: 382, width: [0.5, -0.5], height: [0, 142] },
   { upTo: 699, width: [0.5, -0.5], height: [0.375, -1.375] },
   { upTo: 1099, width: [0.5, -25.5], height: [0.3125, -16.9375] },
   { upTo: 1359, width: [0.25, -25.25], height: [0.1875, -19.9375] },
