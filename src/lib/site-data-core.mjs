@@ -70,8 +70,11 @@ const LABEL_LIST = `«${MANUFACTURER_LINK_LABELS.pdf}», «${MANUFACTURER_LINK_L
 /** @param {unknown} value @returns {value is string} */
 const isCleanLine = value => typeof value === 'string' && value.trim() !== '' && cleanQuery(value) === value && !/\p{DI}/u.test(value);
 
-/** Una edición que ya empieza con la palabra «edición» (en cualquier forma de mayúsculas) se escribe como está. */
-const NAMED_EDITION = /^edición(?![\p{L}\p{N}])/iu;
+/**
+ * Una edición que ya empieza con la palabra «edición» (en cualquier forma de mayúsculas, con su acento o sin él) se
+ * escribe como está: «Edición» delante la repetiría.
+ */
+const NAMED_EDITION = /^edici[oó]n(?![\p{L}\p{N}])/iu;
 
 /**
  * Lo que la página imprime junto a un catálogo en PDF: la edición y el tamaño que se conocen, unidos con « · »

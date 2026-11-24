@@ -255,6 +255,9 @@ test('cada enlace de marca llega con su clase y, en el PDF, la edición y el tam
   assert.equal(pdf({ edition: 'Edición 2026 versión 2.1', megabytes: 12 }).detail, 'Edición 2026 versión 2.1 · 12 MB');
   assert.equal(pdf({ edition: 'edición 3' }).detail, 'edición 3');
   assert.equal(pdf({ edition: 'EDICIÓN 2025' }).detail, 'EDICIÓN 2025');
+  // También escrita sin su acento: «Edición edicion 2024» repetiría la palabra.
+  assert.equal(pdf({ edition: 'edicion 2024' }).detail, 'edicion 2024');
+  assert.equal(pdf({ edition: 'Edicion 2024', megabytes: 5 }).detail, 'Edicion 2024 · 5 MB');
   // Solo la palabra entera: «Ediciones» no es «edición».
   assert.equal(pdf({ edition: 'Ediciones 2026' }).detail, 'Edición Ediciones 2026');
   const all = linksOf([
