@@ -709,7 +709,7 @@ test('ninguna página, componente, plantilla ni módulo lleva escritos los datos
 // fuentes tienen que leerlo.
 test('src/pages/ solo tiene páginas de los tipos que leen las pruebas de las fuentes', () => {
   for (const path of ['src/pages/nota.md', 'src/pages/nota.mdx', 'src/pages/nota.markdown', 'src/pages/nota.html', 'src/pages/contacto/index.md']) assert.ok(!SOURCE_FILE.test(path), path);
-  for (const path of ['src/pages/index.astro', 'src/pages/marcas/[id].astro', 'src/pages/feed.json.ts', 'src/pages/datos.mjs']) assert.ok(SOURCE_FILE.test(path), path);
+  for (const path of ['src/pages/index.astro', 'src/pages/marcas/[id]/[...pagina].astro', 'src/pages/categorias/[id]/[...pagina].astro', 'src/pages/feed.json.ts', 'src/pages/datos.mjs']) assert.ok(SOURCE_FILE.test(path), path);
   const pages = sourceFiles.filter(path => path.startsWith('src/pages/'));
   assert.ok(pages.length > 0);
   const unread = pages.filter(path => !SOURCE_FILE.test(path));

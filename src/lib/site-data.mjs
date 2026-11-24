@@ -2,8 +2,8 @@
 // Datos públicos del sitio: el único módulo de datos que usan las páginas y los componentes.
 //
 // Exporta `mode`, `isPreview`, `categories`, `brands`, `products`, `retiredProducts`, `paths`, `getCategory`,
-// `getBrand`, `getProduct`, `getRetiredProduct`, `productsByCategory`, `productsByBrand`, `featuredProducts`, `routes`,
-// `PREVIEW_NOTICE`, `DEVELOPMENT_NOTICE` y `EXAMPLE_TAG`.
+// `getBrand`, `getProduct`, `getRetiredProduct`, `productsByCategory`, `productsByBrand`, `featuredProducts`,
+// `moreProducts`, `routes`, `PREVIEW_NOTICE`, `DEVELOPMENT_NOTICE` y `EXAMPLE_TAG`.
 //
 // SOLO PARA COMPILACIÓN (frontmatter de archivos .astro). Un <script> de navegador no debe alcanzarlo, ni
 // directamente ni a través de otro módulo: arrastraría los archivos de datos completos al JavaScript público. Los
@@ -50,7 +50,7 @@ export const {
   categories,
   /** Las «Marcas que manejamos», en el orden de la empresa (las de brands.json). */
   brands,
-  /** Productos públicos: fichas aprobadas y, solo en la vista previa, los ejemplos. */
+  /** Productos públicos en el orden del catálogo: fichas aprobadas y, solo en la vista previa, los ejemplos al final. */
   products,
   /** Identificadores para `getStaticPaths()`: `categoryIds`, `brandIds`, `productIds`. */
   paths,
@@ -63,4 +63,6 @@ export const {
   productsByCategory,
   productsByBrand,
   featuredProducts,
+  /** «Más productos…» de la ficha de un producto o de un retirado: `{ fromCategory, items }`. */
+  moreProducts,
 } = site;

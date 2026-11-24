@@ -34,6 +34,9 @@ const data = await loadProjectData();
 // catálogo del repositorio, sea cual sea.
 const real = publicCatalog(data.catalog);
 const listedIn = (html, attribute) => [...html.matchAll(new RegExp(`${attribute}="([^"]+)"`, 'g'))].map(match => match[1]);
+// Las fichas salen en el orden del catálogo (el que revisa tests/site-data.test.mjs), no en el de los datos: aquí se
+// compara qué fichas hay.
+const sorted = list => [...list].sort();
 // Los dieciséis ejemplos de los listados; el ejemplo retirado solo tiene su página informativa.
 const listedExamples = data.examples.filter(example => example.retired !== true);
 const retiredExamples = data.examples.filter(example => example.retired === true);
@@ -156,11 +159,11 @@ test('producción: la sonda imprime exactamente las categorías y las fichas apr
   for (const brand of data.brands) assert.ok(index.includes(`<li data-brand="${brand.id}">${brand.name}</li>`), brand.id);
   // Nada sin aprobar llega a la salida: ni una categoría en borrador ni una ficha en borrador, en revisión o retirada.
   assert.deepEqual(listedIn(index, 'data-category'), real.approvedCategoryIds);
-  assert.deepEqual(listedIn(index, 'data-product'), real.approvedProductIds);
+  assert.deepEqual(sorted(listedIn(index, 'data-product')), sorted(real.approvedProductIds));
   assert.deepEqual(listedIn(index, 'data-retired'), real.publicRetiredIds);
   const json = JSON.parse(files.get('datos.json'));
   assert.equal(json.mode, 'production');
-  assert.deepEqual(json.products.map(product => product.id), real.approvedProductIds);
+  assert.deepEqual(sorted(json.products.map(product => product.id)), sorted(real.approvedProductIds));
   assert.ok(json.products.every(product => product.isExample === false));
   assert.deepEqual(json.retiredProducts.map(product => product.id), real.publicRetiredIds);
   assert.deepEqual(json.categories.map(category => category.id), real.approvedCategoryIds);
@@ -226,8 +229,10 @@ test('vista previa (control): los mismos archivos sí contienen los dieciséis e
   }
   const json = JSON.parse(files.get('datos.json'));
   assert.equal(json.mode, 'preview');
-  // Las fichas aprobadas del catálogo real van primero; después, los ejemplos.
-  assert.deepEqual(json.products.map(product => product.id), [...real.approvedProductIds, ...listedExamples.map(example => example.id)]);
+  // Las fichas aprobadas del catálogo real van primero (en el orden del catálogo); después, los ejemplos, en el suyo.
+  const realCount = real.approvedProductIds.length;
+  assert.deepEqual(sorted(json.products.slice(0, realCount).map(product => product.id)), sorted(real.approvedProductIds));
+  assert.deepEqual(json.products.slice(realCount).map(product => product.id), listedExamples.map(example => example.id));
   const exampleProducts = json.products.filter(product => product.isExample === true);
   assert.deepEqual(exampleProducts.map(product => product.id), listedExamples.map(example => example.id));
   assert.deepEqual(json.retiredProducts.filter(product => product.isExample === true).map(product => [product.id, product.isExample, product.brandId, Object.keys(product).length]), retiredExamples.map(example => [example.id, true, null, 9]));
@@ -571,4 +576,50 @@ test('el mensaje directo de una ficha con una sola variante la nombra; con ningu
     }
   }
   assert.ok(counts.one > 0 && counts.other > 0, 'debe haber fichas con una variante y con otro número para que esta prueba tenga sentido');
+});
+
+/**
+ * «Más productos…» de cada ficha y de cada retirado de una compilación, comparado con las categorías de los datos (no
+ * con la regla que elige): bajo «Más productos de esta categoría», cada tarjeta es de un producto que tiene la primera
+ * categoría pública de la ficha, las que tienen esa categoría como primera van antes que las demás, ninguna es el
+ * producto mismo ni se repite, y hay tantas como el menor entre cuatro y los otros productos listados con esa categoría.
+ * Sin otro producto en esa categoría, la sección es «Más productos del catálogo». Devuelve cuántas fichas revisó.
+ */
+function assertMoreProducts(files, catalog) {
+  const publicCategories = new Set(catalog.categories.filter(category => category.status === 'approved').map(category => category.id));
+  const byId = new Map(catalog.products.map(product => [product.id, product]));
+  const listed = catalog.products.filter(product => product.status === 'approved');
+  const firstPublic = product => product.categoryIds.find(id => publicCategories.has(id));
+  let checked = 0;
+  for (const [path, html] of files) {
+    const id = path.match(/^productos\/([^/]+)\/index\.html$/)?.[1];
+    if (!id) continue;
+    const product = byId.get(id);
+    assert.ok(product, `${path}: la ficha no está en los datos`);
+    const category = firstPublic(product);
+    const section = html.match(/<section class="section" aria-labelledby="mas-title">([\s\S]*?)<\/section>/)?.[1] ?? '';
+    const heading = section.match(/id="mas-title">([^<]*)</)?.[1];
+    const cards = [...section.matchAll(/product__action--sheet" href="\/productos\/([^/"]+)\/"/g)].map(match => match[1]);
+    const others = category ? listed.filter(other => other.id !== id && other.categoryIds.includes(category)) : [];
+    if (others.length === 0) {
+      assert.notEqual(heading, 'Más productos de esta categoría', `${path}: ningún otro producto tiene su categoría`);
+      continue;
+    }
+    checked += 1;
+    assert.equal(heading, 'Más productos de esta categoría', path);
+    assert.equal(cards.length, Math.min(4, others.length), `${path}: ${cards.join(', ')}`);
+    assert.equal(new Set(cards).size, cards.length, `${path}: una tarjeta repetida`);
+    assert.ok(!cards.includes(id), `${path}: la ficha se muestra a sí misma`);
+    for (const card of cards) assert.ok(byId.get(card)?.categoryIds.includes(category), `${path}: «${card}» no tiene la categoría «${category}»`);
+    const own = cards.map(card => firstPublic(byId.get(card)) === category);
+    assert.ok(own.every((value, index) => index === 0 || value <= own[index - 1]), `${path}: una tarjeta de otra primera categoría va antes que una de «${category}»`);
+  }
+  return checked;
+}
+
+test('«Más productos de esta categoría» de cada ficha y del retirado muestra solo productos de su primera categoría, los de esa categoría primero', () => {
+  const checked = assertMoreProducts(builds.norms.files, normsCatalog);
+  // Las tres fichas y el retirado del catálogo sintético tienen otro producto en «manos».
+  assert.equal(checked, 4);
+  assert.ok(builds.norms.files.get('productos/guante-retirado-normas/index.html').includes('href="/productos/guante-con-normas/"'));
 });

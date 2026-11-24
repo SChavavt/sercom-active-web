@@ -12,13 +12,21 @@
 // combinables (CatalogFilters, `js-only`) para quien sí; y cada tarjeta lleva sus fichas de filtro en `data-facets`
 // (CatalogGrid). Sin `facets` nada cambia: las páginas de categoría y de marca imprimen lo mismo que antes.
 //
+// `pager` (opcional): con él, `products` son solo los de la página actual (pageSlice de pagination.mjs) y bajo la
+// retícula, dentro del área de productos, va el paginador (Pager) con lo que necesita: la página, el número de
+// páginas, el total de productos del listado, la dirección de cada página y el nombre del listado. Pager no se
+// imprime con una sola página, así que un listado de 48 productos o menos imprime lo mismo que sin `pager` (por eso
+// va pegado a la retícula, en la misma línea: así no agrega ni un espacio).
+//
 // Uso:  <CatalogListing products={list} categories={categories} brands={brands} currentBrandId={brand.id} />
+//       <CatalogListing products={pageSlice(list, n)} … pager={{ page: n, count, total: list.length, href, name }} />
 //       <CatalogListing products={products} categories={categories} brands={brands} facets={facetGroups}>…</CatalogListing>
 import type { FacetGroup } from '../types/catalog-filters.ts';
 import type { PublicBrand, PublicCategory, PublicProduct } from '../types/site.ts';
 import CatalogFilters from './CatalogFilters.astro';
 import CatalogGrid from './CatalogGrid.astro';
 import CatalogNav from './CatalogNav.astro';
+import Pager from './Pager.astro';
 
 interface Props {
   products: readonly PublicProduct[];
@@ -28,9 +36,11 @@ interface Props {
   currentBrandId?: string;
   /** Grupos de los filtros combinables (solo el catálogo). */
   facets?: readonly FacetGroup[];
+  /** Paginador del listado (ver Pager): solo cuando `products` es una página de un listado más largo. */
+  pager?: { page: number; count: number; total: number; href: (n: number) => string; name: string; label?: string };
 }
 
-const { products, categories, brands, currentCategoryId, currentBrandId, facets } = Astro.props;
+const { products, categories, brands, currentCategoryId, currentBrandId, facets, pager } = Astro.props;
 ---
 <div class="catalog-body grid12">
   {facets ? (
@@ -43,7 +53,7 @@ const { products, categories, brands, currentCategoryId, currentBrandId, facets 
   )}
   <section class="catalog-body__results span-9 span-md-12" aria-labelledby="productos-title">
     <h2 class="vh" id="productos-title">Productos</h2>
-    <CatalogGrid products={products} facets={facets !== undefined} />
+    <CatalogGrid products={products} facets={facets !== undefined} />{pager && <Pager {...pager} />}
     <slot />
   </section>
 </div>
