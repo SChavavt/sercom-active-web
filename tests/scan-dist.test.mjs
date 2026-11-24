@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { CHECKS, RULES, SOON_EXPRESSIONS, decodeEntities, scanDist } from '../scripts/scan-dist.mjs';
+import { CHECKS, loadProjectData as loadScannerData, RULES, SOON_EXPRESSIONS, decodeEntities, scanDist } from '../scripts/scan-dist.mjs';
 import { DEVELOPMENT_NOTICE, EXAMPLE_TAG, PREVIEW_NOTICE } from '../src/lib/site-data-core.mjs';
 import { emptiedCatalog, loadProjectData, makeTree, readText, removeTree, ROOT } from './helpers.mjs';
 
@@ -2488,4 +2488,40 @@ test('R-RULE-13, los límites que dice --rules: fuera del valor entero de un atr
     '<a href="https://a{b}@www.fabricante.example/recursos/guias/">Guías</a>',
     "<script>location.href = 'https://www.fabricante.example/recursos/gui\tas/';</script>",
   ]) assert.deepEqual(await leakFindings(written), GUIDES_FOUND, written);
+});
+
+test('R-RULE-14: el escáner lee el catálogo unido con los archivos importados: una compilación que pierde la página de una ficha importada falla', async () => {
+  // Una carpeta de proyecto sintética: los datos del repositorio, un catálogo con una ficha escrita a mano y un archivo
+  // importado con otra. Solo lo que lee R-RULE-14 (id y estado). Datos exclusivamente de prueba.
+  const handWritten = { ...emptiedCatalog(data.catalog), products: [{ id: 'guante-escrito-a-mano', brandId: 'ansell', status: 'approved' }] };
+  const files = {
+    'src/data/catalog.json': JSON.stringify(handWritten),
+    'src/data/importado/ansell.json': JSON.stringify({ schemaVersion: 1, brandId: 'ansell', products: [{ id: 'ansell-importado-1', brandId: 'ansell', status: 'approved' }] }),
+  };
+  for (const path of ['src/data/business.json', 'src/data/brands.json', 'src/data/preview/example-products.json', 'research/Sercom_Active_Fuentes_Catalogos.json']) files[path] = await readText(path);
+  const root = await makeTree(files);
+  let loaded;
+  try {
+    loaded = await loadScannerData(root);
+  } finally {
+    await removeTree(root);
+  }
+  assert.deepEqual(loaded.catalog.products.map(product => product.id), ['guante-escrito-a-mano', 'ansell-importado-1']);
+  assert.deepEqual(loaded.catalog.origins, { 'ansell-importado-1': { file: 'src/data/importado/ansell.json', index: 0 } });
+  const pages = { 'productos/guante-escrito-a-mano/index.html': page(), 'productos/ansell-importado-1/index.html': page() };
+  assert.deepEqual(failures(await scan(pages, { data: loaded })), []);
+  const lost = await scan({ 'productos/guante-escrito-a-mano/index.html': page() }, { data: loaded });
+  assert.deepEqual(failures(lost).map(finding => [finding.id, finding.message]), [['R-RULE-14', 'falta la página de producto «ansell-importado-1»']]);
+});
+
+test('R-RULE-24: dos atributos seguidos no se leen como un solo número; uno con forma de teléfono sí da aviso', async () => {
+  // «Variante» de «Agregar a mi cotización» con los ids de variante que publica un fabricante: números de parte sueltos.
+  // Cada valor se lee solo: «628768» y «9961» no son el número «628768 9961».
+  const options = (...values) => `<h1>Acoples</h1><select>${values.map(value => `<option value="${value}">Pieza ${value}</option>`).join('')}</select>`;
+  assert.deepEqual((await scan({ 'pagina/index.html': page(options('628768', '9961', '62726')) })).findings, []);
+  assert.deepEqual((await scan({ 'pagina/index.html': page('<h1>Acoples</h1><img src="/a.png" alt="628768"><img src="/b.png" alt="9961">') })).findings, []);
+  // Un atributo que sí tiene forma de teléfono, o un texto visible con dos números juntos: aviso, como hoy.
+  for (const body of [options('5511223344'), options('55 1122 3344'), '<h1>Acoples</h1><p>628768 9961</p>', '<h1>Acoples</h1><p title="628768 9961">Pieza</p>']) {
+    assert.deepEqual(warnedIds(await scan({ 'pagina/index.html': page(body) })), ['R-RULE-24'], body);
+  }
 });

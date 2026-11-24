@@ -20,7 +20,7 @@ const RETIRED_EXAMPLE_ID = 'ejemplo-producto-retirado';
 
 const CATEGORY_KEYS = ['id', 'name', 'shortName', 'summary', 'isDraft', 'productCount', 'url'];
 const BRAND_KEYS = ['id', 'name', 'kind', 'manufacturerLinks', 'hasCatalog', 'productCount', 'url'];
-const PRODUCT_KEYS = ['id', 'url', 'name', 'brandId', 'brandName', 'code', 'categoryIds', 'categoryNames', 'summary', 'characteristics', 'saleUnit', 'variants', 'standards', 'image', 'documents', 'isExample'];
+const PRODUCT_KEYS = ['id', 'url', 'name', 'brandId', 'brandName', 'code', 'categoryIds', 'categoryNames', 'summary', 'characteristics', 'saleUnit', 'variants', 'standards', 'specifications', 'image', 'documents', 'isExample'];
 /** Las rutas de las claves `key` que no están dentro de un objeto `image` (por ejemplo, la fuente de una norma). */
 function keysOutsideImage(value, key, path = '') {
   if (Array.isArray(value)) return value.flatMap((child, index) => keysOutsideImage(child, key, `${path}[${index}]`));
@@ -232,7 +232,7 @@ test('las proyecciones tienen exactamente los campos públicos acordados', () =>
       { id: 'talla-7', label: 'Talla 7', code: 'EJ-1001-7' }, { id: 'talla-8', label: 'Talla 8', code: 'EJ-1001-8' },
       { id: 'talla-9', label: 'Talla 9', code: 'EJ-1001-9' }, { id: 'talla-10', label: 'Talla 10', code: 'EJ-1001-10' },
     ],
-    standards: [], image: null, documents: [], isExample: true,
+    standards: [], specifications: [], image: null, documents: [], isExample: true,
   });
 });
 
@@ -306,6 +306,7 @@ test('una ficha aprobada llega por getPublishedProducts con la forma pública y 
     summary: 'No es un artículo comercial.', characteristics: ['Dato sintético A', 'Dato sintético B', 'Dato sintético C'], saleUnit: 'pieza',
     variants: [{ id: 'talla-9', label: 'Talla 9', code: 'TEST-001/A-9' }],
     standards: [],
+    specifications: [],
     image: { url: 'https://example.invalid/test.png', width: 1600, height: 1200, alt: 'Imagen de prueba', sourceUrl: 'https://example.invalid/source' },
     documents: [{ label: 'Ficha técnica de prueba', url: 'https://example.invalid/ficha.pdf' }],
     isExample: false,
@@ -589,4 +590,59 @@ test('destacados: en cada turno, foto y marca nueva; si no, foto; si no, marca n
     'm-ansell-foto', 'o-msa-foto', 'c-duramil', 'ejemplo-respirador-de-media-cara', 'ejemplo-orejera', 'ejemplo-arnes-de-cuerpo-completo',
     'ejemplo-overol', 'ejemplo-bota-con-casquillo', 'ejemplo-cono-de-71-cm', 'ejemplo-careta-para-soldar', 'm-3m-foto', 'o-ansell-foto', 'c-ansell',
   ]);
+});
+
+// --- Fichas importadas (src/data/importado/): llegan a la forma pública por el catálogo unido -----------------------
+const { mergeCatalog } = await import('../src/lib/catalog-merge.mjs');
+/** El catálogo sintético unido con un archivo importado de Ansell que lleva estas fichas. */
+function withImported(...records) {
+  const merged = mergeCatalog(syntheticCatalog(), [{ file: 'src/data/importado/ansell.json', data: { schemaVersion: 1, brandId: 'ansell', products: records } }]);
+  assert.deepEqual(merged.errors, []);
+  return merged.catalog;
+}
+/** Una ficha importada aprobada con solo su identidad: sin modelo, descripción, características ni unidad. */
+const bareImported = (change = {}) => ({
+  id: 'ansell-importado-1', brandId: 'ansell', name: 'Guante importado de prueba', categoryIds: ['manos'], status: 'approved',
+  source: { url: 'https://example.invalid/importado', checkedOn: '2026-11-18' },
+  approval: { by: 'Revisor de prueba', on: '2026-11-18', supplyConfirmed: true },
+  ...change,
+});
+
+test('una ficha importada sin modelo, descripción, características ni unidad llega con las mismas claves, vacías', () => {
+  for (const mode of ['production', 'preview']) {
+    const site = createSiteData({ mode, brands, exampleProducts: examples, catalog: withImported(bareImported()) });
+    const product = site.getProduct('ansell-importado-1');
+    assert.deepEqual(product, {
+      id: 'ansell-importado-1', url: '/productos/ansell-importado-1/', name: 'Guante importado de prueba',
+      brandId: 'ansell', brandName: 'Ansell', code: '', categoryIds: ['manos'], categoryNames: ['Protección de manos'],
+      summary: '', characteristics: [], saleUnit: '', variants: [], standards: [], specifications: [],
+      image: null, documents: [], isExample: false,
+    }, mode);
+    assert.deepEqual(Object.keys(product ?? {}), PRODUCT_KEYS, mode);
+    // Escritas a mano primero, después las importadas.
+    assert.deepEqual(site.productsByBrand('ansell').map(item => item.id), ['test-001', 'ansell-importado-1'], mode);
+  }
+});
+
+test('las especificaciones de una ficha llegan a la forma pública con su nombre y su valor, en su orden', () => {
+  const rows = [{ name: 'Material', value: 'Nylon' }, { name: 'Capacidad', value: '140 kg / 310 lbs' }];
+  const site = createSiteData({ mode: 'production', brands, exampleProducts: examples, catalog: withImported(bareImported({ model: 'IMP-1', specifications: rows })) });
+  assert.deepEqual(site.getProduct('ansell-importado-1')?.specifications, rows);
+  assert.equal(site.getProduct('ansell-importado-1')?.code, 'IMP-1');
+  assert.ok(Object.isFrozen(site.getProduct('ansell-importado-1')?.specifications));
+  assert.ok(Object.isFrozen(site.getProduct('ansell-importado-1')?.specifications[0]));
+  // Una escrita a mano también; sin filas, una lista vacía. Los ejemplos no tienen.
+  const handWritten = createSiteData({ mode: 'preview', brands, exampleProducts: examples, catalog: syntheticCatalog((_, product) => { product.specifications = rows; }) });
+  assert.deepEqual(handWritten.getProduct('test-001')?.specifications, rows);
+  assert.ok(handWritten.products.filter(product => product.isExample).every(product => product.specifications.length === 0));
+});
+
+test('nada de la procedencia de una ficha llega a la forma pública: ni origins, ni el archivo, ni su posición', () => {
+  const site = createSiteData({ mode: 'preview', brands, exampleProducts: examples, catalog: withImported(bareImported(), bareImported({ id: 'ansell-importado-2', name: 'Otro guante importado de prueba', status: 'retired' })) });
+  const data = JSON.parse(JSON.stringify({ ...printable(site), retired: site.retiredProducts }));
+  const keys = new Set(allKeys(data));
+  for (const key of [...INTERNAL_KEYS, 'origins', 'file', 'index']) assert.ok(!keys.has(key), `campo interno publicado: ${key}`);
+  assert.doesNotMatch(allStrings(data).join(' | '), /importado\/|ansell\.json|src\/data/);
+  // Un retirado importado sin modelo: su código, vacío.
+  assert.equal(site.getRetiredProduct('ansell-importado-2')?.code, '');
 });

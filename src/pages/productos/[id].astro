@@ -82,16 +82,23 @@ const datasheet = contactLinks.datasheet(reference);
 // Producto retirado: el mensaje pide una alternativa, con la misma regla para la línea «Enlace».
 const alternatives = contactLinks.retired(reference);
 const title = product ? product.name : `${item.name} (producto retirado)`;
-const description = product ? product.summary : `Este producto ya no forma parte del catálogo. ${contactDetails.locationLabel} para revisar alternativas.`;
+// Un producto importado sin descripción (`summary: ''`) deja el texto del sitio que pone BaseLayout, nunca uno vacío.
+const description = product ? product.summary || undefined : `Este producto ya no forma parte del catálogo. ${contactDetails.locationLabel} para revisar alternativas.`;
 
 // Variantes: una fila por variante en computadora, cuatro celdas por fila en tableta y dos en celular. La
 // celda final pinta de blanco lo que falte de la última fila en tableta y celular (nunca queda azul a la vista).
 const variantCount = product?.variants.length ?? 0;
 const variantFill = { 'data-fill-2': (2 - (variantCount % 2)) % 2, 'data-fill-4': (4 - (variantCount % 4)) % 4 };
 // Un código largo no cabe en una celda de tableta o celular sin partirse: entonces las variantes siguen en filas.
-// Una variante sin código propio (`code: ''`) muestra solo su etiqueta, sin elemento de código.
+// Una variante sin código propio (`code: ''`) muestra solo su etiqueta, sin elemento de código, y también la que lleva
+// su código como etiqueta (el importador lo hace cuando la del fabricante no sirve): el código se lee una vez.
+// Una etiqueta larga hace lo mismo que un código largo: con la letra al 200 %, una de 33 caracteres (la más larga de
+// las fichas escritas a mano) ocupa 6 renglones en una celda de tableta (768 px) y 5 en una de celular (360 px); las
+// de 34 a 42 caracteres medidas, de 4 a 8. Desde 34, las variantes van en filas (docs/diseno.md 11.4).
 const CHIP_CODE_MAX = 14;
-const variantRows = product?.variants.some(variant => variant.code.length > CHIP_CODE_MAX) ?? false;
+const CHIP_LABEL_MAX = 33;
+const shownCode = (variant: { label: string; code: string }) => (variant.code === variant.label ? '' : variant.code);
+const variantRows = product?.variants.some(variant => shownCode(variant).length > CHIP_CODE_MAX || [...variant.label].length > CHIP_LABEL_MAX) ?? false;
 
 // Más productos (moreProducts, product-order.mjs: createMoreProducts): solo de la categoría de la ficha, la primera
 // del producto. Los cuatro que le siguen en su anillo (los productos cuya primera categoría es esa), volviendo al
@@ -156,10 +163,12 @@ const moreOdd = more.items.length % 2 === 1;
             )}
           </dd>
         </div>
-        <div class="data__row">
-          <dt class="data__key label">Código</dt>
-          <dd class="data__value"><span class="producto__code t-code">{product.code}</span></dd>
-        </div>
+        {/* Un producto importado sin código propio (`code: ''`) no lleva la fila. */ product.code && (
+          <div class="data__row">
+            <dt class="data__key label">Código</dt>
+            <dd class="data__value"><span class="producto__code t-code">{product.code}</span></dd>
+          </div>
+        )}
         {product.saleUnit && (
           <div class="data__row">
             <dt class="data__key label">Unidad de venta</dt>
@@ -193,7 +202,22 @@ const moreOdd = more.items.length % 2 === 1;
         </section>
       )}
 
-      {product.standards.length > 0 && (
+      {/* Especificaciones: la tabla que publica el fabricante, una fila por dato con su nombre y su valor. Sin filas, no va.
+          Va pegada a «Normas», sin espacio entre las dos expresiones: así una ficha sin especificaciones sale igual que antes. */
+      product.specifications.length > 0 && (
+        <section class="producto__part" aria-labelledby="especificaciones-title">
+          <h2 class="producto__part-title t-h3" id="especificaciones-title">Especificaciones</h2>
+          <dl class="producto__specs">
+            {product.specifications.map(row => (
+              <div class="producto__spec">
+                <dt class="producto__spec-name">{row.name}</dt>
+                <dd class="producto__spec-value">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <Note>Según la información publicada por el fabricante.</Note>
+        </section>
+      )}{product.standards.length > 0 && (
         <section class="producto__part" aria-labelledby="normas-title">
           <h2 class="producto__part-title t-h3" id="normas-title">Normas</h2>
           <ul class="producto__norms">
@@ -210,7 +234,7 @@ const moreOdd = more.items.length % 2 === 1;
             {product.variants.map(variant => (
               <li class="producto__chip">
                 <span class="producto__chip-label">{variant.label}</span>
-                {variant.code && <span class="producto__chip-code t-code"><span class="vh">Código </span>{variant.code}</span>}
+                {shownCode(variant) && <span class="producto__chip-code t-code"><span class="vh">Código </span>{variant.code}</span>}
               </li>
             ))}
             {!variantRows && <li class="producto__chip-fill" aria-hidden="true"></li>}

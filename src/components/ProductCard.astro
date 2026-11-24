@@ -50,7 +50,7 @@ const categoryId = product.categoryIds[0];
   <div class="product__body">
     {categoryName && <p class="product__cat label">{categoryName}</p>}
     <Heading class="product__name t-h3">{product.name}</Heading>
-    <p class="product__meta t-small">{product.brandName}<span class="sep" aria-hidden="true">&nbsp;·</span> <span class="t-code">{product.code}</span></p>
+    <p class="product__meta t-small">{product.brandName}{/* Un producto importado sin código propio (`code: ''`): la marca sola, sin separador. */ product.code && <Fragment><span class="sep" aria-hidden="true">&nbsp;·</span> <span class="t-code">{product.code}</span></Fragment>}</p>
   </div>
   <div class="product__actions">
     <a class="product__action product__action--sheet" href={product.url} aria-label={`Ver ficha: ${product.name}`}><span>Ver ficha<span class="vh">: {product.name}</span></span><Icon name="arrow-right" class="icon--18" /></a>

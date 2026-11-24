@@ -22,10 +22,12 @@ export type PublishedImage = { file: string; alt: string; sourceUrl: string } | 
 export interface Product {
   id: string;
   brandId: string;
-  model: string;
+  /** Obligatorio en una ficha escrita a mano; opcional en una importada (una familia sin código propio). */
+  model?: string;
   name: string;
   categoryIds: string[];
   status: EditorialStatus;
+  /** Los tres, obligatorios en una ficha aprobada escrita a mano; en una importada, opcionales. Presentes, nunca vacíos. */
   description?: string;
   characteristics?: string[];
   saleUnit?: string;
@@ -37,6 +39,11 @@ export interface Product {
    * publica). Sin normas, la clave no va. Una norma se escribe solo aquí.
    */
   standards?: { text: string; sourceUrl: string }[];
+  /**
+   * Especificaciones, de 1 a 24 filas: el nombre (`name`, 60 caracteres como máximo, sin repetirse) y el valor (`value`,
+   * 200 caracteres como máximo) como los publica el fabricante. Sin especificaciones, la clave no va.
+   */
+  specifications?: { name: string; value: string }[];
   /**
    * Una de dos formas (ver `ProductImage`). Opcional en cualquier estado: una ficha aprobada sin foto se publica con el
    * pictograma de su categoría. Si una ficha aprobada la lleva, con `usageConfirmed: true`.
@@ -50,16 +57,22 @@ export interface Product {
 export interface PublishedProduct {
   id: string;
   brandId: string;
+  /** `''` en una ficha importada sin modelo. */
   model: string;
   name: string;
   categoryIds: string[];
+  /** `''` cuando una ficha importada no la lleva. */
   description: string;
+  /** Lista vacía cuando una ficha importada no las lleva. */
   characteristics: string[];
+  /** `''` cuando una ficha importada no la lleva. */
   saleUnit: string;
   /** Sin `manufacturerCode` cuando la variante no tiene código propio. */
   variants: { id: string; label: string; manufacturerCode?: string }[];
   /** Solo el texto de cada norma, en el orden de los datos; lista vacía sin normas. */
   standards: string[];
+  /** Cada fila con su nombre y su valor, en el orden de los datos; lista vacía sin especificaciones. */
+  specifications: { name: string; value: string }[];
   /** `null` cuando la ficha no tiene foto. */
   image: PublishedImage | null;
   documents: { label: string; url: string }[];
@@ -71,6 +84,7 @@ export interface PublishedProduct {
 export interface PublishedRetiredProduct {
   id: string;
   brandId: string;
+  /** `''` en una ficha importada sin modelo. */
   model: string;
   name: string;
   categoryIds: string[];

@@ -45,7 +45,11 @@ export const DRAFT_LIMITS = Object.freeze({ note: 10000, delivery: 200, date: 20
 
 const VERSION = 1;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const MAX_ID_LENGTH = 120;
+/**
+ * Largo máximo del id de un producto o de una variante que la lista guarda: uno más largo no se guarda. El validador del
+ * catálogo rechaza un id más largo, en cualquier estado, para que «Agregar a mi cotización» siempre pueda guardarlo.
+ */
+export const MAX_ID_LENGTH = 120;
 /**
  * Largo máximo (en caracteres completos) de una unidad: la lista recorta a este largo la unidad de venta en sus opciones,
  * en lo que guarda y en el mensaje. El validador del catálogo rechaza una `saleUnit` más larga.

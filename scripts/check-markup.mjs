@@ -640,10 +640,10 @@ export const RETIRED_PAGE_TEXTS = {
 export const FICHA_TEXTS = {
   actions: ['Cotizar este producto', 'Cotizar por correo', 'Solicitar ficha técnica'],
   availability: 'Disponibilidad y tiempo de entrega sujetos a confirmación al cotizar.',
-  parts: ['Características', 'Variantes', 'Documentación'],
+  parts: ['Características', 'Especificaciones', 'Variantes', 'Documentación'],
   helpBand: '¿Necesitas otra talla, color o presentación?',
 };
-const FICHA_CLASSES = ['producto__summary', 'producto__note', 'producto__part', 'producto__list', 'producto__chips', 'producto__docs', 'producto__help'];
+const FICHA_CLASSES = ['producto__summary', 'producto__note', 'producto__part', 'producto__list', 'producto__specs', 'producto__chips', 'producto__docs', 'producto__help'];
 
 /** El texto directo de un elemento, sin el de sus hijos. */
 const ownText = element => element.text.join(' ').replace(/\s+/g, ' ').trim();
@@ -1491,11 +1491,17 @@ export const CHECKS = [
   },
   {
     id: 'V-06',
-    title: 'En la línea marca · código de una tarjeta de producto, el separador va unido a la marca con un espacio de no separación: el renglón solo puede partirse después del separador',
+    title: 'En la línea marca · código de una tarjeta de producto, el separador va unido a la marca con un espacio de no separación: el renglón solo puede partirse después del separador; sin código, la marca va sola',
     page(page) {
       const problems = [];
       for (const meta of page.elements.filter(element => hasClass(element, 'product__meta'))) {
         const text = rawText(meta);
+        // Un producto importado sin código propio: la marca sola, sin separador ni un elemento de código vacío.
+        const separator = text.includes('·');
+        const codes = allElements(meta).filter(element => hasClass(element, 't-code'));
+        if ((separator || codes.length) && !codes.some(code => textOf(code))) {
+          problems.push(`la línea «${textOf(meta)}» lleva ${separator ? 'el separador' : 'un elemento de código'} sin código: una tarjeta sin código lleva la marca sola, sin separador ni elemento de código`);
+        }
         for (let at = text.indexOf('·'); at !== -1; at = text.indexOf('·', at + 1)) {
           // El espacio que va justo antes del separador: solo espacios de no separación, y al menos uno.
           const before = /\s*$/.exec(text.slice(0, at))[0];
@@ -1743,6 +1749,55 @@ export const CHECKS = [
       if (current > 1 && said) {
         const head = page.elements.find(element => element.name === 'section' && hasClass(element, 'page-head'));
         if (!head || !allElements(head).some(element => element !== head && textOf(element) === said)) problems.push(`el bloque de título de la página ${current} no lleva la frase del paginador («${said}»): bajo el nombre dice en qué página está`);
+      }
+      return problems;
+    },
+  },
+  // R-ESPEC-01 · Las especificaciones de una ficha (src/pages/productos/[id].astro): el bloque «Especificaciones» es un
+  // <dl class="producto__specs"> con una fila (.producto__spec) por cada una que publica el fabricante, cada una con su
+  // nombre (<dt>) y su valor (<dd>) con algo que se ve. Sin filas la ficha no imprime el bloque: uno vacío diría
+  // «Especificaciones» y nada más. Por eso también falla el bloque que lleva el título (#especificaciones-title) y no
+  // su lista: la sección que nombra ese título (aria-labelledby) o, sin ella, el elemento donde está el título, sin un
+  // dl.producto__specs dentro (con la lista vacía falla por las filas). Y una lista sin su título: la ficha solo la
+  // imprime dentro del bloque, debajo de él; sin el título, nadie sabe qué son esas filas. Lo que se ve se lee como en
+  // R-VARIANTE-01 (`variantShown`).
+  {
+    id: 'R-ESPEC-01',
+    title: 'En la página de un producto, el bloque «Especificaciones» lleva su título (#especificaciones-title) y su lista (dl.producto__specs), nunca uno sin la otra; la lista lleva filas, y cada fila (.producto__spec) un nombre (dt) y un valor (dd) con texto que se ve',
+    page(page) {
+      if (!isProductRoute(page.route)) return [];
+      const problems = [];
+      const seen = element => variantShown(element).some(part => part.shown);
+      const titleId = 'especificaciones-title';
+      const titles = page.elements.filter(element => element.attributes.get('id') === titleId);
+      // Cada bloque: el elemento que se nombra con el título (aria-labelledby) y, para un título fuera de todos ellos, el
+      // elemento donde está.
+      const labelled = page.elements.filter(element => (element.attributes.get('aria-labelledby') ?? '').split(/\s+/).includes(titleId));
+      const blocks = new Set([
+        ...labelled,
+        ...titles.filter(title => !labelled.some(block => allElements(block).includes(title))).map(title => title.parent),
+      ]);
+      const lists = page.elements.filter(element => hasClass(element, 'producto__specs'));
+      for (const block of blocks) {
+        if (!block || block.name === '#document') continue;
+        const inside = allElements(block);
+        if (!inside.some(element => lists.includes(element))) problems.push(`el bloque «Especificaciones» (${describe(block)}) lleva el título y no su lista (dl.producto__specs): un producto sin especificaciones no imprime el bloque, y uno con ellas las imprime debajo del título`);
+      }
+      for (const list of lists) {
+        const titled = [...blocks].some(block => block && block.name !== '#document' && allElements(block).includes(list) && titles.some(title => allElements(block).includes(title)));
+        if (!titled) problems.push(`la lista de especificaciones (${describe(list)}) va sin el título «Especificaciones» (#${titleId}) en su bloque: la ficha la imprime solo debajo de ese título`);
+      }
+      for (const list of lists) {
+        const rows = allElements(list).filter(element => hasClass(element, 'producto__spec'));
+        if (!rows.length) problems.push(`el bloque «Especificaciones» (${describe(list)}) no tiene filas: un producto sin especificaciones no lo imprime`);
+        for (const [index, row] of rows.entries()) {
+          const inside = allElements(row);
+          const name = inside.find(element => element.name === 'dt');
+          const value = inside.find(element => element.name === 'dd');
+          const todo = 'cada fila lleva el nombre y el valor que publica el fabricante';
+          if (!name || !seen(name)) problems.push(`la fila ${index + 1} de «Especificaciones» no tiene nombre (dt): ${todo}`);
+          else if (!value || !seen(value)) problems.push(`la fila ${index + 1} de «Especificaciones», «${textOf(name)}», no tiene valor (dd): ${todo}`);
+        }
       }
       return problems;
     },

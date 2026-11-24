@@ -87,6 +87,12 @@ export interface PublicDocument {
   readonly url: string;
 }
 
+/** Una fila de «Especificaciones»: el nombre y el valor como los publica el fabricante. */
+export interface PublicSpecification {
+  readonly name: string;
+  readonly value: string;
+}
+
 /** Forma única para dibujar un producto, sea una ficha aprobada o un ejemplo de la vista previa. */
 export interface PublicProduct {
   readonly id: string;
@@ -97,17 +103,22 @@ export interface PublicProduct {
   readonly brandId: string | null;
   /** Nombre visible de la marca; en los ejemplos, «Marca de ejemplo», «Marca de ejemplo Beta» o «Marca de ejemplo Gamma». */
   readonly brandName: string;
-  /** Modelo o código exacto del fabricante. */
+  /** Modelo o código exacto del fabricante; `''` en un producto importado sin código propio (la página no lo imprime). */
   readonly code: string;
   readonly categoryIds: readonly string[];
   /** Nombres de las categorías, en el mismo orden que `categoryIds`. */
   readonly categoryNames: readonly string[];
+  /** `''` cuando un producto importado no lleva descripción. */
   readonly summary: string;
+  /** Lista vacía cuando un producto importado no las lleva. */
   readonly characteristics: readonly string[];
+  /** `''` cuando un producto importado no la lleva. */
   readonly saleUnit: string;
   readonly variants: readonly PublicVariant[];
   /** Normas del fabricante, solo su texto, en el orden de los datos; lista vacía sin normas y en todos los ejemplos. */
   readonly standards: readonly string[];
+  /** Especificaciones del fabricante, cada fila con su nombre y su valor; lista vacía sin ellas y en todos los ejemplos. */
+  readonly specifications: readonly PublicSpecification[];
   /** `null` cuando no hay fotografía (una ficha aprobada sin foto y todos los ejemplos): la página muestra el icono de la categoría. */
   readonly image: PublicImage | null;
   readonly documents: readonly PublicDocument[];
@@ -127,6 +138,7 @@ export interface PublicRetiredProduct {
   /** `null` en el ejemplo retirado de la vista previa. */
   readonly brandId: string | null;
   readonly brandName: string;
+  /** `''` en un producto importado sin código propio. */
   readonly code: string;
   /** Solo sus categorías públicas en el modo actual; puede quedar vacía. */
   readonly categoryIds: readonly string[];

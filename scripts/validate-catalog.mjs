@@ -2,18 +2,21 @@
 // `npm run build` y `npm run build:preview`). Con errores los escribe y termina con código 1; sin ellos, escribe el
 // resumen. Con `npm run validate:catalog -- --sin-foto` escribe además, después del resumen, cada ficha aprobada sin
 // foto en su línea. Los pasos están en `validateProject`, que recibe la carpeta del proyecto: así las pruebas lo corren
-// sobre una carpeta temporal, con sus propios datos y fotos.
+// sobre una carpeta temporal, con sus propios datos y fotos. El catálogo que revisa es el que ve la compilación:
+// catalog.json unido a los archivos del importador de src/data/importado/ (`readCatalog`, scripts/catalog-files.mjs).
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateCatalog, getPublishedProducts, getRetiredProducts, isWithdrawn, photoSourceErrors } from '../src/lib/catalog-policy.mjs';
+import { isImported } from '../src/lib/catalog-merge.mjs';
 import { crossCheckBrands, MANUFACTURER_LINK_LABELS, registryPortalErrors, validateExampleProducts } from '../src/lib/site-data-core.mjs';
+import { CATALOG_FILE, readCatalog } from './catalog-files.mjs';
 import { reviewCatalogText } from './catalog-text.mjs';
 import { checkProductPhotos, PHOTO_FOLDER } from './product-photos.mjs';
 
 /** Los archivos de datos que lee el validador, relativos a la carpeta del proyecto. */
 export const DATA_FILES = {
-  catalog: 'src/data/catalog.json', registry: 'research/Sercom_Active_Fuentes_Catalogos.json',
+  catalog: CATALOG_FILE, registry: 'research/Sercom_Active_Fuentes_Catalogos.json',
   brands: 'src/data/brands.json', examples: 'src/data/preview/example-products.json',
 };
 
@@ -84,6 +87,21 @@ export function brandSummary(brands) {
 }
 
 /**
+ * La línea del resumen sobre el catálogo, ya validado y unido: cuántas fichas tiene, cuántas aprobadas y cuántos
+ * retirados con página. Con archivos importados dice además cuántas fichas son escritas a mano y cuántas importadas, de
+ * cuántos archivos; sin ninguno, la línea es la de siempre.
+ * @param {{ products: any[] }} catalog
+ * @param {unknown} registry
+ * @param {number} [files] cuántos archivos importados se leyeron
+ * @returns {string}
+ */
+export function catalogSummary(catalog, registry, files = 0) {
+  const imported = catalog.products.filter(product => isImported(catalog, product)).length;
+  const origin = files ? ` (${plural(catalog.products.length - imported, 'escrito a mano', 'escritos a mano')} y ${plural(imported, 'importado', 'importados')} de ${plural(files, 'archivo', 'archivos')})` : '';
+  return `Catálogo: ${count(catalog.products.length)} productos${origin} / ${count(getPublishedProducts(catalog, registry).length)} aprobados / ${count(getRetiredProducts(catalog, registry).length)} retirados con página informativa.`;
+}
+
+/**
  * Revisa los datos de la carpeta del proyecto `root` y su carpeta de fotos.
  * @param {string} root carpeta del proyecto
  * @param {{ listWithoutPhoto?: boolean }} [options] `listWithoutPhoto`: después del resumen, cada ficha aprobada sin
@@ -92,10 +110,13 @@ export function brandSummary(brands) {
  */
 export async function validateProject(root, { listWithoutPhoto = false } = {}) {
   const read = async path => JSON.parse(await readFile(join(root, path), 'utf8'));
-  const [catalog, registry, brands, examples] = await Promise.all([
-    read(DATA_FILES.catalog), read(DATA_FILES.registry), read(DATA_FILES.brands), read(DATA_FILES.examples),
+  const [merged, registry, brands, examples] = await Promise.all([
+    readCatalog(root), read(DATA_FILES.registry), read(DATA_FILES.brands), read(DATA_FILES.examples),
   ]);
-  const errors = validateCatalog(catalog, registry);
+  // Primero, lo que impidió unir un archivo importado o una ficha suya; después, las demás revisiones sobre lo que sí
+  // se unió.
+  const { catalog, files } = merged;
+  const errors = [...merged.errors, ...validateCatalog(catalog, registry)];
   // El texto de cada ficha, en cualquier estado, frente a las reglas de redacción del escáner (catalog-text.mjs).
   errors.push(...reviewCatalogText(catalog, { registry, brands, examples }));
   // Los archivos de las fotografías: solo los de fichas aprobadas, con su formato, medidas y peso (product-photos.mjs).
@@ -126,7 +147,7 @@ export async function validateProject(root, { listWithoutPhoto = false } = {}) {
   const retiredExamples = Array.isArray(examples) ? examples.filter(example => example?.retired === true).length : 0;
   return { errors, lines: [
     registrySummary(registry),
-    `Catálogo: ${count(catalog.products.length)} productos / ${count(getPublishedProducts(catalog, registry).length)} aprobados / ${count(getRetiredProducts(catalog, registry).length)} retirados con página informativa.`,
+    catalogSummary(catalog, registry, files.length),
     ...photoSummary(catalog, brands),
     brandSummary(brands),
     `Ejemplos de vista previa: ${count(examples.length)} (${count(retiredExamples)} ${retiredExamples === 1 ? 'retirado' : 'retirados'}); no forman parte del catálogo y solo se muestran con CATALOG_PREVIEW.`,

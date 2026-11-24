@@ -260,3 +260,11 @@ test('R-STATE-04d: nada de la ficha en la página de un retirado', async () => {
   // El aviso de disponibilidad del pie no cuenta; la ficha no se revisa con esta comprobación.
   assert.deepEqual(await check({}, ['R-STATE-04d']), []);
 });
+
+test('R-STATE-04d: «Especificaciones» y sus filas no van en la página de un retirado', async () => {
+  await assertEachBreaks('R-STATE-04d', [
+    [retiredPage({ extra: '<section aria-labelledby="e"><h2 id="e">Especificaciones</h2></section>' }), /«Especificaciones»/],
+    [retiredPage({ extra: '<section aria-labelledby="e"><h2 id="e">ESPECIFICACIONES.</h2></section>' }), /«Especificaciones»/],
+    [retiredPage({ extra: '<div class="producto__specs"><div class="producto__spec"><span>Material</span> <span>Nylon</span></div></div>' }), /\.producto__specs/],
+  ]);
+});

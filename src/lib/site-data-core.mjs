@@ -516,6 +516,8 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
         variants: product.variants.map(variant => ({ id: variant.id, label: variant.label, code: variant.manufacturerCode ?? '' })),
         // Solo el texto de cada norma: la ficha las muestra en «Normas» y ninguna otra parte del sitio las usa.
         standards: [...product.standards],
+        // Cada fila con su nombre y su valor: la ficha las muestra en «Especificaciones».
+        specifications: product.specifications.map(row => ({ name: row.name, value: row.value })),
         // Solo lo que muestra la página: el archivo o la dirección con sus medidas, el texto alternativo y la página de
         // donde viene la foto (el crédito bajo la foto). Sin foto, `null`: la página muestra el pictograma de la categoría.
         image: product.image === null ? null : 'file' in product.image
@@ -539,6 +541,7 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
       saleUnit: example.saleUnit,
       variants: example.variants.map(variant => ({ id: variant.id, label: variant.label, code: variant.code })),
       standards: [],
+      specifications: [],
       image: null,
       documents: [],
       isExample: true,
