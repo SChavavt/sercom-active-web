@@ -160,8 +160,7 @@ const moreOdd = more.items.length % 2 === 1;
             )}
           </dd>
         </div>
-        {/* Un producto importado sin código propio (`code: ''`) no lleva la fila. */}
-        {product.code && (
+        {/* Un producto importado sin código propio (`code: ''`) no lleva la fila. */ product.code && (
           <div class="data__row">
             <dt class="data__key label">Código</dt>
             <dd class="data__value"><span class="producto__code t-code">{product.code}</span></dd>
@@ -200,8 +199,9 @@ const moreOdd = more.items.length % 2 === 1;
         </section>
       )}
 
-      {/* Especificaciones: la tabla que publica el fabricante, una fila por dato con su nombre y su valor. Sin filas, no va. */}
-      {product.specifications.length > 0 && (
+      {/* Especificaciones: la tabla que publica el fabricante, una fila por dato con su nombre y su valor. Sin filas, no va.
+          Va pegada a «Normas», sin espacio entre las dos expresiones: así una ficha sin especificaciones sale igual que antes. */
+      product.specifications.length > 0 && (
         <section class="producto__part" aria-labelledby="especificaciones-title">
           <h2 class="producto__part-title t-h3" id="especificaciones-title">Especificaciones</h2>
           <dl class="producto__specs">
@@ -214,9 +214,7 @@ const moreOdd = more.items.length % 2 === 1;
           </dl>
           <Note>Según la información publicada por el fabricante.</Note>
         </section>
-      )}
-
-      {product.standards.length > 0 && (
+      )}{product.standards.length > 0 && (
         <section class="producto__part" aria-labelledby="normas-title">
           <h2 class="producto__part-title t-h3" id="normas-title">Normas</h2>
           <ul class="producto__norms">
