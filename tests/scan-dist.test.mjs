@@ -2185,3 +2185,90 @@ test('R-FOTO-02: un punto antes del nombre lo hace otro nombre, con letras ingle
     assert.deepEqual(failedIds(await scan({ [`_astro/${accented}`]: 'imagen', 'pagina/index.html': page(body) })), ['R-FOTO-02'], body);
   }
 });
+
+// R-PUB-05: cuántos archivos tiene la salida. El alojamiento propuesto para el lanzamiento admite un número de archivos
+// por despliegue (MAX_OUTPUT_FILES): más, falla; desde el 90 %, avisa. Se cuentan todos los archivos de la carpeta.
+
+/** Un sitio mínimo válido con archivos vacíos de relleno hasta tener `total` archivos; devuelve la carpeta y cómo crecer. */
+async function siteWithFiles(total, options = {}) {
+  const { mkdir, writeFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const directory = await makeTree(site({ 'robots.txt': ROBOTS, 'index.html': options.preview ? previewPage() : page() }, options));
+  await mkdir(join(directory, 'relleno'));
+  let count = 2;
+  const grow = async to => {
+    const names = [];
+    while (count < to) names.push(join(directory, 'relleno', `archivo-${String(count++).padStart(6, '0')}.bin`));
+    for (let index = 0; index < names.length; index += 500) await Promise.all(names.slice(index, index + 500).map(name => writeFile(name, '')));
+  };
+  await grow(total);
+  return { directory, grow };
+}
+
+test('R-PUB-05: el límite de archivos de la salida es 20,000, en una constante, con su motivo en --rules', async () => {
+  const { MAX_OUTPUT_FILES } = await import('../scripts/scan-dist.mjs');
+  assert.equal(MAX_OUTPUT_FILES, 20000);
+  const doc = CHECKS.filter(([id]) => id === 'R-PUB-05').map(([, text]) => text).join('\n');
+  assert.match(doc, /20,000/);
+  assert.match(doc, /Cloudflare Pages, plan gratuito, admite 20,000 archivos por despliegue/);
+  assert.match(doc, /90 %/);
+  const printed = spawnSync(process.execPath, ['scripts/scan-dist.mjs', '--rules'], { cwd: ROOT, encoding: 'utf8' }).stdout;
+  assert.match(printed, /^R-PUB-05 /m);
+});
+
+test('R-PUB-05: por debajo del 90 % no dice nada; desde el 90 % avisa; con más de 20,000 archivos falla, en los dos modos', async () => {
+  // Producción en cada borde; la vista previa (la misma regla), al avisar y al fallar.
+  for (const [preview, totals] of [[false, [17999, 18000, 20000, 20001]], [true, [18000, 20001]]]) {
+    const { directory, grow } = await siteWithFiles(totals[0], { preview });
+    try {
+      for (const total of totals) {
+        await grow(total);
+        const result = await scanDist(directory, { data, preview });
+        const where = `${total} (vista previa: ${preview})`;
+        assert.equal(result.files, total, where);
+        const found = result.findings.filter(finding => finding.id === 'R-PUB-05');
+        if (total < 18000) {
+          assert.deepEqual(found, [], where);
+          continue;
+        }
+        assert.equal(found.length, 1, where);
+        assert.equal(found[0].file, '.', where);
+        assert.match(found[0].message, new RegExp(`^la salida tiene ${total.toLocaleString('en-US')} archivos`), where);
+        assert.match(found[0].message, /Cloudflare Pages, plan gratuito, admite 20,000 archivos por despliegue/, where);
+        if (total <= 20000) {
+          assert.equal(found[0].level, 'WARN', where);
+          assert.match(found[0].message, /el 90 % o más del límite de 20,000/, where);
+          assert.deepEqual(failures(result), [], where);
+        } else {
+          assert.equal(found[0].level, 'FAIL', where);
+          assert.match(found[0].message, /más que el límite de 20,000/, where);
+          // Nada más falla: el relleno no es una página, una imagen ni un texto.
+          assert.deepEqual(failedIds(result), ['R-PUB-05'], where);
+        }
+      }
+    } finally {
+      await removeTree(directory);
+    }
+  }
+});
+
+test('R-PUB-05: el resumen dice cuántos archivos tiene la salida y el límite; el aviso no hace fallar --strict, pasar el límite sí', async () => {
+  const { directory, grow } = await siteWithFiles(17999);
+  try {
+    const cli = (...args) => spawnSync(process.execPath, ['scripts/scan-dist.mjs', directory, ...args], { cwd: ROOT, encoding: 'utf8' });
+    let run = cli('--strict');
+    assert.equal(run.status, 0, run.stdout);
+    assert.match(run.stdout, /17,999 archivos de 20,000 que admite el alojamiento/);
+    await grow(18000);
+    run = cli('--strict');
+    assert.equal(run.status, 0, run.stdout);
+    assert.match(run.stdout, /^WARN {2}R-PUB-05 /m);
+    assert.match(run.stdout, /18,000 archivos de 20,000 que admite el alojamiento/);
+    await grow(20001);
+    run = cli('--strict');
+    assert.equal(run.status, 1, run.stdout);
+    assert.match(run.stdout, /^FAIL {2}R-PUB-05 /m);
+  } finally {
+    await removeTree(directory);
+  }
+});
