@@ -1,6 +1,7 @@
-// Revisión del texto de las fichas de src/data/catalog.json frente a las reglas de redacción del sitio. La corre
-// `npm run validate:catalog` (scripts/validate-catalog.mjs), y con ella `npm run check`, `npm run build` y
-// `npm run build:preview`: una ficha con un problema detiene las dos compilaciones, aunque sea un borrador.
+// Revisión del texto de las fichas (src/data/catalog.json y los archivos de src/data/importado/) frente a las reglas de
+// redacción del sitio. La corre `npm run validate:catalog` (scripts/validate-catalog.mjs), y con ella `npm run check`,
+// `npm run build` y `npm run build:preview`: una ficha con un problema detiene las dos compilaciones, aunque sea un
+// borrador.
 //
 // El texto de una ficha es editorial: se escribe para este sitio, con sus palabras, a partir de lo que publica el
 // fabricante. No hay excepción de «texto del fabricante»: cada regla de redacción vale para él. Lo que cambia es cuándo
@@ -54,6 +55,11 @@ function textFields(product) {
   list(product.variants).forEach((variant, i) => {
     if (!isRecord(variant)) return;
     fields.push([`variants[${i}].label`, variant.label, 'text'], [`variants[${i}].manufacturerCode`, variant.manufacturerCode, 'code']);
+  });
+  // Cada fila de especificaciones, su nombre y su valor, como una característica: una norma escrita en una fila va en
+  // standards.
+  list(product.specifications).forEach((row, i) => {
+    if (isRecord(row)) fields.push([`specifications[${i}].name`, row.name, 'text'], [`specifications[${i}].value`, row.value, 'text']);
   });
   list(product.standards).forEach((standard, i) => {
     if (isRecord(standard)) fields.push([`standards[${i}].text`, standard.text, 'standard']);

@@ -78,7 +78,8 @@ const datasheet = contactLinks.datasheet(reference);
 // Producto retirado: el mensaje pide una alternativa, con la misma regla para la línea «Enlace».
 const alternatives = contactLinks.retired(reference);
 const title = product ? product.name : `${item.name} (producto retirado)`;
-const description = product ? product.summary : `Este producto ya no forma parte del catálogo. ${contactDetails.locationLabel} para revisar alternativas.`;
+// Un producto importado sin descripción (`summary: ''`) deja el texto del sitio que pone BaseLayout, nunca uno vacío.
+const description = product ? product.summary || undefined : `Este producto ya no forma parte del catálogo. ${contactDetails.locationLabel} para revisar alternativas.`;
 
 // Variantes: una fila por variante en computadora, cuatro celdas por fila en tableta y dos en celular. La
 // celda final pinta de blanco lo que falte de la última fila en tableta y celular (nunca queda azul a la vista).
