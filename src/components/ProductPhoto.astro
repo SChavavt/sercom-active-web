@@ -21,16 +21,36 @@
 // La clase va en el <img> (`product__img`, `producto__img`): el marco conserva su proporción fija y la foto se
 // contiene dentro, completa, sin recortarse ni deformarse (components.css, producto.css).
 //
-// Qué archivo baja un navegador: el más chico de la lista que cubre el ancho que ocupa la foto (`sizes`) por la
-// densidad de la pantalla. Como 640 es el doble de 320 y 1000 es 1.56 veces 640, nunca baja un archivo de más del doble
-// de lo que ocupa la foto en píxeles de la pantalla, salvo debajo de 320: una foto que ocupa menos de 160 píxeles de
-// pantalla (una alta en una tarjeta de celular, a densidad 1) baja igual el de 320. Eso vale mientras `sizes` no diga
-// más de lo que ocupa la foto: las tarjetas declaran su caja rango por rango (src/lib/photo-sizes.mjs: de 227 a 323 px
-// de ancho en computadora según el lugar y el ancho de la ventana, la mitad de la pantalla en celular y de 325 a 524 en
-// tableta); la ficha también (hasta 690 px de ancho en computadora). El techo es
-// la foto misma: el validador acepta desde 400 px por el lado más largo (scripts/product-photos.mjs), ningún archivo
-// es más ancho que el original y ninguno pasa de 1000 px; en una pantalla de densidad 2 o 3 que pide más, el navegador
-// amplía el más ancho que hay.
+// Qué archivo baja un navegador: el más chico de la lista que cubre lo que declara `sizes` por la densidad de la
+// pantalla, o el más ancho si ninguno lo cubre. `sizes` declara lo que ocupa la foto en su caja, rango por rango, y
+// nunca más, aun con la barra de desplazamiento de una computadora (src/lib/photo-sizes.mjs: la tabla de las cajas, de
+// 227 a 323 px de ancho en las tarjetas de computadora, la mitad de la pantalla en celular, de 325 a 524 px en tableta,
+// y hasta 690 px en la ficha). Como 640 es el doble de 320 y 1000 es 1.56 veces 640, el navegador nunca baja un archivo
+// de más del doble de lo que ocupa la foto en píxeles de la pantalla, salvo el de 320, el más chico: una foto que ocupa
+// menos de 160 píxeles de pantalla (una alta en una tarjeta de celular, a densidad 1) lo baja igual. Medido en Chromium
+// de 320 a 1920 px de ventana, a densidad 1, 2, 3, 1.25 y 1.5, en los tres lugares: ninguna foto baja más.
+//
+// El techo es la foto misma y 1000 px: el validador acepta desde 400 px por el lado más largo
+// (scripts/product-photos.mjs), ningún archivo es más ancho que el original, ninguno pasa de 1000 px y una tarjeta no
+// nombra un tercero. Es una decisión: el repositorio y la salida quedan chicos, y una lista de tarjetas nunca baja más
+// que el de 640, que la hace ligera en un celular. Una foto de más de 1000 px no gana nada en el sitio. Cuando la
+// pantalla pide más, el navegador agranda el más ancho que hay (medido en Chromium):
+//   - La ficha en una computadora de densidad 2 o 3. A 1440 px de ventana y densidad 2, una foto ancha (de proporción
+//     1.47 o más) ocupa 690 px, 1381 píxeles de pantalla, y se dibuja con el de 1000: 0.72 de lo que ocupa; la de
+//     mr-seguridad-sq1004 (1.41), 0.75; una de 1.14, 0.93; una cuadrada ocupa 940 y el de 1000 le alcanza. A densidad 3
+//     también la cuadrada: 0.71. Se ve un poco menos nítida que con el archivo de 1600 px que antes se publicaba para
+//     las once fotos del repositorio de más de 1000 px. A densidad 1 y en un celular, nada cambia a la vista.
+//   - La tarjeta en una tableta de densidad 2: mide de 325 a 524 px de ancho (650 a 1048 píxeles de pantalla) y su
+//     archivo más ancho es el de 640. Una foto que llena el ancho del marco de 16:10 se agranda de 1.08 a 1.22 veces
+//     en una tableta vertical (744 a 834 px) y de 1.52 a 1.61 en una horizontal que todavía tiene el diseño de tableta
+//     (1024 o 1080 px); una más alta llena el alto del marco y se agranda menos (una cuadrada, nada hasta 1080).
+//     Medido con la de msa-advantage-200-ls (1.5), que llena el alto: de 1.01 a 1.14 en vertical y de 1.42 a 1.50 en
+//     horizontal.
+//   - Desde 700 px, lo declarado descuenta la barra de 17 px de una computadora: sin barra, la foto que llena la caja
+//     ocupa hasta 17 px más que lo declarado en la ficha de tableta y 8.5 en la tarjeta de tableta, y el navegador
+//     puede bajar un archivo un poco más angosto que lo que ocupa: medido a densidad 1, el de 320 en una tarjeta de
+//     324.5 px (1.4 % agrandado, a 700 px de ventana); por cálculo, hasta 2.7 % en la ficha (el de 640 para 657 px, a
+//     755 px de ventana).
 //
 // `photos` es la carpeta de fotos por nombre de archivo. Por omisión, src/assets/productos/ (el patrón va escrito tal
 // cual: tests/build-mode.test.mjs revisa los patrones de src/). La sonda de las pruebas (tests/build-probe) pasa la

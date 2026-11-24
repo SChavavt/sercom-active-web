@@ -20,9 +20,10 @@
 // ese ancho por la densidad de la pantalla. Si `sizes` dice más de lo que la foto ocupa, baja un archivo más grande de lo
 // necesario; si dice menos, puede bajar uno más chico y agrandarlo. Por eso `sizes` sigue a la caja de la foto (el <img>
 // menos su relleno) rango por rango (`PHOTO_BOXES`). Las cajas, medidas en Chromium en cada ancho de ventana de 320 a
-// 1920 px, de 20 en 20 y a los dos lados de cada frontera, sin barra de desplazamiento y con una de 15 px, coinciden con
-// estas fórmulas (que salen de components.css, layout.css, responsive.css, pages/catalogo.css y pages/producto.css) con menos de 0.02 px de
-// diferencia; L es el ancho de la página (la ventana menos su barra) y V el de la ventana:
+// 1920 px, de 20 en 20 y a los dos lados de cada frontera, sin barra de desplazamiento y con una de 15 px, coinciden
+// con estas fórmulas (que salen de components.css, layout.css, responsive.css, pages/catalogo.css y
+// pages/producto.css) con menos de 0.02 px de diferencia; L es el ancho de la página (la ventana menos su barra) y V el
+// de la ventana:
 //   Tarjeta (las dos, hasta 1359 px):
 //     hasta 699:     0.5L − 0.5 de ancho (159.5 a 320, 349 a 699) y 0.75 × ancho − 1 de alto (marco de 4:3 menos el filete)
 //     700 a 1099:    0.5L − 25.5 (324.5 a 700, 524 a 1099) y ancho ÷ 1.6 − 1 de alto (16:10)
@@ -34,7 +35,8 @@
 //     hasta 699:     L − 40 × 0.75L − 24 (280 × 216 a 320, 659 × 500.25 a 699): el marco de 4:3 de todo el ancho
 //     700 a 881:     L − 98 × 0.34V − 40 (602 × 198 a 700, 783 × 259.5 a 881): el alto del marco es
 //                    clamp(200px, 34vw, 300px) y vw cuenta la ventana, con su barra
-//     882 a 1099:    L − 98 × 260 (259.88 a 882, donde 34vw todavía no llega a 300)
+//     882 a 1099:    L − 98 × 260 (784 × 259.88 a 882, donde 34vw todavía no llega a 300; 1001 × 260 a 1099): se
+//                    declara 259.88 de alto en todo el rango
 //     1100 a 1359:   7L/12 − 105.58 × 0.4375L − 139.19 (536.08 × 342.06 a 1100, 687.16 × 455.36 a 1359): 7 de las 12
 //                    columnas, con el marco de 4:3
 //     desde 1360:    7L/12 − 149.58 × 0.4375L − 160.19 (643.75 × 434.81 a 1360) hasta L = 1440: 690.42 × 469.81
@@ -44,8 +46,19 @@
 // La barra de desplazamiento: en una computadora con Windows ocupa de 15 a 17 px. `vw` y las condiciones de `sizes`
 // cuentan la ventana con su barra y la página no: desde 700 px cada caja se declara para una barra de 17 px
 // (L = V − 17), así que `sizes` nunca dice más de lo que la foto ocupa, con barra o sin ella; sin barra (un teléfono,
-// una tableta, una Mac) dice hasta 17 × la pendiente de la caja menos (8.5 px en la tarjeta de tableta, la mayor). Hasta
-// 699 px se declara la caja sin barra. Con 17 px la lámina llega a su ancho completo a 1457 px de ventana.
+// una tableta, una Mac) dice hasta 17 × la pendiente de la caja menos: 17 px en la ficha de tableta (L − 98), 9.9 en la
+// ficha de computadora (7L/12), 8.5 en la tarjeta de tableta, 4.25 y 3.2 en las de computadora. Hasta 699 px se
+// declara la caja sin barra. Con 17 px la lámina llega a su ancho completo a 1457 px de ventana.
+// Medido (Chromium, de 320 a 1920 px de ventana, las fotos del repositorio y las de los extremos de un catálogo de 2000
+// productos, en los tres lugares): sin barra, lo declarado nunca pasa de lo que ocupa la foto más 0.02 px (la fórmula
+// contra la caja medida) ni baja de 0.93 × lo que ocupa − 2 px; la mayor diferencia por debajo es la de la barra, 17 px
+// (2.8 %) en la ficha de tableta a 700 px. Con una barra de 15 o 17 px desde 700, ninguna medida pasa de lo que ocupa.
+// Quedan fuera, sin prometer nada:
+//   - una ventana de menos de 320 px;
+//   - una ventana de computadora de menos de 700 px con barra: hasta 699 px se declara la caja sin barra, así que con
+//     una de 17 px se declaran hasta 17 px más de lo que ocupa la foto en la ficha (de 2.6 a 6.5 %) y 8.5 en la
+//     tarjeta;
+//   - la ficha en una pantalla de computadora de menos de unos 700 px de alto (arriba).
 // La proporción de la foto (ancho ÷ alto) decide qué lado de la caja la limita: ocupa todo el ancho si es al menos la
 // de la caja, y si no, el alto por su proporción. La proporción de la caja cambia un poco dentro de un rango; cuando la
 // de la foto cae entre la del principio y la del final, el rango se parte en el ancho de ventana donde las dos son
