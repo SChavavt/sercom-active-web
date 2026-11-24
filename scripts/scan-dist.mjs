@@ -27,12 +27,11 @@ import { extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isPublicRetired } from '../src/lib/catalog-policy.mjs';
 import { DEVELOPMENT_NOTICE, EXAMPLE_TAG, PREVIEW_NOTICE } from '../src/lib/site-data-core.mjs';
+import { thousands } from './numbers.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SKIP_LINK_TEXT = 'Saltar al contenido';
 const TEXT_EXTENSIONS = new Set(['.html', '.htm', '.js', '.mjs', '.css', '.json', '.txt', '.xml', '.svg', '.webmanifest', '.map']);
-/** Una cifra con la coma de los miles («20,000»). */
-const thousands = number => number.toLocaleString('en-US');
 // R-PUB-05 · Archivos que admite la salida, páginas incluidas: Cloudflare Pages, el alojamiento propuesto para el
 // lanzamiento (docs/publicacion.md), admite en su plan gratuito 20,000 archivos por despliegue. El número se escribe
 // solo en MAX_OUTPUT_FILES; su motivo, MAX_OUTPUT_FILES_REASON, lo toma de ahí. Si cambia el alojamiento o su plan, se
@@ -1975,7 +1974,7 @@ async function main(argv) {
   // El aviso de R-PUB-05 no hace fallar --strict: el alojamiento admite la salida hasta el límite.
   const strictWarnings = result.findings.filter(finding => finding.level === 'WARN' && finding.id !== 'R-PUB-05').length;
   const mode = `${options.preview ? 'vista previa' : 'producción'}${options.launch ? ' + lanzamiento' : ''}${options.inPerson ? ' + atención presencial' : ''}${strict ? ' + estricto' : ''}`;
-  console.log(`${result.findings.length ? '\n' : ''}Reglas · ${target} · modo ${mode}: ${result.files} archivos, ${result.pages} páginas HTML, ${fails} FAIL, ${warnings} WARN.`);
+  console.log(`${result.findings.length ? '\n' : ''}Reglas · ${target} · modo ${mode}: ${thousands(result.files)} archivos, ${thousands(result.pages)} páginas HTML, ${thousands(fails)} FAIL, ${thousands(warnings)} WARN.`);
   console.log(`Archivos de la salida (R-PUB-05): ${thousands(result.files)} archivos de ${thousands(MAX_OUTPUT_FILES)} que admite el alojamiento (${MAX_OUTPUT_FILES_REASON}).`);
   if (strict && strictWarnings) console.log('Con --strict los WARN también fallan: retira cada mención o, si tiene evidencia, documenta la decisión antes de relajar la opción.');
   console.log('Solo patrones de texto y datos del proyecto: no sustituye la revisión visual ni comprueba que una afirmación tenga evidencia.');
