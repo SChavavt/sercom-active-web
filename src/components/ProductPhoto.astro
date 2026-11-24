@@ -22,7 +22,9 @@
 // Qué archivo baja un navegador: el más chico de la lista que cubre el ancho que ocupa la foto (`sizes`) por la
 // densidad de la pantalla. Como 640 es el doble de 320 y 1000 es 1.56 veces 640, nunca baja un archivo de más del doble
 // de lo que ocupa la foto en píxeles de la pantalla, salvo debajo de 320: una foto que ocupa menos de 160 píxeles de
-// pantalla (una alta en una tarjeta de celular, a densidad 1) baja igual el de 320. Los marcos son los que mide
+// pantalla (una alta en una tarjeta de celular, a densidad 1) baja igual el de 320. Eso vale mientras `sizes` diga el
+// ancho que ocupa: en computadora la tarjeta declara el marco más ancho (323 px), y en una lista de tarjetas más
+// angostas (242 px en una categoría a 1440, 295 a 1280) una pantalla de densidad 1 baja el de 640. Los marcos son los que mide
 // src/lib/photo-sizes.mjs: la tarjeta, de 242 a 323 px en computadora, la mitad de la pantalla en celular y 359 px en
 // tableta (a densidad 2 pide hasta 718, y la lista de la tarjeta termina en 640); la ficha, hasta 690 px. El techo es
 // la foto misma: el validador acepta desde 400 px por el lado más largo (scripts/product-photos.mjs), ningún archivo
