@@ -6,7 +6,8 @@ import { CHECKS, checkMarkup } from '../scripts/check-markup.mjs';
 import { makeTree, removeTree, ROOT } from './helpers.mjs';
 
 // La comprobación del bloque «Especificaciones» de una ficha (R-ESPEC-01) de scripts/check-markup.mjs: cada fila lleva
-// un nombre y un valor con texto, y el bloque no va vacío. Páginas sintéticas, solo de prueba.
+// un nombre y un valor con texto, el bloque no va vacío y su título no va sin su lista ni la lista sin su título.
+// Páginas sintéticas, solo de prueba.
 const SPEC_CHECKS = CHECKS.filter(check => check.id === 'R-ESPEC-01');
 
 const doc = (title, body) => `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><title>${title} · Sercom Active</title></head><body>`
@@ -53,4 +54,40 @@ test('una fila sin nombre o sin valor es un problema, con su posición', async (
 
 test('un bloque sin filas es un problema: sin especificaciones, la ficha no lo imprime', async () => {
   assert.deepEqual(await messages(block()), ['el bloque «Especificaciones» (<dl.producto__specs>) no tiene filas: un producto sin especificaciones no lo imprime']);
+});
+
+// El bloque como lo imprime la ficha, con lo que se le pida quitar: la sección, su título, la lista y la nota.
+const parts = ({ section = true, title = true, list = '<dl class="producto__specs">' + row('Material', 'Nylon') + '</dl>' } = {}) => {
+  const inner = `${title ? '<h2 class="producto__part-title t-h3" id="especificaciones-title">Especificaciones</h2>' : ''}${list}`
+    + '<p class="note"><span>Según la información publicada por el fabricante.</span></p>';
+  const wrapped = section ? `<section class="producto__part" aria-labelledby="especificaciones-title">${inner}</section>` : `<div class="producto__part">${inner}</div>`;
+  return `<section class="producto grid12"><div class="producto__body span-5">${wrapped}</div></section>`;
+};
+
+test('el título «Especificaciones» y su nota sin la lista es un problema: el bloque va completo o no va', async () => {
+  // La ficha sin su <dl>: queda el título y la nota.
+  assert.deepEqual(await messages(parts({ list: '' })), ['el bloque «Especificaciones» (<section.producto__part>) lleva el título y no su lista (dl.producto__specs): un producto sin especificaciones no imprime el bloque, y uno con ellas las imprime debajo del título']);
+  // Sin la sección: el bloque es el elemento donde está el título.
+  assert.deepEqual(await messages(parts({ section: false, list: '' })), ['el bloque «Especificaciones» (<div.producto__part>) lleva el título y no su lista (dl.producto__specs): un producto sin especificaciones no imprime el bloque, y uno con ellas las imprime debajo del título']);
+  // Las filas sin su <dl.producto__specs> no son la lista.
+  assert.deepEqual(await messages(parts({ list: row('Material', 'Nylon') })), ['el bloque «Especificaciones» (<section.producto__part>) lleva el título y no su lista (dl.producto__specs): un producto sin especificaciones no imprime el bloque, y uno con ellas las imprime debajo del título']);
+  // Con la lista vacía falla por las filas, una sola vez (la prueba de arriba con `block()`).
+  assert.deepEqual(await messages(parts({ list: '<dl class="producto__specs"></dl>' })), ['el bloque «Especificaciones» (<dl.producto__specs>) no tiene filas: un producto sin especificaciones no lo imprime']);
+  // El bloque completo, también sin la sección (título y lista juntos), pasa.
+  assert.deepEqual(await messages(parts()), []);
+  assert.deepEqual(await messages(parts({ section: false })), []);
+  // La página de un producto sin el bloque, también.
+  assert.deepEqual(await messages('<section class="producto grid12"><div class="producto__body span-5"><section class="producto__part" aria-labelledby="normas-title"><h2 id="normas-title">Normas</h2></section></div></section>'), []);
+});
+
+test('la lista de especificaciones sin su título es un problema: la ficha solo la imprime debajo de él', async () => {
+  const alone = 'la lista de especificaciones (<dl.producto__specs>) va sin el título «Especificaciones» (#especificaciones-title) en su bloque: la ficha la imprime solo debajo de ese título';
+  // Sin el título, en la sección que lo nombra o fuera de toda sección.
+  assert.deepEqual(await messages(parts({ title: false })), [alone]);
+  assert.deepEqual(await messages(parts({ title: false, section: false })), [alone]);
+  // Con el título en otro bloque: la lista de este no lo lleva.
+  assert.deepEqual(await messages(`${parts({ list: '' })}${parts({ title: false })}`), [
+    'el bloque «Especificaciones» (<section.producto__part>) lleva el título y no su lista (dl.producto__specs): un producto sin especificaciones no imprime el bloque, y uno con ellas las imprime debajo del título',
+    alone,
+  ]);
 });

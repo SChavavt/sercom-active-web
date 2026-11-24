@@ -1537,15 +1537,38 @@ export const CHECKS = [
   // R-ESPEC-01 · Las especificaciones de una ficha (src/pages/productos/[id].astro): el bloque «Especificaciones» es un
   // <dl class="producto__specs"> con una fila (.producto__spec) por cada una que publica el fabricante, cada una con su
   // nombre (<dt>) y su valor (<dd>) con algo que se ve. Sin filas la ficha no imprime el bloque: uno vacío diría
-  // «Especificaciones» y nada más. Lo que se ve se lee como en R-VARIANTE-01 (`variantShown`).
+  // «Especificaciones» y nada más. Por eso también falla el bloque que lleva el título (#especificaciones-title) y no
+  // su lista: la sección que nombra ese título (aria-labelledby) o, sin ella, el elemento donde está el título, sin un
+  // dl.producto__specs dentro (con la lista vacía falla por las filas). Y una lista sin su título: la ficha solo la
+  // imprime dentro del bloque, debajo de él; sin el título, nadie sabe qué son esas filas. Lo que se ve se lee como en
+  // R-VARIANTE-01 (`variantShown`).
   {
     id: 'R-ESPEC-01',
-    title: 'En la página de un producto, el bloque «Especificaciones» (dl.producto__specs) lleva filas, y cada fila (.producto__spec) un nombre (dt) y un valor (dd) con texto que se ve',
+    title: 'En la página de un producto, el bloque «Especificaciones» lleva su título (#especificaciones-title) y su lista (dl.producto__specs), nunca uno sin la otra; la lista lleva filas, y cada fila (.producto__spec) un nombre (dt) y un valor (dd) con texto que se ve',
     page(page) {
       if (!isProductRoute(page.route)) return [];
       const problems = [];
       const seen = element => variantShown(element).some(part => part.shown);
-      for (const list of page.elements.filter(element => hasClass(element, 'producto__specs'))) {
+      const titleId = 'especificaciones-title';
+      const titles = page.elements.filter(element => element.attributes.get('id') === titleId);
+      // Cada bloque: el elemento que se nombra con el título (aria-labelledby) y, para un título fuera de todos ellos, el
+      // elemento donde está.
+      const labelled = page.elements.filter(element => (element.attributes.get('aria-labelledby') ?? '').split(/\s+/).includes(titleId));
+      const blocks = new Set([
+        ...labelled,
+        ...titles.filter(title => !labelled.some(block => allElements(block).includes(title))).map(title => title.parent),
+      ]);
+      const lists = page.elements.filter(element => hasClass(element, 'producto__specs'));
+      for (const block of blocks) {
+        if (!block || block.name === '#document') continue;
+        const inside = allElements(block);
+        if (!inside.some(element => lists.includes(element))) problems.push(`el bloque «Especificaciones» (${describe(block)}) lleva el título y no su lista (dl.producto__specs): un producto sin especificaciones no imprime el bloque, y uno con ellas las imprime debajo del título`);
+      }
+      for (const list of lists) {
+        const titled = [...blocks].some(block => block && block.name !== '#document' && allElements(block).includes(list) && titles.some(title => allElements(block).includes(title)));
+        if (!titled) problems.push(`la lista de especificaciones (${describe(list)}) va sin el título «Especificaciones» (#${titleId}) en su bloque: la ficha la imprime solo debajo de ese título`);
+      }
+      for (const list of lists) {
         const rows = allElements(list).filter(element => hasClass(element, 'producto__spec'));
         if (!rows.length) problems.push(`el bloque «Especificaciones» (${describe(list)}) no tiene filas: un producto sin especificaciones no lo imprime`);
         for (const [index, row] of rows.entries()) {
