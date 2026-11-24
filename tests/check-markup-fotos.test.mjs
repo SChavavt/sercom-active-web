@@ -11,7 +11,10 @@ const PHOTO_CHECKS = CHECKS.filter(check => check.id === 'R-FOTO-01');
 
 const doc = (title, body) => `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><title>${title} · Sercom Active</title></head><body>`
   + `<div class="sheet"><main id="contenido">${body}</main></div></body></html>`;
-// Lo que imprime ProductPhoto.astro: un archivo con <picture> y una dirección con un <img> solo.
+// Lo que imprime ProductPhoto.astro: un archivo con un <img> solo, en WebP, y una dirección con un <img> solo. Un <img>
+// dentro de un <picture> (como lo imprimía antes) se revisa igual.
+const webp = (cls, img = '') => `<img src="/_astro/foto.a1_c3.webp" srcset="/_astro/foto.a1_b2.webp 320w, /_astro/foto.a1_c3.webp 640w" sizes="320px" `
+  + `${img || 'alt="Guante de prueba" width="1600" height="1200"'} decoding="async" loading="lazy" class="${cls}">`;
 const picture = (cls, img = '') => `<picture><source srcset="/_astro/foto.a1_b2.webp 320w, /_astro/foto.a1_c3.webp 640w" type="image/webp" sizes="320px">`
   + `<img src="/_astro/foto.a1_d4.jpg" srcset="/_astro/foto.a1_e5.jpg 320w" sizes="320px" ${img || 'alt="Guante de prueba" width="1600" height="1200"'} decoding="async" loading="lazy" class="${cls}"></picture>`;
 const remote = (cls, img = 'alt="Guante de prueba" width="1600" height="1200"') => `<img class="${cls}" src="https://fotos.example.invalid/guante.jpg" ${img} decoding="async" referrerpolicy="no-referrer" loading="lazy">`;
@@ -102,4 +105,25 @@ test('la página de un producto retirado no lleva su fotografía; las tarjetas d
   }
   // Fuera de la dirección de un producto, el aviso no hace de la página un retirado.
   assert.deepEqual(await check({ 'catalogo/index.html': doc('Catálogo', retiredMedia(remote('producto__img'))) }), []);
+});
+
+test('la foto de archivo como la imprime el componente, un <img> solo en WebP: se revisa igual en tarjetas, en la ficha y en un retirado', async () => {
+  assert.deepEqual(await check({
+    'catalogo/index.html': doc('Catálogo', `<h1>Catálogo</h1>${card(webp('product__img'))}`),
+    'productos/guante/index.html': doc('Guante', ficha(webp('producto__img').replace('loading="lazy"', 'loading="eager" fetchpriority="high"')) + more(webp('product__img'))),
+    'productos/retirado/index.html': doc('Retirado (producto retirado)', retiredMedia() + more(webp('product__img'))),
+  }), []);
+  for (const [attributes, expected] of [
+    ['alt="" width="1600" height="1200"', /no lleva un alt no vacío$/],
+    ['alt="Guante" height="1200"', /no lleva width entero positivo$/],
+    ['alt="Guante" width="1600"', /no lleva height entero positivo$/],
+  ]) {
+    for (const [name, html] of [['tarjeta', card(webp('product__img', attributes))], ['ficha', ficha(webp('producto__img', attributes))]]) {
+      const problems = await check({ 'productos/guante/index.html': doc('Guante', html) });
+      assert.equal(problems.length, 1, `${name}: ${attributes}\n${JSON.stringify(problems)}`);
+      assert.match(problems[0].message, expected, `${name}: ${attributes}`);
+    }
+  }
+  const problems = await check({ 'productos/retirado/index.html': doc('Retirado (producto retirado)', retiredMedia(webp('producto__img'))) });
+  assert.ok(problems.length >= 1 && problems.every(problem => /la página de un producto retirado lleva <img/.test(problem.message)), JSON.stringify(problems));
 });

@@ -271,49 +271,61 @@ test('vista previa: la búsqueda del navegador sobre los data-search compilados 
   for (const [location, expected] of expectations) assert.deepEqual(found(location), expected, location);
 });
 
-test('la sonda dibuja una foto local con el mismo componente que las fichas: WebP en varios anchos, el formato del archivo, sizes, medidas y alt', () => {
+test('la sonda dibuja una foto local con el mismo componente que las fichas: un solo <img> en WebP con los anchos de su lugar, sizes, medidas y alt', () => {
   const { files } = builds.production;
   const html = files.get('foto/index.html');
   assert.ok(html, 'la sonda debe tener la página de la foto');
   const block = id => html.match(new RegExp(`<div id="${id}">([\\s\\S]*?)</div>`))[1];
   const attribute = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
   const entries = srcset => srcset.split(',').map(entry => entry.trim().split(/\s+/));
-  // La imagen sintética mide 1200 × 900 (4:3).
-  for (const [id, place] of [['tarjeta', 'card'], ['ficha', 'page']]) {
-    const markup = block(id);
-    const source = markup.match(/<source\b[^>]*>/)[0];
-    const img = markup.match(/<img\b[^>]*>/)[0];
-    assert.match(markup, /^\s*<picture>/, id);
-    assert.equal(attribute(source, 'type'), 'image/webp', id);
-    // Los anchos de cada lugar, sin agrandar la foto: lo que pasa de 1200 se cambia por 1200.
-    const widths = place === 'card' ? ['160w', '240w', '320w', '400w', '480w', '640w'] : ['160w', '240w', '320w', '480w', '640w', '960w', '1200w'];
-    for (const [srcset, extension] of [[attribute(source, 'srcset'), 'webp'], [attribute(img, 'srcset'), 'png']]) {
-      const list = entries(srcset);
-      assert.deepEqual(list.map(([, width]) => width), widths, `${id} ${extension}`);
-      for (const [url] of list) {
-        assert.match(url, new RegExp(`^/_astro/foto-sintetica\\.[\\w-]+\\.${extension}$`), `${id} ${url}`);
-        assert.ok(files.has(url.slice(1)), `${id}: falta ${url}`);
-      }
+  // Las imágenes sintéticas: 1200 × 900, más ancha que el archivo más ancho que se publica; 700 × 525, que cambia 1000
+  // por 700 en la ficha, y 400 × 600, que cambia 640 por 400 en los dos lugares. La tarjeta nombra 320 y 640, la ficha
+  // 320, 640 y 1000, y lo que pasa del ancho del archivo se cambia por ese ancho. `sizes`: el ancho que ocupa la foto
+  // contenida en el marco de cada lugar (en la ficha en celular, el marco de 4:3 de todo el ancho menos 20 px de
+  // relleno a cada lado, medido en el navegador).
+  const cardSizes = '(max-width: 699px) 50vw, (max-width: 1099px) 39.2vw, 323px';
+  const pageSizes = '(max-width: 699px) calc(100vw - 40px), (max-width: 1099px) 347px, 627px';
+  const cases = [
+    ['tarjeta', 'card', 'foto-sintetica', ['320w', '640w'], ['1200', '900'], cardSizes],
+    ['ficha', 'page', 'foto-sintetica', ['320w', '640w', '1000w'], ['1200', '900'], pageSizes],
+    ['tarjeta-700', 'card', 'foto-sintetica-700', ['320w', '640w'], ['700', '525'], cardSizes],
+    ['ficha-700', 'page', 'foto-sintetica-700', ['320w', '640w', '700w'], ['700', '525'], pageSizes],
+    ['tarjeta-400', 'card', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 699px) 25vw, (max-width: 1099px) 19.6vw, 161px'],
+    ['ficha-400', 'page', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 699px) calc(50vw - 16px), (max-width: 1099px) 173px, 313px'],
+  ];
+  const published = new Map();
+  for (const [id, place, stem, widths, [width, height], sizes] of cases) {
+    const markup = block(id).trim();
+    // Un solo <img>: sin <picture> ni <source>, sin un segundo formato.
+    assert.doesNotMatch(markup, /<picture|<source/, id);
+    assert.equal(markup.match(/<img\b/g)?.length, 1, id);
+    assert.match(markup, /^<img\b[^>]*>$/, id);
+    const list = entries(attribute(markup, 'srcset'));
+    assert.deepEqual(list.map(([, descriptor]) => descriptor), widths, id);
+    for (const [url] of list) {
+      assert.match(url, new RegExp(`^/_astro/${stem}\\.[\\w-]+\\.webp$`), `${id} ${url}`);
+      assert.ok(files.has(url.slice(1)), `${id}: falta ${url}`);
+      published.set(url, stem);
     }
-    // Para un navegador sin WebP, el formato del archivo (PNG).
-    assert.match(attribute(img, 'src'), /^\/_astro\/foto-sintetica\.[\w-]+\.png$/, id);
-    assert.ok(files.has(attribute(img, 'src').slice(1)), id);
-    // `sizes`: el ancho que ocupa una foto de 4:3 contenida en el marco de cada lugar. En la ficha en celular, el marco
-    // de 4:3 de todo el ancho menos 20 px de relleno a cada lado (350 px a 390, medido en el navegador).
-    const sizes = place === 'card' ? '(max-width: 699px) 50vw, (max-width: 1099px) 39.2vw, 323px' : '(max-width: 699px) calc(100vw - 40px), (max-width: 1099px) 347px, 627px';
-    assert.equal(attribute(source, 'sizes'), sizes, id);
-    assert.equal(attribute(img, 'sizes'), sizes, id);
-    // Medidas del archivo, texto alternativo, clase del lugar y carga.
-    assert.equal(attribute(img, 'width'), '1200', id);
-    assert.equal(attribute(img, 'height'), '900', id);
-    assert.equal(attribute(img, 'alt'), 'Foto sintética de la sonda', id);
-    assert.equal(attribute(img, 'class'), place === 'card' ? 'product__img' : 'producto__img', id);
-    assert.equal(attribute(img, 'decoding'), 'async', id);
-    assert.equal(attribute(img, 'loading'), place === 'card' ? 'lazy' : 'eager', id);
-    assert.equal(attribute(img, 'fetchpriority'), place === 'card' ? undefined : 'high', id);
+    // `src` es el archivo más ancho de su lista, no otro.
+    assert.equal(attribute(markup, 'src'), list.at(-1)[0], id);
+    assert.equal(attribute(markup, 'sizes'), sizes, id);
+    // Medidas del archivo (no las del archivo convertido), texto alternativo, clase del lugar y carga.
+    assert.equal(attribute(markup, 'width'), width, id);
+    assert.equal(attribute(markup, 'height'), height, id);
+    assert.equal(attribute(markup, 'alt'), 'Foto sintética de la sonda', id);
+    assert.equal(attribute(markup, 'class'), place === 'card' ? 'product__img' : 'producto__img', id);
+    assert.equal(attribute(markup, 'decoding'), 'async', id);
+    assert.equal(attribute(markup, 'loading'), place === 'card' ? 'lazy' : 'eager', id);
+    assert.equal(attribute(markup, 'fetchpriority'), place === 'card' ? undefined : 'high', id);
   }
-  // Ningún archivo generado es más ancho que la foto.
-  assert.ok(![...files.keys()].some(path => /foto-sintetica.*\.(?:webp|png)$/.test(path) && /1280|1600/.test(path)));
+  // La tarjeta y la ficha comparten archivos: de cada foto, la salida tiene exactamente los de la ficha, todos WebP,
+  // y ninguno más (ni otro formato, ni otro ancho, ni el original).
+  for (const [stem, count] of [['foto-sintetica', 3], ['foto-sintetica-700', 3], ['foto-sintetica-400', 2]]) {
+    const output = [...files.keys()].filter(path => path.startsWith(`_astro/${stem}.`));
+    assert.equal(output.length, count, `${stem}: ${output.join(', ')}`);
+    assert.ok(output.every(path => path.endsWith('.webp') && published.has(`/${path}`)), `${stem}: ${output.join(', ')}`);
+  }
   // Una foto por dirección: un <img> con la dirección tal cual, sus medidas, y sin decirle al otro servidor de qué página viene.
   const remote = block('direccion').trim();
   assert.doesNotMatch(remote, /<picture|<source/);

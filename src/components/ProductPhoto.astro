@@ -1,10 +1,13 @@
 ---
 // Fotografía de un producto (`PublicImage`), en la tarjeta (`place="card"`) y en la ficha (`place="page"`). Solo de
 // compilación. Dos formas:
-//   - `file`: un archivo de src/assets/productos/. Se dibuja con Picture de astro:assets: WebP en varios anchos y, para
-//     un navegador sin WebP, los mismos anchos en el formato de la foto (JPEG para JPEG, PNG para PNG; PNG también
-//     para una foto WebP, porque conserva la transparencia), con `width` y `height` sacados del archivo y `sizes` según
-//     el lugar. Nunca se agranda una foto: un ancho mayor que el del archivo se cambia por el del archivo.
+//   - `file`: un archivo de src/assets/productos/. Se dibuja con un solo <img> (sin <picture> ni <source>): getImage
+//     de astro:assets lo convierte a WebP, el único formato, en los anchos de su lugar (`photoImageOptions` de
+//     src/lib/photo-sizes.mjs: 320, 640 y 1000 px en la ficha, 320 y 640 en la tarjeta, nunca más anchos que el
+//     archivo), y el <img> lleva `src` (el más ancho de la lista), `srcset` con la lista, `sizes` según el lugar y la
+//     proporción de la foto (`photoSizes`), y `width` y `height` del archivo, para que la página no salte al cargarla.
+//     Una foto da como máximo tres archivos, los mismos en la tarjeta y en la ficha. El original no se publica: ninguna
+//     página lo nombra, así que la compilación lo borra de la salida después de convertirlo.
 //     Un nombre que no está en la carpeta detiene la compilación con un mensaje que nombra el producto y el archivo,
 //     en lugar de imprimir una imagen rota. El validador (scripts/product-photos.mjs) ya lo revisa antes de compilar;
 //     esto cubre `astro build` sin él.
@@ -15,25 +18,23 @@
 // La clase va en el <img> (`product__img`, `producto__img`): el marco conserva su proporción fija y la foto se
 // contiene dentro, completa, sin recortarse ni deformarse (components.css, producto.css).
 //
-// Anchos y `sizes`: `sizes` describe el ancho que ocupa la foto en el marco de cada lugar y lo calcula `photoSizes`
-// (src/lib/photo-sizes.mjs, donde están medidos los marcos) con el ancho y el alto de la foto. Un navegador no baja
-// una foto de más del doble del ancho que ocupa (entre un ancho de la lista y el siguiente hay 1.5 veces como máximo),
-// con dos límites:
-//   - El piso es 160 px, el ancho más chico de las dos listas. Una foto que se dibuja con menos de 80 px de ancho (una
-//     muy alta en una tarjeta: una de 1:4 ocupa unos 33 px a 360 px de pantalla) baja igual el archivo de 160 px, más
-//     del doble de lo que ocupa; son unos 4 KB.
-//   - El techo es la foto misma: el validador acepta desde 400 px por el lado más largo (scripts/product-photos.mjs),
-//     y ningún archivo generado es más ancho que el original. El marco de la ficha mide como máximo 690 × 470 px, así
-//     que una foto de 400 px se ve como mucho 1.2 veces más grande en una pantalla común; en una de densidad 2 el
-//     navegador amplía el original, el más ancho que hay.
+// Qué archivo baja un navegador: el más chico de la lista que cubre el ancho que ocupa la foto (`sizes`) por la
+// densidad de la pantalla. Como 640 es el doble de 320 y 1000 es 1.56 veces 640, nunca baja un archivo de más del doble
+// de lo que ocupa la foto en píxeles de la pantalla, salvo debajo de 320: una foto que ocupa menos de 160 píxeles de
+// pantalla (una alta en una tarjeta de celular, a densidad 1) baja igual el de 320. Los marcos son los que mide
+// src/lib/photo-sizes.mjs: la tarjeta, de 242 a 323 px en computadora, la mitad de la pantalla en celular y 359 px en
+// tableta (a densidad 2 pide hasta 718, y la lista de la tarjeta termina en 640); la ficha, hasta 690 px. El techo es
+// la foto misma: el validador acepta desde 400 px por el lado más largo (scripts/product-photos.mjs), ningún archivo
+// es más ancho que el original y ninguno pasa de 1000 px; en una pantalla de densidad 2 o 3 que pide más, el navegador
+// amplía el más ancho que hay.
 //
 // `photos` es la carpeta de fotos por nombre de archivo. Por omisión, src/assets/productos/ (el patrón va escrito tal
 // cual: tests/build-mode.test.mjs revisa los patrones de src/). La sonda de las pruebas (tests/build-probe) pasa la
 // suya, con una imagen sintética, para compilar este mismo dibujo.
 import type { ImageMetadata } from 'astro';
-import { Picture } from 'astro:assets';
+import { getImage } from 'astro:assets';
 import type { PublicImage } from '../types/site.ts';
-import { photoSizes } from '../lib/photo-sizes.mjs';
+import { photoImageOptions, photoSizes } from '../lib/photo-sizes.mjs';
 
 interface Props {
   image: PublicImage;
@@ -50,9 +51,6 @@ interface Props {
 const folder = import.meta.glob('../assets/productos/*.{jpg,jpeg,png,webp}', { eager: true, import: 'default' }) as Record<string, ImageMetadata>;
 const byName = Object.fromEntries(Object.entries(folder).map(([path, photo]) => [path.slice(path.lastIndexOf('/') + 1), photo]));
 
-/** Anchos que se generan en cada lugar. */
-const WIDTHS = { card: [160, 240, 320, 400, 480, 640], page: [160, 240, 320, 480, 640, 960, 1280, 1600] };
-
 const { image, place, class: className, productId, photos = byName } = Astro.props;
 const loading = place === 'page' ? { loading: 'eager', fetchpriority: 'high' } as const : { loading: 'lazy' } as const;
 
@@ -61,20 +59,21 @@ if ('file' in image) {
   photo = Object.hasOwn(photos, image.file) ? photos[image.file] : undefined;
   if (!photo) throw new Error(`${productId}: la foto «${image.file}» no está en src/assets/productos/. Agrega el archivo con ese nombre exacto o corrige image.file en src/data/catalog.json.`);
 }
-// El formato para un navegador sin WebP: el de la foto, salvo WebP, que pasa a PNG.
-const fallbackFormat = photo ? (photo.format === 'jpg' || photo.format === 'jpeg' ? 'jpg' : 'png') : undefined;
+// Los archivos de la foto en este lugar. Solo se lee el ancho y el alto de la foto, nunca su `src`: así la compilación
+// sabe que ninguna página usa el original y no lo deja en la salida.
+const converted = photo ? await getImage({ src: photo, ...photoImageOptions(place, photo.width) }) : undefined;
 ---
-{photo ? (
-  <Picture
-    src={photo}
+{photo && converted ? (
+  <img
+    src={converted.src}
+    srcset={converted.srcSet.attribute}
     alt={image.alt}
-    formats={['webp']}
-    fallbackFormat={fallbackFormat}
-    widths={[...WIDTHS[place]]}
     sizes={photoSizes(place, photo.width / photo.height)}
-    class={className}
     decoding="async"
     {...loading}
+    width={photo.width}
+    height={photo.height}
+    class={className}
   />
 ) : 'url' in image && (
   <img class={className} src={image.url} alt={image.alt} width={image.width} height={image.height} decoding="async" referrerpolicy="no-referrer" {...loading} />

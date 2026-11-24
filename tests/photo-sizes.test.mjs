@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { photoSizes } from '../src/lib/photo-sizes.mjs';
+import { PHOTO_FORMAT, PHOTO_WIDTHS, photoImageOptions, photoSizes, photoWidths } from '../src/lib/photo-sizes.mjs';
 
-// `sizes` de la foto de un producto (src/lib/photo-sizes.mjs): el ancho que ocupa contenida en el marco de la tarjeta y
-// de la ficha. Lo esperado está calculado a mano con las medidas de los marcos que dice el módulo.
+// Medidas de la foto de un producto (src/lib/photo-sizes.mjs): los anchos de sus archivos y `sizes`, el ancho que ocupa
+// contenida en el marco de la tarjeta y de la ficha. Lo esperado está escrito a mano: los anchos acordados y, para
+// `sizes`, las medidas de los marcos que dice el módulo.
 
 test('tarjeta: una foto de 4:3 llena el marco; una cuadrada y una alta ocupan el alto por su proporción; una ancha, todo el ancho', () => {
   // 4:3: el marco entero (la mitad de la pantalla en celular, 47 % × (4/3)/(16/10) en tableta, 242 × 4/3 en computadora).
@@ -49,4 +50,55 @@ test('un lugar o una proporción que no son válidos se rechazan con un mensaje'
   for (const ratio of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, '1']) {
     assert.throws(() => photoSizes('card', ratio), /La proporción de la foto debe ser un número mayor que cero/, String(ratio));
   }
+});
+
+test('una foto se publica solo en WebP, en 320, 640 y 1000 px; la tarjeta nombra solo 320 y 640', () => {
+  assert.equal(PHOTO_FORMAT, 'webp');
+  assert.deepEqual(PHOTO_WIDTHS, { card: [320, 640], page: [320, 640, 1000] });
+  assert.ok(Object.isFrozen(PHOTO_WIDTHS) && Object.isFrozen(PHOTO_WIDTHS.card) && Object.isFrozen(PHOTO_WIDTHS.page));
+});
+
+test('un ancho mayor que el del archivo se cambia por el del archivo, y la lista nunca pasa de tres archivos', () => {
+  const cases = [
+    // [ancho del archivo, tarjeta, ficha]
+    [2000, [320, 640], [320, 640, 1000]],
+    [1000, [320, 640], [320, 640, 1000]],
+    [999, [320, 640], [320, 640, 999]],
+    [700, [320, 640], [320, 640, 700]],
+    [640, [320, 640], [320, 640]],
+    [639, [320, 639], [320, 639]],
+    [400, [320, 400], [320, 400]],
+    [320, [320], [320]],
+    [124, [124], [124]],
+  ];
+  for (const [width, card, page] of cases) {
+    assert.deepEqual(photoWidths('card', width), card, `tarjeta, ${width}`);
+    assert.deepEqual(photoWidths('page', width), page, `ficha, ${width}`);
+  }
+  // Los archivos de una foto son los de la ficha: la tarjeta no nombra ninguno que la ficha no tenga.
+  for (let width = 1; width <= 2400; width++) {
+    const card = photoWidths('card', width);
+    const page = photoWidths('page', width);
+    assert.ok(card.every(value => page.includes(value) && value <= width && value <= 640), `${width}: ${card} / ${page}`);
+    assert.ok(page.length <= 3 && page.every(value => value <= width && value <= 1000), `${width}: ${page}`);
+  }
+  // Devuelve una lista nueva cada vez: cambiarla no cambia PHOTO_WIDTHS.
+  photoWidths('page', 2000).push(1);
+  assert.deepEqual(PHOTO_WIDTHS.page, [320, 640, 1000]);
+});
+
+test('lo que se pide a getImage: WebP, la lista del lugar y, como ancho de src, el mayor de la lista', () => {
+  assert.deepEqual(photoImageOptions('card', 1200), { format: 'webp', widths: [320, 640], width: 640 });
+  assert.deepEqual(photoImageOptions('page', 1200), { format: 'webp', widths: [320, 640, 1000], width: 1000 });
+  assert.deepEqual(photoImageOptions('page', 700), { format: 'webp', widths: [320, 640, 700], width: 700 });
+  assert.deepEqual(photoImageOptions('card', 400), { format: 'webp', widths: [320, 400], width: 400 });
+  assert.deepEqual(photoImageOptions('card', 124), { format: 'webp', widths: [124], width: 124 });
+});
+
+test('un ancho de archivo o un lugar que no son válidos se rechazan con un mensaje', () => {
+  for (const width of [0, -320, 320.5, Number.NaN, '640']) {
+    assert.throws(() => photoWidths('page', width), /El ancho del archivo debe ser un número entero mayor que cero/, String(width));
+  }
+  assert.throws(() => photoWidths('ficha', 640), /El lugar de la foto es «card» o «page»; se recibió «ficha»/);
+  assert.throws(() => photoImageOptions('tarjeta', 640), /El lugar de la foto es «card» o «page»; se recibió «tarjeta»/);
 });
