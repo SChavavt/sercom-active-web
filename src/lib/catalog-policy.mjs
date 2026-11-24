@@ -1,8 +1,13 @@
 // Código solo de compilación: lo usan el validador (`npm run validate:catalog`) y `site-data-core.mjs`. Importa los
 // módulos para el navegador `text.mjs` y `quote-list.mjs` para comparar y limpiar el texto y las unidades como el sitio;
-// ninguno de ellos puede importar este.
+// ninguno de ellos puede importar este. De `catalog-merge.mjs` (también solo de compilación) toma la procedencia de cada
+// ficha: escrita a mano (catalog.json) o importada (src/data/importado/). Las reglas son las mismas para las dos, salvo
+// lo que una ficha importada puede no llevar (`validateCatalog`).
 import { cleanQuery, normalizeText } from './text.mjs';
-import { isUnitWord, MAX_UNIT_LENGTH, singularUnit, unitKey } from './quote-list.mjs';
+import { isUnitWord, MAX_ID_LENGTH, MAX_UNIT_LENGTH, singularUnit, unitKey } from './quote-list.mjs';
+import { isImported, recordLabel } from './catalog-merge.mjs';
+
+export { MAX_ID_LENGTH };
 
 const normalize = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
 const isText = value => typeof value === 'string' && value.trim().length > 0;
@@ -81,7 +86,7 @@ const isHttps = isHttpsAddress;
 export const mentionsExcludedBrand = value => /\bgisa\b|guantes?\s+internacionales?/.test(normalize(value));
 const excluded = mentionsExcludedBrand;
 const forbidden = /^(price|prices|precio|precios|cost|costs|costo|costos|stock|inventory|inventario)$/;
-const productKeys = new Set(['id', 'brandId', 'model', 'name', 'categoryIds', 'status', 'description', 'characteristics', 'saleUnit', 'variants', 'standards', 'image', 'source', 'approval', 'documents']);
+const productKeys = new Set(['id', 'brandId', 'model', 'name', 'categoryIds', 'status', 'description', 'characteristics', 'saleUnit', 'variants', 'standards', 'specifications', 'image', 'source', 'approval', 'documents']);
 const categoryKeys = new Set(['id', 'name', 'shortName', 'summary', 'status']);
 // Claves de los objetos dentro de una ficha. Con `manufacturerCode` opcional, una clave mal escrita
 // (`manufacturerCodes`) diría en silencio «sin código»: por eso cada objeto acepta solo las suyas. La imagen tiene dos
@@ -95,6 +100,25 @@ const standardKeys = new Set(['text', 'sourceUrl']);
 export const MAX_STANDARDS = 12;
 /** Largo máximo de la designación de una norma. */
 export const MAX_STANDARD_LENGTH = 80;
+// Especificaciones de una ficha (`specifications`): la tabla que publica el fabricante, filas de un nombre y un valor
+// («Capacidad: 140 kg / 310 lbs»), de 1 a 24, en cualquier estado y de cualquier procedencia. Cada texto es una línea
+// limpia, el nombre no se repite en la ficha y se revisa con las reglas de redacción, como una característica.
+const specificationKeys = new Set(['name', 'value']);
+/** Filas de especificaciones que puede llevar una ficha como máximo. */
+export const MAX_SPECIFICATIONS = 24;
+/** Largo máximo del nombre de una fila de especificaciones. */
+export const MAX_SPECIFICATION_NAME_LENGTH = 60;
+/** Largo máximo del valor de una fila de especificaciones. */
+export const MAX_SPECIFICATION_VALUE_LENGTH = 200;
+/**
+ * Características que puede llevar una ficha importada como máximo (una escrita a mano, aprobada, lleva de 3 a 5): el
+ * importador deja fuera las de más.
+ */
+export const MAX_IMPORTED_CHARACTERISTICS = 8;
+/** Largo máximo de la etiqueta de una variante, en cualquier estado y de cualquier procedencia. */
+export const MAX_VARIANT_LABEL_LENGTH = 120;
+/** Largo de un texto como lo lee una persona: una letra acentuada es un carácter, compuesta o descompuesta (NFC). */
+const readLength = text => [...text.normalize('NFC')].length;
 const documentKeys = new Set(['label', 'url']);
 const sourceKeys = new Set(['url', 'checkedOn']);
 const approvalKeys = new Set(['by', 'on', 'supplyConfirmed']);
@@ -311,13 +335,66 @@ function inspectStandards(standards, productPath, errors, line) {
   });
 }
 
-/** Valida el archivo editorial completo antes de producir una salida pública. */
+/**
+ * Revisa las especificaciones de una ficha (`specifications`), en cualquier estado: una lista de 1 a
+ * `MAX_SPECIFICATIONS` objetos con `name` y `value` y ninguna otra clave. Los dos son texto limpio de una línea
+ * (`line`), de `MAX_SPECIFICATION_NAME_LENGTH` y `MAX_SPECIFICATION_VALUE_LENGTH` caracteres como máximo (contados como
+ * los lee una persona), y un nombre no se repite en la ficha (comparado con `normalizeText`).
+ * @param {(field: string, value: unknown, covered: boolean, empty: string) => void} line revisa que un texto de la ficha esté limpio
+ */
+function inspectSpecifications(specifications, productPath, errors, line) {
+  const path = `${productPath}.specifications`;
+  if (!Array.isArray(specifications)) {
+    errors.push(`${path}: debe ser una lista de filas, cada una con name y value.`);
+    return;
+  }
+  if (specifications.length === 0) errors.push(`${path}: está vacía; si el producto no tiene especificaciones, quita la clave.`);
+  if (specifications.length > MAX_SPECIFICATIONS) errors.push(`${path}: tiene ${specifications.length} filas y el máximo es ${MAX_SPECIFICATIONS}; deja las principales.`);
+  // Nombre ya visto (con `normalizeText`) → su posición.
+  const seen = new Map();
+  specifications.forEach((row, i) => {
+    const entry = `${path}[${i}]`;
+    if (!isRecord(row)) {
+      errors.push(`${entry}: debe ser un objeto con name y value.`);
+      return;
+    }
+    unknownKeys(row, specificationKeys, entry, errors);
+    for (const [key, what, maximum] of /** @type {const} */ ([['name', 'el nombre de la fila', MAX_SPECIFICATION_NAME_LENGTH], ['value', 'el valor de la fila', MAX_SPECIFICATION_VALUE_LENGTH]])) {
+      const text = row[key];
+      if (text === undefined) errors.push(`${entry}.${key}: falta; escribe ${what} como lo publica el fabricante.`);
+      else line(`specifications[${i}].${key}`, text, false, `está vacío; escribe ${what} o quita la fila.`);
+      if (isText(text) && readLength(text) > maximum) errors.push(`${entry}.${key}: tiene ${readLength(text)} caracteres y el máximo es ${maximum}; escribe ${what} más corto.`);
+    }
+    if (isText(row.name)) {
+      const key = normalizeText(row.name);
+      if (seen.has(key)) errors.push(`${entry}.name: repite la fila de specifications[${seen.get(key)}]; escribe cada fila una vez.`);
+      else seen.set(key, i);
+    }
+  });
+}
+
+/**
+ * Valida el catálogo completo antes de producir una salida pública: el de catalog.json o el catálogo unido con los
+ * archivos del importador (`mergeCatalog`, catalog-merge.mjs). Una ficha se revisa con las mismas reglas sea cual sea
+ * su procedencia, que se lee de `catalog.origins` (sin él, todas son escritas a mano). Solo cambia, para una importada:
+ *   - `model` es opcional en cualquier estado (una familia de productos sin código propio); si está, vale todo lo de hoy;
+ *   - aprobada, puede no llevar `description`, `characteristics` ni `saleUnit` (el fabricante puede no publicarlos);
+ *     si `characteristics` está, lleva de 1 a `MAX_IMPORTED_CHARACTERISTICS`;
+ *   - un campo que está nunca va vacío: el mensaje lo dice el propio campo, porque no hay requisito de aprobada que lo
+ *     cubra;
+ *   - los mensajes la nombran por su archivo y su posición en él («importado/golden-eagle.json: products[12]»).
+ * @param {unknown} catalog
+ * @param {unknown} registry
+ * @returns {string[]} Errores; lista vacía si todo es correcto.
+ */
 export function validateCatalog(catalog, registry) {
   const errors = [];
   if (catalog?.schemaVersion !== 1 || !Array.isArray(catalog?.categories) || !Array.isArray(catalog?.products)) {
     return ['El catálogo debe tener schemaVersion 1, categories y products.'];
   }
-  inspectFields(catalog, 'catalog', errors);
+  // `origins` (el catálogo unido) dice de dónde viene cada ficha: no es un dato de las fichas y no se revisa aquí.
+  const { origins: _origins, ...fields } = catalog;
+  inspectFields(fields, 'catalog', errors);
   // El alcance de marcas sale del registro: las marcas (no los proveedores) que no salieron del portal. Una ficha de una
   // marca retirada recibe su propio mensaje, en cualquier estado.
   const sources = registry?.sources ?? [];
@@ -334,14 +411,19 @@ export function validateCatalog(catalog, registry) {
     categories.set(c?.id, c);
   }
   const ids = new Set();
-  const models = new Set();
+  // Modelo ya visto en su marca → la ficha que lo usa primero.
+  const models = new Map();
   // Nombre ya visto (con `normalizeText`) → la ficha que lo usa primero.
   const names = new Map();
   for (const [index, p] of catalog.products.entries()) {
-    const path = `products[${index}]`;
+    // Escrita a mano: «products[3]», su posición en catalog.json. Importada: su archivo y su posición en él.
+    const path = recordLabel(catalog, index);
     if (!p || typeof p !== 'object') { errors.push(`${path}: producto inválido.`); continue; }
+    const imported = isImported(catalog, p);
     for (const key of Object.keys(p)) if (!productKeys.has(key)) errors.push(`${path}.${key}: campo no definido.`);
     if (!isId(p.id) || ids.has(p.id)) errors.push(`${path}: id inválido o duplicado.`);
+    // El id es la dirección de la página y lo que guarda «Mi cotización», que no guarda uno más largo.
+    else if (p.id.length > MAX_ID_LENGTH) errors.push(`${path}.id: tiene ${p.id.length} caracteres y el máximo es ${MAX_ID_LENGTH}; escribe un id más corto: la lista de cotización no guarda uno más largo.`);
     ids.add(p.id);
     const brand = brands.get(p.brandId);
     if (withdrawn.has(p.brandId)) errors.push(`${path}: la marca ${p.brandId} está retirada del portal; un producto suyo no se carga.`);
@@ -349,8 +431,15 @@ export function validateCatalog(catalog, registry) {
     if ([p.id, p.brandId, p.model, p.name, brand?.name].some(excluded)) errors.push(`${path}: marca excluida.`);
     if (reservedForExamples(p)) errors.push(`${path}: identificador, código o nombre reservado para los ejemplos de vista previa.`);
     const modelKey = `${normalize(p.brandId)}:${normalize(p.model)}`;
-    if (!isText(p.model) || models.has(modelKey)) errors.push(`${path}: modelo vacío o duplicado en la misma marca.`);
-    models.add(modelKey);
+    if (!imported) {
+      if (!isText(p.model) || models.has(modelKey)) errors.push(`${path}: modelo vacío o duplicado en la misma marca.`);
+      if (!models.has(modelKey)) models.set(modelKey, path);
+    } else if (isText(p.model)) {
+      // Importada: sin modelo no se compara con nadie; con uno, no repite el de otra ficha de su marca, de cualquier
+      // procedencia. Uno vacío lo dice `line`, abajo.
+      if (models.has(modelKey)) errors.push(`${path}.model: repite el modelo de ${models.get(modelKey)} en la misma marca; cada producto lleva su propio código.`);
+      else models.set(modelKey, path);
+    }
     if (!isText(p.name)) errors.push(`${path}: falta nombre.`);
     if (!['draft', 'in_review', 'approved', 'retired'].includes(p.status)) errors.push(`${path}: estado editorial inválido.`);
     if (!Array.isArray(p.categoryIds) || !p.categoryIds.length || p.categoryIds.some(id => !categories.has(id))) errors.push(`${path}: faltan categorías válidas.`);
@@ -382,13 +471,22 @@ export function validateCatalog(catalog, registry) {
       }
     };
     const approved = p.status === 'approved';
+    // Lo que el requisito de una ficha aprobada escrita a mano ya dice que falta: para una importada ese requisito no
+    // existe, así que un campo vacío lo dice el propio campo.
+    const required = approved && !imported;
     line('name', p.name, true);
-    line('model', p.model, true);
-    line('description', p.description, approved);
-    line('saleUnit', p.saleUnit, approved);
+    line('model', p.model, !imported);
+    line('description', p.description, required);
+    line('saleUnit', p.saleUnit, required);
     if (p.characteristics !== undefined && !Array.isArray(p.characteristics)) {
-      if (!approved) errors.push(`${path}.characteristics: debe ser una lista de textos.`);
-    } else (p.characteristics ?? []).forEach((value, i) => line(`characteristics[${i}]`, value, approved));
+      if (!required) errors.push(`${path}.characteristics: debe ser una lista de textos.`);
+    } else {
+      if (imported && Array.isArray(p.characteristics)) {
+        if (p.characteristics.length === 0) errors.push(`${path}.characteristics: está vacía; si el producto no tiene características, quita la clave.`);
+        if (p.characteristics.length > MAX_IMPORTED_CHARACTERISTICS) errors.push(`${path}.characteristics: tiene ${p.characteristics.length} características y el máximo es ${MAX_IMPORTED_CHARACTERISTICS}.`);
+      }
+      (p.characteristics ?? []).forEach((value, i) => line(`characteristics[${i}]`, value, required));
+    }
     // Cada documento, con su posición: su etiqueta y su dirección.
     if (Array.isArray(p.documents)) p.documents.forEach((d, i) => {
       const entry = `${path}.documents[${i}]`;
@@ -404,6 +502,7 @@ export function validateCatalog(catalog, registry) {
     });
     if (p.image !== undefined) inspectImage(p.image, path, errors, line);
     if (p.standards !== undefined) inspectStandards(p.standards, path, errors, line);
+    if (p.specifications !== undefined) inspectSpecifications(p.specifications, path, errors, line);
 
     // Nombres únicos en todo el catálogo, también entre borradores: «Cotizar mi lista» nombra los controles de cada
     // renglón con el nombre del producto y la etiqueta de su variante (`rowControlNames` en quote-list.mjs), y dos
@@ -442,6 +541,10 @@ export function validateCatalog(catalog, registry) {
         if (!isRecord(v)) continue;
         unknownKeys(v, variantKeys, `${path}.variants[${i}]`, errors);
         line(`variants[${i}].label`, v.label, true);
+        // Una etiqueta se lee entera en la ficha y en la lista de cotización: de 120 caracteres como máximo, contados
+        // como los lee una persona.
+        if (isText(v.label) && readLength(v.label) > MAX_VARIANT_LABEL_LENGTH) errors.push(`${path}.variants[${i}].label: tiene ${readLength(v.label)} caracteres y el máximo es ${MAX_VARIANT_LABEL_LENGTH}; escribe una etiqueta más corta.`);
+        if (typeof v.id === 'string' && v.id.length > MAX_ID_LENGTH) errors.push(`${path}.variants[${i}].id: tiene ${v.id.length} caracteres y el máximo es ${MAX_ID_LENGTH}; escribe un id más corto: la lista de cotización no guarda uno más largo.`);
         // El código de la variante es opcional (muchos fabricantes publican las tallas sin un código para cada una);
         // si la clave está, lleva un código: vacía no significa «sin código».
         if (Object.hasOwn(v, 'manufacturerCode')) line(`variants[${i}].manufacturerCode`, v.manufacturerCode, false,
@@ -452,8 +555,11 @@ export function validateCatalog(catalog, registry) {
       }
     }
     if (p.status !== 'approved') continue;
-    if (!isText(p.description) || !isText(p.saleUnit)) errors.push(`${path}: falta descripción o unidad de venta.`);
-    if (!Array.isArray(p.characteristics) || p.characteristics.length < 3 || p.characteristics.length > 5 || p.characteristics.some(v => !isText(v))) errors.push(`${path}: requiere de 3 a 5 características verificadas.`);
+    // El texto editorial de una ficha aprobada escrita a mano. Una importada lleva el que publica el fabricante, o nada.
+    if (!imported) {
+      if (!isText(p.description) || !isText(p.saleUnit)) errors.push(`${path}: falta descripción o unidad de venta.`);
+      if (!Array.isArray(p.characteristics) || p.characteristics.length < 3 || p.characteristics.length > 5 || p.characteristics.some(v => !isText(v))) errors.push(`${path}: requiere de 3 a 5 características verificadas.`);
+    }
     if (!p.source) errors.push(`${path}: falta fuente revisada.`);
     if (!hasApproval(p)) errors.push(`${path}: falta aprobación comercial.`);
     // La foto es opcional: sin `image`, la ficha se publica con el pictograma de su categoría. Su forma ya se revisó
@@ -465,17 +571,23 @@ export function validateCatalog(catalog, registry) {
   return errors;
 }
 
-/** Exportación explícita: no expone aprobador ni controles internos. */
+/**
+ * Exportación explícita: no expone aprobador ni controles internos. Lo que una ficha importada puede no llevar llega
+ * vacío, con las mismas claves: `model`, `description` y `saleUnit` como `''`, `characteristics` como `[]`; la página
+ * no imprime lo vacío.
+ */
 export function getPublishedProducts(catalog, registry) {
   const errors = validateCatalog(catalog, registry);
   if (errors.length) throw new Error(errors.join('\n'));
   return catalog.products.filter(p => p.status === 'approved').map(p => ({
-    id: p.id, brandId: p.brandId, model: p.model, name: p.name,
-    categoryIds: [...p.categoryIds], description: p.description,
-    characteristics: [...p.characteristics], saleUnit: p.saleUnit,
+    id: p.id, brandId: p.brandId, model: p.model ?? '', name: p.name,
+    categoryIds: [...p.categoryIds], description: p.description ?? '',
+    characteristics: [...(p.characteristics ?? [])], saleUnit: p.saleUnit ?? '',
     variants: (p.variants ?? []).map(v => ({ id: v.id, label: v.label, ...(v.manufacturerCode !== undefined && { manufacturerCode: v.manufacturerCode }) })),
     // De cada norma, solo su texto: la fuente no se publica.
     standards: (p.standards ?? []).map(s => s.text),
+    // Cada fila de especificaciones, con su nombre y su valor; sin especificaciones, una lista vacía.
+    specifications: (p.specifications ?? []).map(row => ({ name: row.name, value: row.value })),
     // Sin foto, `null`: la tarjeta y la ficha muestran el pictograma de la categoría.
     image: p.image === undefined ? null : publicImage(p.image),
     documents: (p.documents ?? []).map(d => ({ label: d.label, url: d.url })),
@@ -504,7 +616,7 @@ export function getRetiredProducts(catalog, registry) {
   const errors = validateCatalog(catalog, registry);
   if (errors.length) throw new Error(errors.join('\n'));
   return catalog.products.filter(isPublicRetired).map(p => ({
-    id: p.id, brandId: p.brandId, model: p.model, name: p.name, categoryIds: [...p.categoryIds],
+    id: p.id, brandId: p.brandId, model: p.model ?? '', name: p.name, categoryIds: [...p.categoryIds],
   }));
 }
 
@@ -543,7 +655,7 @@ export function photoSourceErrors(catalog, registry) {
     const known = hosts.length
       ? (hosts.length === 1 ? `el sitio de ${source.name} en el registro es ${hosts[0]}` : `los sitios de ${source.name} en el registro son ${hosts.slice(0, -1).join(', ')} y ${hosts.at(-1)}`)
       : `${source.name} no tiene en el registro ningún sitio verificado como accesible`;
-    errors.push(`products[${index}] (${product.id}).image.sourceUrl: la foto viene de ${found}, pero ${known}. La ficha muestra bajo la foto un crédito que enlaza esa página: escribe la página del sitio del fabricante de donde viene la foto, o agrega ese sitio a la marca en el registro de investigación, con su verificación.`);
+    errors.push(`${recordLabel(catalog, index)} (${product.id}).image.sourceUrl: la foto viene de ${found}, pero ${known}. La ficha muestra bajo la foto un crédito que enlaza esa página: escribe la página del sitio del fabricante de donde viene la foto, o agrega ese sitio a la marca en el registro de investigación, con su verificación.`);
   }
   return errors;
 }

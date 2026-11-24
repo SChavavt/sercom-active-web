@@ -616,3 +616,184 @@ test('una norma es una designación: una sola palabra sin número se rechaza; va
     for (const text of ['Aprobado por NIOSH', 'Norma sintética', 'Z87', 'EN388', 'Categoría III', 'Clase E']) assert.deepEqual(errorsOf({ status, standards: [norm(text)] }), [], `${status} ${text}`);
   }
 });
+
+// --- Procedencia: fichas escritas a mano y fichas importadas (src/data/importado/) -------------------------------------
+// Una ficha importada llega al validador dentro del catálogo unido (`mergeCatalog`), que dice de qué archivo viene.
+const { mergeCatalog } = await import('../src/lib/catalog-merge.mjs');
+const policy = await import('../src/lib/catalog-policy.mjs');
+const IMPORTED_FILE = 'src/data/importado/test-brand.json';
+/** Una ficha con solo su identidad: nombre, marca, categoría, estado, fuente y aprobación. Sin modelo. */
+function identity(index, change = {}) {
+  return {
+    id: `test-importado-${index}`, brandId: 'test-brand', name: `Producto importado de prueba ${index}`,
+    categoryIds: ['test-category'], status: 'approved',
+    source: { url: 'https://example.invalid/importado', checkedOn: '2026-11-18' },
+    approval: { by: 'Revisor de prueba', on: '2026-11-18', supplyConfirmed: true },
+    ...change,
+  };
+}
+/** El catálogo unido: las fichas escritas a mano dadas (sin ninguna, ninguna) y un archivo importado con `records`. */
+function mergedWith(records, handWritten = []) {
+  const catalog = fixture();
+  catalog.products = handWritten;
+  const merged = mergeCatalog(catalog, [{ file: IMPORTED_FILE, data: { schemaVersion: 1, brandId: 'test-brand', products: records } }]);
+  assert.deepEqual(merged.errors, []);
+  return merged.catalog;
+}
+const importedErrors = (records, handWritten) => validateCatalog(mergedWith(records, handWritten), registry);
+const AT = 'importado/test-brand.json: products[0]';
+
+test('una ficha importada aprobada o en borrador con solo su identidad es válida; la misma ficha escrita a mano no', () => {
+  for (const status of ['approved', 'draft']) {
+    assert.deepEqual(importedErrors([identity(0, { status })]), [], status);
+    const handWritten = fixture();
+    handWritten.products = [identity(0, { status })];
+    const today = ['products[0]: modelo vacío o duplicado en la misma marca.'];
+    if (status === 'approved') today.push('products[0]: falta descripción o unidad de venta.', 'products[0]: requiere de 3 a 5 características verificadas.');
+    assert.deepEqual(validateCatalog(handWritten, registry), today, status);
+  }
+});
+
+test('una ficha importada puede no llevar descripción, unidad ni características; si un campo está, no va vacío', () => {
+  for (const status of ['approved', 'draft']) {
+    const one = change => importedErrors([identity(0, { status, ...change })]);
+    assert.deepEqual(one({ description: '' }), [`${AT}.description: está vacío; escríbelo o quítalo.`], status);
+    assert.deepEqual(one({ saleUnit: '' }), [`${AT}.saleUnit: está vacío; escríbelo o quítalo.`], status);
+    assert.deepEqual(one({ description: '   ' }), [`${AT}.description: está vacío; escríbelo o quítalo.`], status);
+    assert.deepEqual(one({ characteristics: [] }), [`${AT}.characteristics: está vacía; si el producto no tiene características, quita la clave.`], status);
+    assert.deepEqual(one({ characteristics: ['Dato sintético A', ''] }), [`${AT}.characteristics[1]: está vacío; escríbelo o quítalo.`], status);
+    assert.deepEqual(one({ characteristics: 'Dato sintético A' }), [`${AT}.characteristics: debe ser una lista de textos.`], status);
+    assert.deepEqual(one({ description: 7 }), [`${AT}.description: debe ser un texto.`], status);
+    // De 1 a 8 características.
+    const characteristics = n => Array.from({ length: n }, (_, i) => `Dato sintético ${i + 1}`);
+    for (const n of [1, 2, 5, 8]) assert.deepEqual(one({ characteristics: characteristics(n) }), [], `${status}, ${n}`);
+    assert.deepEqual(one({ characteristics: characteristics(9) }), [`${AT}.characteristics: tiene 9 características y el máximo es 8.`], status);
+    assert.deepEqual(one({ characteristics: characteristics(12) }), [`${AT}.characteristics: tiene 12 características y el máximo es 8.`], status);
+    // Con todo, como una escrita a mano: válida.
+    assert.deepEqual(one({ model: 'IMP-1', description: 'Texto sintético.', saleUnit: 'pieza', characteristics: characteristics(3) }), [], status);
+    // Lo que no depende de la procedencia sigue igual: una unidad mal escrita, un texto con espacios de más.
+    assert.deepEqual(one({ saleUnit: 'piezas' }), [`${AT}.saleUnit: la primera palabra va en singular; cambia «piezas» por «pieza».`], status);
+    assert.deepEqual(one({ description: 'Dos  espacios.' }), [`${AT}.description: tiene espacios de más, un salto de línea o un carácter invisible; escríbelo en una sola línea.`], status);
+  }
+  // Una escrita a mano aprobada con esos mismos campos vacíos recibe los mensajes de hoy, sin uno más.
+  const handWritten = errorsOf({ description: '', saleUnit: '', characteristics: [] });
+  assert.deepEqual(handWritten, ['products[0]: falta descripción o unidad de venta.', 'products[0]: requiere de 3 a 5 características verificadas.']);
+  assert.deepEqual(errorsOf({ characteristics: ['A', 'B', 'C', 'D', 'E', 'F'] }), ['products[0]: requiere de 3 a 5 características verificadas.']);
+});
+
+test('el modelo de una ficha importada es opcional; si está, no va vacío ni repite el de otra ficha de su marca', () => {
+  assert.deepEqual(importedErrors([identity(0), identity(1)]), [], 'dos sin modelo en la misma marca');
+  assert.deepEqual(importedErrors([identity(0, { model: '' })]), [`${AT}.model: está vacío; escríbelo o quítalo.`]);
+  assert.deepEqual(importedErrors([identity(0, { model: 5 })]), [`${AT}.model: debe ser un texto.`]);
+  assert.deepEqual(importedErrors([identity(0, { model: 'IMP 1 ' })]), [`${AT}.model: tiene espacios de más, un salto de línea o un carácter invisible; escríbelo en una sola línea.`]);
+  assert.deepEqual(importedErrors([identity(0, { model: 'IMP-1' }), identity(1, { model: 'imp-1' })]),
+    ['importado/test-brand.json: products[1].model: repite el modelo de importado/test-brand.json: products[0] en la misma marca; cada producto lleva su propio código.']);
+  // Contra una escrita a mano: el mensaje nombra las dos fichas.
+  const [hand] = catalogWith({ model: 'TEST-001' }).products;
+  assert.deepEqual(importedErrors([identity(0, { model: 'TEST-001' })], [hand]),
+    [`${AT}.model: repite el modelo de products[0] en la misma marca; cada producto lleva su propio código.`]);
+  // Una escrita a mano y una importada sin modelo no se comparan por el modelo que no tienen.
+  assert.deepEqual(importedErrors([identity(0)], [hand]), []);
+  // Escrita a mano: sin modelo, el mensaje de hoy.
+  const { model: _model, ...withoutModel } = hand;
+  assert.deepEqual(importedErrors([identity(0)], [withoutModel]), ['products[0]: modelo vacío o duplicado en la misma marca.']);
+  // El nombre, único en todo el catálogo, también entre procedencias: el mensaje nombra la otra ficha con su archivo.
+  assert.deepEqual(importedErrors([identity(0), identity(1, { name: 'Producto importado de prueba 0' })]),
+    ['importado/test-brand.json: products[1].name: repite el nombre de importado/test-brand.json: products[0]; cada producto necesita un nombre propio.']);
+  assert.deepEqual(importedErrors([identity(0, { name: hand.name })], [hand]),
+    [`${AT}.name: repite el nombre de products[0]; cada producto necesita un nombre propio.`]);
+});
+
+test('el id de un producto y el de una variante tienen 120 caracteres como máximo, en cualquier estado y procedencia', () => {
+  assert.equal(policy.MAX_ID_LENGTH, 120);
+  const id = length => `a${'-b'.repeat((length - 1) / 2)}`.padEnd(length, 'c');
+  assert.equal(id(120).length, 120);
+  assert.equal(id(121).length, 121);
+  for (const status of STATUSES) {
+    assert.deepEqual(errorsOf({ status, id: id(120) }).filter(e => e.includes('.id:')), [], status);
+    assert.deepEqual(errorsOf({ status, id: id(121) }).filter(e => e.includes('.id:')),
+      ['products[0].id: tiene 121 caracteres y el máximo es 120; escribe un id más corto: la lista de cotización no guarda uno más largo.'], status);
+    assert.deepEqual(importedErrors([identity(0, { status, id: id(120) })]), [], status);
+    assert.deepEqual(importedErrors([identity(0, { status, id: id(121) })]),
+      [`${AT}.id: tiene 121 caracteres y el máximo es 120; escribe un id más corto: la lista de cotización no guarda uno más largo.`], status);
+    const variant = variantId => [{ id: variantId, label: 'Talla única' }];
+    assert.deepEqual(errorsOf({ status, variants: variant(id(120)) }).filter(e => e.includes('variants')), [], status);
+    assert.deepEqual(errorsOf({ status, variants: variant(id(121)) }).filter(e => e.includes('variants')),
+      ['products[0].variants[0].id: tiene 121 caracteres y el máximo es 120; escribe un id más corto: la lista de cotización no guarda uno más largo.'], status);
+    assert.deepEqual(importedErrors([identity(0, { status, variants: variant(id(121)) })]),
+      [`${AT}.variants[0].id: tiene 121 caracteres y el máximo es 120; escribe un id más corto: la lista de cotización no guarda uno más largo.`], status);
+  }
+});
+
+test('la etiqueta de una variante tiene 120 caracteres como máximo, contados como los lee una persona', () => {
+  assert.equal(policy.MAX_VARIANT_LABEL_LENGTH, 120);
+  const label = length => `Talla ${'x'.repeat(length - 6)}`;
+  for (const status of STATUSES) {
+    assert.deepEqual(errorsOf({ status, variants: [{ id: 'v-1', label: label(120) }] }).filter(e => e.includes('variants')), [], status);
+    assert.deepEqual(errorsOf({ status, variants: [{ id: 'v-1', label: label(121) }] }).filter(e => e.includes('variants')),
+      ['products[0].variants[0].label: tiene 121 caracteres y el máximo es 120; escribe una etiqueta más corta.'], status);
+    assert.deepEqual(importedErrors([identity(0, { status, variants: [{ id: 'v-1', label: label(121) }] })]),
+      [`${AT}.variants[0].label: tiene 121 caracteres y el máximo es 120; escribe una etiqueta más corta.`], status);
+  }
+  // Una letra acentuada descompuesta cuenta como una: 120 «é» escritas con dos puntos de código cada una pasan.
+  assert.deepEqual(errorsOf({ status: 'draft', variants: [{ id: 'v-1', label: 'e\u0301'.repeat(120) }] }).filter(e => e.includes('variants')), []);
+  assert.deepEqual(errorsOf({ status: 'draft', variants: [{ id: 'v-1', label: 'e\u0301'.repeat(121) }] }).filter(e => e.includes('variants')),
+    ['products[0].variants[0].label: tiene 121 caracteres y el máximo es 120; escribe una etiqueta más corta.']);
+});
+
+const ROW = (name, value) => ({ name, value });
+const ROWS = n => Array.from({ length: n }, (_, i) => ROW(`Dato ${i + 1}`, `Valor sintético ${i + 1}`));
+const specErrors = (specifications, status = 'draft') => errorsOf({ status, specifications }).filter(e => e.includes('specifications'));
+
+test('las especificaciones son de 1 a 24 filas, cada una con name y value y ninguna otra clave, en cualquier estado', () => {
+  assert.equal(policy.MAX_SPECIFICATIONS, 24);
+  for (const status of STATUSES) {
+    assert.deepEqual(specErrors(ROWS(1), status), [], status);
+    assert.deepEqual(specErrors(ROWS(24), status), [], status);
+    assert.deepEqual(specErrors([], status), ['products[0].specifications: está vacía; si el producto no tiene especificaciones, quita la clave.'], status);
+    assert.deepEqual(specErrors(ROWS(25), status), ['products[0].specifications: tiene 25 filas y el máximo es 24; deja las principales.'], status);
+  }
+  assert.deepEqual(specErrors({ name: 'Material', value: 'Nylon' }), ['products[0].specifications: debe ser una lista de filas, cada una con name y value.']);
+  assert.deepEqual(specErrors(['Material: Nylon']), ['products[0].specifications[0]: debe ser un objeto con name y value.']);
+  assert.deepEqual(specErrors([{ name: 'Material', value: 'Nylon', unit: 'mm' }]), ['products[0].specifications[0].unit: campo no definido.']);
+  assert.deepEqual(specErrors([{ name: 'Material' }]), ['products[0].specifications[0].value: falta; escribe el valor de la fila como lo publica el fabricante.']);
+  assert.deepEqual(specErrors([{ value: 'Nylon' }]), ['products[0].specifications[0].name: falta; escribe el nombre de la fila como lo publica el fabricante.']);
+  assert.deepEqual(specErrors([ROW('', 'Nylon')]), ['products[0].specifications[0].name: está vacío; escribe el nombre de la fila o quita la fila.']);
+  assert.deepEqual(specErrors([ROW('Material', ' ')]), ['products[0].specifications[0].value: está vacío; escribe el valor de la fila o quita la fila.']);
+  assert.deepEqual(specErrors([ROW('Material', 3)]), ['products[0].specifications[0].value: debe ser un texto.']);
+  assert.deepEqual(specErrors([ROW('Material', 'Banda de nylon\nde 20 mm')]), ['products[0].specifications[0].value: tiene espacios de más, un salto de línea o un carácter invisible; escríbelo en una sola línea.']);
+});
+
+test('el nombre de una fila tiene 60 caracteres y su valor 200, contados como los lee una persona; un nombre no se repite', () => {
+  assert.equal(policy.MAX_SPECIFICATION_NAME_LENGTH, 60);
+  assert.equal(policy.MAX_SPECIFICATION_VALUE_LENGTH, 200);
+  const text = length => `Dato ${'n'.repeat(length - 5)}`;
+  assert.deepEqual(specErrors([ROW(text(60), text(200))]), []);
+  assert.deepEqual(specErrors([ROW(text(61), 'Nylon')]), ['products[0].specifications[0].name: tiene 61 caracteres y el máximo es 60; escribe el nombre de la fila más corto.']);
+  assert.deepEqual(specErrors([ROW('Material', text(201))]), ['products[0].specifications[0].value: tiene 201 caracteres y el máximo es 200; escribe el valor de la fila más corto.']);
+  // Una letra acentuada, compuesta o descompuesta, es un carácter.
+  assert.deepEqual(specErrors([ROW(`Dato ${'é'.repeat(55)}`, `Valor ${'e\u0301'.repeat(194)}`)]), []);
+  assert.deepEqual(specErrors([ROW('Material', 'Nylon'), ROW('MATERIAL', 'Poliéster')]), ['products[0].specifications[1].name: repite la fila de specifications[0]; escribe cada fila una vez.']);
+  assert.deepEqual(specErrors([ROW('Tamaño', '20 mm'), ROW('Material', 'Nylon'), ROW('tamano', '30 mm')]), ['products[0].specifications[2].name: repite la fila de specifications[0]; escribe cada fila una vez.']);
+  // Dos filas con el mismo valor sí pueden ir.
+  assert.deepEqual(specErrors([ROW('Ancho', '20 mm'), ROW('Alto', '20 mm')]), []);
+  // En una ficha importada, el mensaje la nombra con su archivo.
+  assert.deepEqual(importedErrors([identity(0, { specifications: [] })]), [`${AT}.specifications: está vacía; si el producto no tiene especificaciones, quita la clave.`]);
+});
+
+test('lo publicado de una ficha importada lleva las mismas claves, con lo que falta vacío, y sus especificaciones', () => {
+  const catalog = mergedWith([identity(0), identity(1, { model: 'IMP-1', description: 'Texto sintético.', saleUnit: 'pieza', characteristics: ['Dato sintético A'], specifications: [ROW('Material', 'Nylon')] })]);
+  const [bare, full] = getPublishedProducts(catalog, registry);
+  assert.deepEqual(Object.keys(bare), Object.keys(full));
+  assert.equal(bare.model, '');
+  assert.equal(bare.description, '');
+  assert.equal(bare.saleUnit, '');
+  assert.deepEqual(bare.characteristics, []);
+  assert.deepEqual(bare.specifications, []);
+  assert.deepEqual(full.specifications, [{ name: 'Material', value: 'Nylon' }]);
+  assert.equal(full.model, 'IMP-1');
+  for (const product of [bare, full]) assert.equal(['origins', 'file', 'index', 'source', 'approval'].some(key => key in product), false);
+  // Una escrita a mano también publica sus especificaciones; sin ellas, una lista vacía.
+  assert.deepEqual(getPublishedProducts(catalogWith({}), registry)[0].specifications, []);
+  assert.deepEqual(getPublishedProducts(catalogWith({ specifications: ROWS(2) }), registry)[0].specifications, [ROW('Dato 1', 'Valor sintético 1'), ROW('Dato 2', 'Valor sintético 2')]);
+});

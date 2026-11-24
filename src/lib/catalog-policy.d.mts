@@ -34,7 +34,35 @@ export function isHttpsAddress(value: unknown): value is string;
 /** El mensaje de una dirección con un problema, con el campo, el problema y qué hacer; `null` si está bien. */
 export function addressError(path: string, value: unknown, todo: string): string | null;
 
-/** Valida el archivo editorial completo antes de producir una salida pública. Devuelve los errores. */
+/** Largo máximo del id de un producto o de una variante: el de la lista de cotización (`quote-list.mjs`). */
+export const MAX_ID_LENGTH: number;
+
+/** Normas que puede llevar una ficha como máximo. */
+export const MAX_STANDARDS: number;
+
+/** Largo máximo de la designación de una norma. */
+export const MAX_STANDARD_LENGTH: number;
+
+/** Filas de especificaciones que puede llevar una ficha como máximo. */
+export const MAX_SPECIFICATIONS: number;
+
+/** Largo máximo del nombre de una fila de especificaciones, contado como lo lee una persona. */
+export const MAX_SPECIFICATION_NAME_LENGTH: number;
+
+/** Largo máximo del valor de una fila de especificaciones, contado como lo lee una persona. */
+export const MAX_SPECIFICATION_VALUE_LENGTH: number;
+
+/** Características que puede llevar una ficha importada como máximo. */
+export const MAX_IMPORTED_CHARACTERISTICS: number;
+
+/** Largo máximo de la etiqueta de una variante, contado como lo lee una persona. */
+export const MAX_VARIANT_LABEL_LENGTH: number;
+
+/**
+ * Valida el catálogo completo (catalog.json, o el catálogo unido con los archivos importados) antes de producir una
+ * salida pública. Las reglas que dependen de la procedencia de una ficha se leen de `catalog.origins`. Devuelve los
+ * errores.
+ */
 export function validateCatalog(catalog: unknown, registry: BrandScope): string[];
 
 /** Exportación explícita: solo fichas aprobadas y solo campos públicos. Lanza un error si el catálogo no es válido. */

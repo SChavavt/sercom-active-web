@@ -34,6 +34,7 @@ import { lstat, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { imageMetadata } from 'astro/assets/utils';
 import sharp from 'sharp';
+import { recordLabel } from '../src/lib/catalog-merge.mjs';
 
 /** Carpeta de las fotos, relativa a la raíz del proyecto, como la nombran los mensajes. */
 export const PHOTO_FOLDER = 'src/assets/productos';
@@ -76,7 +77,7 @@ function endOf(data, format) {
 
 /**
  * Revisa la carpeta de fotos contra el catálogo y devuelve los mensajes de error (ninguno si todo está bien).
- * @param {unknown} catalog el contenido de src/data/catalog.json
+ * @param {unknown} catalog el catálogo unido (src/data/catalog.json y los archivos importados) o solo catalog.json
  * @param {string} folder ruta de la carpeta de fotos en el disco
  * @param {string} [label] cómo la nombran los mensajes
  * @returns {Promise<string[]>}
@@ -90,7 +91,7 @@ export async function checkProductPhotos(catalog, folder, label = PHOTO_FOLDER) 
     const file = isRecord(product) && isRecord(product.image) ? product.image.file : undefined;
     if (typeof file !== 'string') return;
     if (!users.has(file)) users.set(file, []);
-    users.get(file).push({ path: `products[${index}]`, status: product.status });
+    users.get(file).push({ path: recordLabel(catalog, index), status: product.status });
   });
 
   let entries = [];

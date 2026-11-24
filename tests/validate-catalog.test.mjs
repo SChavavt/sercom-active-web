@@ -331,3 +331,21 @@ test('un archivo importado que no es JSON válido y una subcarpeta son errores q
     'importado/sub: es una carpeta; los archivos importados van directamente en importado/ (la compilación no lee las subcarpetas).',
   ]);
 });
+
+test('una ficha importada que rompe una regla se nombra con su archivo y su posición en él, en cada revisión', async () => {
+  const result = await validateImported({
+    'ansell.json': importedFile('ansell', [
+      imported(1),
+      imported(2, { model: '' }),
+      imported(3, { description: 'Pide informes al 55 1234 5678.' }),
+      imported(4, { image: { file: 'guante-importado-que-no-existe.jpg', alt: 'Guante importado de prueba', sourceUrl: 'https://example.invalid/foto', usageConfirmed: true } }),
+    ]),
+  });
+  assert.deepEqual(result.errors, [
+    'importado/ansell.json: products[1].model: está vacío; escríbelo o quítalo.',
+    'importado/ansell.json: products[2].description (ansell-importado-3): R-RULE-24, número con forma de teléfono: «55 1234 5678». Un número así va en model o en el manufacturerCode de su variante, no en el texto; escríbelo de otra forma.',
+    'importado/ansell.json: products[3].image.file: «guante-importado-que-no-existe.jpg» no está en src/assets/productos/; agrega la foto con ese nombre exacto (también las mayúsculas y minúsculas) o corrige el nombre.',
+    result.errors.at(-1),
+  ]);
+  assert.match(result.errors.at(-1), /^importado\/ansell\.json: products\[3\] \(ansell-importado-4\)\.image\.sourceUrl: la foto viene de example\.invalid, pero /);
+});

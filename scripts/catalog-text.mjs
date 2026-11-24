@@ -32,6 +32,7 @@
 // palabra que una regla rechaza (un modelo que ES esa palabra), el mensaje lo muestra y la excepción se diseña entonces,
 // con ese caso a la vista.
 import { addressFindings, emailAddresses, phoneShapedNumbers, registryFindings, registryLeaks, textFindings } from './scan-dist.mjs';
+import { recordLabel } from '../src/lib/catalog-merge.mjs';
 
 const isRecord = value => typeof value === 'object' && value !== null && !Array.isArray(value);
 const list = value => (Array.isArray(value) ? value : []);
@@ -83,7 +84,7 @@ function addressFields(product) {
 
 /**
  * Revisa el texto de cada ficha del catálogo, en cualquier estado.
- * @param {unknown} catalog Contenido de src/data/catalog.json.
+ * @param {unknown} catalog El catálogo unido (src/data/catalog.json y los archivos importados) o solo catalog.json.
  * @param {{ registry: unknown, brands: unknown, examples?: unknown }} sources El registro de investigación,
  *   src/data/brands.json y el archivo de ejemplos (sus códigos no van en una dirección publicada).
  * @returns {string[]} Un mensaje por problema, con la ficha, el campo, la regla y qué hacer; lista vacía si no hay.
@@ -95,7 +96,8 @@ export function reviewCatalogText(catalog, { registry, brands, examples = [] }) 
   products.forEach((product, index) => {
     if (!isRecord(product)) return;
     const named = typeof product.id === 'string' && product.id.trim() ? ` (${product.id})` : '';
-    const at = field => `products[${index}].${field}${named}`;
+    // «products[3]» para una ficha escrita a mano; «importado/golden-eagle.json: products[12]» para una importada.
+    const at = field => `${recordLabel(catalog, index)}.${field}${named}`;
 
     for (const [field, value, kind] of textFields(product)) {
       for (const { id, title, found } of textFindings(value, { skip: kind === 'standard' ? ['R-RULE-04'] : [] })) {
