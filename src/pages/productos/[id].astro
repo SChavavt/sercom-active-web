@@ -154,10 +154,13 @@ const moreOdd = more.items.length % 2 === 1;
             )}
           </dd>
         </div>
-        <div class="data__row">
-          <dt class="data__key label">Código</dt>
-          <dd class="data__value"><span class="producto__code t-code">{product.code}</span></dd>
-        </div>
+        {/* Un producto importado sin código propio (`code: ''`) no lleva la fila. */}
+        {product.code && (
+          <div class="data__row">
+            <dt class="data__key label">Código</dt>
+            <dd class="data__value"><span class="producto__code t-code">{product.code}</span></dd>
+          </div>
+        )}
         {product.saleUnit && (
           <div class="data__row">
             <dt class="data__key label">Unidad de venta</dt>

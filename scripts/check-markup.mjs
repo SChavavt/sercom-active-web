@@ -1380,11 +1380,17 @@ export const CHECKS = [
   },
   {
     id: 'V-06',
-    title: 'En la línea marca · código de una tarjeta de producto, el separador va unido a la marca con un espacio de no separación: el renglón solo puede partirse después del separador',
+    title: 'En la línea marca · código de una tarjeta de producto, el separador va unido a la marca con un espacio de no separación: el renglón solo puede partirse después del separador; sin código, la marca va sola',
     page(page) {
       const problems = [];
       for (const meta of page.elements.filter(element => hasClass(element, 'product__meta'))) {
         const text = rawText(meta);
+        // Un producto importado sin código propio: la marca sola, sin separador ni un elemento de código vacío.
+        const separator = text.includes('·');
+        const codes = allElements(meta).filter(element => hasClass(element, 't-code'));
+        if ((separator || codes.length) && !codes.some(code => textOf(code))) {
+          problems.push(`la línea «${textOf(meta)}» lleva ${separator ? 'el separador' : 'un elemento de código'} sin código: una tarjeta sin código lleva la marca sola, sin separador ni elemento de código`);
+        }
         for (let at = text.indexOf('·'); at !== -1; at = text.indexOf('·', at + 1)) {
           // El espacio que va justo antes del separador: solo espacios de no separación, y al menos uno.
           const before = /\s*$/.exec(text.slice(0, at))[0];

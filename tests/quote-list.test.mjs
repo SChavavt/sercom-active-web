@@ -893,3 +893,25 @@ test('isRepeatedPress: el clic que el navegador cuenta como parte del mismo clic
   assert.equal(isRepeatedPress(first, press(650)), false);
   assert.equal(isRepeatedPress(null, press(650), true), false);
 });
+
+test('un producto sin código propio pasa por el índice, la lista y el mensaje sin un código vacío; una variante cuya etiqueta es su código se escribe una vez', async () => {
+  const { listItem } = await import('../src/lib/contact-core.mjs');
+  const family = {
+    id: 'respirador-sintetico', name: 'Respirador sintético de prueba', brandName: 'Marca Alfa', code: '', url: '/productos/respirador-sintetico/', saleUnit: '', isExample: false,
+    variants: [{ id: 'ab-1', label: 'AB-1', code: 'AB-1' }, { id: 'mediano', label: 'Mediano', code: 'AB-2' }],
+  };
+  const built = buildQuoteIndex([family], [{ id: 'retirado-sintetico', name: 'Retirado sintético', brandName: 'Marca Alfa', code: '', url: '/productos/retirado-sintetico/', isExample: false }]);
+  assert.equal(built.products[0].code, '');
+  assert.equal(built.retired[0].code, '');
+  assert.deepEqual(parseQuoteIndex(jsonForScript(built)), built);
+  // La variante cuya etiqueta es su código: una vez; la otra, con su código entre paréntesis.
+  assert.equal(variantText(family, family.variants[0]), 'AB-1');
+  assert.equal(variantText(family, family.variants[1]), 'Mediano (AB-2)');
+  const row = variant => ({ status: 'ok', product: built.products[0], line: { quantity: 2 }, unit: 'pieza', variant });
+  const items = listMessageItems([row(built.products[0].variants[0]), row(built.products[0].variants[1])]);
+  assert.deepEqual(items.map(listItem), ['Marca Alfa (Respirador sintético de prueba), 2 piezas, AB-1', 'Marca Alfa (Respirador sintético de prueba), 2 piezas, Mediano (AB-2)']);
+  // Los nombres de los controles de un renglón dicen la etiqueta, nunca el código.
+  assert.deepEqual(rowControlNames([row(built.products[0].variants[0])]).map(names => names.row), ['Respirador sintético de prueba, AB-1']);
+  // Sin unidad de venta, las de siempre, la primera elegida.
+  assert.deepEqual(unitOptions(family.saleUnit), STANDARD_UNITS);
+});

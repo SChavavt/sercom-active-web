@@ -752,3 +752,24 @@ test('la línea de comandos termina con 1 si hay problemas, 0 si no y 2 si la ca
     await Promise.all([good, bad, empty].map(removeTree));
   }
 });
+
+// ---------------------------------------------------------------------------------------------------
+// V-06: una tarjeta sin código (un producto importado sin código propio) lleva la marca sola
+// ---------------------------------------------------------------------------------------------------
+
+test('V-06: una tarjeta sin código lleva la marca sola; un separador sin código después, o un código vacío, fallan', async () => {
+  // Como la escribe ProductCard con `code: ''`: la marca sola, sin separador ni elemento de código.
+  assert.deepEqual(await check({ 'catalogo/index.html': page({}, card('Marca de ejemplo')) }, { ids: ['V-06'] }), []);
+  const bad = [
+    // Lo que escribía ProductCard con un código vacío: el separador y un elemento de código sin texto.
+    'Marca de ejemplo<span class="sep" aria-hidden="true">&nbsp;·</span> <span class="t-code"></span>',
+    'Marca de ejemplo<span class="sep" aria-hidden="true">&nbsp;·</span> <span class="t-code"> </span>',
+    'Marca de ejemplo<span class="sep" aria-hidden="true">&nbsp;·</span>',
+    'Marca de ejemplo <span class="t-code"></span>',
+  ];
+  for (const meta of bad) {
+    const problems = await check({ 'catalogo/index.html': page({}, card(meta)) }, { ids: ['V-06'] });
+    assert.equal(problems.length, 1, meta);
+    assert.match(problems[0].message, /sin código/, meta);
+  }
+});

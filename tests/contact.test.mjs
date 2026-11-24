@@ -441,3 +441,13 @@ test('al compilar, un error de los datos de contacto dice en qué archivo se cor
     assert.throws(() => contactFromBusiness({ ...business, ...changes }), error => reason.test(error.message) && /src\/data\/business\.json/.test(error.message) && error.cause instanceof Error, JSON.stringify(changes));
   }
 });
+
+test('un producto sin código propio se nombra «Marca (Nombre)» en el mensaje y por su marca en el asunto, sin huecos', () => {
+  const family = { brandName: 'Marca de ejemplo', code: '', name: 'Respirador de ejemplo' };
+  const message = messages.product({ ...family, url: pageUrl });
+  assert.equal(message.split('\n')[1], 'Producto: Marca de ejemplo (Respirador de ejemplo)');
+  assert.doesNotMatch(message, / {2}|\( |\(\)| \)/);
+  assert.equal(subjects.product(family), 'Solicitud de cotización: Marca de ejemplo');
+  assert.equal(messages.datasheet(family), `Hola, ${business.contactFirstName}. ¿Me puedes compartir la ficha técnica de Marca de ejemplo (Respirador de ejemplo)?`);
+  assert.equal(messages.retired(family).split('\n')[1], 'Producto: Marca de ejemplo (Respirador de ejemplo)');
+});
