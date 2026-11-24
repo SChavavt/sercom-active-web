@@ -1,0 +1,251 @@
+# Importar el catálogo de un fabricante
+
+El importador convierte lo que se bajó del sitio de un fabricante en las fichas de su marca: el archivo
+`src/data/importado/<brandId>.json`, las fotos en `src/assets/productos/` y un informe,
+`src/data/importado/<brandId>.informe.md`. Lo corre una persona cada vez que se vuelve a bajar una marca. Cómo se unen
+las fichas importadas a las escritas a mano y qué revisa el validador: [`catalogo-y-actualizaciones.md`](catalogo-y-actualizaciones.md),
+sección 11.
+
+## Sus tres leyes
+
+1. **Nada se inventa y nada se reescribe.** Un texto del fabricante entra como lo publicó o no entra. Lo que no pasa una
+   regla del sitio se deja fuera y se cuenta en el informe; nadie (ni una persona ni un programa) completa, traduce o
+   corrige una ficha importada.
+2. **Lo bajado se revisa antes de confiar en ello.** Antes de transformar nada, el importador cuenta lo que no cuadra
+   en la descarga (variantes de otro producto, tablas corridas, páginas caídas, códigos repetidos) y se detiene si los
+   datos parecen mal leídos.
+3. **Cada texto se prueba.** Después de armar cada ficha, el importador busca cada uno de sus textos en la página
+   bajada de ese producto. Si uno no está, se detiene y no escribe nada.
+
+## Lo que lee: la carpeta de la descarga
+
+La carpeta de una marca tiene `productos.jsonl` (un objeto JSON por línea, uno por página de producto) e `imagenes/`
+(las fotos bajadas). Las claves que usa el importador:
+
+| Clave | Qué es |
+| --- | --- |
+| `url` | la página del producto en el sitio del fabricante |
+| `fetchedAt` | cuándo se bajó (su fecha es `source.checkedOn` de la ficha) |
+| `status` | la respuesta HTTP de la página: solo se lee una página que respondió 200 |
+| `lang` | el idioma que declara la página |
+| `title` | el título de la página |
+| `codes` | `[{ label, value }]`: los códigos que publica la página («SKU», «Modelo»…) |
+| `breadcrumbs`, `categories` | la ruta y los nombres de las categorías del fabricante para ese producto |
+| `summary` | el resumen |
+| `description` | una lista de párrafos o de líneas |
+| `features` | una lista de líneas |
+| `specs` | `[{ name, value }]`: la tabla de especificaciones |
+| `variants` | `[{ label, attributes, code, slug? }]` |
+| `norms` | una lista de designaciones de normas |
+| `documents` | `[{ label, url }]` |
+| `images` | `[{ role, url, file, format, width, height, bytes, sha256 }]`; `file` es relativo a la carpeta; solo se usa la de `role: "main"` |
+
+Cualquier clave puede faltar o venir vacía. Una marca puede agregar claves propias (por ejemplo `uvexInName`); las
+demás se ignoran. Una línea que no es JSON detiene la lectura y dice cuál es.
+
+## Cómo se corre
+
+```
+node scripts/importar-catalogo.mjs <brandId> <carpeta> [--simular] [--aceptar-baja]
+```
+
+- `<brandId>` es el id de la marca en `src/data/brands.json` (`golden-eagle`), y la marca necesita su módulo,
+  `scripts/importar/marcas/<brandId>.mjs`.
+- `--simular` hace todo (también convertir las fotos) y no escribe nada. Conviene correrla primero.
+- `--aceptar-baja`: si esta vez salen menos del 80 % de las fichas que tiene el archivo de la marca, el importador se
+  detiene («la descarga parece incompleta»). Con esta opción escribe igual: úsala solo cuando la baja es de verdad.
+
+Lo que imprime cuando termina:
+
+```
+Golden Eagle (golden-eagle): 162 páginas leídas.
+Fichas escritas: 158 (con foto: 158; conservadas de antes: 0; retiradas: 0).
+Omitidas: 4 · fuera de las diez categorías del sitio: 0 · retenidas: 0 · avisos de la revisión: 4.
+Escrito: src/data/importado/golden-eagle.json, su informe src/data/importado/golden-eagle.informe.md y las fotos en src/assets/productos/.
+Para revisar el resultado: npm run check
+```
+
+Cuando se detiene, dice por qué, una razón por línea, termina con código 1 y no escribe nada. Lo que lo detiene: una
+marca que no está en `brands.json`, una marca sin módulo, un módulo con errores, una carpeta sin `productos.jsonl`, una
+línea que no es JSON, un hallazgo de la revisión de lo bajado, la descarga incompleta, un texto que la prueba de origen
+no encuentra, el servidor de las fotos que no está en el registro de investigación y un resultado que no pasa el
+validador del catálogo.
+
+Después de escribir: `npm run check`, y mira el informe.
+
+## Lo que hace con cada página
+
+Cada página termina de una de estas formas, y el informe las cuenta:
+
+- **escrita**: una ficha `approved`, con `approval.by: "Propietario del proyecto"` y `approval.on` de la configuración;
+- **omitida**: una ficha escrita a mano ya tiene ese producto (por su marca y su código, por su página, por su id o por
+  su nombre: la escrita a mano siempre gana y el importador nunca la cambia), o la configuración la deja fuera (`skip`);
+- **fuera de las diez categorías del sitio**: sus categorías del fabricante están marcadas `"out"`; no es un error y
+  nadie tiene que hacer nada;
+- **retenida**: algo impide escribirla (sin código, un código o un nombre que rompe una regla, en inglés, repetido, sin
+  categoría del sitio, un id demasiado largo…). Cada retenida es una decisión que alguien tiene que tomar;
+- **sin leer**: la página no respondió 200, o es de otra marca del mismo sitio (`only`).
+
+Lo que se toma de cada página:
+
+- `model`: el código, como dice la configuración. `id`: la marca y el código sin acentos ni signos
+  (`golden-eagle-pc100k-p2pd`); sin código, la marca y el nombre.
+- `name`: el título seguido del código cuando el título no lo lleva, o el sustantivo de su categoría seguido del código.
+  Sin ™ ® ©; nunca se corta.
+- `description`: las frases del principio del resumen (o del primer párrafo), enteras y en orden, hasta 300
+  caracteres; se detiene antes de la primera que no pasa una regla o no cabe. Un texto que la tienda cortó («…») o de
+  menos de tres palabras no es una descripción.
+- `characteristics`: las líneas de `features` que pasan, de 160 caracteres como máximo, sin repetir una frase de la
+  descripción; las primeras 8.
+- `specifications`: las filas de la tabla que pasan, dentro de los límites del contrato y sin repetir un nombre.
+- `standards`: cada norma de `norms` y de las filas de normas, con una cifra y de 80 caracteres como máximo; las
+  primeras 12. Nada se saca de un texto corrido.
+- `variants`: la etiqueta publicada (o la del diccionario de la configuración), el código y un id del código.
+- `documents`: cada documento con una dirección `https` que el validador acepta, con la etiqueta de la configuración, y
+  al final la página del producto, «Página del producto en el sitio del fabricante».
+- `image`: la foto principal, si se lee entera y mide 400 px o más por su lado más largo, convertida a WebP (sRGB, de
+  1000 px como máximo, quieta, calidad 80) en `src/assets/productos/<id>.webp`.
+- `saleUnit`: solo de la configuración.
+
+La única limpieza: una línea, sin caracteres de control ni invisibles, sin ™ ® ©, el espacio de no separación como
+espacio y sin la viñeta al principio de una línea. La única corrección: un texto que la tienda sirvió con su UTF-8
+leído como Windows-1252 («japonÃ©s») se devuelve a su forma cuando el texto entero se puede devolver; el informe lista
+cada reparación. El código de la página que sobrevivió a la descarga (una etiqueta HTML, «[vc_row …]») no es texto: se
+deja fuera.
+
+## El módulo de una marca
+
+`scripts/importar/marcas/<brandId>.mjs` exporta `settings` (la configuración) y, si hacen falta, `reader` y `pageKey`.
+Nada más: una clave que el importador no conoce es un error que la nombra.
+
+### La configuración, clave por clave
+
+La configuración es una tabla que una persona revisa: es el único lugar donde entra su juicio. Nunca lleva el texto de
+un producto, salvo el sustantivo de una categoría y las etiquetas que el sitio pone a un documento o a una variante,
+que la prueba de origen nombra una por una.
+
+| Clave | Qué dice | Ejemplo |
+| --- | --- | --- |
+| `approvedOn` | la fecha en que se aprobó la primera importación de la marca (obligatoria): es `approval.on` de cada ficha, así que una segunda corrida no cambia nada | `'2026-11-23'` |
+| `modelLabels` | las etiquetas de `codes` que dan el código, en orden de preferencia | `['SKU']` |
+| `titleIsModel` | el título de la página es el código | `true` |
+| `noModel` | el fabricante no publica un código por producto: las fichas no llevan `model` y su id sale del nombre (no va con `modelLabels`) | `true` |
+| `modelByUrl` | el código de una página, por su dirección (dos páginas de una tienda comparten un código) | `{ 'https://fabricante.mx/p/sin-1-plus': 'SIN-1+' }` |
+| `titleCodeLabel` | la etiqueta de `codes` que la revisión compara con el título, para avisar cuando difieren | `'SKU'` |
+| `only` | una clave de la fila que debe tener valor para que la fila se lea; las demás son «de otra marca del mismo sitio» | `'uvexInName'` |
+| `skip` | páginas que la configuración deja fuera, por código o por dirección, cada una con su motivo | `[{ model: 'SIN-0', reason: 'Es una página de relleno.' }]` |
+| `categories` | la tabla de categorías: nombre del fabricante → `{ categoryIds, noun?, alone? }`, `null` (no decide: otro nombre del producto decide) o `'out'` (fuera de las diez categorías) | `{ Guantes: { categoryIds: ['manos'], noun: 'Guante' }, Accesorios: null, Detectores: 'out' }` |
+| `defaultCategoryIds` | las categorías de todos los productos cuando las páginas no tienen ninguna | `['ropa']` |
+| `productCategoryIds` | las categorías de un producto cuya página no tiene ninguna, por código o por dirección | `{ 'SIN-3': ['manos'] }` |
+| `nameFrom` | `'title'` (el título, seguido del código si no lo lleva) o `'noun'` (el sustantivo de su categoría seguido del código) | `'noun'` |
+| `names` | el nombre de un producto, por código o por dirección: un texto que está en su página (raro) | `{ 'SIN-4': 'Guante de nitrilo' }` |
+| `descriptionFrom` | de dónde salen las frases de la descripción: `'summary'` o `'description'`; sin la clave, del resumen y, si no hay, del primer párrafo | `'description'` |
+| `features` | `false`: las líneas de `features` no se usan (por ejemplo, cuando son las mismas en todos los productos) | `false` |
+| `normSpecs` | las filas de la tabla cuyo valor es una lista de normas: van a `standards`, partidas en sus comas | `['Norma']` |
+| `dropSpecs` | las filas de la tabla que nunca se muestran | `['Nombre']` |
+| `variantSpecs` | las filas que se quitan solo cuando las variantes escritas del producto llevan ese atributo | `['Color', 'Talla']` |
+| `specNames` | los únicos nombres de fila que se admiten | `['Material', 'Peso']` |
+| `dropSpecValuesStartingWith` | el principio de un valor que no es un valor sino el texto de un control del formulario | `['Elige una opción']` |
+| `variantLabels` | etiqueta del fabricante → etiqueta que se muestra, para las etiquetas que la revisión señala como identificadores | `{ njhv: 'Naranja' }` |
+| `codeAsLabel` | cuando la etiqueta de una variante no se puede usar (falta, pasa de 120 caracteres o rompe una regla), su código es su etiqueta | `true` |
+| `variantsNotOffered` | las variantes que no se ofrecen, por el valor de un atributo | `[{ attribute: 'Estado', value: 'Descontinuado' }]` |
+| `documentLabels` | la etiqueta de la ficha técnica: `one` cuando el producto tiene un documento; `several`, con `{nombre}` (el nombre publicado del documento sin «.pdf», o el del archivo de su dirección), cuando tiene varios | `{ one: 'Ficha técnica del producto (PDF)', several: 'Ficha técnica del producto: {nombre} (PDF)' }` |
+| `documentLabelsAsPublished` | las etiquetas de los documentos se usan como las publica el fabricante (no va con `documentLabels`) | `true` |
+| `saleUnits` | categoría del sitio → unidad de venta, para los productos cuyas categorías están todas en la tabla | `{ calzado: 'par' }` |
+| `placeholderPhotos` | fotos de relleno que no se usan: su sha256 o su dirección | `['https://fabricante.mx/sin-foto.png']` |
+| `retired` | productos que el negocio dejó de ofrecer, por código o por id, con su motivo | `[{ model: 'SIN-5', reason: 'Se dejó de ofrecer.' }]` |
+| `acknowledged` | hallazgos de la revisión de lo bajado que alguien revisó y están bien: la revisión, los productos (por dirección, código o título; si faltan, todos) y el motivo | `[{ check: 'paginas-sin-200', reason: 'Productos que el fabricante retiró y todavía lista.' }]` |
+
+Sin `documentLabels` ni `documentLabelsAsPublished`, los documentos bajados se dejan fuera (se cuentan) y la ficha
+lleva solo la página del producto.
+
+### El lector (`reader`)
+
+Una función pura fila → fila para lo que una tabla no puede decir: «el título es código - nombre - rasgo - rasgo», «la
+descripción son las líneas entre `Función:` y el siguiente encabezado», «una línea sin viñeta sigue a la anterior».
+Devuelve la misma clase de fila con cada pieza en su lugar, y puede marcar una fila como dejada fuera con
+`leftOut: '<motivo>'` (queda retenida con ese motivo).
+
+Un lector **solo elige, parte en los separadores del propio fabricante y une líneas que están seguidas en la página**.
+Nunca escribe una palabra, no cambia una letra ni une dos líneas que no están seguidas. No hace falta confiar en eso: la
+prueba de origen lo comprueba en cada corrida y se detiene, con el producto, el campo y el texto, si un texto no está
+en la página bajada. El lector recibe una copia de la fila; la prueba usa la fila como se bajó.
+
+### La misma página (`pageKey`)
+
+Una función pura dirección → texto: dos direcciones que dan el mismo texto son la misma página. Sirve para reconocer
+una ficha escrita a mano cuya fuente es la misma página con otra ruta (por ejemplo, el número después de `/p/`).
+
+## La revisión de lo bajado
+
+Antes de transformar nada, el importador cuenta. **Se detiene** con:
+
+- el mismo juego de códigos de variante en dos productos o más (`juegos-de-variantes`: el lector de la descarga tomó el
+  bloque de otro producto);
+- más del 2 % de las tablas que no cuadran: una fila sin nombre, o un valor que es el nombre de una fila que usan cinco
+  productos o más (`tablas-que-no-cuadran`: la tabla está corrida, nombre con nombre y valor con valor);
+- más del 5 % de las páginas que no respondieron 200 (`paginas-sin-200`);
+- dos productos con el mismo código principal (`codigo-principal-repetido`).
+
+Una detención significa que **los datos bajados de esa marca parecen estar mal leídos: hay que corregir la descarga, no
+el importador**. Si alguien revisó el hallazgo y está bien (las páginas caídas son productos que el fabricante retiró;
+dos páginas comparten el código de la tienda y la configuración da el de cada una), se reconoce en `acknowledged` con
+su motivo: pasa a aviso y el informe dice el motivo. No hay una opción que se salte la revisión.
+
+Los **avisos** van al informe con hasta cinco ejemplos: etiquetas de variante con forma de identificador
+(`etiquetas-como-identificador`), variantes cuyos códigos no se parecen al del producto (`variantes-sin-parecido`), la
+misma foto principal en dos productos (`misma-foto`), el mismo documento en tres (`mismo-documento`), texto en inglés
+(`texto-en-ingles`), caracteres rotos (`caracteres-rotos`), un título de relleno (`titulo-de-relleno`), un texto de
+relleno (`texto-de-relleno`), un producto sin código (`sin-codigo`), el texto de un control del formulario
+(`control-de-formulario`), un resumen cortado con «…» (`resumen-cortado`) y un código distinto del título
+(`codigo-distinto-del-titulo`).
+
+## El informe
+
+`src/data/importado/<brandId>.informe.md` se escribe junto con el archivo y, como él, da los mismos bytes con la misma
+descarga. En este orden:
+
+1. las cuentas: páginas leídas, fichas escritas, omitidas, fuera de las diez categorías, retenidas, conservadas de
+   antes y retiradas; cuántas fichas tienen cada bloque y cuántas no tienen ningún texto del fabricante;
+2. los avisos de la revisión, y los hallazgos reconocidos con su motivo;
+3. **las retenidas**, con su título, su página y el motivo;
+4. las omitidas, con el motivo;
+5. las que quedan fuera de las diez categorías, por categoría del fabricante;
+6. las que ya no aparecen en lo bajado (se conservan), las retiradas y las páginas que no respondieron 200, si hay;
+7. lo que se dejó fuera, por campo y regla, con hasta tres ejemplos;
+8. los caracteres rotos reparados (antes → después);
+9. las categorías del fabricante con lo que hace la tabla de cada una, y las que la tabla no tiene (una categoría
+   nueva en el sitio del fabricante aparece aquí).
+
+**Qué hacer con una retenida.** O se corrige el módulo de la marca (una categoría que falta en la tabla, un código por
+dirección, una etiqueta del diccionario) y se vuelve a correr la orden, o se acepta que ese producto no entra. Nunca se
+escribe a mano en el archivo importado: la siguiente corrida lo borraría, y el texto ya no sería el del fabricante. Si
+hace falta ese producto con otras palabras, se escribe como ficha a mano en `catalog.json`, y desde entonces el
+importador lo omite.
+
+## Volver a correr
+
+- La misma carpeta da los mismos bytes: el archivo, el informe y cada foto. Las fichas se escriben ordenadas por id, con
+  sus claves en un orden fijo, y ninguna lleva la fecha de hoy.
+- Una ficha que estaba en el archivo y que esta vez no sale (el producto ya no está en lo bajado, o su página falló)
+  **se conserva como estaba**, con su foto, y el informe la lista. Una descarga fallida nunca borra un producto. Lo que
+  esta vez se dejó fuera a propósito (la configuración la deja fuera, quedó fuera de las diez categorías, una ficha
+  escrita a mano la tiene) no se conserva.
+- Las fotos de esta marca que ya no usa ninguna de sus fichas se quitan de `src/assets/productos/`. Las de las fichas
+  escritas a mano y las de otras marcas nunca se tocan.
+- Nada queda a medias: todo se arma en memoria, el resultado entero pasa por el validador del catálogo y los archivos
+  se reemplazan al final. Si algo falla al escribir, los archivos quedan como estaban.
+
+**Retirar un producto.** Se agrega a `retired` de la configuración, por su código o por su id, con su motivo, y se
+vuelve a correr la orden. La ficha queda `retired` (su página dice que ya no se ofrece) aunque la descarga ya no lo
+tenga, y su foto se quita.
+
+## Lo que el importador nunca hace
+
+- Escribir una palabra que no está en la página bajada, cambiar una mayúscula, agregar un punto, traducir o corregir
+  la ortografía.
+- Cortar un nombre, una frase o una etiqueta; pegar una frase posterior después de una que se dejó fuera.
+- Sacar una norma de un texto corrido, adivinar una unidad de venta o una categoría.
+- Cambiar o borrar una ficha escrita a mano, o su foto, o las fichas y fotos de otra marca.
+- Escribir algo cuando la revisión de lo bajado, la prueba de origen o el validador lo detienen.
+- Leer la red: trabaja solo con la carpeta bajada.
