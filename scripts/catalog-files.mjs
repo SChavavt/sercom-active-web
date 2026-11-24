@@ -5,10 +5,10 @@
 // mismas fichas que la compilación, que carga esa carpeta con su propio patrón en src/lib/site-data.mjs.
 //
 // La carpeta: sin ella, o vacía, no hay fichas importadas (está bien). Se leen los archivos que terminan en «.json»,
-// como el patrón de la compilación; otro archivo (la nota LEEME.md) no se lee. Una subcarpeta y un archivo cuyo nombre
-// empieza con un punto son un error: la compilación no los leería y el sitio perdería esas fichas sin aviso. Un archivo
-// que no es JSON válido es un error que lo nombra. catalog.json se lee como siempre: si falta o no es JSON, la lectura
-// falla con el error del programa.
+// como el patrón de la compilación; otro archivo (la nota LEEME.md, un .gitkeep) no se lee y no es un error. Una
+// subcarpeta y un archivo «.json» cuyo nombre empieza con un punto (.msa.json) son un error: la compilación no los
+// leería y el sitio perdería esas fichas sin aviso. Un archivo «.json» que no es JSON válido es un error que lo
+// nombra. catalog.json se lee como siempre: si falta o no es JSON, la lectura falla con el error del programa.
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { importedFileLabel, IMPORTED_FOLDER, mergeCatalog } from '../src/lib/catalog-merge.mjs';
