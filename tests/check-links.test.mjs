@@ -118,7 +118,7 @@ test('las direcciones de image-set() también se revisan', async () => {
 });
 
 test('el srcset de cada <source> de un <picture> también se revisa, como el de su <img>', async () => {
-  // Así imprime una fotografía de producto el componente Picture de Astro: WebP en <source> y el formato de la foto en <img>.
+  // Así imprime una foto el componente Picture de Astro: WebP en <source> y el formato de la foto en <img>.
   const files = { ...SITE, '_astro/foto.a1_b2.webp': 'w', '_astro/foto.a1_c3.webp': 'w', '_astro/foto.a1_d4.jpg': 'j', '_astro/foto.a1_e5.jpg': 'j' };
   const photo = (sources, img = '/_astro/foto.a1_e5.jpg 320w') => `<picture><source srcset="${sources}" type="image/webp" sizes="(max-width: 699px) 50vw, 323px">`
     + `<img src="/_astro/foto.a1_d4.jpg" srcset="${img}" sizes="323px" alt="Foto de prueba" width="1600" height="1200" class="product__img"></picture>`;

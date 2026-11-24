@@ -1,13 +1,22 @@
 ---
 // Sonda de compilación: dibuja una foto con el mismo componente que las tarjetas y la ficha (ProductPhoto.astro), con
-// una imagen sintética propia (un color liso), porque src/assets/productos/ solo guarda fotos de fichas aprobadas. La
-// revisa tests/build-output.test.mjs: el WebP, los anchos, `sizes`, el formato para un navegador sin WebP, las medidas
-// del archivo, el texto alternativo y la carga diferida o inmediata; y una foto por dirección, tal cual.
+// imágenes sintéticas propias (colores lisos), porque src/assets/productos/ solo guarda fotos de fichas aprobadas: una
+// de 1200 × 900, más ancha que el archivo más ancho que se publica; dos más chicas, de 700 × 525 y de 400 × 600, cuyos
+// anchos cambian los de la lista, y una de 999 × 1000, cuya proporción no da un alto entero en 640 px (la tarjeta y la
+// ficha deben pedir los mismos archivos aunque el `src` de cada una tenga otro ancho). La revisa tests/build-output.test.mjs: un solo <img> en WebP, los anchos de cada
+// lugar, `sizes`, las medidas del archivo, el texto alternativo y la carga diferida o inmediata; y una foto por
+// dirección, tal cual.
 import ProductPhoto from '../../../../src/components/ProductPhoto.astro';
 import foto from '../foto-sintetica.png';
+import foto700 from '../foto-sintetica-700.png';
+import foto400 from '../foto-sintetica-400.png';
+import foto999 from '../foto-sintetica-999.png';
 
 const image = { file: 'foto-sintetica.png', alt: 'Foto sintética de la sonda', sourceUrl: 'https://fotos.sonda.invalid/origen' };
-const photos = { 'foto-sintetica.png': foto };
+const image700 = { ...image, file: 'foto-sintetica-700.png' };
+const image400 = { ...image, file: 'foto-sintetica-400.png' };
+const image999 = { ...image, file: 'foto-sintetica-999.png' };
+const photos = { 'foto-sintetica.png': foto, 'foto-sintetica-700.png': foto700, 'foto-sintetica-400.png': foto400, 'foto-sintetica-999.png': foto999 };
 ---
 <!doctype html>
 <html lang="es-MX">
@@ -18,6 +27,12 @@ const photos = { 'foto-sintetica.png': foto };
   <body>
     <div id="tarjeta"><ProductPhoto image={image} place="card" class="product__img" productId="sonda-tarjeta" photos={photos} /></div>
     <div id="ficha"><ProductPhoto image={image} place="page" class="producto__img" productId="sonda-ficha" photos={photos} /></div>
+    <div id="tarjeta-700"><ProductPhoto image={image700} place="card" class="product__img" productId="sonda-tarjeta-700" photos={photos} /></div>
+    <div id="ficha-700"><ProductPhoto image={image700} place="page" class="producto__img" productId="sonda-ficha-700" photos={photos} /></div>
+    <div id="tarjeta-400"><ProductPhoto image={image400} place="card" class="product__img" productId="sonda-tarjeta-400" photos={photos} /></div>
+    <div id="ficha-400"><ProductPhoto image={image400} place="page" class="producto__img" productId="sonda-ficha-400" photos={photos} /></div>
+    <div id="tarjeta-999"><ProductPhoto image={image999} place="card" class="product__img" productId="sonda-tarjeta-999" photos={photos} /></div>
+    <div id="ficha-999"><ProductPhoto image={image999} place="page" class="producto__img" productId="sonda-ficha-999" photos={photos} /></div>
     <div id="direccion"><ProductPhoto image={{ url: 'https://fotos.sonda.invalid/foto.jpg', width: 1600, height: 1200, alt: 'Foto de la sonda por dirección', sourceUrl: 'https://fotos.sonda.invalid/origen' }} place="card" class="product__img" productId="sonda-direccion" /></div>
   </body>
 </html>

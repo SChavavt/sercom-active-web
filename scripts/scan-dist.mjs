@@ -34,6 +34,15 @@ import { DEVELOPMENT_NOTICE, EXAMPLE_TAG, PREVIEW_NOTICE } from '../src/lib/site
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SKIP_LINK_TEXT = 'Saltar al contenido';
 const TEXT_EXTENSIONS = new Set(['.html', '.htm', '.js', '.mjs', '.css', '.json', '.txt', '.xml', '.svg', '.webmanifest', '.map']);
+// R-PUB-05 · Archivos que admite la salida, páginas incluidas: Cloudflare Pages, el alojamiento propuesto para el
+// lanzamiento (docs/publicacion.md), admite en su plan gratuito 20,000 archivos por despliegue. El número y su motivo
+// van juntos: si cambia el alojamiento o su plan, se cambian los dos aquí (y docs/publicacion.md, sección 2). Con más
+// archivos el escáner falla; desde el 90 % del límite avisa, sin hacer fallar --strict, para que se vea antes de llegar.
+export const MAX_OUTPUT_FILES = 20000;
+const MAX_OUTPUT_FILES_REASON = 'Cloudflare Pages, plan gratuito, admite 20,000 archivos por despliegue';
+const OUTPUT_FILES_WARNING = Math.ceil(MAX_OUTPUT_FILES * 0.9);
+/** Una cifra con la coma de los miles («20,000»). */
+const thousands = number => number.toLocaleString('en-US');
 
 // ---------------------------------------------------------------------------------------------------
 // Texto
@@ -1021,6 +1030,7 @@ export const CHECKS = [
   ['R-A11Y-06', 'Los enlaces y botones tienen texto o aria-label (WARN).'],
   ['R-A11Y-07', 'Cada imagen tiene atributo alt.'],
   ['BUILD', 'La carpeta no contiene restos de una compilación fallida (.prerender/).'],
+  ['R-PUB-05', `La carpeta que se revisa, en los dos modos, tiene como máximo ${thousands(MAX_OUTPUT_FILES)} archivos, páginas incluidas: ${MAX_OUTPUT_FILES_REASON}. Con más, FAIL; desde el 90 % (${thousands(OUTPUT_FILES_WARNING)} archivos), WARN, que no hace fallar --strict: avisa antes de llegar al límite. El resumen dice cuántos archivos tiene la salida. El número y su motivo están en MAX_OUTPUT_FILES de scripts/scan-dist.mjs: si cambia el alojamiento, se cambian ahí (docs/publicacion.md).`],
 ];
 
 // ---------------------------------------------------------------------------------------------------
@@ -1982,6 +1992,11 @@ export async function scanDist(directory, options = {}) {
     if (!used) add('FAIL', 'R-FOTO-02', file, 'imagen que ninguna página ni hoja de estilo usa: la compilación copia todo lo que hay en src/assets/productos/. Quita de esa carpeta lo que no sea la foto de una ficha aprobada y compila con npm run build, que antes revisa la carpeta');
   }
 
+  // R-PUB-05: el alojamiento admite un número de archivos por despliegue; se cuentan todos los de la carpeta.
+  const counted = `la salida tiene ${thousands(files.length)} archivos`;
+  if (files.length > MAX_OUTPUT_FILES) add('FAIL', 'R-PUB-05', directory, `${counted}, más que el límite de ${thousands(MAX_OUTPUT_FILES)}: ${MAX_OUTPUT_FILES_REASON}. Publica menos archivos (por ejemplo, menos anchos por foto) o, si cambió el alojamiento, cambia MAX_OUTPUT_FILES en scripts/scan-dist.mjs`);
+  else if (files.length >= OUTPUT_FILES_WARNING) add('WARN', 'R-PUB-05', directory, `${counted}, el 90 % o más del límite de ${thousands(MAX_OUTPUT_FILES)}: ${MAX_OUTPUT_FILES_REASON}. Con más de ${thousands(MAX_OUTPUT_FILES)} el escáner falla`);
+
   // R-RULE-14: las páginas generadas corresponden a registros que pueden mostrarse.
   const categories = data.catalog?.categories ?? [];
   const idsWhere = (list, test) => list.filter(test).map(item => item.id);
@@ -2095,11 +2110,14 @@ async function main(argv) {
   for (const finding of result.findings) console.log(`${finding.level}  ${finding.id.padEnd(10)} ${finding.file}  ${finding.message}`);
   const fails = result.findings.filter(finding => finding.level === 'FAIL').length;
   const warnings = result.findings.length - fails;
+  // El aviso de R-PUB-05 no hace fallar --strict: el alojamiento admite la salida hasta el límite.
+  const strictWarnings = result.findings.filter(finding => finding.level === 'WARN' && finding.id !== 'R-PUB-05').length;
   const mode = `${options.preview ? 'vista previa' : 'producción'}${options.launch ? ' + lanzamiento' : ''}${options.inPerson ? ' + atención presencial' : ''}${strict ? ' + estricto' : ''}`;
   console.log(`${result.findings.length ? '\n' : ''}Reglas · ${target} · modo ${mode}: ${result.files} archivos, ${result.pages} páginas HTML, ${fails} FAIL, ${warnings} WARN.`);
-  if (strict && warnings) console.log('Con --strict los WARN también fallan: retira cada mención o, si tiene evidencia, documenta la decisión antes de relajar la opción.');
+  console.log(`Archivos de la salida (R-PUB-05): ${thousands(result.files)} archivos de ${thousands(MAX_OUTPUT_FILES)} que admite el alojamiento (${MAX_OUTPUT_FILES_REASON}).`);
+  if (strict && strictWarnings) console.log('Con --strict los WARN también fallan: retira cada mención o, si tiene evidencia, documenta la decisión antes de relajar la opción.');
   console.log('Solo patrones de texto y datos del proyecto: no sustituye la revisión visual ni comprueba que una afirmación tenga evidencia.');
-  return fails || (strict && warnings) ? 1 : 0;
+  return fails || (strict && strictWarnings) ? 1 : 0;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

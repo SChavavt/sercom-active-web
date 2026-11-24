@@ -1589,10 +1589,10 @@ export const CHECKS = [
     },
   },
   // R-FOTO-01 · La fotografía de un producto (ProductPhoto.astro) es un <img> con la clase de su lugar: product__img en
-  // la tarjeta y producto__img en la ficha, también dentro de un <picture>. Las medidas son las del archivo o las
-  // declaradas en los datos: sin ellas, la página salta cuando la foto termina de cargar. La página de un retirado
-  // muestra el pictograma de su categoría, nunca su foto (R-STATE-04); las tarjetas de «Más productos…» sí llevan las
-  // suyas.
+  // la tarjeta y producto__img en la ficha (el componente la imprime sola, en WebP; un <img> dentro de un <picture> se
+  // revisa igual). Las medidas son las del archivo o las declaradas en los datos: sin ellas, la página salta cuando la
+  // foto termina de cargar. La página de un retirado muestra el pictograma de su categoría, nunca su foto (R-STATE-04);
+  // las tarjetas de «Más productos…» sí llevan las suyas.
   {
     id: 'R-FOTO-01',
     title: 'Cada fotografía de producto (img.product__img, img.producto__img) lleva un alt no vacío y width y height enteros positivos, y la página de un producto retirado no lleva su fotografía',
