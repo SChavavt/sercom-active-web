@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import sharp from 'sharp';
 import { importBrand } from '../scripts/importar/orden.mjs';
 import { validateProject, DATA_FILES } from '../scripts/validate-catalog.mjs';
@@ -332,6 +334,7 @@ test('una página que esta vez da otro código reemplaza su ficha de antes, y el
     assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-30.webp')), true);
     const report = await readFile(join(root, REPORT), 'utf8');
     assert.match(report, /\(conservadas de antes: 0; reemplazadas: 1; retiradas: 0\)/);
+    assert.ok(result.lines.includes('Fichas escritas: 3 (con foto: 3; conservadas de antes: 0; reemplazadas: 1; retiradas: 0).'));
     assert.ok(report.includes(`## Reemplazadas (su página dio esta vez otra ficha)\n\nUna página da un solo producto: la ficha de antes se quita y queda la de esta vez.\n\n- golden-eagle-sin-3 → golden-eagle-sin-30 (${SITE}/producto-sintetico/?p=3)`));
     assert.doesNotMatch(report, /## Ya no aparecen/);
     const manifest = JSON.parse(await readFile(join(root, MANIFEST), 'utf8'));
@@ -406,6 +409,9 @@ await importBrand({ root: ${JSON.stringify(root)}, brandId: 'golden-eagle', fold
     assert.deepEqual(resumed.written, [`${PHOTOS}/golden-eagle-sin-8.webp`]);
     assert.deepEqual((await validateProject(root)).errors, []);
   } finally {
+    // Si la prueba falla, la carpeta temporal de una corrida matada puede quedar: se quita aquí.
+    const prefix = `importar-golden-eagle-${createHash('sha256').update(resolve(root)).digest('hex').slice(0, 12)}-`;
+    for (const name of (await readdir(tmpdir())).filter(item => item.startsWith(prefix))) await rm(join(tmpdir(), name), { recursive: true, force: true });
     await removeTree(root);
   }
 });

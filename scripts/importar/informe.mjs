@@ -68,7 +68,7 @@ export function renderSummary(report, { simulate, photos }) {
   const retired = report.retired.length;
   const lines = [
     `${report.brandName} (${report.brandId}): ${plural(report.pagesRead, 'página leída', 'páginas leídas')}.`,
-    `Fichas escritas: ${count(report.written)} (con foto: ${count(photos)}; conservadas de antes: ${count(kept)}; retiradas: ${count(retired)}).`,
+    `Fichas escritas: ${count(report.written)} (con foto: ${count(photos)}; conservadas de antes: ${count(kept)}; reemplazadas: ${count((report.replaced ?? []).length)}; retiradas: ${count(retired)}).`,
     `Omitidas: ${count(report.omitted.length)} · fuera de las diez categorías del sitio: ${count(report.out.length)} · retenidas: ${count(report.held.length)} · avisos de la revisión: ${count(report.notices.length)}.`,
   ];
   if (report.held.length) lines.push('Cada retenida necesita una decisión: el informe dice cuál y por qué.');
