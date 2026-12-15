@@ -5,6 +5,8 @@
 //
 // Cada hallazgo detiene la importación o es un aviso para el informe. Detienen:
 //   - el mismo juego de códigos de variante en dos productos o más (el lector tomó el bloque de otro producto);
+//   - más del 2 % de los productos con códigos de variante cuyo juego entero es de otro producto: ninguno empieza con un
+//     código propio y todos empiezan con un código de un mismo producto distinto (los juegos rotaron entre productos);
 //   - más del 2 % de las tablas de especificaciones que no cuadran: una fila sin nombre, o un valor que es el nombre de
 //     una fila que usan cinco productos o más (la tabla corrida);
 //   - más del 5 % de las páginas que no respondieron 200;
@@ -24,6 +26,10 @@ export const STOP_MEANING = 'Los datos bajados de esta marca parecen estar mal l
 export const MAX_SHIFTED_TABLES = 0.02;
 /** Proporción de páginas que no respondieron 200 por encima de la cual se detiene. */
 export const MAX_FAILED_PAGES = 0.05;
+/** Proporción de los productos con códigos de variante que llevan el juego de otro producto por encima de la cual se detiene. */
+export const MAX_ROTATED_SETS = 0.02;
+/** Lo menos que mide (en letras y cifras) el código de otro producto para leer que un juego de variantes es suyo. */
+const MIN_OWNER_CODE = 4;
 /** Productos que deben usar un nombre de fila para que un valor igual a él se lea como una tabla corrida. */
 export const COMMON_ROW_NAME = 5;
 /** Ejemplos que lleva cada hallazgo. */
@@ -33,6 +39,7 @@ export const EXAMPLES = 5;
 export const AUDIT_CHECKS = Object.freeze({
   'paginas-sin-200': 'Páginas que no respondieron 200',
   'juegos-de-variantes': 'El mismo juego de códigos de variante en dos productos o más',
+  'variantes-de-otro-producto': 'Productos cuyo juego entero de códigos de variante es de otro producto',
   'tablas-que-no-cuadran': 'Tablas de especificaciones que no cuadran (una fila sin nombre, o un valor que es el nombre de otra fila)',
   'codigo-principal-repetido': 'El mismo código principal en dos productos',
   'etiquetas-como-identificador': 'Etiquetas de variante con forma de identificador interno',
@@ -129,8 +136,33 @@ export function auditRows(rows, settings = {}) {
     sets.get(key).push(row);
   }
   const shared = [...sets.values()].filter(group => group.length > 1);
+  const codeList = row => {
+    const codes = [...new Set(listOf(row.variants).map(variant => cleanLines(variant?.code)).filter(Boolean))];
+    return `${codes.slice(0, 4).map(code => `«${short(code, 30)}»`).join(', ')}${codes.length > 4 ? ` y ${codes.length - 4} más` : ''}`;
+  };
   found.push(...(shared.length ? [{ check: 'juegos-de-variantes', count: shared.flat().length, total: read.filter(row => listOf(row.variants).length).length,
-    examples: shared.slice(0, EXAMPLES).map(group => group.map(describe).join(' · ')), groups: shared, stop: true }] : []));
+    examples: shared.slice(0, EXAMPLES).map(group => `códigos ${codeList(group[0])} en ${group.map(describe).join(' · ')}`), groups: shared, stop: true }] : []));
+
+  // 2b. El juego de otro producto: ninguno de sus códigos de variante empieza con un código propio, y todos empiezan con
+  // un código de UN mismo producto distinto (el lector tomó el bloque de otro producto, sin repetir el juego).
+  const ownCodes = row => {
+    const own = listOf(row.codes).map(code => codeShape(code?.value)).filter(Boolean);
+    if (settings.titleIsModel) own.push(codeShape(row.title));
+    return own.filter(Boolean);
+  };
+  const withVariantCodes = read.filter(row => listOf(row.variants).some(variant => codeShape(variant?.code)));
+  const rotated = new Map();
+  for (const row of withVariantCodes) {
+    const codes = listOf(row.variants).map(variant => codeShape(variant?.code)).filter(Boolean);
+    const own = ownCodes(row);
+    if (!own.length || codes.some(code => own.some(mine => code.startsWith(mine) || mine.startsWith(code)))) continue;
+    const owner = read.find(other => other !== row
+      && ownCodes(other).some(theirs => theirs.length >= MIN_OWNER_CODE && codes.every(code => code.startsWith(theirs))));
+    if (owner) rotated.set(row, owner);
+  }
+  add('variantes-de-otro-producto', [...rotated.keys()].map(row => [row]), withVariantCodes.length,
+    withVariantCodes.length > 0 && rotated.size / withVariantCodes.length > MAX_ROTATED_SETS,
+    ([row]) => `${describe(row)}, de código «${short(mainCode(row, settings) || cleanLines(row.title), 30)}», lleva los códigos ${codeList(row)}, que son de ${describe(rotated.get(row))}, de código «${short(mainCode(rotated.get(row), settings) || cleanLines(rotated.get(row).title), 30)}»`);
 
   // 3. Tablas que no cuadran.
   const rowNameUse = new Map();
@@ -165,7 +197,7 @@ export function auditRows(rows, settings = {}) {
     const codes = listOf(row.variants).map(variant => codeShape(variant?.code)).filter(Boolean);
     const own = listOf(row.codes).map(code => codeShape(code?.value)).filter(Boolean);
     if (settings.titleIsModel) own.push(codeShape(row.title));
-    return codes.length && own.length && !codes.some(code => own.some(mine => code.slice(0, 4) === mine.slice(0, 4)));
+    return !rotated.has(row) && codes.length && own.length && !codes.some(code => own.some(mine => code.slice(0, 4) === mine.slice(0, 4)));
   });
   add('variantes-sin-parecido', unlike.map(row => [row]), read.length, false);
 

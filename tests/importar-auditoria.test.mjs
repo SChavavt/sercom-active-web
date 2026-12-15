@@ -30,12 +30,40 @@ test('se detiene cuando dos productos llevan el mismo juego de códigos de varia
   assert.deepEqual(stopChecks(rows), []);
   rows[2].variants = variants(['SIN-200-2', 'SIN-200-1']);
   const { stops } = auditRows(rows, { modelLabels: ['Código'] });
-  assert.deepEqual(checks(stops), ['juegos-de-variantes']);
+  // El producto 3 lleva además el juego entero de otro producto, que es la otra revisión.
+  assert.deepEqual(checks(stops), ['juegos-de-variantes', 'variantes-de-otro-producto']);
   assert.equal(stops[0].count, 2);
   assert.ok(stops[0].examples.some(example => example.includes('Producto sintético 2') && example.includes('Producto sintético 3')), stops[0].examples.join('\n'));
+  // El ejemplo dice los códigos que comparten.
+  assert.match(stops[0].examples[0], /^códigos «SIN-200-1», «SIN-200-2» en Producto sintético 2 /);
   assert.match(stops[0].meaning, /hay que corregir la descarga, no el importador/);
   // Productos sin códigos de variante no se comparan.
   assert.deepEqual(stopChecks(many(3, () => ({ variants: [{ label: 'Chica', attributes: {}, code: '' }] }))), []);
+});
+
+test('se detiene cuando más del 2 % de los productos llevan el juego entero de variantes de otro producto (juegos rotados)', () => {
+  // Los juegos rotan entre productos: ninguno se repite, pero cada producto lleva los códigos de otro.
+  const rows = many(60, n => ({ variants: variants([`SIN-${n}00-1`, `SIN-${n}00-2`]) }));
+  assert.deepEqual(stopChecks(rows), []);
+  // Uno de 60 (menos del 2 %) es un aviso; dos de 60 (más del 2 %) detienen.
+  rows[0].variants = variants(['SIN-200-1', 'SIN-200-2']);
+  rows[1].variants = variants(['SIN-300-1', 'SIN-300-2']);
+  rows[2].variants = variants(['SIN-100-1', 'SIN-100-2']);
+  const one = auditRows([rows[0], ...rows.slice(3)].concat(row(2), row(3)), { modelLabels: ['Código'] });
+  assert.deepEqual(checks(one.stops), []);
+  assert.deepEqual(checks(one.notices).filter(check => check.startsWith('variantes')), ['variantes-de-otro-producto']);
+  const { stops } = auditRows(rows, { modelLabels: ['Código'] });
+  assert.deepEqual(checks(stops), ['variantes-de-otro-producto']);
+  assert.equal(stops[0].count, 3);
+  assert.equal(stops[0].total, 60);
+  // El ejemplo dice los códigos y los dos productos.
+  assert.equal(stops[0].examples[0], 'Producto sintético 1 (https://fabricante-sintetico.invalid/producto/1), de código «SIN-100», lleva los códigos «SIN-200-1», «SIN-200-2», que son de Producto sintético 2 (https://fabricante-sintetico.invalid/producto/2), de código «SIN-200»');
+  // Códigos que no se parecen al propio ni son de otro producto: solo el aviso de siempre.
+  const strange = many(60, n => ({ variants: variants([`SIN-${n}00-1`, `SIN-${n}00-2`]) }));
+  strange[0].variants = variants(['XYZ-1', 'XYZ-2']);
+  strange[1].variants = variants(['XYZ-3', 'XYZ-4']);
+  assert.deepEqual(stopChecks(strange), []);
+  assert.deepEqual(noticeChecks(strange).filter(check => check.startsWith('variantes')), ['variantes-sin-parecido']);
 });
 
 test('se detiene cuando más del 2 % de las tablas no cuadran (nombre con nombre, valor con valor)', () => {

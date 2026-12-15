@@ -208,7 +208,11 @@ una ficha escrita a mano cuya fuente es la misma página con otra ruta (por ejem
 Antes de transformar nada, el importador cuenta. **Se detiene** con:
 
 - el mismo juego de códigos de variante en dos productos o más (`juegos-de-variantes`: el lector de la descarga tomó el
-  bloque de otro producto);
+  bloque de otro producto); los ejemplos dicen los códigos que comparten;
+- más del 2 % de los productos con códigos de variante que llevan el juego entero de otro producto
+  (`variantes-de-otro-producto`: ninguno de sus códigos empieza con un código propio y todos empiezan con un código de
+  un mismo producto distinto; los juegos rotaron entre productos sin repetirse); los ejemplos dicen los códigos y los
+  dos productos. Por debajo del 2 % es un aviso;
 - más del 2 % de las tablas que no cuadran: una fila sin nombre, o un valor que es el nombre de una fila que usan cinco
   productos o más (`tablas-que-no-cuadran`: la tabla está corrida, nombre con nombre y valor con valor);
 - más del 5 % de las páginas que no respondieron 200 (`paginas-sin-200`);
