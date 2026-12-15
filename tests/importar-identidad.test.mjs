@@ -77,7 +77,7 @@ test('un nombre que rompe una regla, en inglés o repetido se retiene', () => {
     row(3, { title: 'Guante repetido', codes: [{ label: 'Código', value: 'SIN-REP' }] }),
     row(4, { title: 'Guante repetido', codes: [{ label: 'Código', value: 'SIN-REP' }] }),
     row(5, { title: 'Guante sintÃ©tico japonÃ©s', codes: [{ label: 'Código', value: 'SIN-J' }] }),
-    row(6, { title: 'Guante sintético japonés con Ã©', codes: [{ label: 'Código', value: 'SIN-K' }] }),
+    row(6, { title: 'Guante sintético japonés con â€ sueltas', codes: [{ label: 'Código', value: 'SIN-K' }] }),
   ]);
   assert.deepEqual(result.records.map(record => record.name), ['Guante sintético japonés SIN-J']);
   const reasons = heldReasons(result);

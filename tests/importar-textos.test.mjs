@@ -24,17 +24,23 @@ const describe = (row, settings = {}) => {
 };
 const words = (n, word = 'sintético') => Array.from({ length: n }, () => word).join(' ');
 
-test('los caracteres rotos se reparan solo cuando el texto entero vuelve a su forma', () => {
+test('los caracteres rotos se reparan tramo por tramo, solo cuando cada tramo vuelve a su forma', () => {
   assert.deepEqual(repairText('Guante sintÃ©tico japonÃ©s'), { text: 'Guante sintético japonés', repaired: true, broken: false });
-  assert.deepEqual(repairText('Comillas â€œsintéticasâ€\u009d'), { text: 'Comillas â€œsintéticasâ€\u009d', repaired: false, broken: true });
   assert.deepEqual(repairText('Comillas â€œsintÃ©ticasâ€\u009d'), { text: 'Comillas “sintéticas”', repaired: true, broken: false });
-  // Lo que no es un par roto no se toca: «Ã» sola, una «Â» de verdad.
+  // Un tramo roto junto a letras bien escritas se repara solo: el resto del texto no se toca.
+  assert.deepEqual(repairText('Comillas â€œsintéticasâ€\u009d'), { text: 'Comillas “sintéticas”', repaired: true, broken: false });
+  assert.deepEqual(repairText('Guante sintético japonÃ©s'), { text: 'Guante sintético japonés', repaired: true, broken: false });
+  // Un título con un guion bien escrito y dos tramos rotos, de la forma de uno que una tienda sirvió así.
+  assert.deepEqual(repairText('Lente sintético – ArmazÃ³n Gris AntiempaÃ±ante'), { text: 'Lente sintético – Armazón Gris Antiempañante', repaired: true, broken: false });
+  // Lo que no es un par roto no se toca: «Ã» sola, una «Â» de verdad, una letra con acento junto a unas comillas.
   assert.deepEqual(repairText('La letra Ã sola'), { text: 'La letra Ã sola', repaired: false, broken: false });
   assert.deepEqual(repairText('ÂNGULO sintético'), { text: 'ÂNGULO sintético', repaired: false, broken: false });
-  // Mezclado con letras bien escritas, o con el carácter de reemplazo: no se puede devolver entero.
-  assert.equal(repairText('Guante sintético japonÃ©s').broken, true);
+  assert.deepEqual(repairText('Cinta sintética “PRECAUCIÓN” amarilla'), { text: 'Cinta sintética “PRECAUCIÓN” amarilla', repaired: false, broken: false });
+  // Un tramo que no vuelve a su forma, o el carácter de reemplazo: ese texto no se usa.
+  assert.equal(repairText('Comillas sintéticas â€ sueltas').broken, true);
+  assert.equal(repairText('Guante sintÃ©tico y comillas â€ sueltas').broken, true);
   assert.equal(repairText('Guante sint�tico').broken, true);
-  assert.deepEqual(readText('Guante sintético japonÃ©s'), { text: '', repaired: false, broken: true, before: 'Guante sintético japonÃ©s' });
+  assert.deepEqual(readText('Comillas sintéticas â€ sueltas'), { text: '', repaired: false, broken: true, before: 'Comillas sintéticas â€ sueltas' });
 });
 
 test('la limpieza permitida: una línea, sin ™ ® ©, sin viñeta, sin espacio de no separación ni caracteres que no se ven', () => {
@@ -105,7 +111,7 @@ test('una descripción con caracteres rotos se repara y se anota; una que no se 
   const repaired = describe({ summary: 'Guante sintÃ©tico japonÃ©s para ensayos.' });
   assert.equal(repaired.description, 'Guante sintético japonés para ensayos.');
   assert.deepEqual(repaired.report.repairs, [{ field: 'descripción', title: 'Producto sintético', url: URL, before: 'Guante sintÃ©tico japonÃ©s para ensayos.', after: 'Guante sintético japonés para ensayos.' }]);
-  const broken = describe({ summary: 'Guante sintético japonÃ©s para ensayos.' });
+  const broken = describe({ summary: 'Guante sintético con comillas â€ sueltas para ensayos.' });
   assert.equal(broken.description, undefined);
   assert.deepEqual(dropped(broken.report), ['descripción · caracteres rotos que no se pueden reparar · 1']);
 });

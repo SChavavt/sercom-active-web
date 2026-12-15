@@ -6,8 +6,8 @@
 //
 // Lo que se permite hacer con un texto (y nada más): lo que hace `cleanQuery` (src/lib/text.mjs: una línea, sin
 // caracteres de control ni invisibles), quitar ™ ® ©, cambiar un espacio de no separación por un espacio, quitar una
-// viñeta al principio de una línea y reparar los caracteres rotos cuando el texto entero se puede devolver a su forma
-// (`repairText`). Ningún cambio de mayúsculas, de ortografía, de puntuación, ni una traducción.
+// viñeta al principio de una línea y reparar los caracteres rotos cuando cada tramo roto se puede devolver a su forma
+// (`repairText`, tramo por tramo). Ningún cambio de mayúsculas, de ortografía, de puntuación, ni una traducción.
 import { cleanQuery, normalizeText } from '../../src/lib/text.mjs';
 import { invisibleAt } from '../../src/lib/catalog-policy.mjs';
 import { emailAddresses, phoneShapedNumbers, registryFindings, textFindings } from '../scan-dist.mjs';
@@ -27,36 +27,47 @@ const IGNORABLE = /\p{DI}/gu;
 export const BROKEN_PAIR = /Ã[\u0080-¿ŒœŠšŸŽžƒˆ˜–—‘-„†-•…‰‹›€™]|Â[ -¿]|â€/;
 
 // Windows-1252: los caracteres de los bytes 0x80 a 0x9F que no son los de Latin-1. Los demás bytes de 0x80 a 0xFF son
-// el carácter del mismo número. Los cinco bytes que Windows-1252 no define no tienen carácter.
+// el carácter del mismo número (también los de 0x80 a 0x9F, cuando el texto se leyó como Latin-1).
 const CP1252_HIGH = '€\u0000‚ƒ„…†‡ˆ‰Š‹Œ\u0000Ž\u0000\u0000‘’“”•–—˜™š›œ\u0000žŸ';
 const CP1252_BYTES = new Map([...CP1252_HIGH].map((character, index) => [character, 0x80 + index]).filter(([character]) => character !== '\u0000'));
-const UNDEFINED_CP1252 = [0x81, 0x8D, 0x8F, 0x90, 0x9D];
 const UTF8 = new TextDecoder('utf-8', { fatal: true });
+/** El byte de Windows-1252 (o de Latin-1) de un carácter. */
+const byteOf = character => {
+  const point = character.codePointAt(0) ?? 0;
+  return point >= 0x80 && point <= 0xFF ? point : /** @type {number} */ (CP1252_BYTES.get(character));
+};
+/** Un byte de continuación de UTF-8 (0x80 a 0xBF), escrito como su carácter de Windows-1252 o de Latin-1. */
+const CONTINUATION = `[\\u0080-\\u00BF${[...CP1252_BYTES.keys()].join('')}]`;
+/**
+ * Un tramo roto: una o más letras de UTF-8 leídas como Windows-1252, seguidas, con las tres primeras que delata
+ * `BROKEN_PAIR`: «Ã» o «Â» y un byte de continuación («Ã©», «Â°»), o «â» y dos («â€œ»).
+ */
+const BROKEN_RUN = new RegExp(`(?:[ÂÃ]${CONTINUATION}|â${CONTINUATION}{2})+`, 'g');
 
 /**
- * Repara un texto que la tienda sirvió con su UTF-8 leído como Windows-1252 («japonÃ©s» → «japonés»): solo cuando lleva
- * uno de esos pares (`BROKEN_PAIR`) y el texto entero, escrito como bytes de Windows-1252 y leído como UTF-8, da un
- * texto válido sin el carácter de reemplazo. Es exacto y reversible: no adivina ninguna letra.
+ * Repara un texto que la tienda sirvió con su UTF-8 leído como Windows-1252 («japonÃ©s» → «japonés»), tramo por tramo:
+ * cada tramo roto (`BROKEN_RUN`), escrito como bytes de Windows-1252 y leído como UTF-8, vuelve a su forma si da un
+ * texto válido sin el carácter de reemplazo; lo demás del texto no se toca («Lente – ArmazÃ³n» → «Lente – Armazón»).
+ * Es exacto y reversible: no adivina ninguna letra. Si después queda un par roto (un tramo que no vuelve a su forma) o
+ * el texto lleva el carácter de reemplazo, el texto no se puede reparar.
  * @param {string} text
  * @returns {{ text: string, repaired: boolean, broken: boolean }} `repaired`: se usó la reparación; `broken`: lleva
- *   un par roto y no se puede devolver entero (ese texto no se usa)
+ *   un par roto que no se puede devolver (ese texto no se usa)
  */
 export function repairText(text) {
   // El carácter de reemplazo ya perdió la letra que había ahí: no hay nada que devolver.
   if (text.includes('�')) return { text, repaired: false, broken: true };
   if (!BROKEN_PAIR.test(text)) return { text, repaired: false, broken: false };
-  const bytes = [];
-  for (const character of text) {
-    const point = character.codePointAt(0) ?? 0;
-    // Los cinco bytes que Windows-1252 no define llegan como el control del mismo número (la lectura de Latin-1).
-    if (point < 0x80 || (point >= 0xA0 && point <= 0xFF) || UNDEFINED_CP1252.includes(point)) bytes.push(point);
-    else if (CP1252_BYTES.has(character)) bytes.push(/** @type {number} */ (CP1252_BYTES.get(character)));
-    else return { text, repaired: false, broken: true };
-  }
-  let decoded;
-  try { decoded = UTF8.decode(Uint8Array.from(bytes)); } catch { return { text, repaired: false, broken: true }; }
-  if (decoded.includes('�')) return { text, repaired: false, broken: true };
-  return { text: decoded, repaired: true, broken: false };
+  const fixed = text.replace(BROKEN_RUN, run => {
+    try {
+      const decoded = UTF8.decode(Uint8Array.from([...run].map(byteOf)));
+      return decoded.includes('�') ? run : decoded;
+    } catch {
+      return run;
+    }
+  });
+  if (BROKEN_PAIR.test(fixed)) return { text, repaired: false, broken: true };
+  return { text: fixed, repaired: true, broken: false };
 }
 
 /**
@@ -86,8 +97,8 @@ export function readText(value) {
 }
 
 /**
- * Las líneas de un texto, cada una reparada y limpia como `readText`, sin las vacías. La reparación se decide con el
- * texto entero, como en `readText`.
+ * Las líneas de un texto, cada una reparada y limpia como `readText`, sin las vacías. Si un tramo roto del texto no se
+ * puede reparar, no se usa ninguna línea, como en `readText`.
  * @param {unknown} value
  * @returns {string[]}
  */

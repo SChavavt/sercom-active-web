@@ -109,8 +109,9 @@ Lo que se toma de cada página:
 
 La única limpieza: una línea, sin caracteres de control ni invisibles, sin ™ ® ©, el espacio de no separación como
 espacio y sin la viñeta al principio de una línea. La única corrección: un texto que la tienda sirvió con su UTF-8
-leído como Windows-1252 («japonÃ©s») se devuelve a su forma cuando el texto entero se puede devolver; el informe lista
-cada reparación. El código de la página que sobrevivió a la descarga (una etiqueta HTML, «[vc_row …]») no es texto: se
+leído como Windows-1252 («japonÃ©s») se devuelve a su forma, tramo roto por tramo roto, cuando cada tramo se puede
+devolver; el resto del texto no se toca («Lente – ArmazÃ³n» da «Lente – Armazón»). Si un tramo no se puede devolver,
+el texto no se usa. El informe lista cada reparación. El código de la página que sobrevivió a la descarga (una etiqueta HTML, «[vc_row …]») no es texto: se
 deja fuera.
 
 ## El módulo de una marca
