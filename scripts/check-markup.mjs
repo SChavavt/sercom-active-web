@@ -3,13 +3,16 @@
 // (celdas de relleno de las retículas, dirección de correo, ruta de navegación, marcas de la página actual, página
 // de un producto retirado y fotografías de producto), del aviso de arriba (que nada lo oculte), de los controles
 // (que cada uno tenga una función nativa o un script de su página que lo nombre, y que ningún script vaya dentro de
-// un <template>) y de la página de cotizar (que lleve lo que su script necesita según las páginas de producto de la
-// compilación), que se leen en el HTML, en las hojas de estilo y en el código de cada página, sin navegador.
+// un <template>), de la página de cotizar (que lleve lo que su script necesita según las páginas de producto de la
+// compilación) y de las tarjetas del catálogo (que cada una diga lo mismo que su entrada del índice del catálogo, con
+// el que la búsqueda arma las suyas), que se leen en el HTML, en las hojas de estilo, en el código de cada página y en
+// el índice, sin navegador.
 //
-// Uso:  node scripts/check-markup.mjs [carpeta] [--preview]
+// Uso:  node scripts/check-markup.mjs [carpeta] [--preview] [--rules]
 //   carpeta     carpeta compilada; por omisión `dist`, o `dist-preview` con --preview
 //   --preview   la compilación es la vista previa de diseño: hay productos, así que la cabecera debe tener el campo
 //               de búsqueda (#buscador) con su botón Buscar
+//   --rules     imprime cada comprobación (su identificador y lo que revisa) y termina
 //
 // Cada comprobación vive en CHECKS con su identificador (el del hallazgo de la revisión que la originó). Una
 // comprobación recibe cada página ya leída (árbol de elementos, ruta publicada, el código de sus scripts) y cada hoja
@@ -21,6 +24,7 @@
 // repositorio no tiene pruebas con navegador.
 //
 // Termina con código 1 si encuentra problemas y con 2 si la carpeta no existe o no tiene páginas HTML.
+import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -28,6 +32,10 @@ import { routes } from '../src/lib/routes.mjs';
 import { PAGE_SIZE, pagerSentence } from '../src/lib/pagination.mjs';
 import { isLongProductName } from '../src/lib/product-title.mjs';
 import { resultSummary } from '../src/lib/search.mjs';
+import { parseCatalogIndex } from '../src/lib/catalog-index.mjs';
+import { contactLinks, messages } from '../src/lib/contact.mjs';
+import { cardFields } from '../src/lib/product-card.mjs';
+import { EXAMPLE_TAG } from '../src/lib/site-data-core.mjs';
 import { thousands } from './numbers.mjs';
 
 // ---------------------------------------------------------------------------------------------------
@@ -532,7 +540,7 @@ export const classAttributeIsRetired = attribute => classAttributeCouldMatch(att
  * @typedef {{ file: string, route: string, root: Element, elements: Element[], code?: string }} Page
  * @typedef {{ file: string, css: string, selectors: string[] }} Sheet
  * `pages` son todas las páginas de la compilación: una comprobación que compara una página con las demás las lee ahí.
- * @typedef {{ preview: boolean, pages: Page[] }} Options
+ * @typedef {{ preview: boolean, pages: Page[], catalogIndex?: ReturnType<typeof parseCatalogIndex> }} Options
  * @typedef {{ id: string, title: string, page?: (page: Page, options: Options) => string[], sheet?: (sheet: Sheet, options: Options) => string[] }} Check
  */
 
@@ -700,11 +708,137 @@ export function listingOf(route) {
   }
   return null;
 }
-/** Tarjetas de la retícula de un listado (ul.catalog-grid__list > li.catalog-grid__item); sin retícula, 0. */
-const cardsOf = page => {
-  const grid = page.elements.find(element => element.name === 'ul' && hasClass(element, 'catalog-grid__list'));
-  return grid ? grid.children.filter(element => element.name === 'li' && hasClass(element, 'catalog-grid__item')).length : 0;
-};
+/** La retícula de un listado (ul.catalog-grid__list), fuera de un <template> (la de la plantilla de los resultados del catálogo no cuenta). */
+const gridOf = page => page.elements.find(element => element.name === 'ul' && hasClass(element, 'catalog-grid__list') && !inTemplate(element));
+/** Los renglones de la retícula de un listado (ul.catalog-grid__list > li.catalog-grid__item); sin retícula, ninguno. */
+const gridItemsOf = page => gridOf(page)?.children.filter(element => element.name === 'li' && hasClass(element, 'catalog-grid__item')) ?? [];
+/** Tarjetas de la retícula de un listado; sin retícula, 0. */
+const cardsOf = page => gridItemsOf(page).length;
+
+// La tarjeta de un producto del catálogo comparada con sus campos (R-TARJETA-01).
+/** El índice del catálogo en la salida (src/pages/catalogo/indice.json.ts), relativo a la carpeta compilada. */
+export const CATALOG_INDEX_FILE = `${routes.catalog.slice(1)}indice.json`;
+/** El kit de iconos (src/assets/icons/icons.json): el pictograma de una tarjeta sin foto se compara con él. */
+const ICONS = JSON.parse(readFileSync(new URL('../src/assets/icons/icons.json', import.meta.url), 'utf8'));
+/** El pictograma de una categoría, con la regla de `categoryIcon` (src/lib/icons.ts): `cat-<id>` si el kit lo tiene, o `package`. */
+const plateIconName = categoryId => (Object.hasOwn(ICONS, `cat-${categoryId}`) ? `cat-${categoryId}` : 'package');
+/** La forma de un contenido para compararlo: cada elemento con su nombre, sus atributos en orden y su contenido; el texto que no es solo espacio. */
+const shapeOf = node => node.content
+  .map(part => (typeof part === 'string' ? (part.trim() ? part : null) : [part.name, [...part.attributes].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)), shapeOf(part)]))
+  .filter(part => part !== null);
+/** Los enlaces de una tarjeta con una clase (`product__action--sheet`, `product__action--quote`). */
+const linksOfCard = (card, name) => allElements(card).filter(element => element.name === 'a' && hasClass(element, name));
+/** Dónde empiezan a diferir dos textos, para decirlo en el mensaje: «desde el carácter 41: …». */
+function firstDifference(shown, wanted) {
+  let at = 0;
+  while (at < shown.length && at < wanted.length && shown[at] === wanted[at]) at += 1;
+  return `difieren desde el carácter ${at + 1}: la tarjeta lleva «${shown.slice(at, at + 40)}» y los campos, «${wanted.slice(at, at + 40)}»`;
+}
+/**
+ * Lo que la tarjeta compilada (`article.product`) lleva distinto de sus campos (`cardFields`). Mira cada parte que la
+ * tarjeta imprime: el nombre y la categoría (texto tal como está escrito), la marca y el código del renglón de abajo,
+ * las dos acciones (dirección, nombre en aria-label y el sufijo oculto con el nombre), la foto o el pictograma, y la
+ * etiqueta «Ejemplo».
+ * @param {Element} card
+ * @param {ReturnType<typeof cardFields>} fields
+ * @returns {string[]}
+ */
+function cardFieldProblems(card, fields) {
+  const problems = [];
+  const inCard = allElements(card);
+  const withClass = name => inCard.filter(element => hasClass(element, name));
+  const one = (name, what) => {
+    const found = withClass(name);
+    if (found.length !== 1) problems.push(`lleva ${found.length} ${what} (.${name}); lleva uno`);
+    return found.length === 1 ? found[0] : null;
+  };
+  const same = (what, shown, wanted) => {
+    if (shown === wanted) return;
+    if (shown === undefined) problems.push(`${what} falta; lleva «${wanted}»`);
+    else problems.push(`${what} es «${shown}» y no «${wanted}»`);
+  };
+  const name = one('product__name', 'nombres');
+  if (name) same('el nombre', rawText(name), fields.name);
+  const categories = withClass('product__cat');
+  if (fields.category) {
+    if (categories.length !== 1) problems.push(`lleva ${categories.length} categorías (.product__cat) y lleva una, «${fields.category}»`);
+    else same('la categoría', rawText(categories[0]), fields.category);
+  } else if (categories.length) problems.push(`lleva la categoría «${rawText(categories[0])}» y el producto no tiene categoría: la tarjeta no la imprime`);
+  const meta = one('product__meta', 'renglones de marca');
+  if (meta) {
+    const codes = allElements(meta).filter(element => hasClass(element, 't-code'));
+    const separators = allElements(meta).filter(element => hasClass(element, 'sep'));
+    // El texto del renglón primero; con el texto bien, las piezas (el código en su elemento, el separador oculto).
+    const before = problems.length;
+    if (fields.code) {
+      same('el renglón de marca y código', rawText(meta), `${fields.brandName}\u00a0· ${fields.code}`);
+      if (problems.length === before) {
+        if (codes.length !== 1) problems.push(`lleva ${codes.length} códigos (.t-code); lleva uno, «${fields.code}»`);
+        else same('el código', rawText(codes[0]), fields.code);
+        if (separators.length !== 1 || separators[0].attributes.get('aria-hidden') !== 'true') problems.push('el separador «·» entre la marca y el código va una vez, con aria-hidden="true"');
+      }
+    } else {
+      same('el renglón de marca (sin código)', rawText(meta), fields.brandName);
+      if (problems.length === before && (codes.length || separators.length)) problems.push('el producto no tiene código y la tarjeta lleva el código o su separador');
+    }
+  }
+  const action = (name, label, field, extra) => {
+    const links = linksOfCard(card, name);
+    if (links.length !== 1) { problems.push(`lleva ${links.length} enlaces «${label}» (a.${name}); lleva uno`); return; }
+    const [link] = links;
+    const href = link.attributes.get('href') ?? '';
+    if (href !== field.href) problems.push(`la dirección de «${label}» no es la de sus campos: ${firstDifference(href, field.href)}`);
+    same(`el nombre de «${label}» (aria-label)`, link.attributes.get('aria-label'), field.label);
+    const hidden = allElements(link).filter(element => hasClass(element, 'vh'));
+    if (hidden.length !== 1) problems.push(`«${label}» lleva ${hidden.length} sufijos ocultos (.vh); lleva uno con el nombre`);
+    else same(`el sufijo oculto de «${label}»`, rawText(hidden[0]), `: ${fields.name}`);
+    extra?.(link);
+  };
+  action('product__action--sheet', 'Ver ficha', fields.sheet);
+  action('product__action--quote', 'Cotizar', fields.quote, link => {
+    const shown = link.attributes.get('data-page-link');
+    if (fields.quote.pageLink === undefined && shown !== undefined) problems.push(`«Cotizar» lleva data-page-link="${shown}" y el sitio tiene dirección pública: su mensaje ya lleva la línea «Enlace»`);
+    else if (fields.quote.pageLink !== undefined) same('el data-page-link de «Cotizar»', shown, fields.quote.pageLink);
+  });
+  const media = inCard.find(element => hasClass(element, 'product__media'));
+  if (!media) problems.push('no lleva el marco de la foto (.product__media)');
+  else {
+    const inMedia = allElements(media);
+    const images = inMedia.filter(element => element.name === 'img');
+    const plates = inMedia.filter(element => hasClass(element, 'product__plate'));
+    const tags = inMedia.filter(element => hasClass(element, 'tag'));
+    if (hasClass(media, 'product__media--photo') !== Boolean(fields.photo)) problems.push(fields.photo ? 'el marco de la foto no lleva .product__media--photo y el producto tiene foto' : 'el marco lleva .product__media--photo y el producto no tiene foto');
+    if (fields.photo) {
+      if (plates.length) problems.push('lleva el pictograma (.product__plate) y el producto tiene foto');
+      if (images.length !== 1) problems.push(`lleva ${images.length} <img> y el producto tiene una foto`);
+      else {
+        const [img] = images;
+        const wanted = fields.photo.url
+          ? { src: fields.photo.src, width: String(fields.photo.width), height: String(fields.photo.height), alt: fields.photo.alt, srcset: undefined, sizes: undefined }
+          : { src: fields.photo.src, srcset: fields.photo.srcset, sizes: fields.photo.sizes, width: String(fields.photo.width), height: String(fields.photo.height), alt: fields.photo.alt };
+        for (const [key, value] of Object.entries(wanted)) {
+          const shown = img.attributes.get(key);
+          if (value === undefined) { if (shown !== undefined) problems.push(`la foto de una dirección lleva ${key}="${shown}"; no lo lleva`); }
+          else same(`el ${key} de la foto`, shown, value);
+        }
+      }
+    } else {
+      if (images.length) problems.push(`lleva ${images.length === 1 ? 'un <img>' : `${images.length} <img>`} y el producto no tiene foto: lleva el pictograma de su categoría`);
+      const svgs = plates.flatMap(plate => allElements(plate).filter(element => element.name === 'svg'));
+      if (plates.length !== 1 || svgs.length !== 1) problems.push(`sin foto lleva un pictograma (.product__plate con un <svg>); lleva ${plates.length} recuadros y ${svgs.length} <svg>`);
+      else {
+        const iconName = plateIconName(fields.plate);
+        const icon = ICONS[iconName];
+        const drawn = JSON.stringify(shapeOf(svgs[0])) === JSON.stringify(shapeOf(parseHtml(icon.body).root));
+        if (svgs[0].attributes.get('viewbox') !== icon.viewBox || !drawn) problems.push(`el pictograma no es el del kit para su primera categoría (${fields.plate || 'sin categoría'}: «${iconName}»)`);
+      }
+    }
+    if (fields.example) {
+      if (tags.length !== 1 || rawText(tags[0]) !== EXAMPLE_TAG) problems.push(`el producto es un ejemplo y la tarjeta no lleva una etiqueta «${EXAMPLE_TAG}» (.tag)`);
+    } else if (tags.length) problems.push(`lleva la etiqueta «${rawText(tags[0])}» (.tag) y el producto no es un ejemplo`);
+  }
+  return problems;
+}
 /** Los listados de cada compilación, medidos una sola vez para todas sus páginas (`surveyListings`). */
 const surveys = new WeakMap();
 /**
@@ -1686,8 +1820,9 @@ export const CHECKS = [
     title: `Un listado se mide contra las páginas que hay en la compilación (N: la mayor «pagina/{n}/» bajo su dirección, o 1; sus productos: la suma de sus tarjetas): las páginas de la 2 a la N existen; con N > 1 cada página lleva el paginador, también la 1, y con N = 1 ninguna; el paginador marca un número actual igual a la página, va del 1 al N, lleva Anterior y Siguiente donde corresponde y cada número a su página, oculta cada «…» a las tecnologías de apoyo y sin foco, y su frase es la de pagerSentence con esa suma; ${PAGE_SIZE} productos en cada página menos la última; desde la página 2 el bloque de título lleva la misma frase que el paginador; en la barra lateral solo la fila del listado lleva aria-current, "page" en la página 1 y "true" en las siguientes, y lleva a la página 1 (en el catálogo, /catalogo/ y /catalogo/pagina/{n}/, ninguna fila); un listado sin paginador lleva ${PAGE_SIZE} o menos`,
     page(page, options) {
       const problems = [];
-      const grid = page.elements.find(element => element.name === 'ul' && hasClass(element, 'catalog-grid__list'));
-      const pager = page.elements.find(element => element.name === 'nav' && hasClass(element, 'pager'));
+      // La plantilla del paginador de los resultados del catálogo (CatalogTemplates) no es un paginador de la página.
+      const grid = gridOf(page);
+      const pager = page.elements.find(element => element.name === 'nav' && hasClass(element, 'pager') && !inTemplate(element));
       const cards = cardsOf(page);
       const listing = listingOf(page.route);
       const survey = listing ? surveyListings(options?.pages ?? [page]).get(listing.address(1)) : undefined;
@@ -1772,6 +1907,56 @@ export const CHECKS = [
         const head = page.elements.find(element => element.name === 'section' && hasClass(element, 'page-head'));
         if (!head || !allElements(head).some(element => element !== head && textOf(element) === headSentence)) problems.push(`el bloque de título de la página ${current} no lleva la frase del paginador («${headSentence}»): el bloque dice en qué página está`);
       }
+      return problems;
+    },
+  },
+  // R-TARJETA-01 · Una sola fuente para la tarjeta de un producto del catálogo: la búsqueda arma en el navegador la
+  // tarjeta de cada resultado con la entrada del índice del catálogo (/catalogo/indice.json, catalog-index.mjs) y los
+  // campos de `cardFields` (product-card.mjs), la misma función con que ProductCard imprime la tarjeta compilada. Aquí se
+  // comprueba que las dos dicen lo mismo: en cada página del catálogo (/catalogo/ y /catalogo/pagina/{n}/), la tarjeta
+  // de la posición i lleva los campos que `cardFields` da para la entrada (n − 1) × 48 + i del índice: nombre,
+  // categoría, marca, código (o ninguno, sin separador), «Ver ficha» y su nombre, «Cotizar» con su dirección letra por
+  // letra, su `data-page-link` y su nombre, la foto (src, srcset, sizes, width, height, alt; de una dirección, sin
+  // srcset ni sizes) o, sin foto, el pictograma de su primera categoría tal como está en el kit (icons.json, la regla de
+  // `categoryIcon`), y la etiqueta «Ejemplo». Y que el índice lleva exactamente los productos de las páginas, en su
+  // orden: en cada página, los de su tramo; en la 1, tantos como la suma de las tarjetas de las páginas. El contexto del
+  // mensaje es el del sitio (`contactLinks.general().whatsapp`, `messages.general()`) y la dirección pública, la de la
+  // etiqueta canónica de la página (sin ella, el sitio no la tiene y la tarjeta lleva `data-page-link`). El índice
+  // dañado o ausente falla en la página 1 y no se compara nada más.
+  {
+    id: 'R-TARJETA-01',
+    title: `Cada tarjeta de las páginas del catálogo (/catalogo/ y /catalogo/pagina/{n}/) lleva lo que cardFields da para su entrada del índice del catálogo (${CATALOG_INDEX_FILE}), en la misma posición (${PAGE_SIZE} por página): nombre, categoría, marca, código, «Ver ficha», la dirección de «Cotizar» letra por letra y su data-page-link, la foto (src, srcset, sizes, width, height, alt) o el pictograma de su primera categoría, y la etiqueta «Ejemplo»; el índice existe, se lee (parseCatalogIndex) y lleva tantos productos como tarjetas suman las páginas del catálogo`,
+    page(page, options) {
+      const listing = listingOf(page.route);
+      if (!listing?.catalog) return [];
+      const index = options?.catalogIndex;
+      if (!index || !index.ok) {
+        if (listing.page !== 1) return [];
+        return [index ? `el índice del catálogo (${CATALOG_INDEX_FILE}) no se lee: ${index.reason}` : `falta el índice del catálogo (${CATALOG_INDEX_FILE}): la búsqueda y los filtros lo leen`];
+      }
+      const problems = [];
+      const survey = surveyListings(options?.pages ?? [page]).get(listing.address(1));
+      if (listing.page === 1 && survey && survey.total !== index.products.length) {
+        problems.push(`el índice del catálogo lleva ${index.products.length} productos y las páginas del catálogo suman ${survey.total} tarjetas: lleva exactamente los productos de las páginas`);
+      }
+      const canonical = page.elements.find(element => element.name === 'link' && (element.attributes.get('rel') ?? '').split(/\s+/).includes('canonical'));
+      const context = { whatsapp: contactLinks.general().whatsapp, opening: messages.general(), site: canonical?.attributes.get('href') || null };
+      const start = (listing.page - 1) * PAGE_SIZE;
+      const entries = index.products.slice(start, start + PAGE_SIZE);
+      const cards = gridItemsOf(page).map(item => item.children.find(element => element.name === 'article' && hasClass(element, 'product')) ?? item);
+      if (cards.length !== entries.length) problems.push(`la página ${listing.page} lleva ${cards.length} tarjetas y el índice tiene ${entries.length} productos para ella (de la posición ${start + 1} en adelante)`);
+      cards.forEach((card, position) => {
+        const entry = entries[position];
+        if (!entry) return;
+        const where = `la tarjeta ${position + 1} (posición ${start + position + 1} del índice, ${entry.url})`;
+        const sheet = linksOfCard(card, 'product__action--sheet');
+        const shownUrl = sheet[0]?.attributes.get('href');
+        if (sheet.length === 1 && shownUrl !== entry.url) {
+          problems.push(`la tarjeta ${position + 1} de la página ${listing.page} lleva a ${shownUrl || '(sin dirección)'} y el índice tiene en esa posición (${start + position + 1}) ${entry.url}: el índice va en el orden de las páginas`);
+          return;
+        }
+        for (const message of cardFieldProblems(card, cardFields(entry, context, 'card'))) problems.push(`${where}: ${message}`);
+      });
       return problems;
     },
   },
@@ -2120,6 +2305,9 @@ export async function checkMarkup(directory, options = {}) {
       sheets.push({ file: name(file), css, selectors: cssSelectors(css) });
     }
   }
+  // El índice del catálogo (R-TARJETA-01): leído y validado con el mismo lector que usa el navegador.
+  const indexText = await readFile(join(directory, CATALOG_INDEX_FILE), 'utf8').catch(() => null);
+  if (indexText !== null) settings.catalogIndex = parseCatalogIndex(indexText);
   const problems = [];
   for (const check of checks) {
     if (check.sheet) for (const sheet of sheets) for (const message of check.sheet(sheet, settings)) problems.push({ id: check.id, file: sheet.file, message });
@@ -2133,12 +2321,16 @@ export async function checkMarkup(directory, options = {}) {
 // ---------------------------------------------------------------------------------------------------
 
 async function main(argv) {
-  const usage = 'Uso: node scripts/check-markup.mjs [carpeta] [--preview]';
+  const usage = 'Uso: node scripts/check-markup.mjs [carpeta] [--preview] [--rules]';
   const flags = argv.filter(arg => arg.startsWith('--'));
-  const unknown = flags.filter(flag => flag !== '--preview');
+  const unknown = flags.filter(flag => flag !== '--preview' && flag !== '--rules');
   if (unknown.length) {
     console.error(`Opción no reconocida: ${unknown.join(', ')}\n${usage}`);
     return 2;
+  }
+  if (flags.includes('--rules')) {
+    for (const check of CHECKS) console.log(`${check.id}  ${check.title}\n`);
+    return 0;
   }
   const preview = flags.includes('--preview');
   const target = argv.find(arg => !arg.startsWith('--')) ?? (preview ? 'dist-preview' : 'dist');
