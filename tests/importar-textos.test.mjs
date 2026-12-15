@@ -205,9 +205,9 @@ test('las normas: con una cifra, de 80 caracteres como máximo, que pasan, sin r
     'norma · más de 12 en la ficha · 3',
   ]);
   // En una norma, una norma sí puede ir (R-RULE-04 no se aplica); en una característica no.
-  assert.deepEqual(standardsOf({ norms: ['ANSI Z359.11-2014'] }, [], URL, fresh().context), [{ text: 'ANSI Z359.11-2014', sourceUrl: URL }]);
+  assert.deepEqual(standardsOf({ norms: ['ANSI Z000.0-2099'] }, [], URL, fresh().context), [{ text: 'ANSI Z000.0-2099', sourceUrl: URL }]);
   const characteristic = fresh();
-  assert.equal(characteristicsOf({ features: ['Cumple ANSI Z359.11-2014'] }, {}, undefined, characteristic.context), undefined);
+  assert.equal(characteristicsOf({ features: ['Cumple ANSI Z000.0-2099'] }, {}, undefined, characteristic.context), undefined);
   assert.match(dropped(characteristic.report)[0], /^característica · R-RULE-04/);
 });
 

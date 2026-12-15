@@ -87,6 +87,19 @@ test('un nombre que rompe una regla, en inglés o repetido se retiene', () => {
   assert.deepEqual(reasons.slice(3), ['otro producto de lo bajado da el mismo id (golden-eagle-sin-rep)', 'otro producto de lo bajado da el mismo id (golden-eagle-sin-rep)']);
 });
 
+test('dos productos de códigos distintos que dan el mismo nombre se retienen los dos', () => {
+  // El título ya lleva los dos códigos: el nombre de cada uno es el título, y sus ids son distintos.
+  const title = 'Guante sintético par SIN-PA y SIN-PB';
+  const result = run([
+    row(1, { title, codes: [{ label: 'Código', value: 'SIN-PA' }] }),
+    row(2, { title, codes: [{ label: 'Código', value: 'SIN-PB' }] }),
+    row(3),
+  ]);
+  assert.deepEqual(result.records.map(record => record.id), ['golden-eagle-sin-300']);
+  assert.deepEqual(result.report.held.map(entry => entry.url), [`${SITE}/producto-sintetico/?p=1`, `${SITE}/producto-sintetico/?p=2`]);
+  assert.deepEqual(heldReasons(result), Array(2).fill(`otro producto de lo bajado tiene el mismo nombre («${title}»)`));
+});
+
 test('una ficha escrita a mano gana: por su código, por su página, por su id o por su nombre', () => {
   const hand = handWritten(handRecord(), handRecord({ id: 'otra-marca-sintetica', brandId: 'msa', model: 'SIN-300', name: 'Guante sintético de otra marca', source: { url: 'https://mx.msasafety.com/x/p/1', checkedOn: '2026-11-20' } }));
   const result = run([

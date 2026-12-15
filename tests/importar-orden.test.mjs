@@ -409,3 +409,27 @@ await importBrand({ root: ${JSON.stringify(root)}, brandId: 'golden-eagle', fold
     await removeTree(root);
   }
 });
+
+test('una ficha conservada que ya no pasa el validador detiene la orden: el resultado entero pasa por él', async () => {
+  const { root, folder, rows } = await project(5);
+  try {
+    await run(root, folder);
+    const before = await snapshot(root);
+    // La categoría de las fichas de antes deja de existir en catalog.json, y lo bajado de esta vez va a otra categoría;
+    // el producto 1 ya no está en lo bajado y su ficha se conserva, con la categoría que ya no existe.
+    const written = JSON.parse(await readFile(join(root, DATA_FILES.catalog), 'utf8'));
+    await writeFile(join(root, DATA_FILES.catalog), JSON.stringify({ ...written, categories: written.categories.filter(category => category.id !== 'manos') }));
+    await writeRows(folder, rows.slice(1));
+    const result = await run(root, folder, { module: module({ categories: { 'Guantes sintéticos': { categoryIds: ['ropa'] } } }) });
+    assert.equal(result.ok, false);
+    // products[0] es la ficha conservada, golden-eagle-sin-1: la ficha sola no pasa otra vez por el validador, el resultado sí.
+    assert.deepEqual(result.lines.slice(1), [
+      '- El resultado no pasa el validador del catálogo; es un defecto del importador o de la configuración de la marca:',
+      '- importado/golden-eagle.json: products[0]: faltan categorías válidas.',
+      '- importado/golden-eagle.json: products[0]: categoría pendiente de aprobación.',
+    ]);
+    assert.deepEqual(await snapshot(root), before);
+  } finally {
+    await removeTree(root);
+  }
+});
