@@ -184,6 +184,20 @@ Nunca escribe una palabra, no cambia una letra ni une dos líneas que no están 
 prueba de origen lo comprueba en cada corrida y se detiene, con el producto, el campo y el texto, si un texto no está
 en la página bajada. El lector recibe una copia de la fila; la prueba usa la fila como se bajó.
 
+**Qué lee la prueba de origen.** Solo las claves de la fila que guardan el texto de la página: `title`, `codes` (sus
+etiquetas y sus valores), `breadcrumbs`, `categories`, `summary`, `description`, `features`, `specs` (sus nombres y sus
+valores), `variants` (sus etiquetas y sus códigos), `norms`, `packaging` y las etiquetas de `documents`. Nunca lo que
+escribió el programa de descarga (`notes`, `raw`, `url`, `fetchedAt`, `brandId`, `lang`, `status`) ni las fotos. Cada
+texto de una ficha tiene que estar dentro de una sola pieza de una sola clave: una fila de la tabla, una norma, el
+resumen, una etiqueta. La única unión que admite: líneas seguidas de `description` o de `features`, unidas con un
+espacio. Un texto que pega dos claves (el final del resumen y el principio de la descripción, el título y la etiqueta
+del código, una característica y el nombre de una fila) detiene la importación. Lo único que se excusa: el código
+agregado al nombre, el sustantivo de una categoría de la configuración, una etiqueta del diccionario de variantes, las
+etiquetas de documentos de la configuración (con el nombre publicado del documento o, sin él, el nombre del archivo de
+su dirección), un código usado como etiqueta y la etiqueta de la página del producto. La dirección de cada documento
+también se prueba: es la de un documento de la fila o la de su página, la misma página como las compara
+`src/lib/address-match.mjs`.
+
 ### La misma página (`pageKey`)
 
 Una función pura dirección → texto: dos direcciones que dan el mismo texto son la misma página. Sirve para reconocer

@@ -27,9 +27,45 @@ const run = (rows, reader, extra = {}) => transformRows({
   handWritten: { schemaVersion: 1, categories: catalog.categories, products: [] }, registry, brands,
 });
 
-test('el texto de la página es el de la fila, limpio y en su orden, unido con un espacio', () => {
-  const text = pageText({ title: 'Título™', features: ['• Uno', 'Dos\nTres'], specs: [{ name: 'A', value: 'B' }], variants: [{ label: 'V', attributes: { Talla: 'Chica' } }] });
-  assert.equal(text, 'Título Uno Dos Tres A B V Talla Chica');
+test('el texto de la página sale solo de las claves con el texto del fabricante, una pieza por línea', () => {
+  const text = pageText({
+    url: 'https://fabricante-sintetico.example/p/1', fetchedAt: '2026-11-20T10:00:00Z', brandId: 'golden-eagle', lang: 'es-MX', status: 200,
+    notes: 'Nota sintética del programa de descarga', raw: 'carpeta/sintetica.html', images: [{ role: 'main', url: 'https://fabricante-sintetico.example/foto.jpg', file: 'foto.jpg' }],
+    title: 'Título™', codes: [{ label: 'Código', value: 'SIN-1' }], features: ['• Uno', 'Dos\nTres'], specs: [{ name: 'A', value: 'B' }],
+    variants: [{ label: 'V', code: 'SIN-1-V', attributes: { Talla: 'Chica' } }], packaging: 'Caja sintética', documents: [{ label: 'Ficha', url: 'https://fabricante-sintetico.example/f.pdf' }],
+  });
+  // Las líneas de las características van unidas en una pieza; cada otra pieza, en su línea.
+  assert.equal(text, 'Título\nCódigo\nSIN-1\nUno Dos Tres\nA\nB\nV\nSIN-1-V\nCaja sintética\nFicha');
+});
+
+test('los lectores que pegan lo que no es una pieza de la página detienen la importación', () => {
+  const notes = 'Nota sintética que escribió el programa de descarga.';
+  const withNotes = row({ notes, description: ['Párrafo sintético de la descripción larga.'] });
+  const readers = {
+    'la nota del programa de descarga como descripción': item => ({ ...item, summary: item.notes }),
+    'el final del resumen pegado al primer párrafo de la descripción': item => ({ ...item, summary: `${item.summary} ${item.description[0]}`, description: [] }),
+    'el título pegado a la etiqueta del código': item => ({ ...item, title: `${item.title} Código` }),
+    'la última característica pegada al nombre de la primera fila': item => ({ ...item, features: [...item.features.slice(0, -1), `${item.features.at(-1)} Material`] }),
+  };
+  for (const [name, reader] of Object.entries(readers)) {
+    const result = run([withNotes], reader);
+    assert.equal(result.stops.length > 0, true, name);
+    assert.match(result.stops.join('\n'), /La prueba de origen no encuentra/, name);
+  }
+  // Las mismas filas sin lector pasan.
+  assert.deepEqual(run([withNotes]).stops, []);
+});
+
+test('la dirección de cada documento es una de las que lista la fila', () => {
+  const listed = { label: 'Descargar', url: `${SITE}/fichas/ficha-sintetica-1.pdf` };
+  const withDocument = row({ documents: [listed] });
+  const extra = { documentLabels: { one: 'Ficha técnica del fabricante (PDF)', several: 'Ficha técnica del fabricante: {nombre} (PDF)' } };
+  assert.deepEqual(run([withDocument], undefined, extra).stops, []);
+  const moved = run([withDocument], item => ({ ...item, documents: [{ ...listed, url: `${SITE}/fichas/otra-ficha.pdf` }] }), extra);
+  assert.match(moved.stops.join('\n'), /la dirección del documento 1 de golden-eagle-sin-100 .*«https:\/\/www\.goldeneagle\.com\.mx\/fichas\/otra-ficha\.pdf»/);
+  // La misma página escrita de otra forma (diagonales repetidas, «www.») sí es la que lista la fila.
+  const doubled = run([row({ documents: [{ ...listed, url: `${SITE}//fichas/ficha-sintetica-1.pdf` }] })], undefined, extra);
+  assert.deepEqual(doubled.stops, []);
 });
 
 test('un texto se encuentra solo con palabras enteras', () => {
