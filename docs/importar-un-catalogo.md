@@ -167,7 +167,7 @@ que la prueba de origen nombra una por una.
 | `saleUnits` | categoría del sitio → unidad de venta, para los productos cuyas categorías están todas en la tabla | `{ calzado: 'par' }` |
 | `placeholderPhotos` | fotos de relleno que no se usan: su sha256 o su dirección | `['https://fabricante.mx/sin-foto.png']` |
 | `retired` | productos que el negocio dejó de ofrecer, por código o por id, con su motivo | `[{ model: 'SIN-5', reason: 'Se dejó de ofrecer.' }]` |
-| `acknowledged` | hallazgos de la revisión de lo bajado que alguien revisó y están bien: la revisión, los productos (por dirección, código o título; si faltan, todos) y el motivo | `[{ check: 'paginas-sin-200', reason: 'Productos que el fabricante retiró y todavía lista.' }]` |
+| `acknowledged` | hallazgos de la revisión de lo bajado que alguien revisó y están bien: la revisión, los productos que cubre (`products`, por dirección o código) o cuántas filas como máximo (`max`), y el motivo (20 caracteres o más, no solo signos) | `[{ check: 'paginas-sin-200', max: 3, reason: 'Productos que el fabricante retiró y todavía lista.' }]` |
 
 Sin `documentLabels` ni `documentLabelsAsPublished`, los documentos bajados se dejan fuera (se cuentan) y la ficha
 lleva solo la página del producto.
@@ -217,7 +217,11 @@ Antes de transformar nada, el importador cuenta. **Se detiene** con:
 Una detención significa que **los datos bajados de esa marca parecen estar mal leídos: hay que corregir la descarga, no
 el importador**. Si alguien revisó el hallazgo y está bien (las páginas caídas son productos que el fabricante retiró;
 dos páginas comparten el código de la tienda y la configuración da el de cada una), se reconoce en `acknowledged` con
-su motivo: pasa a aviso y el informe dice el motivo. No hay una opción que se salte la revisión.
+su motivo (de 20 caracteres o más, que diga qué se revisó) y con los productos que cubre (`products`, por dirección o
+código) o con cuántas filas como máximo (`max`): pasa a aviso y el informe dice el motivo. Un reconocimiento cubre solo
+eso: si la revisión encuentra un producto que no nombra, o más filas que su máximo, se detiene como si no estuviera
+reconocido y dice cuántas filas encontró y cuántas admite el reconocimiento. No hay una opción que se salte la
+revisión.
 
 Los **avisos** van al informe con hasta cinco ejemplos: etiquetas de variante con forma de identificador
 (`etiquetas-como-identificador`), variantes cuyos códigos no se parecen al del producto (`variantes-sin-parecido`), la

@@ -22,7 +22,7 @@ test('una configuración completa y correcta no da errores', () => {
     dropSpecValuesStartingWith: ['Elige una opción'], variantLabels: { njhv: 'Naranja' }, codeAsLabel: true,
     variantsNotOffered: [{ attribute: 'Estado', value: 'Descontinuado' }], documentLabels: { one: 'Ficha técnica (PDF)', several: 'Ficha técnica: {nombre} (PDF)' },
     saleUnits: { calzado: 'par' }, placeholderPhotos: ['a'.repeat(64), 'https://fabricante-sintetico.invalid/sin-foto.png'],
-    retired: [{ model: 'SIN-5', reason: 'El negocio dejó de ofrecerlo.' }], acknowledged: [{ check: 'paginas-sin-200', reason: 'Páginas que el fabricante retiró.' }],
+    retired: [{ model: 'SIN-5', reason: 'El negocio dejó de ofrecerlo.' }], acknowledged: [{ check: 'paginas-sin-200', max: 3, reason: 'Páginas que el fabricante retiró.' }, { check: 'misma-foto', products: ['SIN-1', 'https://fabricante-sintetico.invalid/p/2'], reason: 'Es la foto de la familia sintética.' }],
   }), []);
   // Cada clave que acepta está documentada.
   assert.ok(Object.values(SETTINGS_KEYS).every(text => typeof text === 'string' && text.length > 10));
@@ -47,6 +47,13 @@ test('un tipo equivocado es un error con la clave', () => {
     [{ placeholderPhotos: ['abc'] }, /settings\.placeholderPhotos: debe ser una lista de sha256/],
     [{ acknowledged: [{ check: 'variantes', reason: 'Revisado.' }] }, /settings\.acknowledged\[0\]\.check: «variantes» no es una revisión/],
     [{ acknowledged: [{ check: 'paginas-sin-200' }] }, /settings\.acknowledged\[0\]\.reason: falta el motivo/],
+    // Un motivo de verdad, y los productos que cubre o un máximo.
+    [{ acknowledged: [{ check: 'paginas-sin-200', max: 1, reason: '.' }] }, /settings\.acknowledged\[0\]\.reason: el motivo debe decir qué se revisó y por qué está bien: 20 caracteres o más, no solo signos\./],
+    [{ acknowledged: [{ check: 'paginas-sin-200', max: 1, reason: '.. -- ,, ;; :: !! ?? ..' }] }, /settings\.acknowledged\[0\]\.reason: el motivo debe decir/],
+    [{ acknowledged: [{ check: 'paginas-sin-200', max: 1, reason: 'Revisado bien.' }] }, /settings\.acknowledged\[0\]\.reason: el motivo debe decir/],
+    [{ acknowledged: [{ check: 'paginas-sin-200', reason: 'Páginas que el fabricante retiró.' }] }, /settings\.acknowledged\[0\]: lleva products \(los productos que cubre\) o max/],
+    [{ acknowledged: [{ check: 'paginas-sin-200', max: 0, reason: 'Páginas que el fabricante retiró.' }] }, /settings\.acknowledged\[0\]\.max: debe ser un número entero mayor que 0/],
+    [{ acknowledged: [{ check: 'paginas-sin-200', max: 2, products: ['SIN-1'], reason: 'Páginas que el fabricante retiró.' }] }, /settings\.acknowledged\[0\]: lleva products o max, uno de los dos/],
     [{ retired: [{ model: 'SIN-1', id: 'golden-eagle-sin-1', reason: 'Ya no se ofrece.' }] }, /settings\.retired\[0\]: lleva model o id, uno de los dos/],
     [{ noModel: true }, /settings\.noModel: una marca sin códigos no lleva modelLabels/],
     [{ modelLabels: [] }, /settings\.modelLabels: falta: di qué etiqueta/],

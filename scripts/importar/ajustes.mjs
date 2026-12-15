@@ -47,7 +47,7 @@ export const SETTINGS_KEYS = Object.freeze({
   saleUnits: 'categoría del sitio → unidad de venta, para los productos cuyas categorías están todas en la tabla',
   placeholderPhotos: 'fotos de relleno que no se usan: su sha256 o su dirección',
   retired: 'productos que el negocio dejó de ofrecer, por código ({ model, reason }) o por id ({ id, reason })',
-  acknowledged: 'hallazgos de la revisión que alguien revisó y están bien: { check, products?, reason }',
+  acknowledged: 'hallazgos de la revisión que alguien revisó y están bien: { check, products | max, reason }, con un motivo de 20 caracteres o más y los productos que cubre o cuántas filas como máximo',
 });
 
 /** Lo que puede valer una entrada de la tabla de categorías además de un objeto. */
@@ -58,6 +58,10 @@ export const DOCUMENT_NAME_MARK = '{nombre}';
 
 const isRecord = value => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isText = value => typeof value === 'string' && value.trim() !== '' && value === value.trim();
+/** Lo menos que mide el motivo de un reconocimiento. */
+export const MIN_REASON_LENGTH = 20;
+/** Un motivo: de `MIN_REASON_LENGTH` caracteres o más sin contar los espacios de los extremos, y con letras o cifras. */
+const isReason = value => [...value.trim()].length >= MIN_REASON_LENGTH && /[\p{L}\p{N}]/u.test(value);
 const isTextList = value => Array.isArray(value) && value.every(isText);
 const isHttps = value => typeof value === 'string' && value.startsWith('https://');
 
@@ -195,14 +199,18 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
     });
   }
   if ('acknowledged' in settings) {
-    if (!Array.isArray(settings.acknowledged)) say('acknowledged', 'debe ser una lista de { check, products?, reason }.');
+    if (!Array.isArray(settings.acknowledged)) say('acknowledged', 'debe ser una lista de { check, products | max, reason }.');
     else settings.acknowledged.forEach((entry, i) => {
       const key = `acknowledged[${i}]`;
-      if (!isRecord(entry)) return say(key, 'debe ser un objeto { check, products?, reason }.');
-      for (const name of Object.keys(entry)) if (!['check', 'products', 'reason'].includes(name)) say(`${key}.${name}`, 'clave desconocida; usa check, products y reason.');
+      if (!isRecord(entry)) return say(key, 'debe ser un objeto { check, products | max, reason }.');
+      for (const name of Object.keys(entry)) if (!['check', 'products', 'max', 'reason'].includes(name)) say(`${key}.${name}`, 'clave desconocida; usa check, products o max, y reason.');
       if (!(entry.check in AUDIT_CHECKS)) say(`${key}.check`, `«${entry.check}» no es una revisión; usa una de ${Object.keys(AUDIT_CHECKS).join(', ')}.`);
-      if ('products' in entry && (!isTextList(entry.products) || !entry.products.length)) say(`${key}.products`, 'debe ser una lista de direcciones, códigos o títulos de los productos del hallazgo.');
+      if ('products' in entry && (!isTextList(entry.products) || !entry.products.length)) say(`${key}.products`, 'debe ser una lista de direcciones o códigos de los productos del hallazgo.');
+      if ('max' in entry && !(Number.isInteger(entry.max) && entry.max > 0)) say(`${key}.max`, 'debe ser un número entero mayor que 0: cuántas filas del hallazgo cubre como máximo.');
+      if (!('products' in entry) && !('max' in entry)) say(key, 'lleva products (los productos que cubre) o max (cuántas filas como máximo); sin ellos cubriría el hallazgo de cualquier tamaño.');
+      if ('products' in entry && 'max' in entry) say(key, 'lleva products o max, uno de los dos.');
       if (!isText(entry.reason)) say(`${key}.reason`, 'falta el motivo; escribe qué se revisó y por qué está bien.');
+      else if (!isReason(entry.reason)) say(`${key}.reason`, `el motivo debe decir qué se revisó y por qué está bien: ${MIN_REASON_LENGTH} caracteres o más, no solo signos.`);
     });
   }
   return errors;

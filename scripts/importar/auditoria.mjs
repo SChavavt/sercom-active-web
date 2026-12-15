@@ -10,8 +10,9 @@
 //   - más del 5 % de las páginas que no respondieron 200;
 //   - dos productos con el mismo código principal, comparado como el catálogo compara modelos.
 // Lo demás es un aviso, con hasta cinco ejemplos. La configuración de una marca puede reconocer un hallazgo que alguien
-// revisó y está bien (`acknowledged`: la revisión, los productos y el motivo): pasa a aviso y el informe dice el
-// motivo. No hay una opción que se salte la revisión.
+// revisó y está bien (`acknowledged`: la revisión, los productos que cubre o cuántas filas como máximo, y el motivo):
+// pasa a aviso y el informe dice el motivo. Un hallazgo más grande que su reconocimiento no está reconocido. No hay una
+// opción que se salte la revisión.
 //
 // Es pura: recibe las filas y la configuración de la marca y devuelve los hallazgos.
 import { answered, fixAddress, listOf, mainImage, pageAddress, rowName, textOf } from './entrada.mjs';
@@ -88,8 +89,8 @@ function* rowTexts(row) {
   for (const [i, variant] of listOf(row.variants).entries()) yield [`variants[${i}].label`, variant?.label];
 }
 
-/** Lo que identifica a una fila para reconocer un hallazgo: su dirección, su código principal y su título. */
-const rowKeys = (row, settings) => [pageAddress(row.url), mainCode(row, settings), cleanLines(row.title)].filter(Boolean);
+/** Lo que identifica a una fila para reconocer un hallazgo: su dirección y su código principal. */
+const rowKeys = (row, settings) => [pageAddress(row.url), mainCode(row, settings)].filter(Boolean);
 const short = (text, length = 120) => ([...text].length > length ? `${[...text].slice(0, length).join('')}…` : text);
 const describe = row => `${short(rowName(row), 80)} (${fixAddress(row.url)})`;
 
@@ -220,15 +221,29 @@ export function auditRows(rows, settings = {}) {
     });
   }
 
-  // Lo reconocido en la configuración: la revisión y, si nombra productos, todos los del hallazgo.
+  // Lo reconocido en la configuración: cubre solo los productos que nombra, o como máximo `max` filas. Si el hallazgo
+  // tiene más, no lo cubre: se detiene (o queda como aviso) como si no estuviera reconocido, y dice cuántas filas
+  // encontró la revisión y cuántas admite el reconocimiento.
   const stops = [];
   const notices = [];
   for (const finding of found) {
-    const acknowledgement = listOf(settings.acknowledged).find(entry => entry?.check === finding.check
-      && (!Array.isArray(entry.products) || finding.groups.flat().every(row => rowKeys(row, settings).some(key => entry.products.map(product => (String(product).startsWith('https://') ? pageAddress(product) : product)).includes(key)))));
     const out = { check: finding.check, title: AUDIT_CHECKS[finding.check], count: finding.count, total: finding.total, examples: finding.examples, rows: finding.groups };
-    if (finding.stop && !acknowledgement) stops.push({ ...out, meaning: STOP_MEANING });
-    else notices.push(acknowledgement ? { ...out, acknowledged: acknowledgement.reason } : out);
+    const entry = listOf(settings.acknowledged).find(item => item?.check === finding.check);
+    const rowsFound = finding.groups.flat();
+    let covered = false;
+    let beyond = '';
+    if (entry && Array.isArray(entry.products)) {
+      const named = new Set(entry.products.map(product => (String(product).startsWith('https://') ? pageAddress(product) : String(product))));
+      const outside = rowsFound.filter(row => !rowKeys(row, settings).some(key => named.has(key)));
+      covered = outside.length === 0;
+      if (!covered) beyond = `El reconocimiento de la configuración no lo cubre: la revisión encontró ${rowsFound.length} filas y el reconocimiento admite ${named.size} (los productos que nombra); fuera de él: ${outside.slice(0, EXAMPLES).map(describe).join(' · ')}.`;
+    } else if (entry && Number.isInteger(entry.max)) {
+      covered = rowsFound.length <= entry.max;
+      if (!covered) beyond = `El reconocimiento de la configuración no lo cubre: la revisión encontró ${rowsFound.length} filas y el reconocimiento admite ${entry.max} como máximo.`;
+    }
+    if (covered) notices.push({ ...out, acknowledged: entry.reason });
+    else if (finding.stop) stops.push({ ...out, meaning: beyond ? `${beyond} ${STOP_MEANING}` : STOP_MEANING });
+    else notices.push(beyond ? { ...out, meaning: beyond } : out);
   }
   return { stops, notices };
 }

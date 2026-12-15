@@ -94,15 +94,25 @@ test('un hallazgo reconocido en la configuración pasa a aviso con su motivo; co
   assert.deepEqual(checks(result.stops), []);
   const notice = result.notices.find(finding => finding.check === 'codigo-principal-repetido');
   assert.equal(notice.acknowledged, reason);
-  // Si el reconocimiento no nombra todos los productos del hallazgo, no lo cubre.
+  // Si el reconocimiento no nombra todos los productos del hallazgo, no lo cubre, y la detención dice cuántas filas
+  // encontró la revisión y cuántas admite el reconocimiento.
   const partial = auditRows(rows, { modelLabels: ['Código'], acknowledged: [{ ...acknowledged[0], products: [rows[0].url] }] });
   assert.deepEqual(checks(partial.stops), ['codigo-principal-repetido']);
-  // Un límite se reconoce sin nombrar productos.
+  assert.match(partial.stops[0].meaning, /^El reconocimiento de la configuración no lo cubre: la revisión encontró 2 filas y el reconocimiento admite 1 \(los productos que nombra\); fuera de él: /);
+  // Por código también.
+  assert.deepEqual(checks(auditRows(rows, { modelLabels: ['Código'], acknowledged: [{ ...acknowledged[0], products: ['SIN-100'] }] }).stops), []);
+  // Un límite se reconoce con un máximo de filas; un hallazgo más grande que el máximo sigue deteniendo.
   const gone = many(10, n => (n === 1 ? { status: 404 } : {}));
   assert.deepEqual(checks(auditRows(gone, { modelLabels: ['Código'] }).stops), ['paginas-sin-200']);
-  const accepted = auditRows(gone, { modelLabels: ['Código'], acknowledged: [{ check: 'paginas-sin-200', reason: 'Productos que el fabricante retiró y sigue listando.' }] });
+  const accepted = auditRows(gone, { modelLabels: ['Código'], acknowledged: [{ check: 'paginas-sin-200', max: 1, reason: 'Productos que el fabricante retiró y sigue listando.' }] });
   assert.deepEqual(checks(accepted.stops), []);
   assert.equal(accepted.notices.find(finding => finding.check === 'paginas-sin-200').acknowledged, 'Productos que el fabricante retiró y sigue listando.');
+  const more = many(10, n => (n <= 2 ? { status: 404 } : {}));
+  const exceeded = auditRows(more, { modelLabels: ['Código'], acknowledged: [{ check: 'paginas-sin-200', max: 1, reason: 'Productos que el fabricante retiró y sigue listando.' }] });
+  assert.deepEqual(checks(exceeded.stops), ['paginas-sin-200']);
+  assert.match(exceeded.stops[0].meaning, /la revisión encontró 2 filas y el reconocimiento admite 1 como máximo\./);
+  // Sin productos ni máximo, no cubre nada.
+  assert.deepEqual(checks(auditRows(gone, { modelLabels: ['Código'], acknowledged: [{ check: 'paginas-sin-200', reason: 'Productos que el fabricante retiró y sigue listando.' }] }).stops), ['paginas-sin-200']);
 });
 
 test('cada aviso con una entrada que lo provoca y otra que no', () => {
