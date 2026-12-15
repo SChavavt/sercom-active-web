@@ -8,9 +8,12 @@
 // (no de la que devuelve el lector de la marca), cada texto limpio como lo limpia el importador (`readText`, texto.mjs).
 // Nunca de lo que escribió el programa de descarga (`notes`, `raw`, `url`, `fetchedAt`, `brandId`, `lang`, `status`) ni
 // de las fotos. Un texto de la ficha tiene que estar dentro de UNA pieza de UNA clave (una fila de la tabla, una norma,
-// el resumen…), tal cual y con palabras enteras a sus lados. La única unión: las líneas seguidas de la descripción y
-// las de las características, que la página parte donde no termina la frase y que un lector puede unir con un espacio.
-// Ningún texto se encuentra pegando dos claves, ni dos piezas de otra clave.
+// el resumen, un párrafo de la descripción, una línea de las características…), tal cual y con palabras enteras a sus
+// lados. La única unión: párrafos o líneas seguidos de la descripción o de las características, que la página parte
+// donde no termina la frase y que un lector puede unir con un espacio; un texto unido así empieza donde empieza uno y
+// termina donde termina otro o donde termina una frase (nunca el final de uno con el principio del siguiente). Ningún
+// texto se encuentra pegando dos claves, ni dos piezas de otra clave. Una especificación se prueba como par (su nombre
+// y su valor, de una misma fila de la tabla) y una variante también (su etiqueta y su código, de una misma opción).
 //
 // Las piezas que no son del fabricante se excusan una por una y nada más: el código agregado al nombre, el sustantivo
 // de una categoría de la configuración o el del producto en `nouns` (que tiene que estar en su página, sin distinguir
@@ -31,7 +34,7 @@ export const PRODUCT_PAGE_LABEL = 'Página del producto en el sitio del fabrican
 
 /** Las claves de la fila que guardan el texto de la página del fabricante; las demás nunca se leen. */
 export const PAGE_KEYS = Object.freeze(['title', 'codes', 'breadcrumbs', 'categories', 'summary', 'description', 'features', 'specs', 'variants', 'norms', 'packaging', 'documents']);
-/** Las claves cuyas líneas seguidas pueden ir unidas con un espacio. */
+/** Las claves cuyos párrafos o líneas seguidos pueden ir unidos con un espacio (`joinedSpans`). */
 const JOINED_KEYS = new Set(['description', 'features']);
 /** De los objetos de estas claves, solo se leen estos campos (cada uno, una pieza aparte). */
 const PIECE_FIELDS = Object.freeze({ codes: ['label', 'value'], specs: ['name', 'value'], variants: ['label', 'code'], documents: ['label'] });
@@ -40,8 +43,8 @@ const PIECE_FIELDS = Object.freeze({ codes: ['label', 'value'], specs: ['name', 
 const clean = value => (typeof value === 'string' ? readText(value).text : '');
 
 /**
- * Las piezas de texto de una página bajada, cada una limpia: una por texto de cada clave de `PAGE_KEYS`; las líneas de
- * la descripción y las de las características, unidas en una sola pieza por clave.
+ * Las piezas de texto de una página bajada, cada una limpia: una por texto de cada clave de `PAGE_KEYS` (cada párrafo
+ * de la descripción y cada línea de las características, una pieza aparte).
  * @param {Record<string, unknown>} row la fila tal como se bajó
  * @returns {string[]}
  */
@@ -54,8 +57,7 @@ export function pagePieces(row) {
     const texts = fields
       ? items.flatMap(item => (item && typeof item === 'object' && !Array.isArray(item) ? fields.map(field => clean(item[field])) : []))
       : items.map(clean);
-    const found = texts.filter(Boolean);
-    if (JOINED_KEYS.has(key)) { if (found.length) pieces.push(found.join(' ')); } else pieces.push(...found);
+    pieces.push(...texts.filter(Boolean));
   }
   return pieces;
 }
@@ -95,6 +97,29 @@ const fileName = url => (url.replace(/[?#].*$/, '').split('/').filter(Boolean).p
 
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** Un texto que termina una frase: un punto, un signo de cierre de exclamación o de interrogación, y sus cierres. */
+const SENTENCE_END = /[.!?…]["'”’»)\]]*$/u;
+
+/**
+ * Una prueba de los textos unidos de una clave de `JOINED_KEYS`: ¿`text` empieza donde empieza un párrafo (o línea),
+ * cruza al menos al siguiente y termina donde termina otro o donde termina una frase? Así un lector puede unir lo que
+ * la página partió, pero no pegar el final de un párrafo con el principio del siguiente.
+ * @param {string[]} entries los párrafos (o líneas) limpios de la clave, en orden
+ */
+function joinedSpans(entries) {
+  const joined = entries.join(' ');
+  const starts = [];
+  const ends = new Set();
+  let at = 0;
+  for (const entry of entries) { starts.push(at); at += entry.length; ends.add(at); at += 1; }
+  return text => starts.some((start, i) => {
+    if (!joined.startsWith(text, start)) return false;
+    const end = start + text.length;
+    if (end <= start + entries[i].length) return false;
+    return ends.has(end) || SENTENCE_END.test(text);
+  });
+}
+
 /**
  * Los textos de una ficha que no se encuentran en su página bajada, con lo que cada uno es.
  * @param {Record<string, any>} record la ficha armada
@@ -104,7 +129,8 @@ const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  */
 export function proveOrigin(record, row, settings) {
   const page = pageText(row);
-  const found = text => foundIn(page, text);
+  const joined = [...JOINED_KEYS].map(key => joinedSpans(listOf(row?.[key]).map(clean).filter(Boolean)));
+  const found = text => foundIn(page, text) || (typeof text === 'string' && text !== '' && joined.some(spans => spans(text)));
   const failures = [];
   const check = (field, text, ok) => { if (typeof text === 'string' && !ok) failures.push({ field, text }); };
 
@@ -125,21 +151,39 @@ export function proveOrigin(record, row, settings) {
 
   check('la descripción', record.description, found(record.description));
   listOf(record.characteristics).forEach((text, i) => check(`la característica ${i + 1}`, text, found(text)));
+  // Una especificación: su nombre y su valor, cada uno de la página y los dos de una misma fila de la tabla.
+  const rows = listOf(row?.specs).filter(item => item && typeof item === 'object').map(item => [clean(item.name), clean(item.value)]);
   for (const spec of listOf(record.specifications)) {
-    check(`el nombre de la especificación «${spec.name}»`, spec.name, found(spec.name));
-    check(`el valor de la especificación «${spec.name}»`, spec.value, found(spec.value));
+    const [nameFound, valueFound] = [found(spec.name), found(spec.value)];
+    check(`el nombre de la especificación «${spec.name}»`, spec.name, nameFound);
+    check(`el valor de la especificación «${spec.name}»`, spec.value, valueFound);
+    if (nameFound && valueFound) {
+      const paired = rows.some(([rowName, rowValue]) => foundIn(rowName, spec.name) && foundIn(rowValue, spec.value));
+      check(`la especificación «${spec.name}» (su nombre y su valor de una misma fila)`, `${spec.name}: ${spec.value}`, paired);
+    }
   }
   listOf(record.standards).forEach((standard, i) => check(`la norma ${i + 1}`, standard.text, found(standard.text)));
 
   // Una variante: su etiqueta de la página o del diccionario, su código como etiqueta, o una de esas con su código entre
-  // paréntesis; su código, de la página.
-  const dictionary = new Set(Object.values(settings.variantLabels ?? {}));
+  // paréntesis; su código, de la página. Con código, las dos de una misma opción: la etiqueta es la publicada en la
+  // opción de ese código, la que el diccionario da para ella, o el código.
+  const dictionary = settings.variantLabels ?? {};
+  const shownLabels = new Set(Object.values(dictionary));
+  const options = listOf(row?.variants).filter(item => item && typeof item === 'object').map(item => [clean(item.label), clean(item.code)]);
   listOf(record.variants).forEach((variant, i) => {
     const code = variant.manufacturerCode;
-    const plain = label => found(label) || dictionary.has(label) || (code !== undefined && label === code);
+    const plain = label => found(label) || shownLabels.has(label) || (code !== undefined && label === code);
     const withCode = code !== undefined && String(variant.label).endsWith(` (${code})`) ? String(variant.label).slice(0, -` (${code})`.length) : null;
-    check(`la variante ${i + 1}`, variant.label, plain(variant.label) || (withCode !== null && plain(withCode)));
-    if (code !== undefined) check(`el código de la variante ${i + 1}`, code, found(code));
+    const labelFound = plain(variant.label) || (withCode !== null && plain(withCode));
+    check(`la variante ${i + 1}`, variant.label, labelFound);
+    if (code === undefined) return;
+    const codeFound = found(code);
+    check(`el código de la variante ${i + 1}`, code, codeFound);
+    if (!labelFound || !codeFound) return;
+    const label = withCode ?? String(variant.label);
+    const paired = label === code || options.some(([optionLabel, optionCode]) => foundIn(optionCode, code)
+      && (foundIn(optionLabel, label) || (Object.hasOwn(dictionary, optionLabel) && dictionary[optionLabel] === label)));
+    check(`la variante ${i + 1} (su etiqueta y su código de una misma opción)`, `${label} · ${code}`, paired);
   });
 
   // Un documento: la etiqueta de la configuración (con el nombre de la página en la de varios), la de la página si la

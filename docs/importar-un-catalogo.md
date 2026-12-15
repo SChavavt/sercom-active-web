@@ -193,14 +193,31 @@ etiquetas y sus valores), `breadcrumbs`, `categories`, `summary`, `description`,
 valores), `variants` (sus etiquetas y sus códigos), `norms`, `packaging` y las etiquetas de `documents`. Nunca lo que
 escribió el programa de descarga (`notes`, `raw`, `url`, `fetchedAt`, `brandId`, `lang`, `status`) ni las fotos. Cada
 texto de una ficha tiene que estar dentro de una sola pieza de una sola clave: una fila de la tabla, una norma, el
-resumen, una etiqueta. La única unión que admite: líneas seguidas de `description` o de `features`, unidas con un
-espacio. Un texto que pega dos claves (el final del resumen y el principio de la descripción, el título y la etiqueta
-del código, una característica y el nombre de una fila) detiene la importación. Lo único que se excusa: el código
-agregado al nombre, el sustantivo de una categoría de la configuración, una etiqueta del diccionario de variantes, las
-etiquetas de documentos de la configuración (con el nombre publicado del documento o, sin él, el nombre del archivo de
-su dirección), un código usado como etiqueta y la etiqueta de la página del producto. La dirección de cada documento
-también se prueba: es la de un documento de la fila o la de su página, la misma página como las compara
-`src/lib/address-match.mjs`.
+resumen, un párrafo de la descripción, una línea de las características, una etiqueta. La única unión que admite:
+párrafos o líneas seguidos de `description` o de `features`, unidos con un espacio, y solo si el texto empieza donde
+empieza uno y termina donde termina otro o donde termina una frase (un punto, un signo de cierre de exclamación o de
+interrogación). Un texto que pega el final de un párrafo con el principio del siguiente, o que pega dos claves (el final
+del resumen y el principio de la descripción, el título y la etiqueta del código, una característica y el nombre de una
+fila), detiene la importación. Dos textos se prueban como par: una especificación (su nombre y su valor tienen que ser
+de una misma fila de la tabla, no el nombre de una y el valor de otra) y una variante con código (su etiqueta y su
+código tienen que ser de una misma opción: la etiqueta publicada en la opción de ese código, la que el diccionario da
+para esa etiqueta, o el código mismo).
+
+Lo único que se excusa, y nada más:
+
+- el código que la configuración da para esa página (`modelByUrl`), cuando la página no lo publica;
+- el código agregado al final del nombre;
+- delante de ese código, el sustantivo de una categoría de la configuración (`categories`, `noun`) o el del producto en
+  `nouns`, que vale solo si está en su página, sin distinguir mayúsculas;
+- la etiqueta de una variante que da el diccionario (`variantLabels`), un código usado como etiqueta y una etiqueta
+  repetida con su código entre paréntesis;
+- las etiquetas de documentos de la configuración (`documentLabels`, con el nombre publicado del documento o, sin él,
+  el nombre del archivo de su dirección) y las publicadas, si la configuración las admite (`documentLabelsAsPublished`);
+- la etiqueta de la página del producto, con la dirección de esa misma página;
+- el texto alternativo de la foto, que es el nombre (o su principio).
+
+La dirección de cada documento también se prueba: es la de un documento de la fila o la de su página, la misma página
+como las compara `src/lib/address-match.mjs`.
 
 ### La misma página (`pageKey`)
 
