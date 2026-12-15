@@ -7,50 +7,101 @@
 // El texto de ayuda del campo («Producto, marca o código») es corto a propósito: cabe entero desde 320 px,
 // también con el texto espaciado. El nombre completo del campo va en su etiqueta.
 //
-// El script de este componente es el único del catálogo que lleva el estado { query, filters } (la búsqueda y las
-// casillas de CatalogFilters) y el único que escribe la dirección. Se imprime una vez por página.
-//   - Al cargar: lee la dirección (parseCatalogState), deja solo las opciones que la página ofrece (restrictFilters
-//     sobre los grupos armados con las casillas [data-filter-option]), escribe la consulta en los campos, marca las
-//     casillas y aplica; si la dirección no era la canónica (ids desconocidos, otro orden), la reemplaza.
-//   - Aplicar: applyCatalogState sobre el `data-search` y el `data-facets` de cada tarjeta de CatalogGrid; oculta las
-//     tarjetas, recalcula la celda de relleno, muestra la retícula o el estado sin resultados (`[data-catalog-empty]`,
-//     con la versión de sus atributos data-empty-* que dice emptySituation), escribe la línea de resultados (región
-//     viva; «4 productos con filtros»), el número de cada opción, el de marcadas en el título de cada grupo, los dos
-//     «Limpiar filtros» ([data-filter-clear]), «Limpiar búsqueda» (su href conserva los filtros), el enlace a la
-//     solicitud especial (?q=… solo con búsqueda) y la dirección: catalogHref con history.replaceState, sin entradas
-//     nuevas en el historial (Atrás sale del catálogo).
+// El script de este componente es el único del catálogo que lleva el estado { query, filters, page } (la búsqueda, las
+// casillas de CatalogFilters y la página de los resultados) y el único que escribe la dirección. Se imprime una vez por
+// página, en /catalogo/ y en cada /catalogo/pagina/{n}/.
+//   - Dos modos del área de productos. *Listado* (sin búsqueda ni filtros): la página muestra sus propias tarjetas y su
+//     propio paginador, como sin JavaScript; el script no los toca, y la línea de resultados y los números de los
+//     filtros son los que imprimió la compilación (los de todo el catálogo). *Resultados* (una búsqueda activa o una
+//     opción marcada): las tarjetas y el paginador de la página se ocultan (siguen en el documento) y el área muestra
+//     los resultados: hasta 48 tarjetas armadas en el navegador, el paginador de los resultados («Páginas de
+//     resultados») si hay más de 48, o el estado sin resultados. Volver al listado devuelve sus tarjetas, su paginador
+//     y su dirección (en /catalogo/pagina/7/, esa).
+//   - El índice del catálogo (/catalogo/indice.json, la dirección va en `data-catalog-index` de la plantilla) no se pide
+//     al cargar: se pide con la primera señal de que el visitante va a buscar o filtrar (foco o escritura en el campo,
+//     puntero, teclado o foco en los filtros) o al cargar si la dirección trae un estado. Una vez por vista de la
+//     página, del mismo sitio, sin credenciales ni encabezados propios. Se lee con `parseCatalogIndex` (cualquier daño
+//     es una falla, nunca una lista más corta) y el texto de búsqueda (`searchText`) y las fichas de filtro
+//     (`facetText`) de cada producto se calculan una vez, al llegar.
+//   - Aplicar en modo resultados: `applyCatalogState` sobre todo el índice (también los números de cada opción de los
+//     filtros), los que coinciden en el orden de `orderResults` (primero los que la búsqueda nombra exactamente), la
+//     página `clampPage` de `pageCount` páginas y sus tarjetas (`pageSlice`). Cada tarjeta se arma una vez por producto
+//     con la plantilla (`cardFields`, la misma función de ProductCard; textos con textContent y atributos con
+//     setAttribute, nunca HTML) y se vuelve a usar mientras siga en pantalla, así una foto que ya está no se vuelve a
+//     pedir. El «Cotizar» de cada una se completa (`completePageLink`) antes de ponerla en la página.
+//   - La dirección: en modo resultados siempre /catalogo/?… (`catalogHref`, con `pagina` al final solo de la 2 en
+//     adelante), también desde una página fija; en modo listado, la de la página. Siempre con history.replaceState: sin
+//     entradas nuevas en el historial. Cambiar la búsqueda o un filtro vuelve a la página 1.
+//   - Mientras llega el índice con un estado que mostrar, la línea de resultados dice «Buscando en el catálogo…» y el
+//     área no muestra nada que parezca un resultado. Escribir no espera: al llegar el índice se aplica lo que hay en el
+//     campo. Al escribir se aplica 150 ms después de la última tecla (la región viva anuncia solo la frase final);
+//     enviar la búsqueda o marcar una casilla aplica en el acto.
+//   - Sin parpadeo de la lista completa: un script en línea, antes del listado, marca el documento
+//     (`data-catalog-pending` en <html>) cuando la dirección trae un estado, y la hoja oculta con esa marca las tarjetas
+//     y el paginador de la página antes de pintarlas. Si el script de módulo nunca corre, el mismo script en línea quita
+//     la marca a los 5 segundos y la lista se ve.
+//   - Si el índice no llega o no se lee: el bloque «No se pudo cargar la búsqueda» ([data-catalog-failure]) con
+//     «Reintentar», que lo vuelve a pedir sin la caché del navegador; la línea de resultados no dice ningún número.
+//     «Limpiar búsqueda» y «Limpiar filtros» siguen funcionando y vuelven al listado.
+//   - Paginador de los resultados: enlaces reales (cada uno con su dirección: abrirlo en otra pestaña funciona); un clic
+//     normal se atiende aquí: cambia las tarjetas, lleva a la vista el principio del área de resultados, pasa el foco al
+//     área ([data-catalog-results], tabindex="-1", región «Resultados») y la región viva [data-catalog-live] dice la
+//     frase del paginador.
+//   - En una página fija de la 2 en adelante, en modo resultados, el documento es el catálogo: `document.title` es el de
+//     la página 1 (`data-title-first` del área de resultados) y la ruta oculta «Página n de m»
+//     ([data-catalog-page-crumb]) y la diagonal que la precede; los dos vuelven con el modo listado.
+//   - Atrás desde una ficha: con la caché de Atrás y Adelante la página vuelve como estaba. Sin ella, la página se
+//     carga de nuevo y los resultados se arman cuando llega el índice, después de que el navegador ya restauró el
+//     desplazamiento: por eso, en modo resultados el historial lleva `scrollRestoration = 'manual'` y el script guarda la
+//     posición en el estado de su entrada del historial (`history.state.catalogScroll`, al dejar de desplazarse y al
+//     salir de la página) y la restaura al armar los primeros resultados. En modo listado el navegador la restaura solo.
+//   - El estado del script para las sondas: `data-catalog-state` en <html> («cargando», «listo» o «error»).
 //   - Eventos: cambio de una casilla, escribir y enviar la búsqueda, «Limpiar búsqueda», «Limpiar filtros» (el foco
 //     pasa al título del primer grupo, o al campo de búsqueda si se pulsó en el estado sin resultados), los títulos de
-//     los grupos ([data-filter-toggle]: abren y cierran su lista) y pageshow (vuelve a leer la dirección sin tocarla:
+//     los grupos ([data-filter-toggle]: abren y cierran su lista), «Reintentar» y pageshow (vuelve a leer la dirección:
 //     página restaurada de la caché de Atrás y Adelante, o campos que el navegador restauró por su cuenta).
 //   - Pliegues: abiertos desde 1100 px y cerrados por debajo al cargar, y de nuevo al cruzar los 1100 px; el grupo
 //     que tiene el foco dentro de su lista se queda abierto (cerrarlo dejaría el foco en ninguna parte).
 //   - «Limpiar filtros» de los filtros: en el documento va donde se ve, para que el orden del teclado sea el de la
 //     pantalla. Primero desde 1100 px (arriba de los grupos) y último por debajo (después de ellos, donde no empuja
 //     la lista abierta al aparecer). El script lo coloca al cargar y al cruzar los 1100 px, y conserva su foco.
-//   - La línea de resultados es una región viva: solo se escribe cuando su frase cambia (al cargar sin búsqueda ni
-//     filtros ya dice lo que diría, y volver a escribirla la haría anunciarse sola).
+//   - La línea de resultados es una región viva: solo se escribe cuando su frase cambia.
 //   - Búsqueda del encabezado (formulario GET a /catalogo/): repite la consulta de la página y lleva un campo oculto
 //     por opción marcada ([data-filter-hidden]), así su envío normal llega a /catalogo/?q=…&categoria=…. No se
 //     intercepta.
-// Todo lo que llega de la dirección es texto no confiable: solo pasa por parseCatalogState y se escribe con
-// textContent, value o catalogHref. Nunca como HTML.
-// Sin JavaScript el formulario envía a /catalogo/?q=… y la página lista todo con el conteo simple:
-// «Limpiar búsqueda», «Limpiar filtros» y el estado sin resultados están ocultos (atributo hidden) y solo el script
-// los muestra; los filtros no se ven (js-only) y queda la barra lateral de enlaces.
+// Todo lo que llega de la dirección o del índice es texto no confiable: la dirección solo pasa por parseCatalogState y
+// el índice por parseCatalogIndex, y se escriben con textContent, value, setAttribute o catalogHref. Nunca como HTML.
+// Sin JavaScript el formulario envía a /catalogo/?q=… y la página lista sus tarjetas con el conteo de todo el catálogo:
+// «Limpiar búsqueda», «Limpiar filtros» y los estados sin resultados y de falla están ocultos (atributo hidden) y solo
+// el script los muestra; los filtros no se ven (js-only) y queda la barra lateral de enlaces; cada página se alcanza
+// con el paginador.
 //
-// Uso:  <CatalogSearch total={products.length} />  seguido de <CatalogListing> con el estado vacío en su slot.
+// Uso:  <CatalogSearch total={products.length} />  seguido de <CatalogListing> con el área de resultados, el estado
+//       vacío, el bloque de falla y CatalogTemplates en su slot.
+import { FACET_PARAMS } from '../lib/catalog-filters.mjs';
 import { MAX_QUERY_LENGTH, SEARCH_PARAM, resultSummary } from '../lib/search.mjs';
 import { routes } from '../lib/site-data.mjs';
 import Icon from './Icon.astro';
 
 interface Props {
-  /** Productos de la página: la línea de resultados sin búsqueda. */
+  /** Productos del catálogo: la línea de resultados sin búsqueda. */
   total: number;
 }
 
 const { total } = Astro.props;
+// Los parámetros de un estado en la dirección: con alguno, el script en línea oculta la lista antes de pintarla.
+const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
 ---
+<script is:inline define:vars={{ stateParams }}>
+  // Antes de pintar: si la dirección trae una búsqueda o un filtro, las tarjetas y el paginador de la página no se
+  // pintan (catalogo.css, data-catalog-pending). Si el script de la búsqueda no corre en 5 segundos, se ven.
+  var params = new URLSearchParams(window.location.search);
+  if (stateParams.some(function (name) { return (params.get(name) || '').trim() !== ''; })) {
+    var root = document.documentElement;
+    root.setAttribute('data-catalog-pending', '');
+    setTimeout(function () { if (!root.hasAttribute('data-catalog-script')) root.removeAttribute('data-catalog-pending'); }, 5000);
+  }
+</script>
 <div class="catalog-search grid12">
   <form class="catalog-search__form span-9 span-md-12" role="search" aria-label="Buscar productos" action={routes.catalog} method="get" data-catalog-search>
     <div class="catalog-search__field">
@@ -67,21 +118,36 @@ const { total } = Astro.props;
 </div>
 
 <script>
+  import type { CardProduct, CatalogItem } from '../types/catalog-filters.ts';
+  import { parseCatalogIndex } from '../lib/catalog-index.mjs';
   import {
-    FACET_PARAMS, applyCatalogState, catalogHref, emptyFilters, emptySituation, hasActiveFilters, parseCatalogState, restrictFilters, selectedLabel,
+    FACET_PARAMS, applyCatalogState, catalogHref, clampPage, emptyFilters, emptySituation, facetText, hasActiveFilters, parseCatalogState,
+    restrictFilters, selectedLabel,
   } from '../lib/catalog-filters.mjs';
-  import { SEARCH_PARAM, displayQuery, isActiveQuery, resultSummary, resultSummaryParts } from '../lib/search.mjs';
+  import { messageOf } from '../lib/contact-core.mjs';
+  import { completePageLink } from '../lib/page-link.mjs';
+  import { pageCount, pageSlice, pagerItemClass, pagerSentence, pagerSequence } from '../lib/pagination.mjs';
+  import { cardFields } from '../lib/product-card.mjs';
+  import { SEARCH_PARAM, displayQuery, isActiveQuery, orderResults, resultSummary, resultSummaryParts, searchText } from '../lib/search.mjs';
 
   type CatalogFilters = ReturnType<typeof emptyFilters>;
   type FacetGroup = NonNullable<Parameters<typeof applyCatalogState>[2]>[number];
+
+  const root = document.documentElement;
+  // El script corre: el respaldo del script en línea ya no muestra la lista por su cuenta.
+  root.setAttribute('data-catalog-script', '');
 
   const form = document.querySelector<HTMLFormElement>('[data-catalog-search]');
   const input = form?.querySelector<HTMLInputElement>(`input[name="${SEARCH_PARAM}"]`) ?? null;
   const count = document.querySelector<HTMLElement>('[data-catalog-count]');
   const clearSearch = document.querySelector<HTMLAnchorElement>('[data-catalog-clear]');
-  const grid = document.querySelector<HTMLElement>('[data-catalog-grid]');
-  const fill = document.querySelector<HTMLElement>('[data-catalog-fill]');
+  const staticGrid = document.querySelector<HTMLElement>('[data-catalog-grid]');
+  const results = document.querySelector<HTMLElement>('[data-catalog-results]');
+  const staticPager = results?.parentElement?.querySelector<HTMLElement>(':scope > nav.pager') ?? null;
+  const live = document.querySelector<HTMLElement>('[data-catalog-live]');
   const empty = document.querySelector<HTMLElement>('[data-catalog-empty]');
+  const failure = document.querySelector<HTMLElement>('[data-catalog-failure]');
+  const retry = failure?.querySelector<HTMLButtonElement>('[data-catalog-retry]') ?? null;
   const request = empty?.querySelector<HTMLAnchorElement>('a[href]') ?? null;
   const requestLabel = request?.querySelector('span') ?? null;
   const requestBase = request?.getAttribute('href') ?? '';
@@ -95,8 +161,33 @@ const { total } = Astro.props;
   // lleva los filtros marcados en campos ocultos.
   const headerInputs = [...document.querySelectorAll<HTMLInputElement>(`input[name="${SEARCH_PARAM}"]`)].filter(field => field !== input);
   const headerForms = [...new Set(headerInputs.map(field => field.form).filter((owner): owner is HTMLFormElement => owner !== null && owner !== form))];
-  const cards = [...document.querySelectorAll<HTMLElement>('[data-catalog-grid] [data-search]')];
-  const items = cards.map(card => ({ search: card.dataset.search ?? '', facets: card.dataset.facets ?? '' }));
+
+  // Lo que la compilación escribió y el modo listado devuelve: la línea de resultados, el número de cada opción, el
+  // título del documento, la ruta y la dirección de la página.
+  const ownPath = window.location.pathname;
+  const ownTitle = document.title;
+  const firstTitle = results?.dataset.titleFirst ?? '';
+  const pageCrumb = document.querySelector<HTMLElement>('[data-catalog-page-crumb]');
+  const pageCrumbSeparator = pageCrumb?.previousElementSibling?.querySelector<HTMLElement>('.crumbs__sep') ?? null;
+  const compiledSummary = count?.textContent ?? '';
+  const compiledCounts = boxes.map(box => {
+    const row = box.closest('label');
+    return { value: row?.querySelector('[data-check-count-value]') ?? null, text: row?.querySelector('[data-check-count-text]') ?? null };
+  }).map(cells => ({ ...cells, valueText: cells.value?.textContent ?? '', textText: cells.text?.textContent ?? '' }));
+
+  // La plantilla (CatalogTemplates): la retícula con la tarjeta, el paginador y los pictogramas.
+  const templates = document.querySelector<HTMLTemplateElement>('template[data-catalog-templates]');
+  const indexUrl = templates?.dataset.catalogIndex ?? '';
+  const gridModel = templates?.content.querySelector<HTMLElement>('.catalog-grid') ?? null;
+  const cardModel = gridModel?.querySelector<HTMLLIElement>('li.catalog-grid__item') ?? null;
+  const fillModel = gridModel?.querySelector<HTMLLIElement>('li.catalog-grid__fill') ?? null;
+  const pagerModel = templates?.content.querySelector<HTMLElement>('nav.pager') ?? null;
+  const plates = new Map<string, Element>();
+  for (const plate of templates?.content.querySelectorAll<HTMLElement>('[data-plate]') ?? []) if (plate.firstElementChild) plates.set(plate.dataset.plate ?? '', plate.firstElementChild);
+  // Lo que la tarjeta necesita del sitio, leído de la plantilla: el enlace general de WhatsApp de su «Cotizar», la
+  // primera línea de su mensaje y la dirección pública del sitio, si la compilación la tenía.
+  const generalQuote = cardModel?.querySelector<HTMLAnchorElement>('a.product__action--quote')?.getAttribute('href') ?? '';
+  const context = { whatsapp: generalQuote, opening: messageOf(generalQuote).split('\n')[0] ?? '', site: templates?.dataset.site || null };
 
   /** Los grupos que ofrece la página, armados con sus casillas (el parámetro es su `name` y la opción su `value`). */
   const groups: FacetGroup[] = FACET_PARAMS.map(param => ({
@@ -104,6 +195,189 @@ const { total } = Astro.props;
     label: '',
     options: boxes.filter(box => box.name === param).map(box => ({ id: box.value, label: '', count: 0 })),
   }));
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // El índice
+  // ---------------------------------------------------------------------------------------------------------------
+
+  type Catalog = { products: CardProduct[], items: CatalogItem[] };
+  let catalog: Catalog | null = null;
+  let indexStatus: 'none' | 'loading' | 'ready' | 'error' = 'none';
+  /** «Reintentar» se pulsó: al llegar el índice, o al fallar de nuevo, el foco va a un lugar que se ve. */
+  let focusAfterLoad = false;
+
+  /**
+   * Pide el índice una vez por vista de la página (o de nuevo con «Reintentar», `reload`, sin la caché del navegador)
+   * y, al llegar o al fallar, vuelve a aplicar el estado que haya en la página.
+   */
+  function loadIndex(reload = false) {
+    if (indexStatus === 'ready' || indexStatus === 'loading' || (indexStatus === 'error' && !reload)) return;
+    indexStatus = 'loading';
+    fetch(indexUrl, { credentials: 'omit', cache: reload ? 'reload' : 'default' })
+      .then(response => {
+        if (!response.ok) throw new Error(`El índice respondió ${response.status}.`);
+        return response.text();
+      })
+      .then(text => {
+        const parsed = parseCatalogIndex(text);
+        if (!parsed.ok) throw new Error(parsed.reason);
+        catalog = { products: parsed.products, items: parsed.products.map(product => ({ search: searchText(product), facets: facetText(product) })) };
+        indexStatus = 'ready';
+      })
+      .catch(() => {
+        indexStatus = 'error';
+      })
+      .finally(() => {
+        apply({ restoreScroll: true });
+        // Después de «Reintentar» el foco va a los resultados (o al campo, si no hay ninguno), o vuelve al botón si
+        // tampoco esta vez llegó el índice.
+        if (focusAfterLoad) {
+          if (indexStatus !== 'ready') retry?.focus();
+          else if (results && !results.hidden) results.focus();
+          else input?.focus();
+        }
+        focusAfterLoad = false;
+      });
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Las tarjetas y el paginador de los resultados, armados con la plantilla
+  // ---------------------------------------------------------------------------------------------------------------
+
+  /** Pone o quita un atributo de una lista fija de nombres; el valor es texto, nunca HTML. */
+  function setAttributes(element: Element | null, values: Record<string, string | number | undefined>) {
+    if (!element) return;
+    for (const [name, value] of Object.entries(values)) {
+      if (value === undefined) element.removeAttribute(name);
+      else element.setAttribute(name, String(value));
+    }
+  }
+
+  /** La tarjeta de un producto del índice: la plantilla llena con `cardFields` y sin las partes que el producto no lleva. */
+  function buildCard(product: CardProduct): HTMLLIElement | null {
+    if (!cardModel) return null;
+    const fields = cardFields(product, context, 'card');
+    const item = cardModel.cloneNode(true) as HTMLLIElement;
+    const media = item.querySelector('.product__media');
+    if (!fields.example) item.querySelector('.product__media .tag')?.remove();
+    const img = item.querySelector('img.product__img');
+    const plate = item.querySelector('.product__plate');
+    if (fields.photo) {
+      plate?.remove();
+      media?.classList.add('product__media--photo');
+      const photo = fields.photo;
+      if (photo.url) setAttributes(img, { src: photo.src, alt: photo.alt, width: photo.width, height: photo.height, referrerpolicy: 'no-referrer' });
+      else setAttributes(img, { src: photo.src, srcset: photo.srcset, alt: photo.alt, sizes: photo.sizes, width: photo.width, height: photo.height });
+    } else {
+      img?.remove();
+      const icon = plates.get(fields.plate) ?? plates.get('');
+      if (icon) plate?.append(icon.cloneNode(true));
+    }
+    const category = item.querySelector('.product__cat');
+    if (fields.category && category) category.textContent = fields.category;
+    else category?.remove();
+    const name = item.querySelector('.product__name');
+    if (name) name.textContent = fields.name;
+    const meta = item.querySelector('.product__meta');
+    if (meta) {
+      if (fields.code) {
+        const code = meta.querySelector('.t-code');
+        if (code) code.textContent = fields.code;
+        if (fields.brandName) meta.prepend(fields.brandName);
+      } else {
+        meta.replaceChildren(...(fields.brandName ? [fields.brandName] : []));
+      }
+    }
+    const sheet = item.querySelector<HTMLAnchorElement>('a.product__action--sheet');
+    setAttributes(sheet, { href: fields.sheet.href, 'aria-label': fields.sheet.label });
+    const quote = item.querySelector<HTMLAnchorElement>('a.product__action--quote');
+    setAttributes(quote, { href: fields.quote.href, 'aria-label': fields.quote.label, 'data-page-link': fields.quote.pageLink });
+    for (const hidden of item.querySelectorAll('.product__action .vh')) hidden.textContent = `: ${fields.name}`;
+    // Como en una tarjeta compilada, «Cotizar» lleva la dirección de la ficha antes de que alguien pueda copiarlo.
+    if (quote) completePageLink(quote, window.location.href);
+    // Las partes quitadas dejan espacios sueltos juntos: se unen, como en la tarjeta compilada.
+    item.normalize();
+    return item;
+  }
+
+  /** Las tarjetas ya armadas, por id: un producto que sigue en pantalla conserva su nodo (y su foto ya pedida). */
+  const built = new Map<string, HTMLLIElement>();
+  const cardOf = (product: CardProduct) => {
+    let item = built.get(product.id);
+    if (!item) {
+      item = buildCard(product) ?? undefined;
+      if (item) built.set(product.id, item);
+    }
+    return item;
+  };
+
+  // La retícula de los resultados: la de la plantilla, sin su tarjeta modelo, con su celda de relleno.
+  const resultGrid = gridModel?.cloneNode(true) as HTMLElement | undefined;
+  resultGrid?.querySelector('li.catalog-grid__item')?.remove();
+  const resultList = resultGrid?.querySelector<HTMLElement>('.catalog-grid__list') ?? null;
+  const resultFill = resultList?.querySelector<HTMLElement>('li.catalog-grid__fill') ?? (fillModel?.cloneNode(true) as HTMLElement | undefined) ?? null;
+
+  /** Pone en la retícula de los resultados las tarjetas de `products`, con los espacios de la compilada y su relleno. */
+  function fillGrid(products: CardProduct[]) {
+    if (!resultList || !resultFill) return;
+    const parts: (Node | string)[] = [' '];
+    for (const product of products) {
+      const item = cardOf(product);
+      if (item) parts.push(item, ' ');
+    }
+    parts.push(resultFill, ' ');
+    // Lugares vacíos de la última fila con 4, 3 y 2 tarjetas por fila (ver CatalogGrid).
+    for (const perRow of [4, 3, 2]) resultFill.setAttribute(`data-fill${perRow}`, String((perRow - (products.length % perRow)) % perRow));
+    resultList.replaceChildren(...parts);
+  }
+
+  /** El paginador de los resultados: la plantilla de Pager con la lista de `pagerSequence` y los enlaces de cada página. */
+  function buildPager(current: number, pages: number, total: number, hrefOf: (page: number) => string): HTMLElement | null {
+    const nav = pagerModel?.cloneNode(true) as HTMLElement | undefined;
+    if (!nav) return null;
+    const fills = [...nav.querySelectorAll<HTMLElement>(':scope > .pager__fill')];
+    const steps: [Element | null, boolean, number, HTMLElement | undefined][] = [
+      [nav.querySelector('.pager__step--prev'), current > 1, current - 1, fills[0]],
+      [nav.querySelector('.pager__step--next'), current < pages, current + 1, fills[1]],
+    ];
+    for (const [step, shown, target, fill] of steps) {
+      if (shown) {
+        setAttributes(step, { href: hrefOf(target) });
+        fill?.remove();
+      } else {
+        step?.remove();
+      }
+    }
+    const status = nav.querySelector('.pager__status');
+    if (status) status.textContent = pagerSentence(current, total);
+    const list = nav.querySelector('.pager__list');
+    const gapModel = list?.querySelector('li.pager__gap');
+    const currentModel = list?.querySelector('.pager__number--current')?.closest('li');
+    const numberModel = list?.querySelector('a.pager__number')?.closest('li');
+    if (list && gapModel && currentModel && numberModel) {
+      list.replaceChildren(...pagerSequence(current, pages).map(item => {
+        const sizeClass = pagerItemClass(item);
+        if ('gap' in item) {
+          const gap = gapModel.cloneNode(true) as HTMLElement;
+          gap.className = sizeClass ? `pager__gap ${sizeClass}` : 'pager__gap';
+          return gap;
+        }
+        const row = (item.page === current ? currentModel : numberModel).cloneNode(true) as HTMLElement;
+        row.querySelector('.pager__number')?.append(String(item.page));
+        if (item.page !== current) {
+          setAttributes(row.querySelector('a.pager__number'), { href: hrefOf(item.page) });
+          setAttributes(row, { class: sizeClass });
+        }
+        return row;
+      }));
+    }
+    nav.normalize();
+    return nav;
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // El estado
+  // ---------------------------------------------------------------------------------------------------------------
 
   /** Filtros marcados en las casillas, en el orden canónico. */
   function checkedFilters(): CatalogFilters {
@@ -123,13 +397,17 @@ const { total } = Astro.props;
     for (const field of headerInputs) field.value = query;
   }
 
+  /** Escribe un texto en una región viva solo si cambia (volver a escribirlo la haría anunciarse). */
+  function say(line: HTMLElement | null, text: string) {
+    if (line && line.textContent !== text) line.textContent = text;
+  }
+
   /**
    * Escribe la línea de resultados con nodos de texto, nunca como HTML. El término va en un <bdi>: su dirección
    * (árabe, hebreo) no reordena las palabras del sitio. Se lee igual que `resultSummary`.
    */
   function writeSummary(line: HTMLElement, visible: number, query: string, filtered: boolean) {
     const { lead, term, end } = resultSummaryParts(visible, query, { filtered });
-    // Región viva: una frase que no cambia no se vuelve a escribir.
     if (line.textContent === `${lead}${term}${end}`) return;
     if (!term) {
       line.textContent = lead;
@@ -174,32 +452,42 @@ const { total } = Astro.props;
     }
   }
 
-  /** Aplica un estado a la página y, con `updateUrl`, lo escribe en la dirección. */
-  function apply(query: string, filters: CatalogFilters, updateUrl: boolean) {
+  /** El número de cada opción: en modo resultados, el de todo el índice; en modo listado, el que imprimió la compilación. */
+  function writeOptionCounts(optionCounts: ReturnType<typeof applyCatalogState>['optionCounts'] | null) {
+    boxes.forEach((box, index) => {
+      const cells = compiledCounts[index];
+      const n = optionCounts ? optionCounts[box.name as keyof CatalogFilters]?.[box.value] ?? 0 : null;
+      if (cells.value) cells.value.textContent = n === null ? cells.valueText : String(n);
+      if (cells.text) cells.text.textContent = n === null ? cells.textText : resultSummary(n);
+    });
+  }
+
+  /** La página de los resultados: la de la dirección al cargar; vuelve a la 1 cuando cambian la búsqueda o un filtro. */
+  let page = 1;
+  /** La búsqueda y los filtros de la última vez que se aplicó, para saber si cambiaron. */
+  let appliedKey: string | null = null;
+  /** La frase del paginador de los resultados que se muestran (la dice la región viva al cambiar de página). */
+  let pagerSentenceShown = '';
+  /** El desplazamiento guardado en la entrada del historial, que se restaura una vez, con los primeros resultados. */
+  let pendingScroll: number | null = null;
+
+  /**
+   * Aplica el estado de la página (lo escrito en el campo, lo marcado y `page`) y escribe la dirección.
+   * `restoreScroll`: con los primeros resultados, vuelve al desplazamiento guardado (Atrás sin la caché).
+   */
+  function apply({ restoreScroll = false }: { restoreScroll?: boolean } = {}) {
+    window.clearTimeout(typing);
+    const query = input?.value ?? '';
+    const filters = checkedFilters();
     const active = isActiveQuery(query);
     const filtered = hasActiveFilters(filters);
-    const result = applyCatalogState(items, { query, filters }, groups);
-    cards.forEach((card, index) => { card.hidden = !result.visible[index]; });
-    const visible = result.count;
-    // Lugares vacíos de la última fila con 4, 3 y 2 tarjetas por fila (ver CatalogGrid).
-    if (fill) for (const perRow of [4, 3, 2]) fill.dataset[`fill${perRow}`] = String((perRow - (visible % perRow)) % perRow);
-    if (grid) grid.hidden = visible === 0;
-    if (empty) {
-      empty.hidden = visible > 0;
-      const situation = emptySituation({ query, filters });
-      if (emptyTitle) emptyTitle.textContent = empty.getAttribute(`data-empty-title-${situation}`) ?? emptyTitle.textContent;
-      if (emptyText) emptyText.textContent = empty.getAttribute(`data-empty-text-${situation}`) ?? emptyText.textContent;
-      if (requestLabel) requestLabel.textContent = empty.getAttribute(`data-empty-action-${situation}`) ?? requestLabel.textContent;
-    }
-    if (count) writeSummary(count, visible, query, filtered);
-    for (const box of boxes) {
-      const row = box.closest('label');
-      const n = result.optionCounts[box.name as keyof CatalogFilters]?.[box.value] ?? 0;
-      const value = row?.querySelector('[data-check-count-value]');
-      const text = row?.querySelector('[data-check-count-text]');
-      if (value) value.textContent = String(n);
-      if (text) text.textContent = resultSummary(n);
-    }
+    const key = catalogHref({ query, filters });
+    if (appliedKey !== null && key !== appliedKey) page = 1;
+    appliedKey = key;
+    const resultsMode = active || filtered;
+    let address = ownPath;
+
+    // Lo que no depende del modo.
     writeSelected(filters);
     for (const button of filterClears) button.hidden = !filtered;
     if (clearSearch) {
@@ -208,17 +496,79 @@ const { total } = Astro.props;
     }
     if (request) request.href = active ? `${requestBase}?${SEARCH_PARAM}=${encodeURIComponent(displayQuery(query))}` : requestBase;
     writeHeaderFilters(filters);
-    if (updateUrl) history.replaceState(history.state, '', catalogHref({ query, filters }));
+
+    // El documento: en una página fija, el título y la ruta son los del catálogo mientras muestra resultados.
+    if (firstTitle) document.title = resultsMode ? firstTitle : ownTitle;
+    if (pageCrumb) pageCrumb.hidden = resultsMode;
+    if (pageCrumbSeparator) pageCrumbSeparator.hidden = resultsMode;
+    if (staticGrid) staticGrid.hidden = resultsMode;
+    if (staticPager) staticPager.hidden = resultsMode;
+    if ('scrollRestoration' in history) history.scrollRestoration = resultsMode ? 'manual' : 'auto';
+
+    if (!resultsMode) {
+      if (results) results.hidden = true;
+      if (empty) empty.hidden = true;
+      if (failure) failure.hidden = true;
+      if (count) say(count, compiledSummary);
+      writeOptionCounts(null);
+      root.dataset.catalogState = 'listo';
+    } else if (indexStatus !== 'ready' || !catalog) {
+      // Sin el índice todavía (o sin poder leerlo): nada que parezca un resultado ni una línea con un número.
+      if (indexStatus === 'none') loadIndex();
+      const failed = indexStatus === 'error';
+      if (results) results.hidden = true;
+      if (empty) empty.hidden = true;
+      if (failure) failure.hidden = !failed;
+      if (count) say(count, failed ? '' : 'Buscando en el catálogo…');
+      root.dataset.catalogState = failed ? 'error' : 'cargando';
+      address = catalogHref({ query, filters, page });
+    } else {
+      const result = applyCatalogState(catalog.items, { query, filters }, groups);
+      const matched = orderResults(catalog.products.filter((_, index) => result.visible[index]), query);
+      const pages = pageCount(matched.length);
+      page = clampPage(page, pages);
+      if (failure) failure.hidden = true;
+      if (matched.length > 0 && results && resultGrid) {
+        fillGrid(pageSlice(matched, page));
+        const pager = pages > 1 ? buildPager(page, pages, matched.length, n => catalogHref({ query, filters, page: n })) : null;
+        results.replaceChildren(...(pager ? [resultGrid, pager] : [resultGrid]));
+        pagerSentenceShown = pager ? pagerSentence(page, matched.length) : '';
+        results.hidden = false;
+      } else if (results) {
+        results.hidden = true;
+        results.replaceChildren();
+        pagerSentenceShown = '';
+      }
+      if (empty) {
+        empty.hidden = matched.length > 0;
+        const situation = emptySituation({ query, filters });
+        if (emptyTitle) emptyTitle.textContent = empty.getAttribute(`data-empty-title-${situation}`) ?? emptyTitle.textContent;
+        if (emptyText) emptyText.textContent = empty.getAttribute(`data-empty-text-${situation}`) ?? emptyText.textContent;
+        if (requestLabel) requestLabel.textContent = empty.getAttribute(`data-empty-action-${situation}`) ?? requestLabel.textContent;
+      }
+      if (count) writeSummary(count, matched.length, query, filtered);
+      writeOptionCounts(result.optionCounts);
+      root.dataset.catalogState = 'listo';
+      address = catalogHref({ query, filters, page });
+      if (restoreScroll && pendingScroll !== null) {
+        window.scrollTo(0, pendingScroll);
+      }
+      pendingScroll = null;
+    }
+    root.removeAttribute('data-catalog-pending');
+    if (`${window.location.pathname}${window.location.search}` !== address) history.replaceState(history.state, '', address);
   }
 
-  /** El estado de la página: lo escrito en el campo y lo marcado. */
-  const current = () => ({ query: input?.value ?? '', filters: checkedFilters() });
-  const applyCurrent = () => {
-    const { query, filters } = current();
-    apply(query, filters, true);
+  // Al escribir, se aplica después de la última tecla: la región viva dice la frase final y las fotos de los resultados
+  // intermedios no se piden.
+  const TYPING_DELAY = 150;
+  let typing = 0;
+  const applySoon = () => {
+    window.clearTimeout(typing);
+    typing = window.setTimeout(() => apply(), TYPING_DELAY);
   };
 
-  /** Lee la dirección y deja los campos y las casillas como dice. Devuelve el estado leído. */
+  /** Lee la dirección y deja los campos, las casillas y la página como dice. */
   function readAddress() {
     const state = parseCatalogState(window.location.search);
     const filters = restrictFilters(state.filters, groups);
@@ -228,8 +578,34 @@ const { total } = Astro.props;
     if (displayQuery(input?.value ?? '') !== state.query) setQuery(state.query);
     else for (const field of headerInputs) field.value = input?.value ?? '';
     setBoxes(filters);
-    return { query: state.query, filters };
+    page = state.page;
+    appliedKey = catalogHref({ query: state.query, filters });
   }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // El desplazamiento, para Atrás sin la caché de Atrás y Adelante
+  // ---------------------------------------------------------------------------------------------------------------
+
+  const SCROLL_KEY = 'catalogScroll';
+  /** Guarda el desplazamiento en la entrada del historial (con lo que ya tenía). */
+  function saveScroll() {
+    try {
+      const state = typeof history.state === 'object' && history.state !== null ? history.state : {};
+      history.replaceState({ ...state, [SCROLL_KEY]: Math.round(window.scrollY) }, '');
+    } catch {
+      // Un navegador que limita las llamadas a replaceState: el desplazamiento no se guarda.
+    }
+  }
+  let scrolling = 0;
+  window.addEventListener('scroll', () => {
+    window.clearTimeout(scrolling);
+    scrolling = window.setTimeout(saveScroll, 200);
+  }, { passive: true });
+  window.addEventListener('pagehide', saveScroll);
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Pliegues y «Limpiar filtros» de la columna
+  // ---------------------------------------------------------------------------------------------------------------
 
   /** Pliegues: abiertos desde 1100 px, cerrados por debajo. */
   const wide = window.matchMedia('(min-width: 1100px)');
@@ -259,15 +635,18 @@ const { total } = Astro.props;
     if (focused) sideClear.focus();
   }
 
-  // Al cargar
+  // ---------------------------------------------------------------------------------------------------------------
+  // Al cargar y eventos
+  // ---------------------------------------------------------------------------------------------------------------
+
   resetFolds();
   placeClear();
   if (filtersBlock) filtersBlock.dataset.filtersReady = '';
   {
-    const { query, filters } = readAddress();
-    apply(query, filters, false);
-    const canonical = catalogHref({ query, filters });
-    if (`${window.location.pathname}${window.location.search}` !== canonical) history.replaceState(history.state, '', canonical);
+    const saved = typeof history.state === 'object' && history.state !== null ? history.state[SCROLL_KEY] : undefined;
+    pendingScroll = typeof saved === 'number' && Number.isFinite(saved) ? saved : null;
+    readAddress();
+    apply();
   }
 
   wide.addEventListener('change', () => {
@@ -279,43 +658,76 @@ const { total } = Astro.props;
     toggle.addEventListener('click', () => setOpen(toggle, toggle.getAttribute('aria-expanded') !== 'true'));
   }
 
-  for (const box of boxes) box.addEventListener('change', applyCurrent);
+  // La primera señal de que el visitante va a buscar o filtrar pide el índice.
+  const wantIndex = () => loadIndex();
+  for (const type of ['pointerdown', 'keydown', 'focusin']) filtersBlock?.addEventListener(type, wantIndex);
+
+  for (const box of boxes) box.addEventListener('change', () => apply());
 
   for (const button of filterClears) {
     button.addEventListener('click', () => {
       const inEmpty = empty?.contains(button) ?? false;
       setBoxes(emptyFilters());
-      applyCurrent();
+      apply();
       // El botón desaparece: el foco va a un lugar que sigue a la vista.
       if (inEmpty) input?.focus();
       else (toggles[0] ?? input)?.focus();
     });
   }
 
+  retry?.addEventListener('click', () => {
+    focusAfterLoad = true;
+    loadIndex(true);
+    apply();
+  });
+
+  // Paginador de los resultados: un clic normal cambia la página aquí; con Ctrl, Mayús, el botón central o «Abrir en
+  // otra pestaña», el enlace lleva a su dirección.
+  results?.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('nav.pager a[href]') : null;
+    if (!link || !results.contains(link)) return;
+    event.preventDefault();
+    page = parseCatalogState(new URL(link.href).search).page;
+    apply();
+    results.scrollIntoView({ block: 'start' });
+    results.focus({ preventScroll: true });
+    if (live) {
+      live.textContent = '';
+      live.textContent = pagerSentenceShown;
+    }
+  });
+
   if (form && input) {
+    input.addEventListener('focus', wantIndex);
     input.addEventListener('input', () => {
       for (const field of headerInputs) field.value = input.value;
-      applyCurrent();
+      loadIndex();
+      applySoon();
     });
 
     form.addEventListener('submit', event => {
       event.preventDefault();
-      applyCurrent();
+      apply();
     });
 
     clearSearch?.addEventListener('click', event => {
       event.preventDefault();
       setQuery('');
-      applyCurrent();
+      apply();
       input.focus();
     });
   }
 
-  // Página restaurada de la caché de Atrás y Adelante, o campos que el navegador restauró: la dirección manda. En la
-  // carga normal (pageshow llega después de load) la página ya está así y no se vuelve a escribir la región viva.
-  window.addEventListener('pageshow', event => {
-    const before = catalogHref(current());
-    const { query, filters } = readAddress();
-    if (event.persisted || catalogHref({ query, filters }) !== before) apply(query, filters, false);
+  // Página restaurada de la caché de Atrás y Adelante, o campos que el navegador restauró: la dirección manda. Si la
+  // página ya muestra lo que dice la dirección (la carga normal, o la caché con la página como estaba), no se toca: así
+  // la región viva no se vuelve a escribir y el desplazamiento se queda donde estaba.
+  window.addEventListener('pageshow', () => {
+    const shown = catalogHref({ query: input?.value ?? '', filters: checkedFilters(), page });
+    const wanted = parseCatalogState(window.location.search);
+    const address = catalogHref({ query: wanted.query, filters: restrictFilters(wanted.filters, groups), page: wanted.page });
+    if (shown === address) return;
+    readAddress();
+    apply();
   });
 </script>

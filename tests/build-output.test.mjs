@@ -35,7 +35,9 @@ import { scanDist } from '../scripts/scan-dist.mjs';
 import { PHOTO_FOLDER } from '../scripts/product-photos.mjs';
 import { IMPORTED_FILE_KEYS, IMPORTED_SCHEMA_VERSION, mergeCatalog } from '../src/lib/catalog-merge.mjs';
 import { validateCatalog } from '../src/lib/catalog-policy.mjs';
-import { matchesSearchText, SEARCH_PARAM } from '../src/lib/search.mjs';
+import { parseCatalogIndex } from '../src/lib/catalog-index.mjs';
+import { PAGE_SIZE, pageCount } from '../src/lib/pagination.mjs';
+import { matchesSearchText, SEARCH_PARAM, searchText } from '../src/lib/search.mjs';
 import { listFiles, loadProjectData, publicCatalog, ROOT } from './helpers.mjs';
 
 const PROBE = join(ROOT, 'tests', 'build-probe');
@@ -385,16 +387,15 @@ test('vista previa (control): los mismos archivos sí contienen los dieciséis e
   for (const example of data.examples) assert.ok(scripts.some(([, content]) => content.includes(example.code)), example.code);
 });
 
-test('vista previa: la búsqueda del navegador sobre los data-search compilados da los productos esperados', () => {
-  // El mismo camino que el script de la página: el atributo escrito en el HTML (con sus entidades), leído como lo
-  // devuelve getAttribute, y la consulta leída de la dirección con URLSearchParams. Lo esperado está escrito a mano.
-  const decode = text => text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos|#39));/gi, (_entity, decimal, hex, name) => (
-    decimal ? String.fromCodePoint(Number(decimal)) : hex ? String.fromCodePoint(parseInt(hex, 16)) : { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'" }[name.toLowerCase()]));
-  const index = builds.preview.files.get('index.html');
-  // Solo las tarjetas de los ejemplos: lo esperado es de ellos, y las fichas reales que haya no lo cambian.
+test('vista previa: la búsqueda del navegador sobre el índice compilado del catálogo da los productos esperados', () => {
+  // El mismo camino que el script del catálogo: el índice publicado (/catalogo/indice.json de la copia del proyecto en
+  // vista previa), leído con parseCatalogIndex, el texto de búsqueda de cada entrada (searchText) y la consulta leída de
+  // la dirección con URLSearchParams. Lo esperado está escrito a mano.
+  const index = parseCatalogIndex(builds.importedPreview.files.get('catalogo/indice.json'));
+  assert.ok(index.ok, index.reason);
+  // Solo los ejemplos: lo esperado es de ellos, y las fichas que haya no lo cambian.
   const exampleIds = new Set(listedExamples.map(example => example.id));
-  const cards = [...index.matchAll(/<li data-product="([^"]+)" data-search="([^"]*)"/g)].map(match => ({ id: match[1], search: decode(match[2]) }))
-    .filter(card => exampleIds.has(card.id));
+  const cards = index.products.filter(product => exampleIds.has(product.id)).map(product => ({ id: product.id, search: searchText(product) }));
   assert.equal(cards.length, 16);
   const found = location => cards.filter(card => matchesSearchText(card.search, new URL(location, 'https://sitio.example/').searchParams.get(SEARCH_PARAM))).map(card => card.id);
   const all = listedExamples.map(example => example.id);
@@ -517,7 +518,7 @@ test('la ficha real muestra sus normas en «Normas», después de «Característ
   assert.ok(block.indexOf('Según la información publicada por el fabricante.') > block.indexOf('</ul>'), 'la nota va debajo de la lista');
   assert.ok(!block.includes(NORM_SOURCE) && !page.includes(NORM_SOURCE), 'la dirección de la norma no se publica');
   // Fuera de su lista, ninguna norma: ni en el título, ni en la descripción, ni en el índice de «Mi cotización», ni en
-  // ninguna otra página (tarjetas, data-search del catálogo, la página del retirado), ni en un script o un JSON.
+  // ninguna otra página (tarjetas, el índice del catálogo, la página del retirado), ni en un script o un JSON.
   // Se busca la parte inventada de cada norma sin distinguir mayúsculas: el texto de búsqueda va en minúsculas y sin acentos.
   const anyNorm = /SONDA-(?:C3|A1|B2|R9)/i;
   assert.doesNotMatch(page.replace(list, ''), anyNorm, 'la ficha muestra una norma fuera de «Normas»');
@@ -526,9 +527,11 @@ test('la ficha real muestra sus normas en «Normas», después de «Característ
     assert.match(page, part);
     assert.ok(!NORMS.some(norm => page.match(part)[0].includes(norm)), String(part));
   }
-  // Lo que se revisa existe: la tarjeta del catálogo con su texto de búsqueda, la tarjeta de la ficha con normas en
-  // «Más productos» de otra ficha (cuál, lo decide el orden del listado) y la página del retirado.
-  assert.ok((files.get('catalogo/index.html').match(/ data-search="/g) ?? []).length >= 2, 'el catálogo muestra las dos fichas con su texto de búsqueda');
+  // Lo que se revisa existe: las dos fichas en el índice del catálogo (lo que lee la búsqueda), la tarjeta de la ficha
+  // con normas en «Más productos» de otra ficha (cuál, lo decide el orden del listado) y la página del retirado.
+  const catalogIndex = parseCatalogIndex(files.get('catalogo/indice.json'));
+  assert.ok(catalogIndex.ok, catalogIndex.reason);
+  for (const id of ['guante-con-normas', 'guante-sin-normas']) assert.ok(catalogIndex.products.some(product => product.id === id), `el índice del catálogo lleva ${id}`);
   const otherPages = [...files].filter(([path]) => /^productos\/[^/]+\/index\.html$/.test(path) && path !== 'productos/guante-con-normas/index.html');
   assert.ok(otherPages.some(([, content]) => content.includes('href="/productos/guante-con-normas/"')), 'alguna otra ficha muestra la tarjeta de la ficha con normas');
   const retired = files.get('productos/guante-retirado-normas/index.html');
@@ -950,6 +953,39 @@ test('en un listado de dos páginas la barra lateral marca la fila del listado: 
         // La barra se imprime dos veces, para computadora y para celular: la fila del listado va marcada en las dos.
         assert.deepEqual(marked, [[`/${base}`, mark], [`/${base}`, mark]], `compilación «${build}», ${path}: las filas marcadas de la barra lateral, [dirección, aria-current]`);
       }
+    }
+  }
+});
+
+test('el catálogo de la copia sale en páginas de 48 con su índice: cada página lleva su tramo del índice, sin data-search, con la plantilla de los resultados', () => {
+  for (const build of ['norms', 'importedPreview']) {
+    const { files } = builds[build];
+    const index = parseCatalogIndex(files.get('catalogo/indice.json'));
+    assert.ok(index.ok, `compilación «${build}»: ${index.reason}`);
+    // El índice lleva exactamente las fichas publicadas (una página de producto sin el aviso de retirado).
+    const fichas = [...files].filter(([path, html]) => /^productos\/[^/]+\/index\.html$/.test(path) && !html.includes('producto__retired')).map(([path]) => `/${path.replace(/index\.html$/, '')}`);
+    assert.deepEqual(index.products.map(product => product.url).sort(), fichas.sort(), `compilación «${build}»: el índice y las fichas`);
+    const count = pageCount(index.products.length);
+    assert.ok(count >= 2, `compilación «${build}»: la copia tiene más de 48 fichas (${index.products.length})`);
+    assert.ok(!files.has('catalogo/pagina/1/index.html') && !files.has(`catalogo/pagina/${count + 1}/index.html`), `compilación «${build}»: las páginas van de la 1 (/catalogo/) a la ${count}`);
+    const firstTitle = parseHtml(files.get('catalogo/index.html')).root;
+    const titleOf = root => allElements(root).find(element => element.name === 'title')?.text.join('');
+    for (let page = 1; page <= count; page += 1) {
+      const path = page === 1 ? 'catalogo/index.html' : `catalogo/pagina/${page}/index.html`;
+      const html = files.get(path);
+      assert.ok(html, `compilación «${build}»: falta ${path}`);
+      assert.ok(!/ data-(?:search|facets)=/.test(html), `compilación «${build}», ${path}: las tarjetas ya no llevan data-search ni data-facets`);
+      const elements = pageElements(build, path);
+      assert.deepEqual(gridProducts(elements), index.products.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(product => product.url), `compilación «${build}», ${path}: las tarjetas son el tramo del índice`);
+      const templates = elements.filter(element => element.name === 'template' && element.attributes.has('data-catalog-templates'));
+      assert.deepEqual(templates.map(element => element.attributes.get('data-catalog-index')), ['/catalogo/indice.json'], `compilación «${build}», ${path}: una plantilla con la dirección del índice`);
+      const area = elements.filter(element => element.attributes.has('data-catalog-results'));
+      assert.equal(area.length, 1, `compilación «${build}», ${path}: el área de los resultados`);
+      // Desde la página 2: el título de la página 1 para el modo resultados y «Página n de m» marcada en la ruta.
+      assert.equal(area[0].attributes.get('data-title-first'), page === 1 ? undefined : titleOf(firstTitle), `compilación «${build}», ${path}: data-title-first`);
+      const crumbs = elements.filter(element => element.attributes.has('data-catalog-page-crumb')).map(textOf);
+      assert.deepEqual(crumbs, page === 1 ? [] : [`Página ${page} de ${count}`], `compilación «${build}», ${path}: el elemento de la ruta que esconde el modo resultados`);
+      if (page > 1) assert.equal(titleOf(parseHtml(html).root), `Catálogo, página ${page} de ${count} · Sercom Active`, `compilación «${build}», ${path}: el título`);
     }
   }
 });

@@ -77,5 +77,5 @@ const fields = product && !template ? cardFields(cardProduct(product, photo), co
     <a class="product__action product__action--quote" href={fields?.quote.href ?? context.whatsapp} data-page-link={fields?.quote.pageLink} aria-label={fields?.quote.label ?? 'Cotizar'}><span>Cotizar<span class="vh">: {fields?.name}</span></span><Icon name="whatsapp" class="icon--18" /></a>
   </div>
 </article>
-
-<PageLinkScript />
+{/* Ningún script va dentro de un <template> (R-RULE-30b): CatalogTemplates lo imprime fuera de la plantilla. */}
+{!template && <PageLinkScript />}

@@ -1641,7 +1641,8 @@ export const CHECKS = [
     title: 'En la línea marca · código de una tarjeta de producto, el separador va unido a la marca con un espacio de no separación: el renglón solo puede partirse después del separador; sin código, la marca va sola',
     page(page) {
       const problems = [];
-      for (const meta of page.elements.filter(element => hasClass(element, 'product__meta'))) {
+      // La plantilla de la tarjeta de los resultados del catálogo (CatalogTemplates) va vacía: no es una tarjeta que se vea.
+      for (const meta of page.elements.filter(element => hasClass(element, 'product__meta') && !inTemplate(element))) {
         const text = rawText(meta);
         // Un producto importado sin código propio: la marca sola, sin separador ni un elemento de código vacío.
         const separator = text.includes('·');
@@ -1703,7 +1704,8 @@ export const CHECKS = [
         const label = element.attributes.get('aria-label');
         if (label !== expected) problems.push(`${describe(element)} ${label === undefined ? 'no tiene aria-label' : `se llama «${label}»`}: debe llamarse «${expected}»`);
       };
-      for (const card of page.elements.filter(element => element.name === 'article' && hasClass(element, 'product'))) {
+      // La plantilla de la tarjeta de los resultados del catálogo (CatalogTemplates) va sin nombre: el script se lo pone.
+      for (const card of page.elements.filter(element => element.name === 'article' && hasClass(element, 'product') && !inTemplate(element))) {
         const name = allElements(card).find(element => hasClass(element, 'product__name'));
         if (!name) continue;
         for (const action of allElements(card).filter(element => element.name === 'a' && hasClass(element, 'product__action'))) {
@@ -1747,7 +1749,9 @@ export const CHECKS = [
     page(page) {
       const problems = [];
       const positive = value => value !== undefined && /^[1-9]\d*$/.test(value.trim());
-      for (const img of page.elements.filter(element => element.name === 'img' && (hasClass(element, 'product__img') || hasClass(element, 'producto__img')))) {
+      // El <img> de la plantilla de la tarjeta de los resultados del catálogo (CatalogTemplates) va sin foto: el script le
+      // pone la del producto (`photoAttributes`, con su alt y sus medidas).
+      for (const img of page.elements.filter(element => element.name === 'img' && (hasClass(element, 'product__img') || hasClass(element, 'producto__img')) && !inTemplate(element))) {
         const missing = [];
         if (!(img.attributes.get('alt') ?? '').trim()) missing.push('un alt no vacío');
         for (const key of ['width', 'height']) if (!positive(img.attributes.get(key))) missing.push(`${key} entero positivo`);

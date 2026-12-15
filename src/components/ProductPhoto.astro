@@ -55,7 +55,8 @@
 // `photos` es la carpeta de fotos por nombre de archivo (por omisión, src/assets/productos/; la sonda de las pruebas,
 // tests/build-probe, pasa la suya). `photo` es la foto ya resuelta, cuando quien dibuja ya la tiene (ProductCard).
 // `template` dibuja el <img> de la plantilla de la tarjeta del catálogo (CatalogTemplates): solo los atributos que no
-// dependen de la foto; el script de la búsqueda le pone los demás (`photoAttributes`) al armar un resultado.
+// dependen de la foto y un `alt` vacío (la plantilla no es una imagen que se vea); el script de la búsqueda le pone los
+// demás y su texto alternativo (`photoAttributes`) al armar un resultado.
 import type { ImageMetadata } from 'astro';
 import type { CardPhoto } from '../types/catalog-filters.ts';
 import type { PublicImage } from '../types/site.ts';
@@ -87,7 +88,7 @@ const photo = template ? null : given !== undefined ? given : await resolvePhoto
 const attributes = photo ? photoAttributes(photo, place) : null;
 ---
 {template ? (
-  <img decoding="async" {...loading} class={className} />
+  <img alt="" decoding="async" {...loading} class={className} />
 ) : attributes && !attributes.url ? (
   <img
     src={attributes.src}

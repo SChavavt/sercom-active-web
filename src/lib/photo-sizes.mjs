@@ -134,7 +134,7 @@ export const PHOTO_BOXES = Object.freeze({
 
 /** @param {unknown} place @returns {readonly number[]} */
 function widthsOf(place) {
-  if (typeof place !== 'string' || !Object.hasOwn(LISTS, place)) throw new RangeError(`El lugar de la foto es «card», «card-row» o «page»; se recibió «${String(place)}».`);
+  if (typeof place !== 'string' || !Object.hasOwn(LISTS, place)) throw new RangeError(`El lugar de la foto es «card», «card-row» o «page»; llegó «${String(place)}».`);
   return LISTS[/** @type {PhotoPlace} */ (place)];
 }
 
@@ -148,7 +148,7 @@ function widthsOf(place) {
  */
 export function photoWidths(place, fileWidth) {
   const list = widthsOf(place);
-  if (!Number.isInteger(fileWidth) || fileWidth <= 0) throw new RangeError(`El ancho del archivo debe ser un número entero mayor que cero; se recibió «${String(fileWidth)}».`);
+  if (!Number.isInteger(fileWidth) || fileWidth <= 0) throw new RangeError(`El ancho del archivo debe ser un número entero mayor que cero; llegó «${String(fileWidth)}».`);
   return fileWidth >= list[list.length - 1] ? [...list] : [...list.filter(width => width < fileWidth), fileWidth];
 }
 
@@ -164,7 +164,7 @@ export function photoWidths(place, fileWidth) {
  */
 export function photoFiles(place, fileWidth, fileHeight) {
   const widths = photoWidths(place, fileWidth);
-  if (!Number.isInteger(fileHeight) || fileHeight <= 0) throw new RangeError(`El alto del archivo debe ser un número entero mayor que cero; se recibió «${String(fileHeight)}».`);
+  if (!Number.isInteger(fileHeight) || fileHeight <= 0) throw new RangeError(`El alto del archivo debe ser un número entero mayor que cero; llegó «${String(fileHeight)}».`);
   return widths.map(width => ({ format: PHOTO_FORMAT, width, height: Math.max(1, Math.round((width * fileHeight) / fileWidth)) }));
 }
 
@@ -238,6 +238,6 @@ function sizesFromBoxes(ranges, ratio) {
  */
 export function photoSizes(place, ratio) {
   widthsOf(place);
-  if (typeof ratio !== 'number' || !Number.isFinite(ratio) || ratio <= 0) throw new RangeError(`La proporción de la foto debe ser un número mayor que cero; se recibió «${String(ratio)}».`);
+  if (typeof ratio !== 'number' || !Number.isFinite(ratio) || ratio <= 0) throw new RangeError(`La proporción de la foto debe ser un número mayor que cero; llegó «${String(ratio)}».`);
   return sizesFromBoxes(PHOTO_BOXES[/** @type {PhotoPlace} */ (place)], ratio);
 }

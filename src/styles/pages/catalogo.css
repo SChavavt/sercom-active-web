@@ -211,6 +211,15 @@
   .catalog-grid__fill[data-fill2="1"] { display: block; grid-column: span 1; }
 }
 
+/* 2.2b Modo resultados del catálogo (CatalogSearch): la retícula y el paginador de los resultados van en su área
+   ([data-catalog-results]), con las mismas piezas que los de la página. El área recibe el foco al cambiar de página
+   de resultados; su anillo se dibuja por dentro. Mientras la dirección trae una búsqueda o un filtro y el script aún
+   no decide (data-catalog-pending, que pone un script en línea antes de pintar), las tarjetas y el paginador de la
+   página no se pintan: el visitante no ve la lista completa y luego sus resultados. */
+.catalog-results:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+html[data-catalog-pending] .catalog-body__results > .catalog-grid,
+html[data-catalog-pending] .catalog-body__results > .pager { display: none; }
+
 /* 2.3 Estado sin resultados (búsqueda, filtros o los dos), dentro del área de productos */
 .catalog-body__empty { border-bottom: var(--line) solid var(--rule); margin-bottom: calc(-1 * var(--line)); }
 .catalog-body__empty[hidden] { display: none; }

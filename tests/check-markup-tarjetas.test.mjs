@@ -197,3 +197,33 @@ test('una página que no es del catálogo no se compara', async () => {
   files['categorias/manos/index.html'] = files['catalogo/index.html'].replace(/producto-sintetico-1\//g, 'otro/');
   assert.deepEqual(await check(files), []);
 });
+
+test('la plantilla de los resultados (CatalogTemplates) no es una tarjeta ni un paginador de la página: V-06, A-02c, R-FOTO-01 y R-PAGINA-01 no la leen', async () => {
+  // Como la imprime CatalogTemplates: la tarjeta con todas sus partes y sin datos, y el paginador sin números.
+  const emptyCard = '<div class="catalog-grid"><ul class="catalog-grid__list"><li class="catalog-grid__item"><article class="product"> <div class="product__media"> '
+    + '<img alt="" decoding="async" loading="lazy" class="product__img"><span class="product__plate"></span> </div> <div class="product__body"> <p class="product__cat label"></p> '
+    + '<h3 class="product__name t-h3"></h3> <p class="product__meta t-small"><span class="sep" aria-hidden="true">&nbsp;·</span> <span class="t-code"></span></p> </div> '
+    + '<div class="product__actions"> <a class="product__action product__action--sheet" href="/catalogo/" aria-label="Ver ficha"><span>Ver ficha<span class="vh">: </span></span></a> '
+    + '<a class="product__action product__action--quote" href="https://wa.me/5212214002219?text=Hola" aria-label="Cotizar"><span>Cotizar<span class="vh">: </span></span></a> </div></article></li></ul></div>';
+  const emptyPager = '<nav class="pager" aria-label="Páginas de resultados"><a class="pager__step pager__step--prev cell-link" href="/catalogo/" rel="prev"><span>Anterior</span></a><span class="pager__fill" aria-hidden="true"></span> '
+    + '<div class="pager__main"><p class="pager__status t-small"></p><ol class="pager__list"><li class="pager__gap" aria-hidden="true">…</li><li><span class="pager__number pager__number--current" aria-current="page"><span class="vh">Página </span></span></li>'
+    + '<li><a class="pager__number" href="/catalogo/"><span class="vh">Página </span></a></li></ol></div> <a class="pager__step pager__step--next cell-link" href="/catalogo/" rel="next"><span>Siguiente</span></a><span class="pager__fill" aria-hidden="true"></span></nav>';
+  const ids = ['V-06', 'A-02c', 'R-FOTO-01', 'R-PAGINA-01', 'R-TARJETA-01'];
+  const checks = CHECKS.filter(check => ids.includes(check.id));
+  const run = async files => {
+    const directory = await makeTree(files);
+    try {
+      return (await checkMarkup(directory, { checks })).problems.map(problem => problem.id);
+    } finally {
+      await removeTree(directory);
+    }
+  };
+  const list = catalog().slice(0, 40);
+  const withTemplate = tree({ list, cards: list });
+  delete withTemplate['catalogo/pagina/2/index.html'];
+  withTemplate['catalogo/index.html'] = withTemplate['catalogo/index.html'].replace('</main>', `<template data-catalog-templates>${emptyCard}${emptyPager}</template></main>`);
+  assert.deepEqual(await run(withTemplate), []);
+  // Las mismas piezas fuera de una plantilla sí se revisan.
+  const outside = { ...withTemplate, 'catalogo/index.html': withTemplate['catalogo/index.html'].replace(/<\/?template[^>]*>/g, '') };
+  assert.deepEqual([...new Set(await run(outside))].sort(), ['A-02c', 'R-FOTO-01', 'R-PAGINA-01', 'V-06']);
+});

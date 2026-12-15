@@ -736,6 +736,9 @@ const BROWSER_MODULES = {
   'src/lib/quote-store.mjs': ['./quote-list.mjs'],
   'src/lib/message-page.mjs': ['./contact-core.mjs'],
   'src/lib/page-link.mjs': ['./contact-core.mjs'],
+  'src/lib/photo-sizes.mjs': [],
+  'src/lib/catalog-index.mjs': ['./catalog-filters.mjs', './photo-sizes.mjs', './routes.mjs'],
+  'src/lib/product-card.mjs': ['./contact-core.mjs', './photo-sizes.mjs', './quote-list.mjs'],
 };
 // Lo que un script de navegador puede importar fuera de src/ (un paquete, una dirección), cada uno con su motivo. Hoy
 // nada: los scripts solo importan módulos de src/lib/ y tipos de src/types/, que no cargan nada.

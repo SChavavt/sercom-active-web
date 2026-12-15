@@ -222,6 +222,29 @@ export function filterProducts(products, query) {
 }
 
 /**
+ * Orden de los resultados de una búsqueda: primero los productos que la consulta nombra exactamente, después los demás,
+ * cada grupo en el orden en que llegan (el del catálogo). Un producto se nombra exactamente cuando la consulta entera,
+ * como se muestra (`displayQuery`), es su código o el de una de sus variantes comparados con `normalizeCode` («11-730»,
+ * «11730» o «11 730» nombran el 11-730), o su nombre comparado con `normalizeText` (sin acentos ni mayúsculas). Una
+ * consulta que no es una búsqueda (`isActiveQuery`) deja el orden como está. Devuelve una lista nueva.
+ * @template {{ name: string, code: string, variants: readonly { code: string }[] }} T
+ * @param {readonly T[]} products
+ * @param {unknown} query
+ * @returns {T[]}
+ */
+export function orderResults(products, query) {
+  const list = [...products];
+  if (!isActiveQuery(query)) return list;
+  const shown = displayQuery(query);
+  const code = normalizeCode(shown);
+  const name = normalizeText(shown);
+  const exact = (/** @type {T} */ product) => normalizeText(product.name) === name
+    || (code !== '' && (normalizeCode(product.code) === code || product.variants.some(variant => normalizeCode(variant.code) === code)));
+  const first = list.filter(exact);
+  return first.length === 0 ? list : [...first, ...list.filter(product => !exact(product))];
+}
+
+/**
  * Consulta tal como se muestra en la página (`cleanQuery`): sin espacios al inicio o al final y con un solo
  * espacio entre palabras. Conserva mayúsculas y acentos (es lo que escribió la persona).
  * Quita sin dejar espacio los caracteres sin ancho: los de dirección (U+202E invertiría las palabras del sitio que

@@ -137,6 +137,19 @@ export function pagerSequence(current, count) {
 }
 
 /**
+ * La clase de un elemento de `pagerSequence` en el paginador: `pager__wide` si solo se ve en el ancho, `pager__narrow`
+ * si solo se ve en el angosto y `undefined` si se ve en los dos. La usan Pager.astro y el paginador de los resultados
+ * que arma la búsqueda del catálogo.
+ * @param {{ wide: boolean, narrow: boolean }} item
+ * @returns {'pager__wide' | 'pager__narrow' | undefined}
+ */
+export function pagerItemClass(item) {
+  if (item.wide && !item.narrow) return 'pager__wide';
+  if (item.narrow && !item.wide) return 'pager__narrow';
+  return undefined;
+}
+
+/**
  * Un número para una frase del paginador: con coma de miles desde 1,000 («512», «1,854», «12,000»).
  * @param {number} value
  * @returns {string}

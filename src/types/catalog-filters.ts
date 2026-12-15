@@ -35,17 +35,21 @@ export interface CatalogFilters {
   marca: string[];
 }
 
-/** Estado del catálogo: la búsqueda (`displayQuery`) y las opciones marcadas. */
+/**
+ * Estado del catálogo: la búsqueda (`displayQuery`), las opciones marcadas y la página de resultados (1 si la dirección
+ * no la dice).
+ */
 export interface CatalogState {
   query: string;
   filters: CatalogFilters;
+  page: number;
 }
 
-/** Una tarjeta del catálogo, como la lee el navegador. */
+/** Un producto del catálogo, como lo lee `applyCatalogState`: sus textos de búsqueda y de filtros. */
 export interface CatalogItem {
-  /** Su `data-search` (`searchText`). */
+  /** Su texto de búsqueda (`searchText`). */
   readonly search: string;
-  /** Su `data-facets` (`facetText`). */
+  /** Sus fichas de filtro (`facetText`). */
   readonly facets: string;
 }
 
