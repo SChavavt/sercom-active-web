@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { auditRows, AUDIT_CHECKS, COMMON_ROW_NAME } from '../scripts/importar/auditoria.mjs';
+import { auditRows, AUDIT_CHECKS } from '../scripts/importar/auditoria.mjs';
 import { parseRows } from '../scripts/importar/entrada.mjs';
 
 // La revisión de lo bajado antes de transformar nada (scripts/importar/auditoria.mjs). Filas sintéticas, escritas para
@@ -68,8 +68,10 @@ test('se detiene cuando más del 2 % de los productos llevan el juego entero de 
 
 test('se detiene cuando más del 2 % de las tablas no cuadran (nombre con nombre, valor con valor)', () => {
   const table = [{ name: 'Material', value: 'Poliéster sintético' }, { name: 'Color', value: 'Gris de prueba' }, { name: 'Peso', value: '1 kg' }];
-  // La tabla corrida: el valor de una fila es el nombre de otra fila que usan cinco productos o más.
-  const sideways = [{ name: 'Material', value: 'Color' }, { name: 'Poliéster sintético', value: 'Gris de prueba' }];
+  // La tabla corrida: el valor de una fila es el nombre de otra fila de la marca.
+  // (El valor de «Material» pasa a ser el nombre de la fila siguiente; aquí es un texto que ninguna otra tabla usa como
+  // valor: si lo fuera, esas tablas también tendrían un valor que es el nombre de una fila.)
+  const sideways = [{ name: 'Material', value: 'Color' }, { name: 'Poliéster de otra tabla', value: 'Gris de prueba' }];
   const rows = many(100, () => ({ specs: table }));
   assert.deepEqual(stopChecks(rows), []);
   rows[0].specs = sideways;
@@ -105,31 +107,58 @@ test('una tabla corrida se reconoce por su valor: un valor que es el nombre de u
   rows[2].specs = [{ name: 'Componentes sintéticos', value: 'Material' }, ...table];
   rows[3].specs = [{ name: 'Accesorio sintético', value: 'Color' }, ...table];
   assert.deepEqual(stopChecks(rows), ['tablas-que-no-cuadran']);
-  // Un par que publican dos productos o más es una fila de verdad («Sistema: Accesorio»), salvo que el valor sea el
-  // nombre de una fila que usan COMMON_ROW_NAME productos o más.
+  // Un par que publican dos productos o más no se salva si su valor es el nombre de una fila de la marca: dos tablas
+  // corridas de la misma forma repiten el par.
   const pair = many(100, () => ({ specs: table }));
   pair[0].specs = [...table, { name: 'Carcasa sintética', value: 'Lona de prueba' }];
   pair[1].specs = [{ name: 'Sistema sintético', value: 'Carcasa sintética' }, ...table];
   pair[2].specs = [{ name: 'Sistema sintético', value: 'Carcasa sintética' }, ...table];
-  assert.deepEqual(noticeChecks(pair).filter(check => check === 'tablas-que-no-cuadran'), []);
+  const repeated = auditRows(pair, { modelLabels: ['Código'] }).notices.find(finding => finding.check === 'tablas-que-no-cuadran');
+  assert.equal(repeated?.count, 2);
 });
 
-test('el umbral COMMON_ROW_NAME, de los dos lados: un valor repetido que es el nombre de una fila de 4 productos pasa; de 5, no', () => {
+test('el mismo par corrido en muchas tablas detiene, lo use como nombre de fila un producto o muchos', () => {
   const table = [{ name: 'Material', value: 'Poliéster sintético' }, { name: 'Peso', value: '1 kg' }];
-  const build = uses => {
-    const rows = many(10, () => ({ specs: table }));
-    // «Talla sintética» es el nombre de una fila en `uses` productos, y el valor de «Nota» en dos (un par repetido).
+  const build = (uses, shifted) => {
+    const rows = many(50, () => ({ specs: table }));
+    // «Talla sintética» es el nombre de una fila en `uses` productos, y el valor de «Nota» en `shifted` productos: un
+    // lector que se equivoca siempre igual.
     for (let i = 0; i < uses; i += 1) rows[i].specs = [...table, { name: 'Talla sintética', value: 'Única' }];
-    rows[8].specs = [{ name: 'Nota', value: 'Talla sintética' }, ...table];
-    rows[9].specs = [{ name: 'Nota', value: 'Talla sintética' }, ...table];
+    for (let i = 0; i < shifted; i += 1) rows[49 - i].specs = [{ name: 'Nota', value: 'Talla sintética' }, ...table];
     return rows;
   };
-  assert.equal(COMMON_ROW_NAME, 5);
-  assert.deepEqual(stopChecks(build(4)), []);
-  assert.deepEqual(noticeChecks(build(4)).filter(check => check === 'tablas-que-no-cuadran'), []);
-  const { stops } = auditRows(build(5), { modelLabels: ['Código'] });
-  assert.deepEqual(checks(stops), ['tablas-que-no-cuadran']);
-  assert.equal(stops[0].count, 2);
+  for (const uses of [1, 4, 5, 20]) {
+    // Uno de 50 (el 2 %) es un aviso; dos de 50 ya detienen.
+    assert.deepEqual(stopChecks(build(uses, 1)), [], `${uses} productos con la fila`);
+    assert.ok(noticeChecks(build(uses, 1)).includes('tablas-que-no-cuadran'), `${uses} productos con la fila`);
+    const { stops } = auditRows(build(uses, 10), { modelLabels: ['Código'] });
+    assert.deepEqual(checks(stops), ['tablas-que-no-cuadran'], `${uses} productos con la fila`);
+    assert.equal(stops[0].count, 10);
+    assert.match(stops[0].examples[0], /«Nota» → «Talla sintética»/);
+  }
+});
+
+test('una tabla corrida también se reconoce por un nombre que lleva varias filas y por una fila de normas sin norma', () => {
+  const table = [{ name: 'Material', value: 'Poliéster sintético' }, { name: 'Norma', value: 'NORMA-SINTÉTICA 100' }];
+  const settings = { modelLabels: ['Código'], normSpecs: ['Norma'] };
+  const notice = rows => auditRows(rows, settings).notices.find(finding => finding.check === 'tablas-que-no-cuadran');
+  assert.equal(notice(many(60, () => ({ specs: table }))), undefined);
+  // El valor de la fila de antes leído como el nombre de la siguiente: el nombre lleva dos filas o más.
+  const several = many(60, () => ({ specs: table }));
+  several[0].specs = [{ name: 'Carcasa sintética', value: 'Piezas sintéticas' }, { name: 'Material: Lona sintética Ancho: 40 mm', value: 'Peso: 600 g' }];
+  assert.equal(notice(several)?.count, 1);
+  assert.match(notice(several).examples[0], /«Material: Lona sintética Ancho: 40 mm» → «Peso: 600 g»/);
+  // Un nombre con una sola fila dentro («Prueba X: Abrasión») es un nombre.
+  const one = many(60, () => ({ specs: table }));
+  one[0].specs = [...table, { name: 'Prueba X: Abrasión sintética', value: '4' }];
+  assert.equal(notice(one), undefined);
+  // Una fila de normas de la configuración cuyo valor no lleva una cifra no es una norma: la tabla está corrida.
+  const norm = many(60, () => ({ specs: table }));
+  norm[0].specs = [{ name: 'Material', value: 'Poliéster sintético' }, { name: 'Norma', value: 'Piezas sintéticas' }];
+  assert.equal(notice(norm)?.count, 1);
+  assert.match(notice(norm).examples[0], /«Norma» → «Piezas sintéticas»/);
+  // Sin filas de normas en la configuración, esa fila es una fila más.
+  assert.equal(auditRows(norm, { modelLabels: ['Código'] }).notices.find(finding => finding.check === 'tablas-que-no-cuadran'), undefined);
 });
 
 test('se detiene cuando más del 5 % de las páginas no respondieron 200', () => {

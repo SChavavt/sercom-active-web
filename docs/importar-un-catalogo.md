@@ -218,9 +218,12 @@ Antes de transformar nada, el importador cuenta. **Se detiene** con:
   un mismo producto distinto; los juegos rotaron entre productos sin repetirse); los ejemplos dicen los códigos y los
   dos productos. Por debajo del 2 % es un aviso;
 - más del 2 % de las tablas que no cuadran (`tablas-que-no-cuadran`: la tabla está corrida, nombre con nombre y valor
-  con valor): una fila sin nombre; un valor que es el nombre de una fila que usan cinco productos o más; o un valor que
-  es el nombre de cualquier fila de la marca, aunque la use un solo producto, en un par (nombre y valor) que ningún
-  otro producto publica. Un par que publican dos productos o más («Sistema: Accesorio») es una fila de verdad;
+  con valor, o los valores corridos una fila): una fila sin nombre; un valor que es el nombre de una fila de la marca,
+  lo use un producto o muchos, aunque otros productos publiquen el mismo par (un lector que se equivoca siempre igual
+  repite el par en cada tabla que corre); un nombre que lleva dos filas o más («Material: Lona Ancho: 40 mm», el valor
+  de la fila de antes); o una fila de normas de la configuración (`normSpecs`) cuyo valor no lleva una cifra. Un par de
+  verdad que la revisión señala («Tipo: Repuesto», cuando «Repuesto» es también el nombre de una fila de otro
+  producto) se revisa en su página y se reconoce por sus productos en `acknowledged`;
 - más del 5 % de las páginas que no respondieron 200 (`paginas-sin-200`);
 - dos productos con el mismo código principal (`codigo-principal-repetido`).
 

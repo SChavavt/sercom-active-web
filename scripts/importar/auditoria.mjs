@@ -7,9 +7,9 @@
 //   - el mismo juego de códigos de variante en dos productos o más (el lector tomó el bloque de otro producto);
 //   - más del 2 % de los productos con códigos de variante cuyo juego entero es de otro producto: ninguno empieza con un
 //     código propio y todos empiezan con un código de un mismo producto distinto (los juegos rotaron entre productos);
-//   - más del 2 % de las tablas de especificaciones que no cuadran: una fila sin nombre, un valor que es el nombre de
-//     una fila que usan cinco productos o más, o un valor que es el nombre de cualquier fila de la marca en un par que
-//     ningún otro producto publica (la tabla corrida);
+//   - más del 2 % de las tablas de especificaciones que no cuadran (la tabla corrida): una fila sin nombre; un valor que
+//     es el nombre de una fila de la marca, aunque otros productos publiquen el mismo par; un nombre que lleva dos filas
+//     o más; o una fila de normas de la configuración cuyo valor no lleva una cifra;
 //   - más del 5 % de las páginas que no respondieron 200;
 //   - dos productos con el mismo código principal, comparado como el catálogo compara modelos.
 // Lo demás es un aviso, con hasta cinco ejemplos. La configuración de una marca puede reconocer un hallazgo que alguien
@@ -31,8 +31,8 @@ export const MAX_FAILED_PAGES = 0.05;
 export const MAX_ROTATED_SETS = 0.02;
 /** Lo menos que mide (en letras y cifras) el código de otro producto para leer que un juego de variantes es suyo. */
 const MIN_OWNER_CODE = 4;
-/** Productos que deben usar un nombre de fila para que un valor igual a él se lea como una tabla corrida. */
-export const COMMON_ROW_NAME = 5;
+/** Un nombre de fila que lleva dos filas o más («Material: Lona Ancho: 40 mm»): el valor de otra fila leído como nombre. */
+const SEVERAL_ROWS = /[\p{L}\p{N})]:\s.*[\p{L}\p{N})]:\s/u;
 /** Ejemplos que lleva cada hallazgo. */
 export const EXAMPLES = 5;
 
@@ -41,7 +41,7 @@ export const AUDIT_CHECKS = Object.freeze({
   'paginas-sin-200': 'Páginas que no respondieron 200',
   'juegos-de-variantes': 'El mismo juego de códigos de variante en dos productos o más',
   'variantes-de-otro-producto': 'Productos cuyo juego entero de códigos de variante es de otro producto',
-  'tablas-que-no-cuadran': 'Tablas de especificaciones que no cuadran (una fila sin nombre, o un valor que es el nombre de otra fila)',
+  'tablas-que-no-cuadran': 'Tablas de especificaciones que no cuadran (una fila sin nombre, un valor que es el nombre de una fila, un nombre que lleva varias filas o una fila de normas sin norma)',
   'codigo-principal-repetido': 'El mismo código principal en dos productos',
   'etiquetas-como-identificador': 'Etiquetas de variante con forma de identificador interno',
   'variantes-sin-parecido': 'Productos con variantes cuyos códigos no se parecen al del producto',
@@ -170,15 +170,17 @@ export function auditRows(rows, settings = {}) {
   for (const row of read) {
     for (const name of new Set(listOf(row.specs).map(spec => textOf(spec?.name).trim()).filter(Boolean))) rowNameUse.set(name, (rowNameUse.get(name) ?? 0) + 1);
   }
-  const common = new Set([...rowNameUse].filter(([, uses]) => uses >= COMMON_ROW_NAME).map(([name]) => name));
-  const pairKey = spec => `${textOf(spec?.name).trim()}\u0000${textOf(spec?.value).trim()}`;
-  const pairUse = new Map();
-  for (const row of read) for (const key of new Set(listOf(row.specs).map(pairKey))) pairUse.set(key, (pairUse.get(key) ?? 0) + 1);
-  // Una fila corrida: sin nombre; o su valor es el nombre de una fila que usan COMMON_ROW_NAME productos o más; o su
-  // valor es el nombre de una fila de la marca (con cualquier frecuencia) y ningún otro producto publica ese mismo par.
+  const normRows = new Set(listOf(settings.normSpecs));
+  // Una fila corrida (la tabla se leyó nombre con nombre y valor con valor, o corrida una fila):
+  //   - sin nombre;
+  //   - su valor es el nombre de una fila de la marca, lo use un producto o muchos, y aunque otros productos publiquen
+  //     el mismo par: un lector que se equivoca siempre igual repite el par en cada tabla que corre;
+  //   - su nombre lleva dos filas o más («Material: Lona Ancho: 40 mm»): es el valor de la fila de antes;
+  //   - es una fila de normas de la configuración (`normSpecs`) y su valor no lleva una cifra: una norma siempre la lleva.
   const shiftedSpec = spec => {
+    const name = textOf(spec?.name).trim();
     const value = textOf(spec?.value).trim();
-    return !textOf(spec?.name).trim() || common.has(value) || (rowNameUse.has(value) && (pairUse.get(pairKey(spec)) ?? 0) < 2);
+    return !name || rowNameUse.has(value) || SEVERAL_ROWS.test(name) || (normRows.has(name) && !/\p{N}/u.test(value));
   };
   const withTable = read.filter(row => listOf(row.specs).length);
   const shifted = withTable.filter(row => listOf(row.specs).some(shiftedSpec));
