@@ -671,6 +671,35 @@ test('R-RULE-04 y R-RULE-06: normas y certificaciones son aviso en producción y
   assert.deepEqual(plain.findings, []);
 });
 
+test('R-RULE-06: «100 %» junto a un material de la lista cerrada es la composición, no una certificación', async () => {
+  const compositions = [
+    '<p>Manga sintética 100% algodón</p>', '<p>Tela 100 % poliéster</p>', '<p>Tela 100% poliester</p>', '<p>Cono sintético 100% de PVC</p>',
+    '<p>Reflejante de PVC 100%</p>', '<p>Mica fabricada 100% en policarbonato</p>', '<p>Lentes 100% de policarbonato</p>',
+    '<p>Hilo 100% nylon y 100% nailon</p>', '<p>Manga 100% Kevlar® tejida</p>', '<p>Cinta de Kevlar 100%</p>', '<p>Tela 100% polipropileno</p>',
+    '<p>Forro 100% aramida</p>', '<p>Bota 100% hule</p>', '<p>Guante 100% látex</p>', '<p>Guante 100% nitrilo</p>', '<p>Mandil 100% neopreno</p>',
+    '<p>Mandil 100% vinilo</p>', '<p>Guante 100% piel</p>', '<p>Guante 100% cuero</p>', '<p>Gorro 100% lana</p>', '<p>Gorro 100% acrílico</p>',
+    '<p>Faja 100% spandex</p>', '<p>Faja 100% elastano</p>', '<p>Cable 100% acero</p>', '<p>Paño 100% microfibra</p>', '<p>Funda 100% poliuretano</p>',
+    '<p>Bolsa 100% polietileno</p>', '<p>Casco 100% plástico</p>', '<img src="/logo.svg" alt="Playera 100% algodón">',
+  ];
+  for (const body of compositions) {
+    assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+    assert.deepEqual(failures(await scan({ 'index.html': previewPage('<h1>Inicio</h1>'), 'pagina/index.html': previewPage(body) }, { preview: true })), [], body);
+  }
+  // Cualquier otro «100 %» sigue siendo una afirmación: aviso en producción, fallo en la vista previa.
+  const claims = [
+    '<p>Calidad 100% probada</p>', '<p>Anclaje con conexión al 100%</p>', '<p>Tapón 100% hipoalergénico</p>', '<p>Rango de 0-100% LEL</p>',
+    '<p>Producto 100%</p>', '<p>Manga 100% Dupont Kevlar</p>', '<p>Tela 100% algodonera</p>', '<p>Tela 100 % impermeable</p>',
+    '<img src="/logo.svg" alt="Tapón 100% hipoalergénico">',
+  ];
+  for (const body of claims) {
+    const production = await scan({ 'pagina/index.html': page(body) });
+    assert.deepEqual([failedIds(production), warnedIds(production)], [[], ['R-RULE-06']], body);
+    assert.deepEqual(failedIds(await scan({ 'index.html': previewPage('<h1>Inicio</h1>'), 'pagina/index.html': previewPage(body) }, { preview: true })), ['R-RULE-06'], body);
+  }
+  // «100% garantizado» falla además por la otra regla de R-RULE-06, y «empresa 100%» sigue fallando siempre.
+  await assertEachFails('R-RULE-06', ['<p>Algodón 100% garantizado</p>', '<p>Somos una empresa 100% algodón</p>']);
+});
+
 // Las pruebas de R-RULE-14 tratan de la regla, no de los datos reales: parten del catálogo real vaciado (las mismas
 // categorías, todas en borrador, y ninguna ficha), así dan lo mismo con cualquier catálogo válido.
 const emptiedData = { ...data, catalog: emptiedCatalog(data.catalog) };

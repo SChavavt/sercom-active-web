@@ -589,6 +589,15 @@ const withoutAllowed = text => FOLDED_ALLOWED_SENTENCES.reduce((rest, sentence) 
 // `level` puede ser una función del modo: los ejemplos nunca deben llevar normas ni certificaciones.
 
 const rule = (id, level, scope, pattern, title, doc) => ({ id, level, scope, pattern, title, doc });
+// Los materiales con los que «100 %» es la composición de un producto y no una certificación (R-RULE-06): «100%
+// algodón», «PVC 100%». Es una lista cerrada, sacada de las menciones de «100 %» de los catálogos de los fabricantes; un
+// material que no está aquí sigue contando. La regla los compara sin acentos y sin distinguir mayúsculas, como lee el
+// texto.
+const COMPOSITION_MATERIALS = Object.freeze([
+  'algodón', 'poliéster', 'nylon', 'nailon', 'PVC', 'policarbonato', 'polipropileno', 'poliuretano', 'polietileno', 'Kevlar', 'aramida',
+  'hule', 'látex', 'nitrilo', 'neopreno', 'vinilo', 'piel', 'cuero', 'lana', 'acrílico', 'spandex', 'elastano', 'acero', 'microfibra', 'plástico',
+]);
+const COMPOSITION_MATERIAL = `(?:${COMPOSITION_MATERIALS.map(material => material.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()).join('|')})`;
 // Lo que dicen de las direcciones publicadas las reglas que leen `words` y `prose`.
 const PUBLISHED_ADDRESS_DOC = 'Un atributo cuyo valor es entero una dirección que publican los datos (los enlaces del fabricante de una marca de brands.json y, de una ficha aprobada, cada documento, la foto por dirección y la página de donde viene la foto) no se lee aquí: es una dirección del fabricante, no una frase del sitio. Se compara el valor entero, con sus entidades decodificadas, tal cual o con su %XX decodificado; una dirección que solo empieza como esa, que la contiene o que lleva algo más, la misma dirección en el texto, en un script, en un JSON o junto a otro texto en un atributo, y cualquier dirección del sitio se leen como siempre. Las reglas que leen el archivo tal cual o decodificado (la marca excluida, las marcas de los ejemplos, la dirección del negocio, los metadatos internos, las confirmaciones) leen también esas direcciones; el validador revisa antes las de cada ficha.';
 
@@ -922,9 +931,9 @@ export const RULES = [
     /\ba[ñn]os de experiencia\b|\bm[aá]s de \d+ a[ñn]os\b|\bdesde (?:19|20)\d{2}\b|\bISO 9001\b|\bl[ií]der(?:es)?\b|\bgarantizad[oa]s?\b|\bel mejor precio\b|\bempresa 100\s?%/i,
     'experiencia o liderazgo sin evidencia',
     'Años de experiencia, liderazgo y garantías no se afirman sin evidencia del negocio.'),
-  rule('R-RULE-06', strictInPreview, 'text', /\bcertificad[oa]s?\b|\bcertificaci[oó]n(?:es)?\b|\bdistintivos?\b|\b100\s?%/i,
+  rule('R-RULE-06', strictInPreview, 'text', new RegExp(`\\bcertificad[oa]s?\\b|\\bcertificaci[oó]n(?:es)?\\b|\\bdistintivos?\\b|(?<!\\b${COMPOSITION_MATERIAL}[®™]?\\s?)\\b100\\s?%(?!\\s*(?:(?:de|en)\\s+)?${COMPOSITION_MATERIAL}\\b)`, 'i'),
     'certificación o distintivo',
-    'Toda mención de certificación debe poder rastrearse a una evidencia. Producción: WARN. Vista previa: FAIL.'),
+    `Toda mención de certificación debe poder rastrearse a una evidencia. Producción: WARN. Vista previa: FAIL. «100 %» junto a un material de una lista cerrada es la composición del producto y no cuenta: antes del material, con «de» o «en» en medio o sin ellos («100% algodón», «100 % de PVC», «100% en policarbonato»), o después de él («PVC 100%»). Los materiales: ${COMPOSITION_MATERIALS.join(', ')}. Cualquier otro «100 %» sí cuenta («100% probado», «conexión al 100%», «100% hipoalergénico», «100% Dupont Kevlar»).`),
   rule('R-RULE-07', 'FAIL', 'words',
     /\boficial(?:es|mente)?\b|\bautorizad[oa]s?\b|\bdistribuidor(?:a|es|as)?\b|\bsucursal(?:es)?\b|\brepresentante(?:s)?\b/i,
     '«oficial», «autorizado», distribuidor, sucursal o representante',
