@@ -73,7 +73,7 @@ export function renderSummary(report, { simulate, photos }) {
   ];
   if (report.held.length) lines.push('Cada retenida necesita una decisión: el informe dice cuál y por qué.');
   if (simulate) lines.push('Simulación: no se escribió nada. Para escribirlo, corre la orden sin --simular.');
-  else lines.push(`Escrito: src/data/importado/${report.brandId}.json, su informe src/data/importado/${report.brandId}.informe.md y las fotos en src/assets/productos/.`);
+  else lines.push(`Escrito: src/data/importado/${report.brandId}.json, su manifiesto src/data/importado/${report.brandId}.manifiesto.json, su informe src/data/importado/${report.brandId}.informe.md y las fotos en src/assets/productos/.`);
   lines.push('Para revisar el resultado: npm run check');
   return lines;
 }

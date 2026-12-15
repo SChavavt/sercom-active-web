@@ -1,7 +1,7 @@
 // La orden del importador, sin la línea de comandos: lee la carpeta bajada y los datos del proyecto, revisa, transforma,
 // convierte las fotos, revisa el resultado entero con el validador y, si nada la detiene, escribe el archivo de la
-// marca, sus fotos y su informe. scripts/importar-catalogo.mjs la llama con los argumentos; las pruebas, con una copia
-// temporal de los datos del proyecto.
+// marca, su manifiesto, sus fotos y su informe. scripts/importar-catalogo.mjs la llama con los argumentos; las
+// pruebas, con una copia temporal de los datos del proyecto.
 //
 // Nada queda a medias: todo se arma en memoria (las fotos, en una carpeta temporal) y los archivos se reemplazan al
 // final: primero el archivo de la marca y su manifiesto, luego el informe y al final las fotos. Si algo falla al

@@ -60,7 +60,7 @@ test('el resumen dice lo escrito, lo que necesita una decisión y cómo revisar'
     'Fichas escritas: 3 (con foto: 1; conservadas de antes: 0; retiradas: 0).',
     'Omitidas: 1 · fuera de las diez categorías del sitio: 1 · retenidas: 2 · avisos de la revisión: 1.',
     'Cada retenida necesita una decisión: el informe dice cuál y por qué.',
-    'Escrito: src/data/importado/golden-eagle.json, su informe src/data/importado/golden-eagle.informe.md y las fotos en src/assets/productos/.',
+    'Escrito: src/data/importado/golden-eagle.json, su manifiesto src/data/importado/golden-eagle.manifiesto.json, su informe src/data/importado/golden-eagle.informe.md y las fotos en src/assets/productos/.',
     'Para revisar el resultado: npm run check',
   ]);
   assert.equal(renderSummary(report, { simulate: true, photos: 1 })[4], 'Simulación: no se escribió nada. Para escribirlo, corre la orden sin --simular.');

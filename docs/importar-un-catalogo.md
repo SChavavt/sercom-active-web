@@ -62,7 +62,7 @@ Lo que imprime cuando termina:
 Golden Eagle (golden-eagle): 162 páginas leídas.
 Fichas escritas: 158 (con foto: 158; conservadas de antes: 0; retiradas: 0).
 Omitidas: 4 · fuera de las diez categorías del sitio: 0 · retenidas: 0 · avisos de la revisión: 4.
-Escrito: src/data/importado/golden-eagle.json, su informe src/data/importado/golden-eagle.informe.md y las fotos en src/assets/productos/.
+Escrito: src/data/importado/golden-eagle.json, su manifiesto src/data/importado/golden-eagle.manifiesto.json, su informe src/data/importado/golden-eagle.informe.md y las fotos en src/assets/productos/.
 Para revisar el resultado: npm run check
 ```
 
