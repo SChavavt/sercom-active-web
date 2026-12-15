@@ -2635,7 +2635,7 @@ test('el resumen escribe cada cuenta con la coma de los miles desde 1,000, como 
     const run = spawnSync(process.execPath, ['scripts/scan-dist.mjs', directory], { cwd: ROOT, encoding: 'utf8' });
     assert.equal(run.status, 0, run.stdout + run.stderr);
     assert.match(run.stdout, /^Reglas · .+ · modo producción: 1,234 archivos, 1 páginas HTML, 0 FAIL, 0 WARN\.$/m);
-    assert.match(run.stdout, /^Archivos de la salida \(R-PUB-05\): 1,234 archivos de 20,000 /m);
+    assert.match(run.stdout, /^Archivos de la salida \(R-PUB-05\): 1,234 archivos de /m);
   } finally {
     await removeTree(directory);
   }

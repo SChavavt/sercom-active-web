@@ -50,12 +50,14 @@
 // cuentan la ventana con su barra y la página no: desde 700 px cada caja se declara para una barra de 17 px
 // (L = V − 17), así que `sizes` nunca dice más de lo que la foto ocupa, con barra o sin ella; sin barra (un teléfono,
 // una tableta, una Mac) dice hasta 17 × la pendiente de la caja menos: 17 px en la ficha de tableta (L − 98), 9.9 en la
-// ficha de computadora (7L/12), 8.5 en la tarjeta de tableta, 4.25 y 3.2 en las de computadora. Hasta 699 px se
+// ficha de computadora para una foto que llena el ancho (7L/12) y hasta 11.7 para una que llena el alto (17 × 0.4375 ×
+// su proporción; medido, 11.3), 8.5 en la tarjeta de tableta, 4.25 y 3.2 en las de computadora. Hasta 699 px se
 // declara la caja sin barra. Con 17 px la lámina llega a su ancho completo a 1457 px de ventana.
 // Medido (Chromium, de 320 a 1920 px de ventana, las fotos del repositorio y las de los extremos de un catálogo de 2000
 // productos, en los tres lugares): sin barra, lo declarado nunca pasa de lo que ocupa la foto más 0.02 px (la fórmula
 // contra la caja medida) ni baja de 0.93 × lo que ocupa − 2 px; la mayor diferencia por debajo es la de la barra, 17 px
-// (2.8 %) en la ficha de tableta a 700 px. Con una barra de 15 o 17 px desde 700, ninguna medida pasa de lo que ocupa.
+// (2.8 %) en la ficha de tableta a 700 px. Con una barra de 15 px desde 700, ninguna medida pasa de lo que ocupa
+// más 0.02 px; con una de 17 px, por cálculo, tampoco.
 // Quedan fuera, sin prometer nada:
 //   - una ventana de menos de 320 px;
 //   - una ventana de computadora de menos de 700 px con barra: hasta 699 px se declara la caja sin barra, así que con

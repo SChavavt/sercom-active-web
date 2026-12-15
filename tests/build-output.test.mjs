@@ -1029,3 +1029,26 @@ test('la tarjeta de una fila de cuatro y la de una lista con barra lateral de la
   assert.notEqual(attribute(card('fila'), 'sizes'), attribute(card('lista'), 'sizes'));
   assert.equal(withoutSizes(card('fila')), withoutSizes(card('lista')));
 });
+
+// La foto de una tarjeta declara en `sizes` la caja de su lugar: en una lista con barra lateral el último tramo con
+// límite termina en 1456 px (desde 1457 la lámina tiene su ancho completo); en una fila de cuatro, en 1445 px (desde
+// 1446 la tarjeta mide 320 px). Los números salen de las cajas medidas, no de la función que escribe `sizes`.
+const cardPhotoSizes = html => [...html.matchAll(/<article class="product\b[^"]*">[\s\S]*?<\/article>/g)]
+  .flatMap(([card]) => [...card.matchAll(/<img\b[^>]*\bsizes="([^"]+)"/g)].map(match => match[1]));
+const moreSection = page => page.match(/<section class="section" aria-labelledby="mas-title">([\s\S]*?)<\/section>/)?.[1] ?? '';
+
+test('la tarjeta de la fila de la portada y la de «Más productos…» declaran la caja de una fila de cuatro, y la de un listado la suya', () => {
+  const { files } = builds.real;
+  const row = cardPhotoSizes(files.get('index.html'));
+  const more = [...files].filter(([path]) => path.startsWith('productos/')).flatMap(([, page]) => cardPhotoSizes(moreSection(page)));
+  const listing = [...files].filter(([path]) => /^categorias\/[^/]+\/index\.html$/.test(path)).flatMap(([, page]) => cardPhotoSizes(page));
+  assert.ok(row.length > 0 && more.length > 0 && listing.length > 0, `${row.length} · ${more.length} · ${listing.length}`);
+  for (const sizes of [...row, ...more]) {
+    assert.match(sizes, /\(max-width: 1445px\)/, sizes);
+    assert.doesNotMatch(sizes, /\(max-width: 1456px\)/, sizes);
+  }
+  for (const sizes of listing) {
+    assert.match(sizes, /\(max-width: 1456px\)/, sizes);
+    assert.doesNotMatch(sizes, /\(max-width: 1445px\)/, sizes);
+  }
+});
