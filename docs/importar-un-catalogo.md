@@ -150,8 +150,10 @@ que la prueba de origen nombra una por una.
 | `categories` | la tabla de categorías: nombre del fabricante → `{ categoryIds, noun?, alone? }`, `null` (no decide: otro nombre del producto decide) o `'out'` (fuera de las diez categorías) | `{ Guantes: { categoryIds: ['manos'], noun: 'Guante' }, Accesorios: null, Detectores: 'out' }` |
 | `defaultCategoryIds` | las categorías de todos los productos cuando las páginas no tienen ninguna | `['ropa']` |
 | `productCategoryIds` | las categorías de un producto cuya página no tiene ninguna, por código o por dirección | `{ 'SIN-3': ['manos'] }` |
+| `productCategories` | las categorías de un producto, por código o por dirección, aunque su página tenga las suyas: ganan sobre la tabla, y el producto nunca queda fuera de las diez categorías. Un producto no va en esta clave y en `productCategoryIds` a la vez | `{ 'SIN-6': ['ropa'] }` |
 | `nameFrom` | `'title'` (el título, seguido del código si no lo lleva) o `'noun'` (el sustantivo de su categoría seguido del código) | `'noun'` |
 | `names` | el nombre de un producto, por código o por dirección: un texto que está en su página (raro) | `{ 'SIN-4': 'Guante de nitrilo' }` |
+| `nouns` | el sustantivo con que empieza el nombre de un producto, por código o por dirección, seguido de su código (como `nameFrom: 'noun'`, pero para ese producto): el que su página usa para decir qué es. La prueba de origen lo busca en su página sin distinguir mayúsculas; si no está, se detiene. Un producto no va en esta clave y en `names` a la vez | `{ 'SIN-6': 'Manga' }` |
 | `descriptionFrom` | de dónde salen las frases de la descripción: `'summary'` o `'description'`; sin la clave, del resumen y, si no hay, del primer párrafo | `'description'` |
 | `features` | `false`: las líneas de `features` no se usan (por ejemplo, cuando son las mismas en todos los productos) | `false` |
 | `normSpecs` | las filas de la tabla cuyo valor es una lista de normas: van a `standards`, partidas en sus comas | `['Norma']` |

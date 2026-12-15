@@ -1,7 +1,10 @@
 // Golden Eagle: lo que publica su sitio y cómo lo lee el importador (docs/importar-un-catalogo.md).
 //
 // El título de cada página es el código del producto («PC100K-P2PD»), así que el nombre es el sustantivo de su
-// categoría seguido del código («Arnés PC100K-P2PD»). Sus características son las mismas tres frases genéricas en todos
+// categoría seguido del código («Arnés PC100K-P2PD»). Algunos productos están en una categoría más amplia que lo que
+// son (una manga entre los guantes, un descensor entre el equipo para espacios confinados): llevan su propio
+// sustantivo (`nouns`), el que abre el resumen de su página, y los soportes sacrolumbares van en ropa
+// (`productCategories`). Sus características son las mismas tres frases genéricas en todos
 // los productos: no se usan. La fila «Norma» de la tabla lleva las normas, y solo se admiten las filas de la lista
 // revisada. No necesita lector.
 export const settings = {
@@ -25,6 +28,26 @@ export const settings = {
     Guantes: { categoryIds: ['manos'], noun: 'Guante' },
   },
   nameFrom: 'noun',
+  nouns: {
+    // Guantes: mangas.
+    K118: 'Manga', K218: 'Manga', KB218: 'Manga', KC218: 'Manga',
+    // Accesorios.
+    'CS-825': 'Soporte sacrolumbar', 'CS-825T': 'Soporte sacrolumbar', 'CS-826': 'Soporte sacrolumbar', 'CS-826T': 'Soporte sacrolumbar',
+    'CSA-00': 'Cinturón de seguridad', 'CSA-01': 'Cinturón de seguridad', 'CSA-02': 'Cinturón de seguridad', 'CSA-03': 'Cinturón de seguridad',
+    'CSA-TE-R': 'Cinturón de seguridad', 'CSAR-01PL2': 'Cinturón minero', 'CSAR-01PL2T': 'Cinturón minero', 'AT-01': 'Línea anti-trauma',
+    // Líneas de vida.
+    N602: 'Sujetador de caídas', N610: 'Sujetador de caídas', N619T: 'Sujetador de caídas', N621: 'Sujetador de caídas', N623: 'Sujetador de caídas',
+    'CP-5': 'Contrapeso',
+    // Eslingas de posicionamiento.
+    'BA-TE': 'Bandola', 'BATE-CFE-Z': 'Bandola', 'BATE-KN2D': 'Bandola', 'BATE-Z2': 'Bandola', LR050: 'Bandola',
+    // Sujetadores de herramientas.
+    'TL-04G': 'Sujetador para cascos', TLW01: 'Muñequera de seguridad',
+    // Espacios confinados (GE-6600 y GESA170 conservan el sustantivo de la categoría).
+    'N506-SILVER': 'Descensor', SA08LA020: 'Descensor', 'GE-4030': 'Camilla de rescate', 'GE-AS001': 'Silla de trabajo',
+    SA08LA015: 'Eslinga de rescate', SA08LA022: 'Puño bloqueador', SA08LA024: 'Abrazadera para cuerda', SA08LA025: 'Pedal regulable',
+    SA08LA026: 'Eslinga en Y', SA08LA305: 'Brazo Davit', SA08LA314: 'Polea simple', SA08LA315: 'Polea doble',
+  },
+  productCategories: { 'CS-825': ['ropa'], 'CS-825T': ['ropa'], 'CS-826': ['ropa'], 'CS-826T': ['ropa'] },
   features: false,
   normSpecs: ['Norma'],
   specNames: [

@@ -6,8 +6,9 @@ import { CATEGORY_OUT } from './ajustes.mjs';
 import { listOf, pageAddress } from './entrada.mjs';
 import { hasPageCode, isEnglish, modelKey, readText, slugOf, textProblems } from './texto.mjs';
 
-/** Una entrada de un mapa de la configuración por código o por dirección (`productCategoryIds`, `names`). */
-function byCodeOrPage(map, model, url) {
+/** Una entrada de un mapa de la configuración por código o por dirección (`productCategoryIds`, `productCategories`,
+ * `names`, `nouns`). */
+export function byCodeOrPage(map, model, url) {
   if (!map) return undefined;
   if (model !== undefined && Object.hasOwn(map, model)) return map[model];
   for (const [key, value] of Object.entries(map)) if (key.startsWith('https://') && pageAddress(key) === pageAddress(url)) return value;
@@ -42,12 +43,19 @@ export function modelOf(row, settings, url, leaks) {
  * Las categorías del sitio de un producto, con la tabla de la marca. Cada nombre del fabricante da sus categorías, no
  * decide (null), saca al producto de las diez categorías («out») o no está en la tabla (se informa y no decide). Si un
  * nombre que da categorías está marcado `alone`, los demás nombres no agregan nada. Sin ningún nombre en la página,
- * valen las categorías del producto en la configuración (por código o por dirección) o las de toda la marca.
+ * valen las categorías del producto en la configuración (por código o por dirección) o las de toda la marca. Las
+ * categorías de `productCategories` para ese producto ganan siempre: la página puede tener las suyas (el informe las
+ * sigue contando) y el producto nunca queda fuera de las diez categorías.
  * @returns {{ ids: string[], noun?: string, out: string[], unlisted: string[], names: string[], fromSettings: boolean }}
  */
 export function categoriesOf(row, settings, model, url) {
   const names = [...new Set(listOf(row.categories).map(name => readText(name).text).filter(Boolean))];
   const table = settings.categories ?? {};
+  const own = byCodeOrPage(settings.productCategories, model, url);
+  if (own !== undefined) {
+    const { noun, unlisted } = categoriesOf(row, { ...settings, productCategories: undefined }, model, url);
+    return { ids: [...own], ...(noun !== undefined && { noun }), out: [], unlisted, names, fromSettings: true };
+  }
   if (!names.length) {
     const ids = byCodeOrPage(settings.productCategoryIds, model, url) ?? settings.defaultCategoryIds ?? [];
     return { ids: [...ids], out: [], unlisted: [], names, fromSettings: ids.length > 0 };
@@ -81,16 +89,21 @@ const containsCode = (text, code) => {
 
 /**
  * El nombre del producto: el de la configuración para ese código o esa página (`names`, un texto de su página); el
- * sustantivo de su categoría seguido del código (`nameFrom: 'noun'`); o el título, seguido del código cuando hay uno y
- * el título no lo lleva. Sin ™ ® ©; nada más se toca y nunca se corta.
+ * sustantivo del producto en la configuración (`nouns`) o el de su categoría (`nameFrom: 'noun'`), seguido del
+ * código; o el título, seguido del código cuando hay uno y el título no lo lleva. Sin ™ ® ©; nada más se toca y nunca
+ * se corta.
  * @returns {{ name?: string, base?: string, problem?: string, fromNoun?: boolean }}
  */
 export function nameOf(row, settings, model, noun, url, leaks) {
   const explicit = byCodeOrPage(settings.names, model, url);
+  const ownNoun = byCodeOrPage(settings.nouns, model, url);
   let base;
   let fromNoun = false;
   if (explicit !== undefined) base = readText(explicit).text;
-  else if (settings.nameFrom === 'noun') {
+  else if (ownNoun !== undefined && model !== undefined) {
+    base = readText(ownNoun).text;
+    fromNoun = true;
+  } else if (settings.nameFrom === 'noun') {
     if (!noun) return { problem: 'ninguna de sus categorías tiene sustantivo en la configuración, y el nombre sale del sustantivo' };
     base = noun;
     fromNoun = true;

@@ -13,7 +13,8 @@
 // Ningún texto se encuentra pegando dos claves, ni dos piezas de otra clave.
 //
 // Las piezas que no son del fabricante se excusan una por una y nada más: el código agregado al nombre, el sustantivo
-// de una categoría de la configuración, una etiqueta del diccionario de variantes, las etiquetas de documentos de la
+// de una categoría de la configuración o el del producto en `nouns` (que tiene que estar en su página, sin distinguir
+// mayúsculas), una etiqueta del diccionario de variantes, las etiquetas de documentos de la
 // configuración (con el nombre publicado del documento o, si no lo tiene, el nombre del archivo de su propia
 // dirección), un código usado como etiqueta (también entre paréntesis detrás de una etiqueta repetida) y la
 // etiqueta que escribe el programa para la página del producto. La dirección de cada documento también se prueba: es una de las que la fila
@@ -22,6 +23,7 @@
 import { DOCUMENT_NAME_MARK } from './ajustes.mjs';
 import { samePage } from '../../src/lib/address-match.mjs';
 import { fixAddress, listOf, pageAddress, textOf } from './entrada.mjs';
+import { byCodeOrPage } from './identidad.mjs';
 import { readText } from './texto.mjs';
 
 /** La etiqueta del último documento de cada ficha: la página del producto en el sitio del fabricante. */
@@ -115,7 +117,11 @@ export function proveOrigin(record, row, settings) {
   const name = String(record.name ?? '');
   const suffix = record.model !== undefined ? ` ${record.model}` : null;
   const base = suffix && name.endsWith(suffix) ? name.slice(0, -suffix.length) : null;
-  check('el nombre', record.name, found(name) || (base !== null && (found(base) || nouns.has(base))));
+  // El sustantivo de `nouns` para este producto vale si está en su página, sin distinguir mayúsculas.
+  const ownNoun = byCodeOrPage(settings.nouns, record.model, record.source?.url);
+  const lowerPage = page.toLocaleLowerCase('es');
+  const ownNounFound = typeof ownNoun === 'string' && base === ownNoun && foundIn(lowerPage, ownNoun.toLocaleLowerCase('es'));
+  check('el nombre', record.name, found(name) || (base !== null && (found(base) || nouns.has(base) || ownNounFound)));
 
   check('la descripción', record.description, found(record.description));
   listOf(record.characteristics).forEach((text, i) => check(`la característica ${i + 1}`, text, found(text)));

@@ -18,6 +18,7 @@ test('una configuración completa y correcta no da errores', () => {
     skip: [{ model: 'SIN-9', reason: 'Es una página de relleno del sitio sintético.' }, { url: 'https://fabricante-sintetico.invalid/p/2', reason: 'Es una tarjeta de regalo.' }],
     categories: { Arneses: { categoryIds: ['alturas'], noun: 'Arnés' }, Guantes: { categoryIds: ['manos'], alone: true }, Accesorios: null, Detectores: 'out' },
     defaultCategoryIds: ['ropa'], productCategoryIds: { 'SIN-3': ['manos', 'soldadura'] }, nameFrom: 'noun', names: { 'SIN-4': 'Nombre sintético' },
+    productCategories: { 'SIN-6': ['ropa'], 'https://fabricante-sintetico.invalid/p/6': ['manos'] }, nouns: { 'SIN-6': 'Manga sintética' },
     descriptionFrom: 'description', features: false, normSpecs: ['Norma'], dropSpecs: ['Nombre'], variantSpecs: ['Talla'], specNames: ['Material'],
     dropSpecValuesStartingWith: ['Elige una opción'], variantLabels: { njhv: 'Naranja' }, codeAsLabel: true,
     variantsNotOffered: [{ attribute: 'Estado', value: 'Descontinuado' }], documentLabels: { one: 'Ficha técnica (PDF)', several: 'Ficha técnica: {nombre} (PDF)' },
@@ -56,6 +57,10 @@ test('un tipo equivocado es un error con la clave', () => {
     [{ acknowledged: [{ check: 'paginas-sin-200', max: 2, products: ['SIN-1'], reason: 'Páginas que el fabricante retiró.' }] }, /settings\.acknowledged\[0\]: lleva products o max, uno de los dos/],
     [{ retired: [{ model: 'SIN-1', id: 'golden-eagle-sin-1', reason: 'Ya no se ofrece.' }] }, /settings\.retired\[0\]: lleva model o id, uno de los dos/],
     [{ noModel: true }, /settings\.noModel: una marca sin códigos no lleva modelLabels/],
+    [{ productCategories: { 'SIN-1': ['guantes'] } }, /settings\.productCategories\["SIN-1"\]/],
+    [{ productCategories: { 'SIN-1': ['ropa'] }, productCategoryIds: { 'SIN-1': ['manos'] } }, /settings\.productCategories\["SIN-1"\]: el producto también está en productCategoryIds/],
+    [{ nouns: { 'SIN-1': '' } }, /settings\.nouns\["SIN-1"\]: debe ser el sustantivo, un texto/],
+    [{ nouns: { 'SIN-1': 'Manga' }, names: { 'SIN-1': 'Manga sintética' } }, /settings\.nouns\["SIN-1"\]: el producto también está en names/],
     [{ modelLabels: [] }, /settings\.modelLabels: falta: di qué etiqueta/],
     [{ nameFrom: 'noun' }, /settings\.nameFrom: «noun» necesita el sustantivo/],
   ];

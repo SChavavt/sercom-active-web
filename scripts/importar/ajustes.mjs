@@ -30,8 +30,10 @@ export const SETTINGS_KEYS = Object.freeze({
   categories: 'la tabla de categorías: nombre del fabricante → categorías del sitio, null (no decide) u «out» (fuera de las diez)',
   defaultCategoryIds: 'las categorías de todos los productos de la marca, cuando sus páginas no tienen ninguna',
   productCategoryIds: 'las categorías de un producto, por código o por dirección, cuando su página no tiene ninguna',
+  productCategories: 'las categorías de un producto, por código o por dirección, aunque su página tenga categorías: ganan sobre la tabla',
   nameFrom: '«title»: el nombre es el título; «noun»: el sustantivo de su categoría seguido del código',
   names: 'el nombre de un producto, por código o por dirección: un texto que está en su página',
+  nouns: 'el sustantivo con que empieza el nombre de un producto, por código o por dirección, seguido de su código: un texto que está en su página',
   descriptionFrom: '«summary» o «description»: de dónde salen las frases de la descripción (sin la clave, del resumen y si no hay, del primer párrafo de la descripción)',
   features: 'false: las líneas de features no se usan como características',
   normSpecs: 'las filas de la tabla cuyo valor es una lista de normas',
@@ -149,11 +151,22 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
   });
   if ('defaultCategoryIds' in settings) checkIds('defaultCategoryIds', settings.defaultCategoryIds);
   if ('productCategoryIds' in settings) checkMap('productCategoryIds', (key, _, ids) => checkIds(key, ids));
+  if ('productCategories' in settings) checkMap('productCategories', (key, product, ids) => {
+    checkIds(key, ids);
+    if (isRecord(settings.productCategoryIds) && Object.hasOwn(settings.productCategoryIds, product)) say(key, 'el producto también está en productCategoryIds; deja solo productCategories, que gana siempre.');
+  });
   if (!('categories' in settings) && !('defaultCategoryIds' in settings)) say('categories', 'falta: una marca lleva su tabla de categorías o defaultCategoryIds.');
   if ('nameFrom' in settings && !['title', 'noun'].includes(settings.nameFrom)) say('nameFrom', 'debe ser «title» o «noun».');
   if (settings.nameFrom === 'noun' && settings.noModel === true) say('nameFrom', 'el nombre con el sustantivo de la categoría lleva el código, y la marca no tiene códigos.');
   if (settings.nameFrom === 'noun' && !nouns) say('nameFrom', '«noun» necesita el sustantivo (noun) de al menos una categoría de la tabla.');
   if ('names' in settings) checkMap('names', (key, _, name) => { if (!isText(name)) say(key, 'debe ser el nombre, un texto.'); });
+  if ('nouns' in settings) {
+    if (settings.noModel === true) say('nouns', 'el nombre con un sustantivo lleva el código, y la marca no tiene códigos.');
+    checkMap('nouns', (key, product, noun) => {
+      if (!isText(noun)) say(key, 'debe ser el sustantivo, un texto.');
+      if (isRecord(settings.names) && Object.hasOwn(settings.names, product)) say(key, 'el producto también está en names; un producto lleva su nombre (names) o su sustantivo (nouns), no los dos.');
+    });
+  }
   if ('descriptionFrom' in settings && !['summary', 'description'].includes(settings.descriptionFrom)) say('descriptionFrom', 'debe ser «summary» o «description».');
   if ('variantLabels' in settings) checkMap('variantLabels', (key, _, label) => { if (!isText(label)) say(key, 'debe ser la etiqueta que se muestra, un texto.'); });
   if ('variantsNotOffered' in settings) {

@@ -142,6 +142,38 @@ test('la tabla de categorías en sus cuatro formas, más las que no lista y las 
   assert.deepEqual(run([row(1, { categories: [] })], { categories: undefined, defaultCategoryIds: ['ropa'] }).records[0].categoryIds, ['ropa']);
 });
 
+test('el sustantivo de un producto (nouns) y sus categorías (productCategories) ganan sobre los de la tabla', () => {
+  const categories = { 'Guantes sintéticos': { categoryIds: ['manos'], noun: 'Guante sintético' }, Detectores: 'out', Accesorios: null };
+  const rows = [
+    row(1, { title: 'SIN-100', codes: [], summary: 'Manga sintética tejida para ensayos.' }),
+    row(2, { title: 'SIN-200', codes: [], categories: ['Detectores'], summary: 'Soporte sintético de prueba.' }),
+    row(3, { title: 'SIN-300', codes: [], categories: ['Accesorios'] }),
+    row(4, { title: 'SIN-400', codes: [] }),
+  ];
+  const result = run(rows, {
+    modelLabels: [], titleIsModel: true, nameFrom: 'noun', categories,
+    // Por código y por dirección; el sustantivo está en la página con otra mayúscula.
+    nouns: { 'SIN-100': 'Manga sintética', [`${SITE}/producto-sintetico/?p=2`]: 'soporte sintético' },
+    productCategories: { 'SIN-100': ['ropa'], 'SIN-200': ['ropa', 'manos'], 'SIN-300': ['alturas'] },
+  });
+  assert.deepEqual(result.stops, []);
+  assert.deepEqual(result.records.map(record => [record.model, record.name, record.categoryIds]), [
+    ['SIN-100', 'Manga sintética SIN-100', ['ropa']],
+    // Una página marcada fuera de las diez categorías entra con las del producto.
+    ['SIN-200', 'soporte sintético SIN-200', ['ropa', 'manos']],
+    ['SIN-400', 'Guante sintético SIN-400', ['manos']],
+  ]);
+  // SIN-300: su categoría del fabricante no decide y no tiene sustantivo; con nameFrom noun se retiene aunque la
+  // configuración le dé categorías.
+  assert.deepEqual(heldReasons(result), ['ninguna de sus categorías tiene sustantivo en la configuración, y el nombre sale del sustantivo']);
+  assert.deepEqual(result.report.out, []);
+  // El sustantivo de un producto que su página no lleva detiene la importación (la prueba de origen).
+  const absent = run([row(1, { title: 'SIN-100', codes: [], summary: 'Texto sintético sin la palabra.' })], {
+    modelLabels: [], titleIsModel: true, nameFrom: 'noun', categories, nouns: { 'SIN-100': 'Manga sintética' },
+  });
+  assert.match(absent.stops.join('\n'), /La prueba de origen no encuentra en la página bajada el nombre de golden-eagle-sin-100 .*«Manga sintética SIN-100»/);
+});
+
 test('la unidad de venta sale solo de la configuración y solo si todas las categorías están en su tabla', () => {
   const categories = { Botas: { categoryIds: ['calzado'] }, Soldadura: { categoryIds: ['soldadura'] } };
   const result = run([row(1, { categories: ['Botas'] }), row(2, { categories: ['Botas', 'Soldadura'] })], { categories, saleUnits: { calzado: 'par' } });

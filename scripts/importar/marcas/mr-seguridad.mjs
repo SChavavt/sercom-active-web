@@ -4,7 +4,9 @@
 // los atributos de las variantes (Color, Talla…): una fila así se quita solo cuando las variantes escritas del producto
 // la llevan, y el texto del selector de la tienda («Elige una opción…») no es un valor. Seis productos no son de
 // ninguna de las diez categorías del sitio (un detector de humo, tres absorbentes industriales, dos bebidas de
-// hidratación). No necesita lector.
+// hidratación). Unos productos van en otras categorías que las de su tabla (`productCategories`): la careta para
+// soldador en soldadura, las micas de reemplazo solo en ojos y cara, el juego de protector facial con cabezal también en
+// ojos y cara, y la visera y el cubrenuca para casco también en cabeza. No necesita lector.
 export const settings = {
   approvedOn: '2026-11-23',
   modelLabels: ['SKU'],
@@ -64,6 +66,14 @@ export const settings = {
     'Absorbentes Industriales': 'out',
     'Contra Incendios': 'out',
     'Hidratación': 'out',
+  },
+  productCategories: {
+    SP1010: ['soldadura', 'ojos-y-cara'],
+    'SP1014-CA': ['ojos-y-cara'],
+    'SP1014-SA': ['ojos-y-cara'],
+    'SP1015-MA': ['ojos-y-cara', 'cabeza'],
+    SC1013: ['cabeza', 'ropa'],
+    SR1040: ['cabeza', 'ropa'],
   },
   nameFrom: 'title',
   variantSpecs: ['Color', 'Talla', 'Color / Talla', 'Sabor', 'Longitud', 'Capacidad'],
