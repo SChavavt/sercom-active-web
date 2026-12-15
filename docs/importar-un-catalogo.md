@@ -194,9 +194,10 @@ valores), `variants` (sus etiquetas y sus códigos), `norms`, `packaging` y las 
 escribió el programa de descarga (`notes`, `raw`, `url`, `fetchedAt`, `brandId`, `lang`, `status`) ni las fotos. Cada
 texto de una ficha tiene que estar dentro de una sola pieza de una sola clave: una fila de la tabla, una norma, el
 resumen, un párrafo de la descripción, una línea de las características, una etiqueta. La única unión que admite:
-párrafos o líneas seguidos de `description` o de `features`, unidos con un espacio, y solo si el texto empieza donde
-empieza uno y termina donde termina otro o donde termina una frase (un punto, un signo de cierre de exclamación o de
-interrogación). Un texto que pega el final de un párrafo con el principio del siguiente, o que pega dos claves (el final
+párrafos o líneas seguidos de `description` o de `features` que la página partió a media frase (el que se cruza no
+termina en un punto, un signo de cierre de exclamación o de interrogación), unidos con un espacio, y solo si el texto
+empieza donde empieza uno y termina donde termina otro o donde termina una frase. Un texto que pega dos párrafos que
+terminan su frase, el final de un párrafo con el principio del siguiente, o dos claves (el final
 del resumen y el principio de la descripción, el título y la etiqueta del código, una característica y el nombre de una
 fila), detiene la importación. Dos textos se prueban como par: una especificación (su nombre y su valor tienen que ser
 de una misma fila de la tabla, no el nombre de una y el valor de otra) y una variante con código (su etiqueta y su

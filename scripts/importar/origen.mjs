@@ -9,9 +9,10 @@
 // Nunca de lo que escribió el programa de descarga (`notes`, `raw`, `url`, `fetchedAt`, `brandId`, `lang`, `status`) ni
 // de las fotos. Un texto de la ficha tiene que estar dentro de UNA pieza de UNA clave (una fila de la tabla, una norma,
 // el resumen, un párrafo de la descripción, una línea de las características…), tal cual y con palabras enteras a sus
-// lados. La única unión: párrafos o líneas seguidos de la descripción o de las características, que la página parte
-// donde no termina la frase y que un lector puede unir con un espacio; un texto unido así empieza donde empieza uno y
-// termina donde termina otro o donde termina una frase (nunca el final de uno con el principio del siguiente). Ningún
+// lados. La única unión: párrafos o líneas seguidos de la descripción o de las características que la página parte
+// donde no termina la frase (el que se cruza no termina una frase) y que un lector puede unir con un espacio; un texto
+// unido así empieza donde empieza uno y termina donde termina otro o donde termina una frase. Dos párrafos que terminan
+// su frase no se unen, ni el final de uno con el principio del siguiente. Ningún
 // texto se encuentra pegando dos claves, ni dos piezas de otra clave. Una especificación se prueba como par (su nombre
 // y su valor, de una misma fila de la tabla) y una variante también (su etiqueta y su código, de una misma opción).
 //
@@ -102,21 +103,24 @@ const SENTENCE_END = /[.!?…]["'”’»)\]]*$/u;
 
 /**
  * Una prueba de los textos unidos de una clave de `JOINED_KEYS`: ¿`text` empieza donde empieza un párrafo (o línea),
- * cruza al menos al siguiente y termina donde termina otro o donde termina una frase? Así un lector puede unir lo que
- * la página partió, pero no pegar el final de un párrafo con el principio del siguiente.
+ * cruza al siguiente solo donde la página partió una frase (el párrafo que cruza no termina una frase) y termina donde
+ * termina otro o donde termina una frase? Así un lector puede unir lo que la página partió, pero no pegar dos párrafos
+ * ni el final de uno con el principio del siguiente.
  * @param {string[]} entries los párrafos (o líneas) limpios de la clave, en orden
  */
 function joinedSpans(entries) {
   const joined = entries.join(' ');
   const starts = [];
-  const ends = new Set();
+  const ends = [];
   let at = 0;
-  for (const entry of entries) { starts.push(at); at += entry.length; ends.add(at); at += 1; }
+  for (const entry of entries) { starts.push(at); at += entry.length; ends.push(at); at += 1; }
   return text => starts.some((start, i) => {
     if (!joined.startsWith(text, start)) return false;
     const end = start + text.length;
-    if (end <= start + entries[i].length) return false;
-    return ends.has(end) || SENTENCE_END.test(text);
+    if (end <= ends[i]) return false;
+    // Cada párrafo que el texto cruza tiene que seguir en el siguiente: no termina una frase.
+    for (let k = i; k < entries.length && ends[k] < end; k += 1) if (SENTENCE_END.test(entries[k])) return false;
+    return ends.includes(end) || SENTENCE_END.test(text);
   });
 }
 

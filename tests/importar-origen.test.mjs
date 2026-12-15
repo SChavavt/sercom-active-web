@@ -124,6 +124,9 @@ test('un texto que cruza dos párrafos o dos líneas empieza donde empieza uno y
   // Una línea entera y el principio de la siguiente, sin terminar una frase.
   const half = run([paragraphs], item => ({ ...item, features: ['Línea sintética uno no apta para cortes'] }));
   assert.match(half.stops.join('\n'), /«Línea sintética uno no apta para cortes»/);
+  // Dos párrafos enteros que terminan su frase: son dos piezas, no una frase partida.
+  const twoParagraphs = run([paragraphs], item => ({ ...item, features: [`${item.description[0]} ${item.description[1]}`] }));
+  assert.match(twoParagraphs.stops.join('\n'), /«Párrafo sintético uno que no se usa con solventes\. Apto para tareas generales del taller sintético\.»/);
   // Líneas seguidas y enteras, unidas por un lector (la página partió una frase): pasa.
   const whole = run([paragraphs], item => ({ ...item, features: [`${item.features[0]} ${item.features[1]}`] }));
   assert.deepEqual(whole.stops, []);
