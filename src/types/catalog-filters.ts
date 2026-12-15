@@ -50,6 +50,35 @@ export interface CatalogItem {
 }
 
 /**
+ * La foto de una tarjeta, ya resuelta: de src/assets/productos/, con los archivos que nombra la tarjeta (uno por ancho
+ * de `photoWidths('card', width)`, de menor a mayor), o por dirección. Ancho y alto son los del original.
+ */
+export type CardPhoto =
+  | { readonly width: number; readonly height: number; readonly alt: string; readonly files: readonly string[] }
+  | { readonly width: number; readonly height: number; readonly alt: string; readonly url: string };
+
+/**
+ * Lo que necesita una tarjeta del catálogo de un producto: lo que la compilación toma de la forma pública y lo que el
+ * navegador lee del índice (`parseCatalogIndex`). Con esto y nada más se arma la tarjeta (`cardFields`).
+ */
+export interface CardProduct {
+  readonly id: string;
+  /** `/productos/{id}/` */
+  readonly url: string;
+  readonly name: string;
+  /** `''` sin código propio. */
+  readonly code: string;
+  /** `null` para una marca sin página (los ejemplos). */
+  readonly brandId: string | null;
+  readonly brandName: string;
+  readonly categoryIds: readonly string[];
+  readonly categoryNames: readonly string[];
+  readonly variants: readonly { readonly code: string; readonly label: string }[];
+  readonly photo: CardPhoto | null;
+  readonly isExample: boolean;
+}
+
+/**
  * Qué dice el estado sin resultados del catálogo (`emptySituation`): hay búsqueda y filtros (`'both'`), solo filtros
  * (`'filters'`) o solo búsqueda (`'query'`, también cuando no hay ninguna de las dos).
  */

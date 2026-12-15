@@ -11,9 +11,9 @@
 //     proporción de la foto (`photoSizes`), y `width` y `height` del archivo, para que la página no salte al cargarla.
 //     Una foto da como máximo tres archivos, los mismos en la tarjeta y en la ficha. El original no se publica: ninguna
 //     página lo nombra, así que la compilación lo borra de la salida después de convertirlo.
-//     Un nombre que no está en la carpeta detiene la compilación con un mensaje que nombra el producto y el archivo,
-//     en lugar de imprimir una imagen rota. El validador (scripts/product-photos.mjs) ya lo revisa antes de compilar;
-//     esto cubre `astro build` sin él.
+//     Los archivos los da `resolvePhoto` (src/lib/product-photo-files.ts), que también detiene la compilación con un
+//     mensaje si el archivo no está en la carpeta, y los atributos, `photoAttributes` (src/lib/product-card.mjs): la
+//     tarjeta que arma la búsqueda del catálogo en el navegador lleva exactamente los mismos.
 //   - `url`: una dirección que la página imprime tal cual en un <img> con el ancho y el alto declarados; nunca se
 //     descarga al compilar. `referrerpolicy="no-referrer"`: el otro servidor no sabe en qué página está el visitante.
 // En la tarjeta la foto carga cuando se acerca a la vista (`loading="lazy"`); en la ficha es el contenido principal de
@@ -52,56 +52,54 @@
 //     324.5 px (1.4 % agrandado, a 700 px de ventana); por cálculo, hasta 2.7 % en la ficha (el de 640 para 657 px, a
 //     755 px de ventana).
 //
-// `photos` es la carpeta de fotos por nombre de archivo. Por omisión, src/assets/productos/ (el patrón va escrito tal
-// cual: tests/build-mode.test.mjs revisa los patrones de src/). La sonda de las pruebas (tests/build-probe) pasa la
-// suya, con una imagen sintética, para compilar este mismo dibujo.
+// `photos` es la carpeta de fotos por nombre de archivo (por omisión, src/assets/productos/; la sonda de las pruebas,
+// tests/build-probe, pasa la suya). `photo` es la foto ya resuelta, cuando quien dibuja ya la tiene (ProductCard).
+// `template` dibuja el <img> de la plantilla de la tarjeta del catálogo (CatalogTemplates): solo los atributos que no
+// dependen de la foto; el script de la búsqueda le pone los demás (`photoAttributes`) al armar un resultado.
 import type { ImageMetadata } from 'astro';
-import { getImage } from 'astro:assets';
+import type { CardPhoto } from '../types/catalog-filters.ts';
 import type { PublicImage } from '../types/site.ts';
-import { photoFiles, photoSizes, type PhotoPlace } from '../lib/photo-sizes.mjs';
+import { photoAttributes } from '../lib/product-card.mjs';
+import { resolvePhoto } from '../lib/product-photo-files.ts';
+import type { PhotoPlace } from '../lib/photo-sizes.mjs';
 
 interface Props {
-  image: PublicImage;
+  /** La foto del producto, como la da la capa de datos. */
+  image?: PublicImage | null;
+  /** O la foto ya resuelta (`resolvePhoto`). */
+  photo?: CardPhoto | null;
   /** `card`: tarjeta de una lista con barra lateral. `card-row`: tarjeta de una fila de cuatro sobre toda la lámina.
    *  `page`: ficha del producto. Las dos tarjetas nombran los mismos archivos y solo cambian `sizes`. */
   place: PhotoPlace;
   /** Clase del <img>. */
   class: string;
   /** Producto al que pertenece la foto: lo nombra el mensaje de error. */
-  productId: string;
+  productId?: string;
   /** Fotos por nombre de archivo; por omisión, las de src/assets/productos/. */
   photos?: Readonly<Record<string, ImageMetadata>>;
+  /** El <img> de la plantilla de la tarjeta, sin foto. */
+  template?: boolean;
 }
 
-const folder = import.meta.glob('../assets/productos/*.{jpg,jpeg,png,webp}', { eager: true, import: 'default' }) as Record<string, ImageMetadata>;
-const byName = Object.fromEntries(Object.entries(folder).map(([path, photo]) => [path.slice(path.lastIndexOf('/') + 1), photo]));
-
-const { image, place, class: className, productId, photos = byName } = Astro.props;
+const { image = null, photo: given, place, class: className, productId = '', photos, template = false } = Astro.props;
 const loading = place === 'page' ? { loading: 'eager', fetchpriority: 'high' } as const : { loading: 'lazy' } as const;
-
-let photo: ImageMetadata | undefined;
-if ('file' in image) {
-  photo = Object.hasOwn(photos, image.file) ? photos[image.file] : undefined;
-  if (!photo) throw new Error(`${productId}: la foto «${image.file}» no está en src/assets/productos/. Agrega el archivo con ese nombre exacto o corrige image.file en src/data/catalog.json.`);
-}
-// Los archivos de la foto en este lugar. Solo se lee el ancho y el alto de la foto, nunca su `src`: así la compilación
-// sabe que ninguna página usa el original y no lo deja en la salida.
-const files = photo ? photoFiles(place, photo.width, photo.height) : [];
-const converted = await Promise.all(files.map(options => getImage({ src: photo!, ...options })));
-const srcset = converted.map((file, index) => `${file.src} ${files[index].width}w`).join(', ');
+const photo = template ? null : given !== undefined ? given : await resolvePhoto(image, place, productId, photos);
+const attributes = photo ? photoAttributes(photo, place) : null;
 ---
-{photo && converted.length ? (
+{template ? (
+  <img decoding="async" {...loading} class={className} />
+) : attributes && !attributes.url ? (
   <img
-    src={converted[converted.length - 1].src}
-    srcset={srcset}
-    alt={image.alt}
-    sizes={photoSizes(place, photo.width / photo.height)}
+    src={attributes.src}
+    srcset={attributes.srcset}
+    alt={attributes.alt}
+    sizes={attributes.sizes}
     decoding="async"
     {...loading}
-    width={photo.width}
-    height={photo.height}
+    width={attributes.width}
+    height={attributes.height}
     class={className}
   />
-) : 'url' in image && (
-  <img class={className} src={image.url} alt={image.alt} width={image.width} height={image.height} decoding="async" referrerpolicy="no-referrer" {...loading} />
+) : attributes && (
+  <img class={className} src={attributes.src} alt={attributes.alt} width={attributes.width} height={attributes.height} decoding="async" referrerpolicy="no-referrer" {...loading} />
 )}

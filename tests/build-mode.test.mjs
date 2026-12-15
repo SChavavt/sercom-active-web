@@ -710,7 +710,7 @@ test('ninguna página, componente, plantilla ni módulo lleva escritos los datos
 // fuentes tienen que leerlo.
 test('src/pages/ solo tiene páginas de los tipos que leen las pruebas de las fuentes', () => {
   for (const path of ['src/pages/nota.md', 'src/pages/nota.mdx', 'src/pages/nota.markdown', 'src/pages/nota.html', 'src/pages/contacto/index.md']) assert.ok(!SOURCE_FILE.test(path), path);
-  for (const path of ['src/pages/index.astro', 'src/pages/marcas/[id]/[...pagina].astro', 'src/pages/categorias/[id]/[...pagina].astro', 'src/pages/feed.json.ts', 'src/pages/datos.mjs']) assert.ok(SOURCE_FILE.test(path), path);
+  for (const path of ['src/pages/index.astro', 'src/pages/marcas/[id]/[...pagina].astro', 'src/pages/categorias/[id]/[...pagina].astro', 'src/pages/feed.json.ts', 'src/pages/catalogo/[...pagina].astro', 'src/pages/catalogo/indice.json.ts', 'src/pages/datos.mjs']) assert.ok(SOURCE_FILE.test(path), path);
   const pages = sourceFiles.filter(path => path.startsWith('src/pages/'));
   assert.ok(pages.length > 0);
   const unread = pages.filter(path => !SOURCE_FILE.test(path));
@@ -735,6 +735,7 @@ const BROWSER_MODULES = {
   'src/lib/quote-list.mjs': ['./text.mjs'],
   'src/lib/quote-store.mjs': ['./quote-list.mjs'],
   'src/lib/message-page.mjs': ['./contact-core.mjs'],
+  'src/lib/page-link.mjs': ['./contact-core.mjs'],
 };
 // Lo que un script de navegador puede importar fuera de src/ (un paquete, una dirección), cada uno con su motivo. Hoy
 // nada: los scripts solo importan módulos de src/lib/ y tipos de src/types/, que no cargan nada.
