@@ -4,15 +4,21 @@
 // temporal de los datos del proyecto.
 //
 // Nada queda a medias: todo se arma en memoria (las fotos, en una carpeta temporal) y los archivos se reemplazan al
-// final. Si algo falla al escribir, se devuelve lo que había. Con `simulate` se hace todo, también convertir las fotos,
-// y no se escribe nada.
+// final: primero el archivo de la marca y su manifiesto, luego el informe y al final las fotos. Si algo falla al
+// escribir, se devuelve lo que había; si el programa se corta (lo matan, se va la luz), la siguiente corrida quita
+// primero lo que quedó (los «.importando» y la carpeta temporal) y lo dice. Con `simulate` se hace todo, también
+// convertir las fotos, y no se escribe nada.
+//
+// El manifiesto (`<brandId>.manifiesto.json`) dice qué fichas escribió el importador y la huella de cada una tal como
+// la escribió. Al empezar, una ficha del archivo de la marca que no está en el manifiesto, o cuya huella cambió, detiene
+// la corrida: el archivo se editó a mano, y la corrida no lo pisa sin decirlo.
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { mergeCatalog } from '../../src/lib/catalog-merge.mjs';
+import { MANIFEST_SUFFIX, mergeCatalog } from '../../src/lib/catalog-merge.mjs';
 import { photoSourceErrors, validateCatalog } from '../../src/lib/catalog-policy.mjs';
 import { CATALOG_FILE, IMPORTED_DIRECTORY, readImportedFiles } from '../catalog-files.mjs';
 import { reviewCatalogText } from '../catalog-text.mjs';
@@ -39,6 +45,60 @@ export const brandFile = brandId => `${IMPORTED_DIRECTORY}/${brandId}.json`;
 export const reportFile = brandId => `${IMPORTED_DIRECTORY}/${brandId}.informe.md`;
 /** El texto del archivo de una marca: JSON con dos espacios y un salto de línea al final. */
 export const fileText = (brandId, products) => `${JSON.stringify({ schemaVersion: 1, brandId, products }, null, 2)}\n`;
+/** El manifiesto de una marca, relativo a la carpeta del proyecto. */
+export const manifestFile = brandId => `${IMPORTED_DIRECTORY}/${brandId}${MANIFEST_SUFFIX}`;
+/** La huella de una ficha tal como se escribe: sha256 de su JSON. */
+export const recordChecksum = record => createHash('sha256').update(JSON.stringify(record)).digest('hex');
+/** Una entrada del manifiesto: el id de la ficha, su página y su huella. */
+const manifestEntry = record => ({ id: record.id, page: pageAddress(record?.source?.url), sha256: recordChecksum(record) });
+/** El texto del manifiesto de una marca, con sus entradas ordenadas por id y por huella. */
+export const manifestText = (brandId, entries) => `${JSON.stringify({ schemaVersion: 1, brandId, records: [...entries]
+  .sort((a, b) => (a.id !== b.id ? (a.id < b.id ? -1 : 1) : a.sha256 < b.sha256 ? -1 : a.sha256 > b.sha256 ? 1 : 0)) }, null, 2)}\n`;
+
+/**
+ * Las fichas del archivo de una marca que el importador no escribió así: las que no están en su manifiesto y las que
+ * cambiaron desde que se escribieron. Sin manifiesto, ninguna está en él.
+ * @param {any[]} products las fichas del archivo de la marca
+ * @param {{ records?: { id: string, sha256: string }[] } | null} manifest
+ * @param {string} brandId
+ * @returns {string[]} un mensaje por ficha
+ */
+export function handEdits(products, manifest, brandId) {
+  const entries = Array.isArray(manifest?.records) ? manifest.records : [];
+  const out = [];
+  for (const [index, record] of products.entries()) {
+    const id = typeof record?.id === 'string' ? record.id : `products[${index}]`;
+    const mine = entries.filter(entry => entry?.id === record?.id);
+    if (!mine.length) out.push(`El archivo se editó a mano: la ficha ${id} de ${brandFile(brandId)} no la escribió el importador (no está en ${manifestFile(brandId)}).`);
+    else if (!mine.some(entry => entry.sha256 === recordChecksum(record))) out.push(`El archivo se editó a mano: la ficha ${id} de ${brandFile(brandId)} cambió desde que el importador la escribió.`);
+  }
+  return out;
+}
+
+/** El principio del nombre de la carpeta temporal de una corrida: la marca y la carpeta del proyecto. */
+const workPrefix = (root, brandId) => `importar-${brandId}-${createHash('sha256').update(resolve(root)).digest('hex').slice(0, 12)}-`;
+
+/**
+ * Lo que dejó una corrida que se cortó: los archivos «.importando» de la carpeta de fotos y de la de los archivos
+ * importados, y las carpetas temporales de esta marca y este proyecto. Con `remove`, los quita.
+ * @returns {Promise<string[]>} lo que encontró
+ */
+async function leftovers(root, brandId, remove) {
+  const found = [];
+  for (const folder of [PHOTO_FOLDER, IMPORTED_DIRECTORY]) {
+    let names = [];
+    try { names = await readdir(join(root, folder)); } catch { continue; }
+    for (const name of names.filter(item => item.endsWith('.importando')).sort()) found.push(join(root, folder, name));
+  }
+  const prefix = workPrefix(root, brandId);
+  let temporary = [];
+  try { temporary = await readdir(tmpdir()); } catch { /* sin carpeta temporal no hay restos */ }
+  for (const name of temporary.filter(item => item.startsWith(prefix)).sort()) found.push(join(tmpdir(), name));
+  if (remove) for (const path of found) await rm(path, { recursive: true, force: true });
+  return found;
+}
+/** Cómo se nombra un resto: relativo a la carpeta del proyecto si está en ella. */
+const shownPath = (root, path) => (relative(root, path).startsWith('..') ? path : relative(root, path));
 
 /** Las filas en un orden que no depende del orden de la descarga: por su página y, entre iguales, por su texto. */
 const sortRows = rows => rows
@@ -79,43 +139,63 @@ export async function importBrand({ root, brandId, folder, simulate = false, acc
   const brand = (Array.isArray(brands) ? brands : []).find(entry => entry?.id === brandId);
   if (!brand) return fail([`«${brandId}» no es una marca de ${BRANDS_FILE}; usa el id de una marca, como golden-eagle.`], { id: brandId, name: brandId });
 
+  // Lo que dejó una corrida que se cortó se quita primero (en una simulación, solo se dice).
+  const left = await leftovers(root, brandId, !simulate);
+  const notes = !left.length ? [] : [simulate
+    ? `Quedan restos de una importación que se cortó; la siguiente corrida sin --simular los quita: ${left.map(path => shownPath(root, path)).join(', ')}.`
+    : `Se quitaron los restos de una importación que se cortó: ${left.map(path => shownPath(root, path)).join(', ')}.`];
+  const stop = (stops, which) => {
+    const result = fail(stops, which);
+    return { ...result, lines: [...notes, ...result.lines] };
+  };
+
   // El módulo de la marca, revisado.
   let brandModule = module;
   if (!brandModule) {
     const path = join(modulesDirectory, `${brandId}.mjs`);
-    if (!existsSync(path)) return fail([`${brand.name} no tiene módulo: escribe scripts/importar/marcas/${brandId}.mjs con su configuración (docs/importar-un-catalogo.md dice cómo).`], brand);
+    if (!existsSync(path)) return stop([`${brand.name} no tiene módulo: escribe scripts/importar/marcas/${brandId}.mjs con su configuración (docs/importar-un-catalogo.md dice cómo).`], brand);
     brandModule = { ...(await import(pathToFileURL(path).href)) };
   }
   const categories = Array.isArray(handWritten?.categories) ? handWritten.categories : [];
   const moduleErrors = validateModule(brandModule, { categoryIds: categories.map(category => category.id), brandId, registry, categories });
-  if (moduleErrors.length) return fail(moduleErrors.map(error => `El módulo de ${brandId}: ${error}`), brand);
+  if (moduleErrors.length) return stop(moduleErrors.map(error => `El módulo de ${brandId}: ${error}`), brand);
   const { settings } = brandModule;
 
   // Las filas bajadas.
   const rowsPath = join(folder, ROWS_FILE);
-  if (!existsSync(rowsPath)) return fail([`${folder} no tiene ${ROWS_FILE}: pasa la carpeta de la descarga de la marca, la que tiene ${ROWS_FILE} e imagenes/.`], brand);
+  if (!existsSync(rowsPath)) return stop([`${folder} no tiene ${ROWS_FILE}: pasa la carpeta de la descarga de la marca, la que tiene ${ROWS_FILE} e imagenes/.`], brand);
   const parsed = parseRows(await readFile(rowsPath, 'utf8'));
-  if (parsed.error) return fail([parsed.error], brand);
+  if (parsed.error) return stop([parsed.error], brand);
   const rows = sortRows(parsed.rows);
 
   // La revisión de lo bajado, antes de transformar nada.
   const audit = auditRows(rows, settings);
-  if (audit.stops.length) return fail(audit.stops.map(renderFinding), brand);
+  if (audit.stops.length) return stop(audit.stops.map(renderFinding), brand);
 
   // Lo que ya hay: el archivo de esta marca y los de las otras.
   const imported = await readImportedFiles(root);
-  if (imported.errors.length) return fail(imported.errors.map(error => `La carpeta ${IMPORTED_DIRECTORY}: ${error}`), brand);
+  if (imported.errors.length) return stop(imported.errors.map(error => `La carpeta ${IMPORTED_DIRECTORY}: ${error}`), brand);
   const own = brandFile(brandId);
   const existingFile = imported.files.find(entry => entry.file === own);
   const otherFiles = imported.files.filter(entry => entry.file !== own);
   const existing = existingFile?.data && Array.isArray(existingFile.data.products) ? existingFile.data : null;
 
+  // El archivo de la marca, como lo escribió el importador: si alguien lo editó, se detiene y lo dice.
+  let manifest = null;
+  try { manifest = JSON.parse(await readFile(join(root, manifestFile(brandId)), 'utf8')); } catch { manifest = null; }
+  if (existing) {
+    const edited = handEdits(existing.products, manifest, brandId);
+    if (edited.length) {
+      return stop([...edited, `Para seguir, quita esa edición o esa ficha de ${own} (o borra ${own} y ${manifestFile(brandId)}) y vuelve a correr la orden: una ficha importada no se corrige a mano, se corrige en el módulo de la marca (docs/importar-un-catalogo.md).`], brand);
+    }
+  }
+
   const result = transformRows({ brand, rows, module: brandModule, handWritten, otherFiles, existing, registry, brands, notices: audit.notices, acceptDrop });
-  if (result.stops.length) return fail(result.stops, brand);
+  if (result.stops.length) return stop(result.stops, brand);
   const { records, report } = result;
 
   // Las fotos: cada una convertida en una carpeta temporal.
-  const work = await mkdtemp(join(tmpdir(), 'importar-'));
+  const work = await mkdtemp(join(tmpdir(), workPrefix(root, brandId)));
   try {
     const photosDir = join(work, 'fotos');
     await mkdir(photosDir);
@@ -153,7 +233,7 @@ export async function importBrand({ root, brandId, folder, simulate = false, acc
       ...reviewCatalogText(merged.catalog, { registry, brands, examples }), ...photoSourceErrors(merged.catalog, registry),
       ...await checkProductPhotos({ products: final }, photosDir, PHOTO_FOLDER),
     ];
-    if (errors.length) return fail(['El resultado no pasa el validador del catálogo; es un defecto del importador o de la configuración de la marca:', ...errors], brand);
+    if (errors.length) return stop(['El resultado no pasa el validador del catálogo; es un defecto del importador o de la configuración de la marca:', ...errors], brand);
 
     // Los productos distintos con la misma foto o el mismo documento, para que el informe los liste.
     const photoHashes = new Map();
@@ -166,16 +246,23 @@ export async function importBrand({ root, brandId, folder, simulate = false, acc
     report.written = final.length;
     const json = fileText(brandId, final);
     const markdown = renderReport(report, rows);
-    const lines = renderSummary(report, { simulate, photos: final.filter(record => record.image).length });
+    const lines = [...notes, ...renderSummary(report, { simulate, photos: final.filter(record => record.image).length })];
     if (simulate) return { ok: true, stops: [], lines, records: final, report, written: [] };
 
     // Las fotos de esta marca que ya no usa ninguna de sus fichas: las de su archivo de antes.
     const used = new Set(final.map(record => record.image?.file).filter(Boolean));
     const unused = [...new Set((existing?.products ?? []).map(record => record?.image?.file).filter(file => typeof file === 'string' && !used.has(file)))].sort();
+    // El orden: el manifiesto con las fichas de antes y las de ahora (así, si el programa se corta entre los dos, el
+    // archivo de la marca, el de antes o el nuevo, sigue de acuerdo con su manifiesto), el archivo de la marca, el
+    // manifiesto de ahora, el informe y, al final, las fotos, que esperaron convertidas en la carpeta temporal.
+    const entries = final.map(manifestEntry);
+    const both = [...entries, ...(existing?.products ?? []).map(manifestEntry).filter(entry => !entries.some(item => item.id === entry.id && item.sha256 === entry.sha256))];
     const written = await replaceFiles(root, work, [
-      ...[...photos].map(([file, data]) => ({ path: `${PHOTO_FOLDER}/${file}`, data })),
+      { path: manifestFile(brandId), data: Buffer.from(manifestText(brandId, both)) },
       { path: own, data: Buffer.from(json) },
+      { path: manifestFile(brandId), data: Buffer.from(manifestText(brandId, entries)) },
       { path: reportFile(brandId), data: Buffer.from(markdown) },
+      ...[...photos].map(([file, data]) => ({ path: `${PHOTO_FOLDER}/${file}`, data })),
       ...unused.map(file => ({ path: `${PHOTO_FOLDER}/${file}`, data: null })),
     ], beforeWrite);
     return { ok: true, stops: [], lines, records: final, report, written };
@@ -193,12 +280,13 @@ async function replaceFiles(root, work, changes, beforeWrite) {
   const backup = join(work, 'antes');
   const done = [];
   try {
-    for (const { path, data } of changes) {
+    for (const [index, { path, data }] of changes.entries()) {
       const target = join(root, path);
       const before = existsSync(target) ? await readFile(target) : null;
       if (data === null ? before === null : before !== null && before.equals(data)) continue;
       await beforeWrite(path);
-      const saved = join(backup, path);
+      // Cada cambio guarda lo que había en su propia carpeta: un archivo que se escribe dos veces vuelve al de antes.
+      const saved = join(backup, String(index), path);
       if (before !== null) {
         await mkdir(dirname(saved), { recursive: true });
         await writeFile(saved, before);
@@ -220,5 +308,5 @@ async function replaceFiles(root, work, changes, beforeWrite) {
     }
     throw error;
   }
-  return done.map(entry => entry.path);
+  return [...new Set(done.map(entry => entry.path))];
 }

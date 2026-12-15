@@ -21,6 +21,12 @@ export const IMPORTED_SCHEMA_VERSION = 1;
 export const IMPORTED_FILE_KEYS = Object.freeze(['schemaVersion', 'brandId', 'products']);
 /** La carpeta de los archivos importados, dentro de src/data/, como la nombran los mensajes. */
 export const IMPORTED_FOLDER = 'importado';
+/**
+ * El final del nombre del manifiesto que el importador escribe junto al archivo de cada marca
+ * (`<brandId>.manifiesto.json`: qué fichas escribió y con qué huella). No es un archivo de fichas: ni la compilación
+ * ni el validador lo leen.
+ */
+export const MANIFEST_SUFFIX = '.manifiesto.json';
 /** Las claves de catalog.json: las categorías viven solo ahí. */
 const CATALOG_KEYS = ['schemaVersion', 'categories', 'products'];
 

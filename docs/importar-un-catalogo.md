@@ -53,7 +53,8 @@ node scripts/importar-catalogo.mjs <brandId> <carpeta> [--simular] [--aceptar-ba
   `scripts/importar/marcas/<brandId>.mjs`.
 - `--simular` hace todo (también convertir las fotos) y no escribe nada. Conviene correrla primero.
 - `--aceptar-baja`: si esta vez salen menos del 80 % de las fichas que tiene el archivo de la marca, el importador se
-  detiene («la descarga parece incompleta»). Con esta opción escribe igual: úsala solo cuando la baja es de verdad.
+  detiene («la descarga parece incompleta»). Esta opción solo lo deja seguir: las fichas que no salen se conservan como
+  estaban, no se retiran ni se borran. Para retirar un producto se agrega a `retired` de la configuración (más abajo).
 
 Lo que imprime cuando termina:
 
@@ -67,8 +68,8 @@ Para revisar el resultado: npm run check
 
 Cuando se detiene, dice por qué, una razón por línea, termina con código 1 y no escribe nada. Lo que lo detiene: una
 marca que no está en `brands.json`, una marca sin módulo, un módulo con errores, una carpeta sin `productos.jsonl`, una
-línea que no es JSON, un hallazgo de la revisión de lo bajado, la descarga incompleta, un texto que la prueba de origen
-no encuentra, el servidor de las fotos que no está en el registro de investigación y un resultado que no pasa el
+línea que no es JSON, un hallazgo de la revisión de lo bajado, un archivo de la marca editado a mano (más abajo), la
+descarga incompleta, un texto que la prueba de origen no encuentra, el servidor de las fotos que no está en el registro de investigación y un resultado que no pasa el
 validador del catálogo.
 
 Después de escribir: `npm run check`, y mira el informe.
@@ -246,12 +247,13 @@ relleno (`texto-de-relleno`), un producto sin código (`sin-codigo`), el texto d
 descarga. En este orden:
 
 1. las cuentas: páginas leídas, fichas escritas, omitidas, fuera de las diez categorías, retenidas, conservadas de
-   antes y retiradas; cuántas fichas tienen cada bloque y cuántas no tienen ningún texto del fabricante;
+   antes, reemplazadas y retiradas; cuántas fichas tienen cada bloque y cuántas no tienen ningún texto del fabricante;
 2. los avisos de la revisión, y los hallazgos reconocidos con su motivo;
 3. **las retenidas**, con su título, su página y el motivo;
 4. las omitidas, con el motivo;
 5. las que quedan fuera de las diez categorías, por categoría del fabricante;
-6. las que ya no aparecen en lo bajado (se conservan), las retiradas y las páginas que no respondieron 200, si hay;
+6. las que ya no aparecen en lo bajado (se conservan), las reemplazadas (su página dio esta vez otra ficha), las
+   retiradas y las páginas que no respondieron 200, cada una con su ficha de antes si la tenía, si hay;
 7. lo que se dejó fuera, por campo y regla, con hasta tres ejemplos; cada campo empieza con sus cuentas, «4 leídas = 3
    escritas + 1 dejada fuera» (si alguna vez no suman, el informe lo dice: es un defecto del importador);
 8. los productos distintos que comparten los mismos bytes de foto o la dirección de un documento (sin contar la página
@@ -262,22 +264,36 @@ descarga. En este orden:
 
 **Qué hacer con una retenida.** O se corrige el módulo de la marca (una categoría que falta en la tabla, un código por
 dirección, una etiqueta del diccionario) y se vuelve a correr la orden, o se acepta que ese producto no entra. Nunca se
-escribe a mano en el archivo importado: la siguiente corrida lo borraría, y el texto ya no sería el del fabricante. Si
-hace falta ese producto con otras palabras, se escribe como ficha a mano en `catalog.json`, y desde entonces el
-importador lo omite.
+escribe a mano en el archivo importado: la siguiente corrida se detiene y lo dice («el archivo se editó a mano»), y el
+texto ya no sería el del fabricante. Si hace falta ese producto con otras palabras, se escribe como ficha a mano en
+`catalog.json`, y desde entonces el importador lo omite.
 
 ## Volver a correr
 
-- La misma carpeta da los mismos bytes: el archivo, el informe y cada foto. Las fichas se escriben ordenadas por id, con
+- La misma carpeta da los mismos bytes: el archivo, su manifiesto, el informe y cada foto. Las fichas se escriben ordenadas por id, con
   sus claves en un orden fijo, y ninguna lleva la fecha de hoy.
 - Una ficha que estaba en el archivo y que esta vez no sale (el producto ya no está en lo bajado, o su página falló)
-  **se conserva como estaba**, con su foto, y el informe la lista. Una descarga fallida nunca borra un producto. Lo que
-  esta vez se dejó fuera a propósito (la configuración la deja fuera, quedó fuera de las diez categorías, una ficha
-  escrita a mano la tiene) no se conserva.
+  **se conserva como estaba**, con su foto, y el informe la lista una vez: en las que ya no aparecen, o con su página
+  en las que no respondieron 200. Una descarga fallida nunca borra un producto. Lo que esta vez se dejó fuera a
+  propósito (la configuración la deja fuera, quedó fuera de las diez categorías, una ficha escrita a mano la tiene) no
+  se conserva.
+- Una página da un solo producto: si su página da esta vez otra ficha (el fabricante cambió el código), la de antes se
+  quita, no queda al lado, y el informe la lista en las reemplazadas.
 - Las fotos de esta marca que ya no usa ninguna de sus fichas se quitan de `src/assets/productos/`. Las de las fichas
   escritas a mano y las de otras marcas nunca se tocan.
-- Nada queda a medias: todo se arma en memoria, el resultado entero pasa por el validador del catálogo y los archivos
-  se reemplazan al final. Si algo falla al escribir, los archivos quedan como estaban.
+- Nada queda a medias: todo se arma en memoria (las fotos, convertidas en una carpeta temporal del sistema), el
+  resultado entero pasa por el validador del catálogo y los archivos se reemplazan al final, en este orden: el
+  manifiesto, el archivo de la marca, el manifiesto otra vez, el informe y al final las fotos. Si algo falla al
+  escribir, los archivos quedan como estaban. Si el programa se corta (lo matan, se va la luz), lo que ya estaba queda
+  como estaba mientras convierte las fotos; la siguiente corrida quita primero lo que dejó (los archivos
+  `.importando` y su carpeta temporal), lo dice en la primera línea y escribe lo que faltó.
+- **El manifiesto.** Junto al archivo de la marca el importador escribe `src/data/importado/<brandId>.manifiesto.json`:
+  el id de cada ficha que escribió, su página y la huella (sha256) de la ficha tal como la escribió. El sitio no lo lee.
+  Al empezar, una ficha del archivo de la marca que no está en el manifiesto, o cuya huella cambió, detiene la corrida
+  y la nombra: «El archivo se editó a mano: la ficha … no la escribió el importador» o «… cambió desde que el
+  importador la escribió». La salida: quitar esa edición o esa ficha del archivo (o borrar el archivo de la marca y su
+  manifiesto, y la corrida empieza de cero) y volver a correr la orden. Lo que está mal en una ficha importada se
+  corrige en el módulo de la marca, nunca en el archivo.
 
 **Retirar un producto.** Se agrega a `retired` de la configuración, por su código o por su id, con su motivo, y se
 vuelve a correr la orden. La ficha queda `retired` (su página dice que ya no se ofrece) aunque la descarga ya no lo

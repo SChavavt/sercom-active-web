@@ -64,7 +64,7 @@ export function renderStops(brand, stops) {
 
 /** El resumen que imprime la orden cuando termina. */
 export function renderSummary(report, { simulate, photos }) {
-  const kept = report.kept.length;
+  const kept = report.kept.length + report.failedPages.filter(page => page.kept).length;
   const retired = report.retired.length;
   const lines = [
     `${report.brandName} (${report.brandId}): ${plural(report.pagesRead, 'página leída', 'páginas leídas')}.`,
@@ -97,7 +97,7 @@ export function renderReport(report, rows) {
     dates.length ? `Páginas bajadas ${dates.length === 1 ? `el ${dates[0]}` : `entre el ${dates[0]} y el ${dates.at(-1)}`}.` : 'Las filas no dicen cuándo se bajaron.', '',
     '## Cuentas', '',
     `- Páginas leídas: ${count(report.pagesRead)} (no respondieron 200: ${count(report.failedPages.length)}; de otra marca del mismo sitio: ${count(report.otherBrand.length)})`,
-    `- Fichas escritas: ${count(report.written)} (conservadas de antes: ${count(report.kept.length)}; retiradas: ${count(report.retired.length)})`,
+    `- Fichas escritas: ${count(report.written)} (conservadas de antes: ${count(report.kept.length + report.failedPages.filter(page => page.kept).length)}; reemplazadas: ${count((report.replaced ?? []).length)}; retiradas: ${count(report.retired.length)})`,
     `- Omitidas: ${count(report.omitted.length)}`,
     `- Fuera de las diez categorías del sitio: ${count(report.out.length)}`,
     `- Retenidas: ${count(report.held.length)}`,
@@ -128,6 +128,10 @@ export function renderReport(report, rows) {
     lines.push('', '## Ya no aparecen en lo bajado (se conservan)', '');
     for (const entry of [...report.kept].sort(byText(item => item.id))) lines.push(`- ${md(entry.name)} (${entry.id}, ${md(entry.url)})`);
   }
+  if (report.replaced?.length) {
+    lines.push('', '## Reemplazadas (su página dio esta vez otra ficha)', '', 'Una página da un solo producto: la ficha de antes se quita y queda la de esta vez.', '');
+    for (const entry of [...report.replaced].sort(byText(item => item.id))) lines.push(`- ${entry.id} → ${entry.by} (${md(entry.url)})`);
+  }
   if (report.retired.length || report.retiredWithoutRecord.length) {
     lines.push('', '## Retiradas', '');
     for (const id of report.retired) lines.push(`- ${id}`);
@@ -135,7 +139,7 @@ export function renderReport(report, rows) {
   }
   if (report.failedPages.length) {
     lines.push('', '## Páginas que no respondieron 200', '');
-    for (const entry of [...report.failedPages].sort(byText(item => item.url))) lines.push(`- ${md(entry.title)} — respondió ${md(entry.status)} (${md(entry.url)})`);
+    for (const entry of [...report.failedPages].sort(byText(item => item.url))) lines.push(`- ${md(entry.title)} — respondió ${md(entry.status)} (${md(entry.url)})${entry.kept ? `; se conserva su ficha de antes, ${entry.kept}` : ''}`);
   }
 
   lines.push('', '## Lo que se dejó fuera, por campo y regla', '');

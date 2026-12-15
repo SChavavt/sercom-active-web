@@ -406,6 +406,8 @@ test('un archivo importado que no es JSON válido y una subcarpeta son errores q
     'sub/3m.json': importedFile('3m', []),
     '.oculto.json': importedFile('3m', []),
     'ansell.json.bak': 'no se lee',
+    // El manifiesto del importador no es un archivo de fichas: no se lee (aunque no fuera JSON).
+    'ansell.manifiesto.json': 'no es un archivo de fichas',
   });
   assert.deepEqual(result.errors, [
     'importado/.oculto.json: el nombre empieza con un punto y la compilación no lee ese archivo; el nombre de un archivo importado es su brandId.',

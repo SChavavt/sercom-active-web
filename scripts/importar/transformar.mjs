@@ -47,7 +47,7 @@ export function ordered(record) {
 export function emptyReport(brand) {
   return {
     brandId: brand.id, brandName: brand.name, pagesRead: 0, written: 0,
-    failedPages: [], otherBrand: [], omitted: [], out: [], held: [], kept: [], retired: [], retiredWithoutRecord: [],
+    failedPages: [], otherBrand: [], omitted: [], out: [], held: [], kept: [], replaced: [], retired: [], retiredWithoutRecord: [],
     notices: [], dropped: new Map(), tally: new Map(), repairs: [], categories: new Map(), unlistedCategories: new Map(), blocks: null,
     shared: { photos: [], documents: [] },
   };
@@ -188,9 +188,11 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
 
   // Lo que había en el archivo de la marca y esta vez no sale: se conserva, salvo lo que esta vez se dejó fuera a
   // propósito (una ficha escrita a mano lo tiene, la configuración dice que no es un producto, quedó fuera de las diez
-  // categorías o es de otra marca del sitio).
+  // categorías o es de otra marca del sitio). Una página da un solo producto: si su página dio esta vez otra ficha (el
+  // código cambió), la de antes se reemplaza y el informe lo dice.
   const producedIds = new Set(produced.map(candidate => candidate.record.id));
   const producedNames = new Set(produced.map(candidate => normalizeText(candidate.record.name)));
+  const producedPages = new Map(produced.map(candidate => [pageAddress(candidate.record.source.url), candidate.record.id]));
   const kept = [];
   for (const previous of listOf(existing?.products)) {
     if (!previous || typeof previous !== 'object' || producedIds.has(previous.id)) continue;
@@ -198,6 +200,10 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     const claim = claimOf(handWritten, { brandId, model: previous.model, url: previousUrl, id: previous.id, name: previous.name }, module.pageKey);
     if (claim) { report.omitted.push({ title: previous.name, url: previousUrl, reason: `${claim}; la ficha importada de antes se quita` }); continue; }
     if (deliberatelyOut.has(pageAddress(previousUrl))) continue;
+    if (producedPages.has(pageAddress(previousUrl))) {
+      report.replaced.push({ id: previous.id, by: producedPages.get(pageAddress(previousUrl)), url: previousUrl });
+      continue;
+    }
     if (producedNames.has(normalizeText(previous.name))) {
       report.held.push({ title: previous.name, url: previousUrl, reason: `la ficha de antes (${previous.id}) tiene el nombre de un producto de esta vez; se quita la de antes` });
       continue;
@@ -240,6 +246,8 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     rawById.set(record.id, candidate.raw);
     rowById.set(record.id, candidate.row);
   }
+  // Una ficha conservada cuya página no respondió se dice solo con esa página (y que se conserva su ficha).
+  const failedByPage = new Map(report.failedPages.map(page => [pageAddress(page.url), page]));
   for (const previous of kept) {
     const record = { ...previous };
     if (isRetired(record)) {
@@ -247,7 +255,9 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
       delete record.image;
     }
     records.push(record);
-    report.kept.push({ id: record.id, name: record.name, url: textOf(record.source?.url) });
+    const failed = failedByPage.get(pageAddress(textOf(record.source?.url)));
+    if (failed) failed.kept = record.id;
+    else report.kept.push({ id: record.id, name: record.name, url: textOf(record.source?.url) });
   }
   for (const entry of listOf(settings.retired)) {
     const found = records.some(record => (entry.id !== undefined ? record.id === entry.id : record.model !== undefined && modelKey(record.model) === modelKey(entry.model)));
@@ -258,13 +268,13 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
   const before = listOf(existing?.products).length;
   const fresh = records.length - kept.length;
   if (before && fresh < before * MIN_PRODUCED_SHARE && !acceptDrop) {
-    stops.push(`La descarga parece incompleta: esta vez salen ${fresh} fichas de lo bajado y el archivo de ${brandId} tiene ${before}. Revisa la descarga; si la baja es correcta, vuelve a correr la orden con --aceptar-baja.`);
+    stops.push(`La descarga parece incompleta: esta vez salen ${fresh} fichas de lo bajado y el archivo de ${brandId} tiene ${before}. Revisa la descarga. --aceptar-baja solo deja seguir la importación: las fichas que no salen se conservan como estaban, no se retiran ni se borran; para retirar un producto, agrégalo a retired en la configuración de la marca.`);
   }
 
   // Cada ficha, sola, frente al validador del catálogo: lo que rechace se retiene con su mensaje.
   const accepted = [];
   for (const record of records) {
-    if (report.kept.some(previous => previous.id === record.id)) { accepted.push(record); continue; }
+    if (keptIds.has(record.id)) { accepted.push(record); continue; }
     const errors = validateCatalog({ schemaVersion: 1, categories: handWritten.categories, products: [record], origins: { [record.id]: { file: `${brandId}.json`, index: 0 } } }, registry)
       .filter(error => !error.includes('categoría pendiente de aprobación'));
     if (errors.length) {

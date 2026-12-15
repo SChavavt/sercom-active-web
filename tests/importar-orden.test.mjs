@@ -15,6 +15,7 @@ const [registryText, brandsText, examplesText] = await Promise.all([DATA_FILES.r
 const SITE = 'https://www.goldeneagle.com.mx';
 const FILE = 'src/data/importado/golden-eagle.json';
 const REPORT = 'src/data/importado/golden-eagle.informe.md';
+const MANIFEST = 'src/data/importado/golden-eagle.manifiesto.json';
 const PHOTOS = 'src/assets/productos';
 
 const row = n => ({
@@ -45,10 +46,10 @@ async function project(count = 5) {
 }
 const writeRows = (folder, rows) => writeFile(join(folder, 'productos.jsonl'), rows.map(item => JSON.stringify(item)).join('\n'));
 const run = (root, folder, extra = {}) => importBrand({ root, brandId: 'golden-eagle', folder, module: module(), ...extra });
-/** Lo que hay en los archivos que escribe la orden: el archivo, el informe y cada foto. */
+/** Lo que hay en los archivos que escribe la orden: el archivo, su manifiesto, el informe y cada foto. */
 async function snapshot(root) {
   const out = {};
-  for (const path of [FILE, REPORT]) out[path] = existsSync(join(root, path)) ? await readFile(join(root, path), 'utf8') : null;
+  for (const path of [FILE, MANIFEST, REPORT]) out[path] = existsSync(join(root, path)) ? await readFile(join(root, path), 'utf8') : null;
   if (existsSync(join(root, PHOTOS))) for (const name of (await readdir(join(root, PHOTOS))).sort()) out[`${PHOTOS}/${name}`] = (await readFile(join(root, PHOTOS, name))).toString('base64');
   return out;
 }
@@ -58,7 +59,8 @@ test('una primera importación escribe el archivo, las fotos y el informe, y el 
   try {
     const result = await run(root, folder);
     assert.equal(result.ok, true, result.lines.join('\n'));
-    assert.deepEqual(result.written, [...[1, 2, 3, 4, 5].map(n => `${PHOTOS}/golden-eagle-sin-${n}.webp`), FILE, REPORT]);
+    // Primero el manifiesto y el archivo de la marca, luego el informe y al final las fotos.
+    assert.deepEqual(result.written, [MANIFEST, FILE, REPORT, ...[1, 2, 3, 4, 5].map(n => `${PHOTOS}/golden-eagle-sin-${n}.webp`)]);
     const data = JSON.parse(await readFile(join(root, FILE), 'utf8'));
     assert.deepEqual(Object.keys(data), ['schemaVersion', 'brandId', 'products']);
     assert.deepEqual(data.products.map(product => product.id), [1, 2, 3, 4, 5].map(n => `golden-eagle-sin-${n}`));
@@ -119,7 +121,7 @@ test('una importación con menos del 80 % de las fichas de antes se detiene, sal
     assert.equal(stopped.ok, false);
     assert.deepEqual(stopped.lines, [
       'La importación de Golden Eagle se detiene y no escribe nada:',
-      '- La descarga parece incompleta: esta vez salen 3 fichas de lo bajado y el archivo de golden-eagle tiene 5. Revisa la descarga; si la baja es correcta, vuelve a correr la orden con --aceptar-baja.',
+      '- La descarga parece incompleta: esta vez salen 3 fichas de lo bajado y el archivo de golden-eagle tiene 5. Revisa la descarga. --aceptar-baja solo deja seguir la importación: las fichas que no salen se conservan como estaban, no se retiran ni se borran; para retirar un producto, agrégalo a retired en la configuración de la marca.',
     ]);
     assert.deepEqual(await snapshot(root), before);
     // Con 4 de 5 sí escribe.
@@ -146,7 +148,7 @@ test('con --simular hace todo y no escribe nada', async () => {
     assert.deepEqual(result.written, []);
     assert.equal(result.records.length, 5);
     assert.ok(result.lines.includes('Simulación: no se escribió nada. Para escribirlo, corre la orden sin --simular.'));
-    assert.deepEqual(await snapshot(root), { [FILE]: null, [REPORT]: null });
+    assert.deepEqual(await snapshot(root), { [FILE]: null, [MANIFEST]: null, [REPORT]: null });
   } finally {
     await removeTree(root);
   }
@@ -163,11 +165,12 @@ test('una falla a la mitad de la escritura deja los archivos de antes como estab
     await writeRows(folder, [{ ...rows[0], summary: 'Otra frase sintética para ensayos.' }, rows[1], rows[2], { ...rows[3], images: [] }, rows[4]]);
     const touched = [];
     await assert.rejects(run(root, folder, { beforeWrite: path => { touched.push(path); if (path === REPORT) throw new Error('falla sintética al escribir'); } }), /falla sintética/);
-    assert.deepEqual(touched, [`${PHOTOS}/golden-eagle-sin-2.webp`, FILE, REPORT]);
+    // El manifiesto se escribe dos veces: con las fichas de antes y las de ahora, y después solo con las de ahora.
+    assert.deepEqual(touched, [MANIFEST, FILE, MANIFEST, REPORT]);
     assert.deepEqual(await snapshot(root), before);
     // Sin la falla, cambia lo que cambió y se quita la foto que ya no se usa.
     const result = await run(root, folder);
-    assert.deepEqual(result.written, [`${PHOTOS}/golden-eagle-sin-2.webp`, FILE, REPORT, `${PHOTOS}/golden-eagle-sin-4.webp`]);
+    assert.deepEqual(result.written, [MANIFEST, FILE, REPORT, `${PHOTOS}/golden-eagle-sin-2.webp`, `${PHOTOS}/golden-eagle-sin-4.webp`]);
     assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-4.webp')), false);
     assert.deepEqual((await validateProject(root)).errors, []);
   } finally {
@@ -197,7 +200,7 @@ test('lo que detiene la orden antes de transformar dice qué hacer, y no escribe
     const stop = async options => {
       const result = await importBrand({ root, brandId: 'golden-eagle', folder, ...options });
       assert.equal(result.ok, false);
-      assert.deepEqual(await snapshot(root), { [FILE]: null, [REPORT]: null });
+      assert.deepEqual(await snapshot(root), { [FILE]: null, [MANIFEST]: null, [REPORT]: null });
       return result.lines.slice(1).join('\n');
     };
     const empty = join(root, 'sin-modulos');
@@ -226,7 +229,7 @@ test('la prueba de origen detiene la orden con un lector que escribe una palabra
     const result = await importBrand({ root, brandId: 'golden-eagle', folder, module: { ...module(), reader } });
     assert.equal(result.ok, false);
     assert.match(result.lines[1], /^- La prueba de origen no encuentra en la página bajada la característica 3 de golden-eagle-sin-1 /);
-    assert.deepEqual(await snapshot(root), { [FILE]: null, [REPORT]: null });
+    assert.deepEqual(await snapshot(root), { [FILE]: null, [MANIFEST]: null, [REPORT]: null });
   } finally {
     await removeTree(root);
   }
@@ -246,6 +249,162 @@ test('una foto de la marca que ya no usa nadie se quita; las de otras marcas y o
     assert.match(await readFile(join(root, REPORT), 'utf8'), /- foto · el archivo de la foto no está en la carpeta: 1/);
     assert.equal(JSON.parse(await readFile(join(root, FILE), 'utf8')).products[0].image, undefined);
     assert.equal(rows.length, 2);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('la orden escribe junto al archivo de la marca un manifiesto con cada ficha que escribió, su página y su huella', async () => {
+  const { root, folder } = await project(2);
+  try {
+    await run(root, folder);
+    const manifest = JSON.parse(await readFile(join(root, MANIFEST), 'utf8'));
+    assert.deepEqual(Object.keys(manifest), ['schemaVersion', 'brandId', 'records']);
+    assert.equal(manifest.brandId, 'golden-eagle');
+    assert.deepEqual(manifest.records.map(entry => [entry.id, entry.page]), [
+      ['golden-eagle-sin-1', `${SITE}/producto-sintetico/?p=1`], ['golden-eagle-sin-2', `${SITE}/producto-sintetico/?p=2`],
+    ]);
+    for (const entry of manifest.records) assert.match(entry.sha256, /^[0-9a-f]{64}$/);
+    // El sitio no lee el manifiesto: el proyecto sigue pasando el validador.
+    assert.deepEqual((await validateProject(root)).errors, []);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('una ficha agregada o cambiada a mano en el archivo de la marca detiene la orden; quitar la edición la deja seguir', async () => {
+  const { root, folder } = await project(3);
+  try {
+    await run(root, folder);
+    const clean = await readFile(join(root, FILE), 'utf8');
+    const data = JSON.parse(clean);
+    const way = `Para seguir, quita esa edición o esa ficha de ${FILE} (o borra ${FILE} y ${MANIFEST}) y vuelve a correr la orden: una ficha importada no se corrige a mano, se corrige en el módulo de la marca (docs/importar-un-catalogo.md).`;
+
+    // Una ficha agregada a mano.
+    const added = { ...data.products[0], id: 'golden-eagle-agregada-a-mano', model: 'MANO-1', name: 'Guante agregado a mano' };
+    await writeFile(join(root, FILE), JSON.stringify({ ...data, products: [...data.products, added] }, null, 2));
+    const edited = await snapshot(root);
+    const stopped = await run(root, folder);
+    assert.equal(stopped.ok, false);
+    assert.deepEqual(stopped.lines.slice(1), [
+      `- El archivo se editó a mano: la ficha golden-eagle-agregada-a-mano de ${FILE} no la escribió el importador (no está en ${MANIFEST}).`,
+      `- ${way}`,
+    ]);
+    assert.deepEqual(await snapshot(root), edited);
+
+    // Una ficha cambiada a mano.
+    const changed = data.products.map((record, index) => (index === 1 ? { ...record, summary: 'Frase cambiada a mano para ensayos.' } : record));
+    await writeFile(join(root, FILE), JSON.stringify({ ...data, products: changed }, null, 2));
+    const again = await run(root, folder);
+    assert.equal(again.ok, false);
+    assert.deepEqual(again.lines.slice(1), [`- El archivo se editó a mano: la ficha golden-eagle-sin-2 de ${FILE} cambió desde que el importador la escribió.`, `- ${way}`]);
+
+    // Sin la edición, la orden sigue y escribe lo mismo que antes.
+    await writeFile(join(root, FILE), clean);
+    const result = await run(root, folder);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    assert.deepEqual(result.written, []);
+
+    // Un archivo de la marca sin manifiesto: ninguna de sus fichas la escribió el importador.
+    await rm(join(root, MANIFEST));
+    const orphan = await run(root, folder);
+    assert.equal(orphan.ok, false);
+    assert.equal(orphan.lines.filter(line => line.includes('no la escribió el importador')).length, 3);
+    // Borrar los dos es empezar de cero.
+    await rm(join(root, FILE));
+    assert.equal((await run(root, folder)).ok, true);
+    assert.equal(await readFile(join(root, FILE), 'utf8'), clean);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('una página que esta vez da otro código reemplaza su ficha de antes, y el informe dice cuál', async () => {
+  const { root, folder, rows } = await project(3);
+  try {
+    await run(root, folder);
+    await writeRows(folder, [rows[0], rows[1], { ...rows[2], codes: [{ label: 'Código', value: 'SIN-30' }] }]);
+    const result = await run(root, folder);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const ids = JSON.parse(await readFile(join(root, FILE), 'utf8')).products.map(product => product.id);
+    assert.deepEqual(ids, ['golden-eagle-sin-1', 'golden-eagle-sin-2', 'golden-eagle-sin-30']);
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-3.webp')), false);
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-30.webp')), true);
+    const report = await readFile(join(root, REPORT), 'utf8');
+    assert.match(report, /\(conservadas de antes: 0; reemplazadas: 1; retiradas: 0\)/);
+    assert.ok(report.includes(`## Reemplazadas (su página dio esta vez otra ficha)\n\nUna página da un solo producto: la ficha de antes se quita y queda la de esta vez.\n\n- golden-eagle-sin-3 → golden-eagle-sin-30 (${SITE}/producto-sintetico/?p=3)`));
+    assert.doesNotMatch(report, /## Ya no aparecen/);
+    const manifest = JSON.parse(await readFile(join(root, MANIFEST), 'utf8'));
+    assert.deepEqual(manifest.records.map(entry => entry.id), ids);
+    assert.deepEqual((await validateProject(root)).errors, []);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('una página que no respondió 200 se dice una sola vez, con su ficha de antes conservada', async () => {
+  // 21 productos: una página de 21 que no responde queda bajo el tope de la revisión de lo bajado.
+  const { root, folder, rows } = await project(21);
+  try {
+    await run(root, folder);
+    await writeRows(folder, rows.map((item, index) => (index === 1 ? { ...item, status: 404 } : item)));
+    const result = await run(root, folder);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const ids = JSON.parse(await readFile(join(root, FILE), 'utf8')).products.map(product => product.id);
+    assert.ok(ids.includes('golden-eagle-sin-2'));
+    const report = await readFile(join(root, REPORT), 'utf8');
+    assert.match(report, /\(no respondieron 200: 1; /);
+    assert.match(report, /\(conservadas de antes: 1; reemplazadas: 0; retiradas: 0\)/);
+    assert.ok(report.includes(`## Páginas que no respondieron 200\n\n- Guante sintético 2 — respondió 404 (${SITE}/producto-sintetico/?p=2); se conserva su ficha de antes, golden-eagle-sin-2`));
+    assert.doesNotMatch(report, /## Ya no aparecen/);
+    assert.equal(report.match(/golden-eagle-sin-2(?!\d)/g).length, 1);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('una corrida que se mata a la mitad no deja nada a medias, y la siguiente quita sus restos y termina', async () => {
+  const { root, folder, rows } = await project(3);
+  const child = join(root, 'matar.mjs');
+  try {
+    await run(root, folder);
+    const before = await snapshot(root);
+    // Otra descarga con un producto nuevo; la corrida se mata (SIGKILL) justo antes de escribir el primer archivo.
+    await writeRows(folder, [...rows, { ...rows[0], url: `${SITE}/producto-sintetico/?p=9`, title: 'Guante sintético 9', codes: [{ label: 'Código', value: 'SIN-9' }], images: [] }]);
+    const order = new URL('../scripts/importar/orden.mjs', import.meta.url).href;
+    // El proceso hijo corre la orden y se mata (SIGKILL) antes de escribir el primer archivo cuyo nombre termina así.
+    await writeFile(child, `import { importBrand } from ${JSON.stringify(order)};
+const end = process.argv[2];
+await importBrand({ root: ${JSON.stringify(root)}, brandId: 'golden-eagle', folder: ${JSON.stringify(folder)}, module: { settings: ${JSON.stringify(settings)} },
+  beforeWrite: path => { if (path.endsWith(end)) process.kill(process.pid, 'SIGKILL'); } });
+`);
+    const { spawnSync } = await import('node:child_process');
+    const kill = end => spawnSync(process.execPath, [child, end], { encoding: 'utf8' });
+    const killed = kill('.json');
+    assert.equal(killed.signal, 'SIGKILL', killed.stderr);
+    assert.deepEqual(await snapshot(root), before);
+    assert.deepEqual((await validateProject(root)).errors, []);
+    // Un «.importando» que dejó otra corrida cortada entre escribir una foto y ponerla en su lugar.
+    await writeFile(join(root, PHOTOS, 'golden-eagle-sin-9.webp.importando'), 'resto sintético');
+    const result = await run(root, folder);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    assert.match(result.lines[0], /^Se quitaron los restos de una importación que se cortó: src\/assets\/productos\/golden-eagle-sin-9\.webp\.importando, .*importar-golden-eagle-[0-9a-f]{12}-/);
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-9.webp.importando')), false);
+    assert.equal(JSON.parse(await readFile(join(root, FILE), 'utf8')).products.length, 4);
+    assert.deepEqual((await validateProject(root)).errors, []);
+    // La siguiente ya no encuentra restos.
+    assert.doesNotMatch((await run(root, folder)).lines.join('\n'), /restos/);
+
+    // Muerta al escribir las fotos, que van al final: el archivo de la marca ya es el nuevo y está de acuerdo con su
+    // manifiesto, así que la siguiente corrida no lo toma por editado a mano, quita la carpeta temporal y escribe lo que faltó.
+    await writeRows(folder, [...rows, { ...rows[0], url: `${SITE}/producto-sintetico/?p=8`, title: 'Guante sintético 8', codes: [{ label: 'Código', value: 'SIN-8' }] }]);
+    assert.equal(kill('.webp').signal, 'SIGKILL');
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-8.webp')), false);
+    const resumed = await run(root, folder);
+    assert.equal(resumed.ok, true, resumed.lines.join('\n'));
+    assert.match(resumed.lines[0], /^Se quitaron los restos de una importación que se cortó: .*importar-golden-eagle-[0-9a-f]{12}-/);
+    assert.deepEqual(resumed.written, [`${PHOTOS}/golden-eagle-sin-8.webp`]);
+    assert.deepEqual((await validateProject(root)).errors, []);
   } finally {
     await removeTree(root);
   }
