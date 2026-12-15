@@ -245,3 +245,25 @@ test('el resumen escribe cada cuenta con la coma de los miles desde 1,000, como 
     await removeTree(many);
   }
 });
+
+test('un archivo .json de la salida (el índice del catálogo) se revisa como salida: cada texto que es una ruta del sitio lleva a un archivo', async () => {
+  const index = paths => JSON.stringify({ version: 1, brands: [['marca-alfa', 'Marca Alfa']], categories: [], products: paths.map((path, n) => [`p${n}`, 'Producto sintético de prueba / con diagonal', 'SP-1', 0, [], [100, 80, 'Foto', [path]], []]) });
+  const files = { ...SITE, '_astro/foto.a1.webp': 'webp', 'productos/a/index.html': page('<h1>Producto</h1>') };
+  // Rutas que existen: un archivo y una página con su diagonal; los textos que no son rutas no se revisan.
+  const clean = await check({ ...files, 'catalogo/indice.json': index(['/_astro/foto.a1.webp', '/productos/a/', '/catalogo/']) });
+  assert.deepEqual(clean.problems, []);
+  assert.ok(clean.internal >= 3);
+  // Un archivo que falta, una página sin su diagonal y una ruta que empieza con «//».
+  const broken = await check({ ...files, 'catalogo/indice.json': index(['/_astro/otra.webp', '/productos/a', '//catalogo/']) });
+  assert.deepEqual(broken.problems.map(problem => [problem.file, problem.kind, problem.target]).sort((a, b) => (a[2] < b[2] ? -1 : 1)), [
+    ['catalogo/indice.json', 'roto', '//catalogo/'],
+    ['catalogo/indice.json', 'roto', '/_astro/otra.webp'],
+    ['catalogo/indice.json', 'diagonal', '/productos/a'],
+  ]);
+  // Un .json que no se lee es un problema: nada de él se puede revisar.
+  const unreadable = await check({ ...files, 'catalogo/indice.json': '{"version":1,' });
+  assert.deepEqual(unreadable.problems.map(problem => [problem.file, problem.kind]), [['catalogo/indice.json', 'json']]);
+  // Lo local se sigue buscando dentro del .json.
+  const local = await check({ ...files, 'catalogo/indice.json': index(['http://localhost:4321/_astro/foto.a1.webp']) });
+  assert.deepEqual(kinds(local), ['local']);
+});

@@ -6,7 +6,7 @@
 //   --site    dirección pública del sitio: sus enlaces absolutos se revisan como internos.
 //             Por omisión se usa la variable SITE_URL, la misma que lee astro.config.mjs.
 //
-// Qué revisa en cada página HTML y en cada hoja de estilo:
+// Qué revisa en cada página HTML, en cada hoja de estilo y en cada archivo .json:
 //   1. Cada href, src, srcset, poster, action, url() e image-set() interno lleva a un archivo de la carpeta. La ruta de una
 //      página termina en diagonal (/catalogo/) y corresponde a un index.html.
 //   2. Cada #ancla existe como id en la página de destino.
@@ -16,6 +16,9 @@
 //   5. La página 404 solo usa rutas que empiezan con «/», porque se muestra en cualquier dirección.
 //   6. Ninguna dirección empieza con «//» (sin esquema): «'/' + '/catalogo/'» da «//catalogo/», que el navegador
 //      abre en el servidor «catalogo».
+//   7. En cada archivo .json (el índice del catálogo, /catalogo/indice.json, que lee la búsqueda): se lee como JSON y
+//      cada texto que es una ruta del sitio (empieza con «/», sin espacios: la ficha de un producto, el archivo de su
+//      foto) se revisa como en 1 y 6. Un .json que no se lee es un problema.
 //
 // Qué no revisa: los enlaces externos, de WhatsApp, de correo y de teléfono no se consultan (la revisión no
 // usa la red); hay que probarlos a mano antes de publicar. Tampoco ejecuta scripts: una dirección que un script
@@ -185,6 +188,14 @@ function anchorIds(parsed) {
 // ---------------------------------------------------------------------------------------------------
 
 /** Equipo local o red privada: nunca es un destino válido en un sitio publicado. */
+/** Los textos de un valor JSON, en su orden (los de las listas y los valores de los objetos; las claves no). */
+function jsonStrings(value) {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value.flatMap(jsonStrings);
+  if (value && typeof value === 'object') return Object.values(value).flatMap(jsonStrings);
+  return [];
+}
+
 export function isLocalHost(hostname) {
   const host = String(hostname).toLowerCase().replace(/^\[|\]$/g, '');
   return host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host === '0.0.0.0' || host === '::1' || host === '::'
@@ -331,6 +342,12 @@ export async function checkLinks(directory, options = {}) {
       loose = parsed.scripts.join('\n');
     } else if (extension === '.css') {
       for (const url of cssUrls(raw)) await check(file, publishedPath, { label: 'url()', value: url, emptyMatters: false });
+    } else if (extension === '.json') {
+      // Un archivo de datos de la salida (el índice del catálogo, /catalogo/indice.json): cada texto que es una ruta del
+      // sitio (empieza con «/», sin espacios) se revisa como un enlace. Uno que no se lee no se puede revisar.
+      let data;
+      try { data = JSON.parse(raw); } catch { report(file, 'json', publishedPath, `${publishedPath} no se lee como JSON: sus direcciones no se pueden revisar`); }
+      for (const value of jsonStrings(data)) if (/^\/[^\s]*$/.test(value)) await check(file, publishedPath, { label: 'JSON', value, emptyMatters: false });
     }
 
     // Direcciones locales escritas dentro de scripts, estilos o datos. Lo que ya se informó como enlace no se repite.
