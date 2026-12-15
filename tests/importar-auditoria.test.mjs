@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { auditRows, AUDIT_CHECKS } from '../scripts/importar/auditoria.mjs';
+import { auditRows, AUDIT_CHECKS, COMMON_ROW_NAME } from '../scripts/importar/auditoria.mjs';
 import { parseRows } from '../scripts/importar/entrada.mjs';
 
 // La revisión de lo bajado antes de transformar nada (scripts/importar/auditoria.mjs). Filas sintéticas, escritas para
@@ -87,6 +87,49 @@ test('se detiene cuando más del 2 % de las tablas no cuadran (nombre con nombre
   const fewer = many(40, n => ({ specs: n <= 30 ? table : [] }));
   fewer[0].specs = sideways;
   assert.deepEqual(stopChecks(fewer), ['tablas-que-no-cuadran']);
+});
+
+test('una tabla corrida se reconoce por su valor: un valor que es el nombre de una fila de la marca, con cualquier frecuencia', () => {
+  const table = [{ name: 'Material', value: 'Poliéster sintético' }, { name: 'Color', value: 'Gris de prueba' }];
+  const rows = many(100, () => ({ specs: table }));
+  // «Carcasa sintética» es el nombre de una fila de un solo producto; en otro producto es el valor de «Componentes»,
+  // un par que nadie más publica: la tabla está corrida aunque el nombre lo use un solo producto.
+  rows[0].specs = [...table, { name: 'Carcasa sintética', value: 'Lona de prueba' }];
+  rows[1].specs = [{ name: 'Componentes sintéticos', value: 'Carcasa sintética' }, ...table];
+  const one = auditRows(rows, { modelLabels: ['Código'] });
+  assert.deepEqual(checks(one.stops), []);
+  const notice = one.notices.find(finding => finding.check === 'tablas-que-no-cuadran');
+  assert.equal(notice.count, 1);
+  assert.match(notice.examples[0], /^Producto sintético 2 .*«Componentes sintéticos» → «Carcasa sintética»/);
+  // Tres de 100 pasan el límite del 2 %.
+  rows[2].specs = [{ name: 'Componentes sintéticos', value: 'Material' }, ...table];
+  rows[3].specs = [{ name: 'Accesorio sintético', value: 'Color' }, ...table];
+  assert.deepEqual(stopChecks(rows), ['tablas-que-no-cuadran']);
+  // Un par que publican dos productos o más es una fila de verdad («Sistema: Accesorio»), salvo que el valor sea el
+  // nombre de una fila que usan COMMON_ROW_NAME productos o más.
+  const pair = many(100, () => ({ specs: table }));
+  pair[0].specs = [...table, { name: 'Carcasa sintética', value: 'Lona de prueba' }];
+  pair[1].specs = [{ name: 'Sistema sintético', value: 'Carcasa sintética' }, ...table];
+  pair[2].specs = [{ name: 'Sistema sintético', value: 'Carcasa sintética' }, ...table];
+  assert.deepEqual(noticeChecks(pair).filter(check => check === 'tablas-que-no-cuadran'), []);
+});
+
+test('el umbral COMMON_ROW_NAME, de los dos lados: un valor repetido que es el nombre de una fila de 4 productos pasa; de 5, no', () => {
+  const table = [{ name: 'Material', value: 'Poliéster sintético' }, { name: 'Peso', value: '1 kg' }];
+  const build = uses => {
+    const rows = many(10, () => ({ specs: table }));
+    // «Talla sintética» es el nombre de una fila en `uses` productos, y el valor de «Nota» en dos (un par repetido).
+    for (let i = 0; i < uses; i += 1) rows[i].specs = [...table, { name: 'Talla sintética', value: 'Única' }];
+    rows[8].specs = [{ name: 'Nota', value: 'Talla sintética' }, ...table];
+    rows[9].specs = [{ name: 'Nota', value: 'Talla sintética' }, ...table];
+    return rows;
+  };
+  assert.equal(COMMON_ROW_NAME, 5);
+  assert.deepEqual(stopChecks(build(4)), []);
+  assert.deepEqual(noticeChecks(build(4)).filter(check => check === 'tablas-que-no-cuadran'), []);
+  const { stops } = auditRows(build(5), { modelLabels: ['Código'] });
+  assert.deepEqual(checks(stops), ['tablas-que-no-cuadran']);
+  assert.equal(stops[0].count, 2);
 });
 
 test('se detiene cuando más del 5 % de las páginas no respondieron 200', () => {

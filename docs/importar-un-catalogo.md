@@ -213,8 +213,10 @@ Antes de transformar nada, el importador cuenta. **Se detiene** con:
   (`variantes-de-otro-producto`: ninguno de sus códigos empieza con un código propio y todos empiezan con un código de
   un mismo producto distinto; los juegos rotaron entre productos sin repetirse); los ejemplos dicen los códigos y los
   dos productos. Por debajo del 2 % es un aviso;
-- más del 2 % de las tablas que no cuadran: una fila sin nombre, o un valor que es el nombre de una fila que usan cinco
-  productos o más (`tablas-que-no-cuadran`: la tabla está corrida, nombre con nombre y valor con valor);
+- más del 2 % de las tablas que no cuadran (`tablas-que-no-cuadran`: la tabla está corrida, nombre con nombre y valor
+  con valor): una fila sin nombre; un valor que es el nombre de una fila que usan cinco productos o más; o un valor que
+  es el nombre de cualquier fila de la marca, aunque la use un solo producto, en un par (nombre y valor) que ningún
+  otro producto publica. Un par que publican dos productos o más («Sistema: Accesorio») es una fila de verdad;
 - más del 5 % de las páginas que no respondieron 200 (`paginas-sin-200`);
 - dos productos con el mismo código principal (`codigo-principal-repetido`).
 
