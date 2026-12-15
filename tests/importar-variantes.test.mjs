@@ -151,3 +151,30 @@ test('una fila de la tabla que dicen las variantes se quita solo si las variante
   assert.deepEqual(notOffered.records[0].specifications, [{ name: 'Talla', value: 'Chica, Grande' }, { name: 'Material', value: 'Fibra' }]);
   assert.equal(notOffered.records[0].variants, undefined);
 });
+
+test('un valor que la configuración deja fuera (dropValues) quita la fila o la variante entera, para los productos que nombra', async () => {
+  const { specificationsOf, valuesToDrop } = await import('../scripts/importar/contenido.mjs');
+  const settings = { dropValues: [{ value: '99999', products: ['SIN-1', `${SITE}/producto-sintetico/?p=2`] }, { value: 'Valor sintético de relleno' }] };
+  // Por código, por página y para todos los productos.
+  assert.deepEqual([...valuesToDrop(settings, 'SIN-1', PAGE)], ['99999', 'Valor sintético de relleno']);
+  assert.deepEqual([...valuesToDrop(settings, 'SIN-2', `${SITE}/producto-sintetico/?p=2`)], ['99999', 'Valor sintético de relleno']);
+  assert.deepEqual([...valuesToDrop(settings, 'SIN-3', `${SITE}/producto-sintetico/?p=3`)], ['Valor sintético de relleno']);
+  const context = dropValues => {
+    const report = emptyReport({ id: 'golden-eagle', name: 'Golden Eagle' });
+    return { report, context: textContext({ report, leaks, title: 'Producto sintético', url: PAGE, dropValues }) };
+  };
+  // La fila de la tabla con ese valor exacto se va; otra con un valor que solo lo contiene se queda.
+  const table = context(valuesToDrop(settings, 'SIN-1', PAGE));
+  const specs = [{ name: 'Talla', value: '99999' }, { name: 'Calibre', value: '99999 sintético' }, { name: 'Material', value: 'Fibra sintética' }];
+  assert.deepEqual(specificationsOf({ specs }, {}, new Set(), table.context).specifications, [{ name: 'Calibre', value: '99999 sintético' }, { name: 'Material', value: 'Fibra sintética' }]);
+  assert.deepEqual(dropped(table.report), ['especificación · valor que la configuración deja fuera (dropValues) · 1']);
+  assert.deepEqual(table.report.tally.get('especificación'), { read: 3, written: 2 });
+  // Otro producto conserva la fila.
+  const other = context(valuesToDrop(settings, 'SIN-3', `${SITE}/producto-sintetico/?p=3`));
+  assert.equal(specificationsOf({ specs }, {}, new Set(), other.context).specifications.length, 3);
+  // Una variante con ese valor en su etiqueta o en un atributo se va; si no queda ninguna, el producto no tiene variantes.
+  const variants = context(valuesToDrop(settings, 'SIN-1', PAGE));
+  const result = variantsOf({ variants: [{ label: '99999', code: 'SIN-1-A', attributes: { Talla: '99999' } }, { label: 'Única', code: 'SIN-1-B', attributes: { Talla: 'Valor sintético de relleno' } }] }, {}, variants.context);
+  assert.equal(result.variants, undefined);
+  assert.deepEqual(dropped(variants.report), ['variante · valor que la configuración deja fuera (dropValues) · 2']);
+});

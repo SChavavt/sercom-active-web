@@ -9,7 +9,7 @@
 // las líneas leídas y las escritas (`tally`): las leídas son las escritas más las que se dejaron fuera.
 import { cleanQuery, normalizeText } from '../../src/lib/text.mjs';
 import { MAX_IMPORTED_CHARACTERISTICS, MAX_SPECIFICATION_NAME_LENGTH, MAX_SPECIFICATION_VALUE_LENGTH, MAX_SPECIFICATIONS, MAX_STANDARD_LENGTH, MAX_STANDARDS } from '../../src/lib/catalog-policy.mjs';
-import { listOf, textOf } from './entrada.mjs';
+import { listOf, pageAddress, textOf } from './entrada.mjs';
 import { cleanLines, hasPageCode, isEnglish, readText, repairText, textProblems, wordCount } from './texto.mjs';
 
 /** El largo máximo de la descripción de una ficha importada: sus frases enteras hasta ese largo. */
@@ -38,12 +38,13 @@ export function dropText(report, field, rule, example) {
 
 /**
  * Lo que la transformación de una ficha necesita para leer sus textos y contar lo que deja fuera.
- * @param {{ report: any, leaks: { urls: string[], notes: string[] }, title: string, url: string }} where
+ * @param {{ report: any, leaks: { urls: string[], notes: string[] }, title: string, url: string, dropValues?: Set<string> }} where
+ *   `dropValues`: los valores que la configuración deja fuera para este producto (`valuesToDrop`)
  */
-export function textContext({ report, leaks, title, url }) {
+export function textContext({ report, leaks, title, url, dropValues = new Set() }) {
   const drop = (field, rule, example) => dropText(report, field, rule, example);
   return {
-    report, leaks, title, url, drop,
+    report, leaks, title, url, drop, dropValues,
     /** Lee un texto: reparado (y anotado en el informe) y limpio; '' si lleva caracteres rotos que no se reparan. */
     read(field, value) {
       const result = readText(value);
@@ -65,6 +66,25 @@ export function textContext({ report, leaks, title, url }) {
       return !rule;
     },
   };
+}
+
+/** La regla con que se cuenta un valor que la configuración deja fuera (`dropValues`). */
+export const DROP_VALUE_RULE = 'valor que la configuración deja fuera (dropValues)';
+
+/**
+ * Los valores publicados que la configuración deja fuera para un producto (`dropValues`): los de las entradas sin
+ * `products` y los de las que nombran su código o su página. Un valor así no es del producto (una hoja de cálculo
+ * convirtió una talla en un número de fecha): la fila de la tabla o la variante que lo lleva se deja fuera entera.
+ * @returns {Set<string>}
+ */
+export function valuesToDrop(settings, model, url) {
+  const out = new Set();
+  for (const entry of listOf(settings.dropValues)) {
+    const products = listOf(entry?.products);
+    const mine = !products.length || products.some(product => (String(product).startsWith('https://') ? pageAddress(product) === pageAddress(url) : product === model));
+    if (mine && typeof entry?.value === 'string') out.add(entry.value);
+  }
+  return out;
 }
 
 /** Anota una reparación de caracteres rotos, una vez por texto. */
@@ -207,6 +227,7 @@ export function specificationsOf(row, settings, variantAttributes, context) {
     const value = context.read(FIELD, spec.value);
     const shown = `${name}: ${value}`;
     if (!name || !value) { context.drop(FIELD, 'fila sin nombre o sin valor', shown); continue; }
+    if (context.dropValues?.has(value)) { context.drop(FIELD, DROP_VALUE_RULE, shown); continue; }
     if (listOf(settings.normSpecs).includes(name)) {
       norms.push(...value.split(',').map(part => part.trim()).filter(Boolean));
       context.drop(FIELD, 'va a las normas (fila de normas de la configuración)', shown);

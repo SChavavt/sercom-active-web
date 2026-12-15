@@ -44,6 +44,7 @@ export const SETTINGS_KEYS = Object.freeze({
   variantLabels: 'etiqueta del fabricante → etiqueta que se muestra, para las etiquetas que la revisión señala',
   codeAsLabel: 'cuando la etiqueta de una variante no se puede usar, su código es su etiqueta',
   variantsNotOffered: 'las variantes que no se ofrecen, por el valor de un atributo ({ attribute, value })',
+  dropValues: 'valores publicados que no son del producto (una talla que una hoja de cálculo volvió fecha): { value, products? }; la fila o la variante que lleva ese valor exacto se deja fuera',
   documentLabels: 'la etiqueta de la ficha técnica: { one, several }, y several lleva «{nombre}»',
   documentLabelsAsPublished: 'las etiquetas de los documentos se admiten como las publica el fabricante',
   saleUnits: 'categoría del sitio → unidad de venta, para los productos cuyas categorías están todas en la tabla',
@@ -174,6 +175,16 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
     else settings.variantsNotOffered.forEach((entry, i) => {
       const key = `variantsNotOffered[${i}]`;
       if (!isRecord(entry) || Object.keys(entry).some(name => !['attribute', 'value'].includes(name)) || !isText(entry.attribute) || !isText(entry.value)) say(key, 'debe ser { attribute, value }, dos textos.');
+    });
+  }
+  if ('dropValues' in settings) {
+    if (!Array.isArray(settings.dropValues)) say('dropValues', 'debe ser una lista de { value, products? }.');
+    else settings.dropValues.forEach((entry, i) => {
+      const key = `dropValues[${i}]`;
+      if (!isRecord(entry)) return say(key, 'debe ser un objeto { value, products? }.');
+      for (const name of Object.keys(entry)) if (!['value', 'products'].includes(name)) say(`${key}.${name}`, 'clave desconocida; usa value y, si hace falta, products.');
+      if (!isText(entry.value)) say(`${key}.value`, 'debe ser el valor exacto que se deja fuera, un texto.');
+      if ('products' in entry && (!isTextList(entry.products) || !entry.products.length)) say(`${key}.products`, 'debe ser una lista de códigos o direcciones de los productos.');
     });
   }
   if ('documentLabels' in settings) {

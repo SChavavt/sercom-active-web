@@ -7,7 +7,7 @@ import { normalizeText } from '../../src/lib/text.mjs';
 import { MAX_ID_LENGTH, MAX_VARIANT_LABEL_LENGTH, addressProblem } from '../../src/lib/catalog-policy.mjs';
 import { addressFindings, registryFindings } from '../scan-dist.mjs';
 import { DOCUMENT_NAME_MARK } from './ajustes.mjs';
-import { readLength, tallyText } from './contenido.mjs';
+import { DROP_VALUE_RULE, readLength, tallyText } from './contenido.mjs';
 import { fixAddress, listOf, textOf } from './entrada.mjs';
 import { PRODUCT_PAGE_LABEL } from './origen.mjs';
 import { readText, slugOf, textProblems } from './texto.mjs';
@@ -44,6 +44,8 @@ export function variantsOf(row, settings, context) {
     const code = context.read(FIELD, variant.code);
     const own = Object.entries(isRecord(variant.attributes) ? variant.attributes : {}).map(([name, value]) => [readText(name).text, readText(value).text]);
     const shown = published || code;
+    const dropped = [published, ...own.map(([, value]) => value)].find(value => value && context.dropValues?.has(value));
+    if (dropped) { context.drop(FIELD, DROP_VALUE_RULE, `${shown} (${dropped})`); continue; }
     if (!published && !code) {
       context.drop(FIELD, labelRead.broken ? BROKEN : 'sin etiqueta y sin código', labelRead.broken ? labelRead.before : JSON.stringify(variant.attributes ?? {}));
       continue;

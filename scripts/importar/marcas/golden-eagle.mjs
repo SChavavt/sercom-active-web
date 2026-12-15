@@ -67,5 +67,7 @@ export const settings = {
     'Rotación manual', 'Alcance máximo', 'Altura máx. de evaluación', 'Marcado', 'Embalaje de unidad', 'Tamaño de cartón',
     'Cantidad de cartón', 'Fondo interior', 'Puño', 'Gancho', 'Complemento',
   ],
+  // Dos guantes publican «Talla: 44474»: una hoja de cálculo volvió fecha un rango de tallas. La fila se deja fuera.
+  dropValues: [{ value: '44474', products: ['10030', '11030'] }],
   documentLabels: { one: 'Ficha técnica del producto (PDF)', several: 'Ficha técnica del producto: {nombre} (PDF)' },
 };
