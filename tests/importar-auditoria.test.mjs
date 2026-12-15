@@ -66,6 +66,36 @@ test('se detiene cuando más del 2 % de los productos llevan el juego entero de 
   assert.deepEqual(noticeChecks(strange).filter(check => check.startsWith('variantes')), ['variantes-sin-parecido']);
 });
 
+test('el límite de los juegos rotados, de los dos lados: el 2 % es un aviso y un producto más detiene', () => {
+  // 200 productos con códigos de variante; los `rotated` primeros llevan, en cadena, el juego del siguiente.
+  const build = rotated => {
+    const rows = many(200, n => ({ variants: variants([`SIN-${n}00-1`, `SIN-${n}00-2`]) }));
+    const sets = rows.slice(0, rotated).map(item => item.variants);
+    rows.slice(0, rotated).forEach((item, i) => { item.variants = sets[(i + 1) % rotated]; });
+    return rows;
+  };
+  const four = auditRows(build(4), { modelLabels: ['Código'] });
+  assert.deepEqual(checks(four.stops), []);
+  assert.equal(four.notices.find(finding => finding.check === 'variantes-de-otro-producto')?.count, 4);
+  const five = auditRows(build(5), { modelLabels: ['Código'] });
+  assert.deepEqual(checks(five.stops), ['variantes-de-otro-producto']);
+  assert.equal(five.stops[0].count, 5);
+  assert.equal(five.stops[0].total, 200);
+});
+
+test('un juego del que solo algunos códigos son de otro producto no es el juego de otro producto', () => {
+  // Cinco de 200 (más del 2 %) llevan un código de otro producto y otro que no es de nadie: no rotaron, solo no se
+  // parecen al suyo (el aviso de siempre).
+  const rows = many(200, n => ({ variants: variants([`SIN-${n}00-1`, `SIN-${n}00-2`]) }));
+  for (let i = 0; i < 5; i += 1) rows[i].variants = variants([`SIN-${i + 2}00-1`, `XYZ-${i}`]);
+  const { stops, notices } = auditRows(rows, { modelLabels: ['Código'] });
+  assert.deepEqual(checks(stops), []);
+  assert.deepEqual(checks(notices).filter(check => check.startsWith('variantes')), ['variantes-sin-parecido']);
+  // Con todos sus códigos de un mismo producto, los mismos cinco sí detienen.
+  for (let i = 0; i < 5; i += 1) rows[i].variants = variants([`SIN-${i + 2}00-1`, `SIN-${i + 2}00-3`]);
+  assert.deepEqual(stopChecks(rows), ['variantes-de-otro-producto']);
+});
+
 test('se detiene cuando más del 2 % de las tablas no cuadran (nombre con nombre, valor con valor)', () => {
   const table = [{ name: 'Material', value: 'Poliéster sintético' }, { name: 'Color', value: 'Gris de prueba' }, { name: 'Peso', value: '1 kg' }];
   // La tabla corrida: el valor de una fila es el nombre de otra fila de la marca.

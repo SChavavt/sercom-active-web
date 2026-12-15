@@ -160,3 +160,14 @@ test('nada más se excusa', () => {
   // El sustantivo solo vale si es el de la configuración, y el código del nombre solo si es el de la ficha.
   assert.deepEqual(failures({}, { categories: { 'Guantes sintéticos': { categoryIds: ['manos'] } } }), ['el nombre: Guante SIN-100']);
 });
+
+test('el sustantivo de un producto en la configuración (nouns) vale solo si está en su página', () => {
+  // «Fibra» está en la página (en la tabla), sin distinguir mayúsculas; «Manga», no.
+  assert.deepEqual(failures({ name: 'Fibra SIN-100' }, { nouns: { 'SIN-100': 'Fibra' } }), []);
+  assert.deepEqual(failures({ name: 'FIBRA SIN-100' }, { nouns: { 'SIN-100': 'FIBRA' } }), []);
+  assert.deepEqual(failures({ name: 'Manga SIN-100' }, { nouns: { 'SIN-100': 'Manga' } }), ['el nombre: Manga SIN-100']);
+  // Por su página también.
+  assert.deepEqual(failures({ name: 'Manga SIN-100' }, { nouns: { [URL]: 'Manga' } }), ['el nombre: Manga SIN-100']);
+  // El sustantivo de otro producto no se excusa en este.
+  assert.deepEqual(failures({ name: 'Manga SIN-100' }, { nouns: { 'SIN-200': 'Manga' } }), ['el nombre: Manga SIN-100']);
+});
