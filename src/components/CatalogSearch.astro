@@ -41,7 +41,8 @@
 //     y el paginador de la página antes de pintarlas. Si el script de módulo nunca corre, el mismo script en línea quita
 //     la marca a los 5 segundos y la lista se ve.
 //   - Si el índice no llega o no se lee: el bloque «No se pudo cargar la búsqueda» ([data-catalog-failure]) con
-//     «Reintentar», que lo vuelve a pedir sin la caché del navegador; la línea de resultados no dice ningún número.
+//     «Reintentar», que lo vuelve a pedir sin la caché del navegador; la línea de resultados no dice ningún número y la
+//     región viva [data-catalog-live] dice el título del bloque cuando aparece.
 //     «Limpiar búsqueda» y «Limpiar filtros» siguen funcionando y vuelven al listado.
 //   - Paginador de los resultados: enlaces reales (cada uno con su dirección: abrirlo en otra pestaña funciona); un clic
 //     normal se atiende aquí: cambia las tarjetas, lleva a la vista el principio del área de resultados, pasa el foco al
@@ -487,7 +488,9 @@ const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
     const resultsMode = active || filtered;
     let address = ownPath;
 
-    // Lo que no depende del modo.
+    // Lo que no depende del modo. La región viva solo dice algo en el momento: la frase del paginador al cambiar de
+    // página de resultados (lo pone el clic, después de esta función) o el título del bloque de falla al aparecer.
+    if (live) live.textContent = '';
     writeSelected(filters);
     for (const button of filterClears) button.hidden = !filtered;
     if (clearSearch) {
@@ -518,7 +521,11 @@ const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
       const failed = indexStatus === 'error';
       if (results) results.hidden = true;
       if (empty) empty.hidden = true;
-      if (failure) failure.hidden = !failed;
+      if (failure) {
+        // La línea de resultados queda vacía: la región viva dice el título del bloque cuando aparece.
+        if (failed && failure.hidden && live) live.textContent = failure.querySelector('.empty__title')?.textContent ?? '';
+        failure.hidden = !failed;
+      }
       if (count) say(count, failed ? '' : 'Buscando en el catálogo…');
       root.dataset.catalogState = failed ? 'error' : 'cargando';
       address = catalogHref({ query, filters, page });
