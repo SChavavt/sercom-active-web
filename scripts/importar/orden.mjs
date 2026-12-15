@@ -6,6 +6,7 @@
 // Nada queda a medias: todo se arma en memoria (las fotos, en una carpeta temporal) y los archivos se reemplazan al
 // final. Si algo falla al escribir, se devuelve lo que había. Con `simulate` se hace todo, también convertir las fotos,
 // y no se escribe nada.
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -21,7 +22,7 @@ import { auditRows } from './auditoria.mjs';
 import { dropText } from './contenido.mjs';
 import { pageAddress, parseRows, ROWS_FILE, textOf } from './entrada.mjs';
 import { convertPhoto, imageFor, photoFile } from './fotos.mjs';
-import { countBlocks, renderFinding, renderReport, renderStops, renderSummary } from './informe.mjs';
+import { countBlocks, renderFinding, renderReport, renderStops, renderSummary, sharedGroups } from './informe.mjs';
 import { ordered, transformRows } from './transformar.mjs';
 
 /** La carpeta de los módulos de las marcas. */
@@ -154,6 +155,13 @@ export async function importBrand({ root, brandId, folder, simulate = false, acc
     ];
     if (errors.length) return fail(['El resultado no pasa el validador del catálogo; es un defecto del importador o de la configuración de la marca:', ...errors], brand);
 
+    // Los productos distintos con la misma foto o el mismo documento, para que el informe los liste.
+    const photoHashes = new Map();
+    for (const record of final) {
+      const file = record.image?.file;
+      if (file && existsSync(join(photosDir, file))) photoHashes.set(record.id, createHash('sha256').update(await readFile(join(photosDir, file))).digest('hex'));
+    }
+    report.shared = sharedGroups(final, photoHashes);
     report.blocks = countBlocks(final);
     report.written = final.length;
     const json = fileText(brandId, final);

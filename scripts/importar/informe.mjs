@@ -29,6 +29,28 @@ export function countBlocks(records) {
   return { ...blocks, withoutText: records.filter(record => TEXT_BLOCKS.every(key => record[key] === undefined)).length };
 }
 
+/**
+ * Los productos distintos que comparten los mismos bytes de foto o la misma dirección de un documento (la página de
+ * cada producto no cuenta: es suya). El fabricante a veces publica la misma foto o la misma ficha técnica para dos
+ * productos; el informe los junta para que alguien revise que sean dos productos y no uno repetido.
+ * @param {{ id: string, documents?: { url: string }[], source?: { url?: string } }[]} records
+ * @param {Map<string, string>} photoHashes id de la ficha → huella de los bytes de su foto
+ * @returns {{ photos: string[][], documents: { url: string, ids: string[] }[] }}
+ */
+export function sharedGroups(records, photoHashes) {
+  const groups = pairs => {
+    const by = new Map();
+    for (const [key, id] of pairs) by.set(key, [...new Set([...(by.get(key) ?? []), id])]);
+    return [...by].filter(([, ids]) => ids.length > 1).map(([key, ids]) => [key, [...ids].sort()]);
+  };
+  const photos = groups(records.filter(record => photoHashes.has(record.id)).map(record => [photoHashes.get(record.id), record.id]))
+    .map(([, ids]) => ids).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  const documents = groups(records.flatMap(record => (record.documents ?? [])
+    .filter(document => document.url !== record.source?.url).map(document => [document.url, record.id])))
+    .map(([url, ids]) => ({ url, ids })).sort((a, b) => (a.url < b.url ? -1 : a.url > b.url ? 1 : 0));
+  return { photos, documents };
+}
+
 /** Un hallazgo de la revisión de lo bajado, en una línea: qué es, cuántos, los ejemplos y, si detiene, qué significa. */
 export function renderFinding(finding) {
   const examples = finding.examples.length ? ` Ejemplos: ${finding.examples.join('; ')}.` : '';
@@ -118,11 +140,33 @@ export function renderReport(report, rows) {
 
   lines.push('', '## Lo que se dejó fuera, por campo y regla', '');
   const dropped = [...report.dropped.values()].sort((a, b) => (a.field !== b.field ? (a.field < b.field ? -1 : 1) : b.count - a.count || (a.rule < b.rule ? -1 : 1)));
-  if (!dropped.length) lines.push('Nada.');
-  for (const entry of dropped) {
-    lines.push(`- ${md(entry.field)} · ${md(entry.rule)}: ${count(entry.count)}`);
-    for (const example of entry.examples) lines.push(`  - ${md(example)}`);
+  const tally = report.tally ?? new Map();
+  if (!dropped.length && !tally.size) lines.push('Nada.');
+  // Cada campo empieza con sus cuentas: lo leído es lo escrito más lo dejado fuera, porque un texto se cuenta una sola
+  // vez, bajo la primera regla que rompe. Si no suman, el informe lo dice en lugar de esconderlo.
+  const fields = [...new Set([...tally.keys(), ...dropped.map(entry => entry.field)])].sort();
+  for (const field of fields) {
+    const entries = dropped.filter(entry => entry.field === field);
+    const counted = tally.get(field);
+    if (counted) {
+      const out = entries.reduce((sum, entry) => sum + entry.count, 0);
+      const parts = [plural(counted.read, 'leída', 'leídas'), plural(counted.written, 'escrita', 'escritas'), plural(out, 'dejada fuera', 'dejadas fuera')];
+      lines.push(counted.read === counted.written + out
+        ? `- ${md(field)}: ${parts[0]} = ${parts[1]} + ${parts[2]}`
+        : `- ${md(field)}: ${parts[0]}, ${parts[1]} y ${parts[2]}: no suman; es un defecto del importador`);
+    }
+    for (const entry of entries) {
+      lines.push(`- ${md(entry.field)} · ${md(entry.rule)}: ${count(entry.count)}`);
+      for (const example of entry.examples) lines.push(`  - ${md(example)}`);
+    }
   }
+
+  lines.push('', '## Productos distintos con la misma foto o el mismo documento', '');
+  const shared = report.shared ?? { photos: [], documents: [] };
+  if (!shared.photos.length && !shared.documents.length) lines.push('Ninguno.');
+  else lines.push('Como los publica el fabricante; revisa que sean productos distintos.', '');
+  for (const ids of shared.photos) lines.push(`- La misma foto: ${ids.join(', ')}`);
+  for (const entry of shared.documents) lines.push(`- El mismo documento (${md(entry.url)}): ${entry.ids.join(', ')}`);
 
   lines.push('', '## Caracteres rotos reparados', '');
   if (!report.repairs.length) lines.push('Ninguno.');

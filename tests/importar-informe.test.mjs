@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countBlocks, renderReport, renderSummary } from '../scripts/importar/informe.mjs';
+import { countBlocks, renderReport, renderSummary, sharedGroups } from '../scripts/importar/informe.mjs';
 import { dropText } from '../scripts/importar/contenido.mjs';
 import { emptyReport } from '../scripts/importar/transformar.mjs';
 
@@ -34,6 +34,7 @@ test('el informe lleva sus partes en el orden que se lee', () => {
     '## Omitidas',
     '## Fuera de las diez categorías del sitio',
     '## Lo que se dejó fuera, por campo y regla',
+    '## Productos distintos con la misma foto o el mismo documento',
     '## Caracteres rotos reparados',
     '## Categorías del fabricante y lo que hace la tabla de la marca',
     '## Categorías del fabricante que la tabla no tiene',
@@ -63,4 +64,41 @@ test('el resumen dice lo escrito, lo que necesita una decisión y cómo revisar'
     'Para revisar el resultado: npm run check',
   ]);
   assert.equal(renderSummary(report, { simulate: true, photos: 1 })[4], 'Simulación: no se escribió nada. Para escribirlo, corre la orden sin --simular.');
+});
+
+test('lo que se dejó fuera dice, por campo, cuántas líneas se leyeron, cuántas se escribieron y cuántas quedaron fuera', () => {
+  const report = sample();
+  report.tally.set('característica', { read: 4, written: 3 });
+  const text = renderReport(report, []);
+  assert.match(text, /## Lo que se dejó fuera, por campo y regla\n\n- característica: 4 leídas = 3 escritas \+ 1 dejada fuera\n- característica · más de 160 caracteres: 1\n  - Línea sintética larga\n/);
+  // Si no suman, el informe no lo esconde.
+  report.tally.set('característica', { read: 5, written: 3 });
+  assert.match(renderReport(report, []), /- característica: 5 leídas, 3 escritas y 1 dejada fuera: no suman; es un defecto del importador\n/);
+});
+
+test('el informe lista los productos distintos que comparten la foto o un documento', () => {
+  const report = sample();
+  report.shared = {
+    photos: [['golden-eagle-sin-1', 'golden-eagle-sin-2']],
+    documents: [{ url: 'https://www.goldeneagle.com.mx/fichas/sintetica.pdf', ids: ['golden-eagle-sin-1', 'golden-eagle-sin-3'] }],
+  };
+  const text = renderReport(report, []);
+  assert.match(text, /## Productos distintos con la misma foto o el mismo documento\n\nComo los publica el fabricante; revisa que sean productos distintos\.\n\n- La misma foto: golden-eagle-sin-1, golden-eagle-sin-2\n- El mismo documento \(https:\/\/www\.goldeneagle\.com\.mx\/fichas\/sintetica\.pdf\): golden-eagle-sin-1, golden-eagle-sin-3\n/);
+  assert.match(renderReport(sample(), []), /## Productos distintos con la misma foto o el mismo documento\n\nNinguno\.\n/);
+});
+
+test('los grupos de productos con la misma foto o el mismo documento no cuentan la página de cada producto', () => {
+  const page = id => `https://fabricante-sintetico.example/producto/${id}/`;
+  const records = [
+    { id: 'b', source: { url: page('b') }, documents: [{ url: 'https://fabricante-sintetico.example/ficha.pdf' }, { url: page('b') }] },
+    { id: 'a', source: { url: page('a') }, documents: [{ url: 'https://fabricante-sintetico.example/ficha.pdf' }, { url: page('a') }] },
+    { id: 'c', source: { url: page('c') }, documents: [{ url: page('c') }] },
+    // La página de c, publicada como documento de d, no los junta: para c es su propia página y no cuenta.
+    { id: 'd', source: { url: page('d') }, documents: [{ url: page('c') }, { url: page('d') }] },
+  ];
+  const hashes = new Map([['a', 'h1'], ['b', 'h2'], ['c', 'h1'], ['d', 'h3']]);
+  assert.deepEqual(sharedGroups(records, hashes), {
+    photos: [['a', 'c']],
+    documents: [{ url: 'https://fabricante-sintetico.example/ficha.pdf', ids: ['a', 'b'] }],
+  });
 });

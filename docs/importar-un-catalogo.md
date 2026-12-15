@@ -114,6 +114,18 @@ devolver; el resto del texto no se toca («Lente – ArmazÃ³n» da «Lente –
 el texto no se usa. El informe lista cada reparación. El código de la página que sobrevivió a la descarga (una etiqueta HTML, «[vc_row …]») no es texto: se
 deja fuera.
 
+**La voz del vendedor.** Un texto en el que la tienda habla de sí misma o vende («nuestros guantes», «ofrecemos»,
+«tenemos», «el más vendido», «el favorito de…», «muy popular», «tienda en línea», «compra ahora», «envíos», «no busque
+más», «los mejores», «precio accesible», «llámanos») no describe el producto: se deja fuera entero, como cualquier texto
+que rompe una regla, y se cuenta bajo «voz del vendedor o frase de venta». Nunca se reescribe. La lista está en
+`SELLER_VOICE` de `scripts/importar/texto.mjs`.
+
+**Cada texto se cuenta una vez.** Un texto que rompe varias reglas se deja fuera una sola vez, bajo la primera que
+rompe, en este orden: caracteres rotos; lo que la configuración o la forma del campo deja fuera (una fila sin valor,
+una fila que la configuración no muestra, una norma sin cifra); las reglas del sitio, el inglés y la voz del vendedor;
+el largo; y, al final, si ya estaba (repetido) o si sobra (más de las que caben). Por eso, en cada campo, lo leído es lo escrito más lo dejado
+fuera, y el informe lo muestra.
+
 ## El módulo de una marca
 
 `scripts/importar/marcas/<brandId>.mjs` exporta `settings` (la configuración) y, si hacen falta, `reader` y `pageKey`.
@@ -213,9 +225,12 @@ descarga. En este orden:
 4. las omitidas, con el motivo;
 5. las que quedan fuera de las diez categorías, por categoría del fabricante;
 6. las que ya no aparecen en lo bajado (se conservan), las retiradas y las páginas que no respondieron 200, si hay;
-7. lo que se dejó fuera, por campo y regla, con hasta tres ejemplos;
-8. los caracteres rotos reparados (antes → después);
-9. las categorías del fabricante con lo que hace la tabla de cada una, y las que la tabla no tiene (una categoría
+7. lo que se dejó fuera, por campo y regla, con hasta tres ejemplos; cada campo empieza con sus cuentas, «4 leídas = 3
+   escritas + 1 dejada fuera» (si alguna vez no suman, el informe lo dice: es un defecto del importador);
+8. los productos distintos que comparten los mismos bytes de foto o la dirección de un documento (sin contar la página
+   de cada producto), como los publica el fabricante, para revisar que sean productos distintos;
+9. los caracteres rotos reparados (antes → después);
+10. las categorías del fabricante con lo que hace la tabla de cada una, y las que la tabla no tiene (una categoría
    nueva en el sitio del fabricante aparece aquí).
 
 **Qué hacer con una retenida.** O se corrige el módulo de la marca (una categoría que falta en la tabla, un código por

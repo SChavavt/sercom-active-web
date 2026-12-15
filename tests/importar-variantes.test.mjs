@@ -58,7 +58,10 @@ test('una etiqueta que no se puede usar: su código, si la configuración lo dic
   ];
   const withCode = variantsFrom(rows, { codeAsLabel: true });
   assert.deepEqual(withCode.variants.map(variant => variant.label), [at120, 'SIN-2', 'SIN-3', 'SIN-4']);
-  assert.deepEqual(dropped(withCode.report).filter(line => !line.includes('R-RULE-07')), ['variante · etiqueta de más de 120 caracteres · 2']);
+  // La etiqueta que cambia por el código se cuenta aparte: la variante sí se escribe.
+  assert.deepEqual(dropped(withCode.report).filter(line => !line.includes('R-RULE-07')), ['etiqueta de variante · etiqueta de más de 120 caracteres: se usa su código · 1', 'variante · etiqueta de más de 120 caracteres · 1']);
+  assert.match(dropped(withCode.report).find(line => line.includes('R-RULE-07')), /^etiqueta de variante · R-RULE-07, .*: se usa su código · 1$/);
+  assert.deepEqual(withCode.report.tally.get('variante'), { read: 5, written: 4 });
   const without = variantsFrom(rows);
   assert.deepEqual(without.variants.map(variant => variant.label), [at120]);
   assert.deepEqual(dropped(without.report).filter(line => !line.includes('R-RULE-07')), ['variante · etiqueta de más de 120 caracteres · 2', 'variante · sin etiqueta · 1']);

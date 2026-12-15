@@ -167,6 +167,7 @@ test('las especificaciones: filas que pasan, en orden, dentro de los límites; l
     { name: 'N'.repeat(60), value: 'Nombre de 60' }, { name: 'Valor', value: 'V'.repeat(200) },
   ]);
   assert.deepEqual(dropped(report), [
+    'especificación · va a las normas (fila de normas de la configuración) · 1',
     'especificación · fila que la configuración no muestra · 1',
     'especificación · la dicen las variantes · 1',
     'especificación · nombre de fila fuera de la lista de la marca · 1',
@@ -199,6 +200,7 @@ test('las normas: con una cifra, de 80 caracteres como máximo, que pasan, sin r
   assert.deepEqual(dropped(report), [
     'norma · no lleva una cifra · 1',
     'norma · más de 80 caracteres · 1',
+    'norma · norma repetida · 1',
     'norma · R-RULE-07, «oficial», «autorizado», distribuidor, sucursal o representante · 1',
     'norma · más de 12 en la ficha · 3',
   ]);
@@ -226,4 +228,52 @@ test('la ficha lleva sus bloques de texto en su orden, y el informe anota la rep
   assert.deepEqual(Object.keys(record), ['id', 'brandId', 'model', 'name', 'categoryIds', 'status', 'description', 'characteristics', 'specifications', 'standards', 'documents', 'source', 'approval']);
   assert.equal(record.name, 'Guante sintético japonés SIN-1');
   assert.deepEqual(result.report.repairs, [{ field: 'nombre', title: 'Guante sintético japonés', url: URL, before: 'Guante sintÃ©tico japonÃ©s', after: 'Guante sintético japonés' }]);
+});
+
+test('la voz del vendedor y las frases de venta se dejan fuera y se cuentan', () => {
+  const { report, context } = fresh();
+  const features = [
+    'Nota: todos nuestros guantes sintéticos se usan en ensayos', 'Es el más vendido de la línea sintética', 'Visita la tienda en línea sintética',
+    'Ofrecemos tallas sintéticas', 'El favorito de los ensayos sintéticos', 'Haz tu compra ahora mismo', 'Compra ya tu guante sintético',
+    'Muy popular entre quienes hacen ensayos', '¿Busca los mejores guantes sintéticos? No busque más', 'Precio accesible para ensayos',
+    // Lo que no es la voz del vendedor: palabras que terminan igual, disponibilidad y una línea con «en línea» de otro sentido.
+    'Extremos reforzados de 150 gramos', 'Disponible en tallas sintéticas', 'Diseño para colocarse en línea', 'Mejor agarre en seco',
+  ];
+  const result = characteristicsOf({ features }, {}, undefined, context);
+  assert.deepEqual(result, ['Extremos reforzados de 150 gramos', 'Disponible en tallas sintéticas', 'Diseño para colocarse en línea', 'Mejor agarre en seco']);
+  assert.deepEqual(dropped(report), ['característica · voz del vendedor o frase de venta · 10']);
+  // En la tabla y en la descripción, igual; la descripción se detiene antes de la frase.
+  const table = fresh();
+  assert.equal(specificationsOf({ specs: [{ name: 'Nota', value: 'Todos nuestros cinturones sintéticos son de prueba' }] }, {}, new Set(), table.context).specifications, undefined);
+  assert.deepEqual(dropped(table.report), ['especificación · voz del vendedor o frase de venta · 1']);
+  const text = describe({ summary: 'Guante sintético para ensayos. Es muy popular en nuestra tienda. Otra frase sintética.' });
+  assert.equal(text.description, 'Guante sintético para ensayos.');
+  assert.deepEqual(dropped(text.report), ['descripción · voz del vendedor o frase de venta · 1']);
+});
+
+test('un texto que rompe dos reglas se cuenta una vez, bajo la primera, y las cuentas de cada campo suman', () => {
+  const { report, context } = fresh();
+  const at160 = `${words(15)} sí`.padEnd(160, '.');
+  const features = [
+    'Línea sintética certificada ANSI de prueba', 'Línea sintética uno', `${at160}x`, 'Línea sintética uno', '', ...Array.from({ length: 9 }, (_, i) => `Línea sintética extra ${i + 1}`),
+  ];
+  const result = characteristicsOf({ features }, {}, undefined, context);
+  assert.equal(result.length, 8);
+  const lines = dropped(report);
+  assert.equal(lines.length, 4, lines.join('\n'));
+  assert.match(lines[0], /^característica · R-RULE-04, .* · 1$/);
+  assert.deepEqual(lines.slice(1), [
+    'característica · más de 160 caracteres · 1', 'característica · repite una frase de la descripción o una línea anterior · 1', 'característica · más de 8 en la ficha · 2',
+  ]);
+  // 13 líneas con texto (la vacía no cuenta): 8 escritas y 5 dejadas fuera.
+  assert.deepEqual(report.tally.get('característica'), { read: 13, written: 8 });
+  // Una fila de la tabla con caracteres rotos en el nombre y en el valor también cuenta una vez.
+  const table = fresh();
+  specificationsOf({ specs: [{ name: 'Material â€ roto', value: 'Fibra â€ rota' }, { name: 'Norma', value: 'NORMA-SIN 1, NORMA-SIN 1' }] }, { normSpecs: ['Norma'] }, new Set(), table.context);
+  assert.deepEqual(dropped(table.report), ['especificación · caracteres rotos que no se pueden reparar · 1', 'especificación · va a las normas (fila de normas de la configuración) · 1']);
+  assert.deepEqual(table.report.tally.get('especificación'), { read: 2, written: 0 });
+  const norms = fresh();
+  standardsOf({ norms: ['NORMA-SIN 1', 'norma-sin 1', 'NORMA'] }, ['NORMA-SIN 2'], URL, norms.context);
+  assert.deepEqual(dropped(norms.report), ['norma · norma repetida · 1', 'norma · no lleva una cifra · 1']);
+  assert.deepEqual(norms.report.tally.get('norma'), { read: 4, written: 2 });
 });

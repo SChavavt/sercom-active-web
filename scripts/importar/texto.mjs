@@ -139,12 +139,42 @@ export const isPlaceholderText = text => /^\s*(?:#?N\/A|#VALUE!|#REF!|null|undef
 /** Cuántas palabras tiene un texto (tramos de letras o cifras). */
 export const wordCount = text => (String(text ?? '').match(/[\p{L}\p{N}]+/gu) ?? []).length;
 
+// La voz del vendedor y las frases de venta: una regla del importador, no del escáner del sitio. El texto de una tienda
+// habla por ella («nuestros cinturones», «el más vendido», «visita nuestra tienda en línea») y en el sitio parecería que
+// habla Sercom Active. La lista sale de lo que publican las ocho marcas: la primera persona del plural (los posesivos y
+// los verbos que usan), y las frases de venta: «más vendido», «favorito», «muy popular», «muy buscado», «tienda en
+// línea», «haz tu compra», «compra ahora», «envíos», «no te pierdas», «no busque más», «el mejor», «precio accesible»,
+// «calidad de primera» y los llamados a contactar a la tienda. Se busca sin acentos y sin distinguir mayúsculas.
+const SELLER_VOICE = new RegExp([
+  '\\bnuestr[oa]s?\\b',
+  '\\b(?:ofrecemos|tenemos|contamos|invitamos|realizamos|recomendamos|presentamos|trabajamos|estamos|hemos|cubrimos|anadimos|necesitamos|hayamos'
+    + '|somos|fabricamos|vendemos|enviamos|garantizamos|distribuimos|manejamos|brindamos|queremos|podemos|creemos)\\b',
+  '\\bmas vendid[oa]s?\\b', '\\bfavorit[oa]s?\\b', '\\b(?:muy|mas) popular(?:es)?\\b', '\\bmuy (?:buscad|valorad|solicitad)[oa]s?\\b',
+  '\\btiendas? en linea\\b', '\\bhaz tu (?:compra|pedido)\\b', '\\bcompras? (?:ahora|ya|en linea)\\b', '\\bcompr(?:alo|ala|alos|alas)\\b',
+  '\\benvios?\\b', '\\bno (?:te )?pierdas?\\b', '\\bno busques? mas\\b', '\\b(?:el|la|los|las) mejor(?:es)?\\b',
+  '\\bprecios? (?:accesibles?|bajos?|economicos?|competitivos?)\\b', '\\bcalidad de primera\\b', '\\b(?:llamanos|escribenos|contactanos|visitanos)\\b',
+].join('|'), 'i');
+/** El nombre de la regla del importador para la voz del vendedor, como lo cuenta el informe. */
+export const SELLER_VOICE_RULE = 'voz del vendedor o frase de venta';
+/** Lo que un texto dice con la voz del vendedor o como frase de venta, como está escrito, o '' si nada. */
+export function sellerVoice(text) {
+  const value = String(text ?? '');
+  // Sin acentos, letra por letra y del mismo largo, para citar lo encontrado como está escrito.
+  const folded = [...value].map(character => {
+    const plain = character.normalize('NFD').replace(/\p{Diacritic}/gu, '');
+    return plain.length === character.length ? plain : character;
+  }).join('');
+  const match = SELLER_VOICE.exec(folded);
+  return match ? value.slice(match.index, match.index + match[0].length) : '';
+}
+
 /**
  * Lo que las reglas de redacción del sitio encuentran en un texto, con las mismas funciones que el validador usa para
  * ese campo (scripts/catalog-text.mjs): las reglas del escáner (`textFindings`; en una norma, sin R-RULE-04), un número
  * con forma de teléfono (salvo en un código), una dirección de correo y lo que no se publica del registro de
- * investigación; además, que esté limpio como lo pide el validador (`cleanQuery` y sin caracteres invisibles). Cada
- * regla una vez, con lo encontrado.
+ * investigación; además, que esté limpio como lo pide el validador (`cleanQuery` y sin caracteres invisibles) y, salvo
+ * en un código, la regla del importador de la voz del vendedor (`sellerVoice`). Cada regla una vez, con lo encontrado,
+ * en este orden: quien cuenta un texto que se deja fuera lo cuenta bajo la primera.
  * @param {string} text el texto ya limpio
  * @param {'text' | 'code' | 'standard'} kind
  * @param {{ urls: string[], notes: string[] }} leaks lo que no se publica del registro (`registryLeaks`)
@@ -165,6 +195,7 @@ export function textProblems(text, kind, leaks) {
   const { urls, notes } = registryFindings(text, leaks);
   for (const url of urls) add('R-RULE-13, enlace del registro de investigación', url);
   for (const note of notes) add('R-RULE-13, nota del registro de investigación', note);
+  if (kind !== 'code' && sellerVoice(text)) add(SELLER_VOICE_RULE, sellerVoice(text));
   return problems;
 }
 

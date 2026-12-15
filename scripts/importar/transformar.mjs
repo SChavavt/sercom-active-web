@@ -48,7 +48,8 @@ export function emptyReport(brand) {
   return {
     brandId: brand.id, brandName: brand.name, pagesRead: 0, written: 0,
     failedPages: [], otherBrand: [], omitted: [], out: [], held: [], kept: [], retired: [], retiredWithoutRecord: [],
-    notices: [], dropped: new Map(), repairs: [], categories: new Map(), unlistedCategories: new Map(), blocks: null,
+    notices: [], dropped: new Map(), tally: new Map(), repairs: [], categories: new Map(), unlistedCategories: new Map(), blocks: null,
+    shared: { photos: [], documents: [] },
   };
 }
 

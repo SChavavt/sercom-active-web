@@ -4,7 +4,9 @@
 // Cada texto pasa, en este orden: la reparación de los caracteres rotos (si no se puede reparar entero, no se usa), la
 // limpieza permitida (texto.mjs), el código de la página (no es texto: se deja fuera), las reglas del sitio con las
 // mismas funciones que usa el validador para ese campo, el inglés y los límites del contrato (importados de
-// src/lib/catalog-policy.mjs). Lo que no pasa se deja fuera y se cuenta en el informe por campo y por regla.
+// src/lib/catalog-policy.mjs). Lo que no pasa se deja fuera y se cuenta en el informe por campo y por regla, una vez,
+// bajo la primera regla que lo detiene. De las características, las especificaciones y las normas se cuentan también
+// las líneas leídas y las escritas (`tally`): las leídas son las escritas más las que se dejaron fuera.
 import { cleanQuery, normalizeText } from '../../src/lib/text.mjs';
 import { MAX_IMPORTED_CHARACTERISTICS, MAX_SPECIFICATION_NAME_LENGTH, MAX_SPECIFICATION_VALUE_LENGTH, MAX_SPECIFICATIONS, MAX_STANDARD_LENGTH, MAX_STANDARDS } from '../../src/lib/catalog-policy.mjs';
 import { listOf, textOf } from './entrada.mjs';
@@ -17,6 +19,12 @@ export const MAX_CHARACTERISTIC_LENGTH = 160;
 
 /** Cuántos caracteres lee una persona en un texto (como los cuenta el validador: en NFC, uno por carácter). */
 export const readLength = text => [...String(text).normalize('NFC')].length;
+
+/** Cuenta las líneas leídas y escritas de un campo: las leídas son las escritas más las que se dejaron fuera. */
+export function tallyText(report, field, { read = 0, written = 0 }) {
+  const entry = report.tally.get(field) ?? { read: 0, written: 0 };
+  report.tally.set(field, { read: entry.read + read, written: entry.written + written });
+}
 
 /** Cuenta un texto que se dejó fuera: por campo y regla, con hasta tres ejemplos. */
 export function dropText(report, field, rule, example) {
@@ -43,14 +51,18 @@ export function textContext({ report, leaks, title, url }) {
       if (result.repaired) noteRepair(report, { field, title, url, before: result.before, after: result.text });
       return result.text;
     },
-    /** ¿Pasa el texto? Si no, se cuenta bajo cada regla que lo detiene. */
+    /** La primera regla que detiene el texto, o '' si pasa. No cuenta nada. */
+    problem(text, kind = 'text') {
+      if (hasPageCode(text)) return 'código de la página';
+      const [first] = textProblems(text, kind, leaks);
+      if (first) return first.rule;
+      return isEnglish(text) ? 'en inglés' : '';
+    },
+    /** ¿Pasa el texto? Si no, se cuenta una vez, bajo la primera regla que lo detiene. */
     passes(field, text, kind = 'text') {
-      if (hasPageCode(text)) { drop(field, 'código de la página', text); return false; }
-      const problems = textProblems(text, kind, leaks);
-      for (const problem of problems) drop(field, problem.rule, text);
-      if (problems.length) return false;
-      if (isEnglish(text)) { drop(field, 'en inglés', text); return false; }
-      return true;
+      const rule = this.problem(text, kind);
+      if (rule) drop(field, rule, text);
+      return !rule;
     },
   };
 }
@@ -150,18 +162,24 @@ export function characteristicsOf(row, settings, description, context) {
   if (settings.features === false) return undefined;
   const seen = sentenceKeys(description);
   const out = [];
+  let read = 0;
   for (const value of listOf(row.features)) {
+    // Una línea vacía no es una línea leída; una con caracteres rotos que no se reparan sí, y se deja fuera.
+    if (!readText(value).text && !readText(value).broken) continue;
+    read += 1;
     const text = context.read(FIELD, value);
     if (!text) continue;
-    if (readLength(text) > MAX_CHARACTERISTIC_LENGTH) { context.drop(FIELD, `más de ${MAX_CHARACTERISTIC_LENGTH} caracteres`, text); continue; }
     if (!context.passes(FIELD, text)) continue;
+    if (readLength(text) > MAX_CHARACTERISTIC_LENGTH) { context.drop(FIELD, `más de ${MAX_CHARACTERISTIC_LENGTH} caracteres`, text); continue; }
     const key = normalizeText(text);
     if (seen.has(key)) { context.drop(FIELD, 'repite una frase de la descripción o una línea anterior', text); continue; }
     seen.add(key);
     out.push(text);
   }
   for (const text of out.slice(MAX_IMPORTED_CHARACTERISTICS)) context.drop(FIELD, `más de ${MAX_IMPORTED_CHARACTERISTICS} en la ficha`, text);
-  return out.length ? out.slice(0, MAX_IMPORTED_CHARACTERISTICS) : undefined;
+  const written = out.slice(0, MAX_IMPORTED_CHARACTERISTICS);
+  tallyText(context.report, FIELD, { read, written: written.length });
+  return written.length ? written : undefined;
 }
 
 /**
@@ -178,27 +196,38 @@ export function specificationsOf(row, settings, variantAttributes, context) {
   const out = [];
   const norms = [];
   const names = new Set();
+  let read = 0;
   for (const spec of listOf(row.specs)) {
     if (!spec || typeof spec !== 'object') continue;
+    read += 1;
+    // El nombre y el valor se leen juntos: una fila con caracteres rotos que no se reparan se cuenta una vez.
+    const [rawName, rawValue] = [readText(spec.name), readText(spec.value)];
+    if (rawName.broken || rawValue.broken) { context.drop(FIELD, 'caracteres rotos que no se pueden reparar', `${rawName.before}: ${rawValue.before}`); continue; }
     const name = context.read(FIELD, spec.name);
     const value = context.read(FIELD, spec.value);
     const shown = `${name}: ${value}`;
     if (!name || !value) { context.drop(FIELD, 'fila sin nombre o sin valor', shown); continue; }
-    if (listOf(settings.normSpecs).includes(name)) { norms.push(...value.split(',').map(part => part.trim()).filter(Boolean)); continue; }
+    if (listOf(settings.normSpecs).includes(name)) {
+      norms.push(...value.split(',').map(part => part.trim()).filter(Boolean));
+      context.drop(FIELD, 'va a las normas (fila de normas de la configuración)', shown);
+      continue;
+    }
     if (listOf(settings.dropSpecs).includes(name)) { context.drop(FIELD, 'fila que la configuración no muestra', shown); continue; }
     if (listOf(settings.variantSpecs).includes(name) && variantAttributes.has(normalizeText(name))) { context.drop(FIELD, 'la dicen las variantes', shown); continue; }
     if (settings.specNames && !listOf(settings.specNames).includes(name)) { context.drop(FIELD, 'nombre de fila fuera de la lista de la marca', shown); continue; }
     if (listOf(settings.dropSpecValuesStartingWith).some(start => value.startsWith(start))) { context.drop(FIELD, 'texto de un control del formulario', shown); continue; }
+    if (!context.passes(FIELD, name) || !context.passes(FIELD, value)) continue;
     if (readLength(name) > MAX_SPECIFICATION_NAME_LENGTH) { context.drop(FIELD, `nombre de más de ${MAX_SPECIFICATION_NAME_LENGTH} caracteres`, shown); continue; }
     if (readLength(value) > MAX_SPECIFICATION_VALUE_LENGTH) { context.drop(FIELD, `valor de más de ${MAX_SPECIFICATION_VALUE_LENGTH} caracteres`, shown); continue; }
-    if (!context.passes(FIELD, name) || !context.passes(FIELD, value)) continue;
     const key = normalizeText(name);
     if (names.has(key)) { context.drop(FIELD, 'nombre de fila repetido', shown); continue; }
     names.add(key);
     out.push({ name, value });
   }
   for (const spec of out.slice(MAX_SPECIFICATIONS)) context.drop(FIELD, `más de ${MAX_SPECIFICATIONS} en la ficha`, `${spec.name}: ${spec.value}`);
-  return { ...(out.length && { specifications: out.slice(0, MAX_SPECIFICATIONS) }), norms };
+  const written = out.slice(0, MAX_SPECIFICATIONS);
+  tallyText(context.report, FIELD, { read, written: written.length });
+  return { ...(written.length && { specifications: written }), norms };
 }
 
 /**
@@ -211,17 +240,20 @@ export function standardsOf(row, fromSpecs, url, context) {
   const FIELD = 'norma';
   const out = [];
   const seen = new Set();
-  const texts = [...listOf(row.norms).map(value => context.read(FIELD, value)), ...fromSpecs];
+  const fromNorms = listOf(row.norms).filter(value => readText(value).text || readText(value).broken).map(value => context.read(FIELD, value));
+  const texts = [...fromNorms, ...fromSpecs];
   for (const text of texts) {
     if (!text) continue;
     if (!/\p{N}/u.test(text)) { context.drop(FIELD, 'no lleva una cifra', text); continue; }
-    if (readLength(text) > MAX_STANDARD_LENGTH) { context.drop(FIELD, `más de ${MAX_STANDARD_LENGTH} caracteres`, text); continue; }
     if (!context.passes(FIELD, text, 'standard')) continue;
+    if (readLength(text) > MAX_STANDARD_LENGTH) { context.drop(FIELD, `más de ${MAX_STANDARD_LENGTH} caracteres`, text); continue; }
     const key = normalizeText(text);
-    if (seen.has(key)) continue;
+    if (seen.has(key)) { context.drop(FIELD, 'norma repetida', text); continue; }
     seen.add(key);
     out.push({ text, sourceUrl: url });
   }
   for (const standard of out.slice(MAX_STANDARDS)) context.drop(FIELD, `más de ${MAX_STANDARDS} en la ficha`, standard.text);
-  return out.length ? out.slice(0, MAX_STANDARDS) : undefined;
+  const written = out.slice(0, MAX_STANDARDS);
+  tallyText(context.report, FIELD, { read: texts.length, written: written.length });
+  return written.length ? written : undefined;
 }

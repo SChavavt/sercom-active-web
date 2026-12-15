@@ -1,15 +1,19 @@
 // Las variantes y los documentos de una ficha importada, tomados de la fila bajada (ya leída por el lector de la
-// marca, si tiene uno). Es puro. Lo que se deja fuera se cuenta en el informe por campo y por regla.
+// marca, si tiene uno). Es puro. Lo que se deja fuera se cuenta en el informe por campo y por regla, una vez, bajo la
+// primera regla que lo detiene; y de cada campo, cuántos se leyeron y cuántos se escribieron. Una etiqueta que no se
+// puede usar y que cambia por el código de la variante se cuenta aparte, en «etiqueta de variante»: la variante sí
+// se escribe.
 import { normalizeText } from '../../src/lib/text.mjs';
 import { MAX_ID_LENGTH, MAX_VARIANT_LABEL_LENGTH, addressProblem } from '../../src/lib/catalog-policy.mjs';
 import { addressFindings, registryFindings } from '../scan-dist.mjs';
 import { DOCUMENT_NAME_MARK } from './ajustes.mjs';
-import { readLength } from './contenido.mjs';
+import { readLength, tallyText } from './contenido.mjs';
 import { fixAddress, listOf, textOf } from './entrada.mjs';
 import { PRODUCT_PAGE_LABEL } from './origen.mjs';
-import { slugOf, textProblems } from './texto.mjs';
+import { readText, slugOf, textProblems } from './texto.mjs';
 
 const isRecord = value => typeof value === 'object' && value !== null && !Array.isArray(value);
+const BROKEN = 'caracteres rotos que no se pueden reparar';
 
 /**
  * Las variantes: cada una con su etiqueta como la publica el fabricante (o la del diccionario de la configuración), su
@@ -29,26 +33,35 @@ export function variantsOf(row, settings, context) {
   const notOffered = listOf(settings.variantsNotOffered);
   const dictionary = settings.variantLabels ?? {};
   const usable = label => label !== '' && readLength(label) <= MAX_VARIANT_LABEL_LENGTH;
+  let read = 0;
   for (const variant of listOf(row.variants)) {
     if (!isRecord(variant)) continue;
-    const published = context.read(FIELD, variant.label);
+    read += 1;
+    // Cada variante se cuenta una vez: un código con caracteres rotos la deja fuera; una etiqueta así no se puede usar.
+    const [labelRead, codeRead] = [readText(variant.label), readText(variant.code)];
+    if (codeRead.broken) { context.drop(FIELD, 'código con caracteres rotos que no se pueden reparar', codeRead.before); continue; }
+    const published = labelRead.broken ? '' : context.read(FIELD, variant.label);
     const code = context.read(FIELD, variant.code);
-    const own = Object.entries(isRecord(variant.attributes) ? variant.attributes : {}).map(([name, value]) => [context.read(FIELD, name), context.read(FIELD, value)]);
+    const own = Object.entries(isRecord(variant.attributes) ? variant.attributes : {}).map(([name, value]) => [readText(name).text, readText(value).text]);
     const shown = published || code;
-    if (!published && !code) { context.drop(FIELD, 'sin etiqueta y sin código', JSON.stringify(variant.attributes ?? {})); continue; }
-    const offered = notOffered.find(entry => own.some(([name, value]) => name === entry.attribute && value === entry.value));
-    if (offered) { context.drop(FIELD, `no se ofrece (${offered.attribute}: ${offered.value})`, shown); continue; }
-    if (code && textProblems(code, 'code', context.leaks).length) {
-      for (const problem of textProblems(code, 'code', context.leaks)) context.drop(FIELD, `código: ${problem.rule}`, code);
+    if (!published && !code) {
+      context.drop(FIELD, labelRead.broken ? BROKEN : 'sin etiqueta y sin código', labelRead.broken ? labelRead.before : JSON.stringify(variant.attributes ?? {}));
       continue;
     }
-    // La etiqueta que no se puede usar ya quedó contada bajo su regla.
+    const offered = notOffered.find(entry => own.some(([name, value]) => name === entry.attribute && value === entry.value));
+    if (offered) { context.drop(FIELD, `no se ofrece (${offered.attribute}: ${offered.value})`, shown); continue; }
+    const [codeProblem] = code ? textProblems(code, 'code', context.leaks) : [];
+    if (codeProblem) { context.drop(FIELD, `código: ${codeProblem.rule}`, code); continue; }
     let label = Object.hasOwn(dictionary, published) ? dictionary[published] : published;
-    if (label && readLength(label) > MAX_VARIANT_LABEL_LENGTH) { context.drop(FIELD, `etiqueta de más de ${MAX_VARIANT_LABEL_LENGTH} caracteres`, label); label = ''; }
-    else if (label && !context.passes(FIELD, label)) label = '';
-    if (!label) {
-      if (settings.codeAsLabel === true && code && usable(code)) label = code;
-      else { if (!published) context.drop(FIELD, 'sin etiqueta', shown); continue; }
+    // Por qué no se puede usar la etiqueta: se cuenta en la variante si se deja fuera, o en «etiqueta de variante» si
+    // su código la reemplaza.
+    const labelProblem = !label ? (labelRead.broken ? BROKEN : 'sin etiqueta')
+      : context.problem(label) || (readLength(label) > MAX_VARIANT_LABEL_LENGTH ? `etiqueta de más de ${MAX_VARIANT_LABEL_LENGTH} caracteres` : '');
+    if (labelProblem) {
+      if (settings.codeAsLabel === true && code && usable(code)) {
+        if (label || labelRead.broken) context.drop('etiqueta de variante', `${labelProblem}: se usa su código`, label || labelRead.before);
+        label = code;
+      } else { context.drop(FIELD, labelProblem, label || labelRead.before || shown); continue; }
     }
     if (labels.has(normalizeText(label))) {
       const withCode = code && label !== code ? `${label} (${code})` : '';
@@ -63,6 +76,7 @@ export function variantsOf(row, settings, context) {
     out.push({ id, label, ...(code && { manufacturerCode: code }) });
     for (const [name, value] of own) if (name && value) attributes.add(normalizeText(name));
   }
+  tallyText(context.report, FIELD, { read, written: out.length });
   return { ...(out.length && { variants: out }), attributes };
 }
 
@@ -89,17 +103,22 @@ export function documentsOf(row, settings, pageUrl, context) {
   const usable = url => {
     if (addressProblem(url) !== null) { context.drop(FIELD, 'dirección que el validador no acepta', url); return false; }
     if (registryFindings(url, context.leaks).urls.length) { context.drop(FIELD, 'dirección del registro de investigación', url); return false; }
-    const findings = addressFindings(url, { skip: ['R-RULE-13'] });
-    for (const finding of findings) context.drop(FIELD, `${finding.id}, ${finding.title}`, url);
-    return findings.length === 0;
+    const [finding] = addressFindings(url, { skip: ['R-RULE-13'] });
+    if (finding) context.drop(FIELD, `${finding.id}, ${finding.title}`, url);
+    return !finding;
   };
+  // Los documentos bajados y, al final, la página del producto.
+  let read = 1;
   for (const document of listOf(row.documents)) {
     if (!isRecord(document)) continue;
+    read += 1;
     const url = fixAddress(textOf(document.url).trim());
     if (!usable(url)) continue;
     if (urls.has(url)) { context.drop(FIELD, 'documento repetido', url); continue; }
     urls.add(url);
-    accepted.push({ published: context.read(FIELD, document.label), url });
+    // Una etiqueta publicada con caracteres rotos que no se reparan no se usa (el documento puede ir con la de la
+    // configuración); no se cuenta aparte.
+    accepted.push({ published: readText(document.label).broken ? '' : context.read(FIELD, document.label), url });
   }
   const labels = settings.documentLabels;
   const out = [];
@@ -120,7 +139,12 @@ export function documentsOf(row, settings, pageUrl, context) {
     taken.add(normalizeText(label));
     out.push({ label, url });
   }
-  // La página del producto, al final.
-  if (!urls.has(pageUrl) && usable(pageUrl) && !taken.has(normalizeText(PRODUCT_PAGE_LABEL))) out.push({ label: PRODUCT_PAGE_LABEL, url: pageUrl });
+  // La página del producto, al final, salvo que ya esté entre los documentos.
+  if (urls.has(pageUrl)) context.drop(FIELD, 'la página del producto ya está entre los documentos', pageUrl);
+  else if (usable(pageUrl)) {
+    if (taken.has(normalizeText(PRODUCT_PAGE_LABEL))) context.drop(FIELD, 'etiqueta repetida', PRODUCT_PAGE_LABEL);
+    else out.push({ label: PRODUCT_PAGE_LABEL, url: pageUrl });
+  }
+  tallyText(context.report, FIELD, { read, written: out.length });
   return out.length ? out : undefined;
 }
