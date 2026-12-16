@@ -6,7 +6,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
-import { importBrand } from '../scripts/importar/orden.mjs';
+import { importBrand, unusedPhotos } from '../scripts/importar/orden.mjs';
 import { validateProject, DATA_FILES } from '../scripts/validate-catalog.mjs';
 import { emptiedCatalog, makeTree, readJson, readText, removeTree } from './helpers.mjs';
 
@@ -287,6 +287,23 @@ test('una corrida completa quita toda foto de la marca que no usa ninguna ficha,
     const simulated = await run(root, folder, { simulate: true });
     assert.ok(simulated.lines.includes('Fotos de la marca que no usa ninguna ficha, que se quitarían: golden-eagle-sin-78.webp.'), simulated.lines.join('\n'));
     assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-78.webp')), true);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('las fotos de la marca que no usa ninguna ficha no incluyen las de una marca cuyo id empieza igual ni los «.importando»', async () => {
+  const root = await makeTree({
+    [`${PHOTOS}/golden-eagle-sin-1.webp`]: 'usada', [`${PHOTOS}/golden-eagle-sin-2.webp`]: 'sin ficha',
+    [`${PHOTOS}/golden-eagle-pro-sin-3.webp`]: 'de otra marca', [`${PHOTOS}/golden-eagle-sin-4.webp.importando`]: 'a medias',
+    [`${PHOTOS}/otra-marca-sin-5.webp`]: 'de otra marca',
+  });
+  try {
+    const brands = [{ id: 'golden-eagle' }, { id: 'golden-eagle-pro' }, { id: 'otra-marca' }];
+    assert.deepEqual(await unusedPhotos(root, 'golden-eagle', brands, [[{ image: { file: 'golden-eagle-sin-1.webp' } }]]), ['golden-eagle-sin-2.webp']);
+    // Una simulación no quita los restos de una corrida cortada: tampoco los nombra como fotos sin ficha.
+    const simulated = await unusedPhotos(root, 'golden-eagle', brands, [[]]);
+    assert.deepEqual(simulated, ['golden-eagle-sin-1.webp', 'golden-eagle-sin-2.webp']);
   } finally {
     await removeTree(root);
   }
