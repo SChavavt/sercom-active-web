@@ -251,6 +251,31 @@ test('la voz del vendedor y las frases de venta se dejan fuera y se cuentan', ()
   assert.deepEqual(dropped(text.report), ['descripción · voz del vendedor o frase de venta · 1']);
 });
 
+test('las afirmaciones que no se pueden probar y lo que se pide aparte también son frases de venta', () => {
+  const { report, context } = fresh();
+  const features = [
+    'El más rendidor de la línea sintética', 'Rendidor.', 'Rollo sintético de 50 m. Rendidor.', 'Guante sintético muy rendidor', 'Más medidas sintéticas sobre pedido', 'Forro sintético bajo pedido',
+    'Único en el mercado con forro sintético', 'Es la única careta sintética del mercado con visor doble', 'Los guantes sintéticos más cómodos del mercado',
+    'Líderes en protección sintética', 'Agarre sintético inigualable', 'Comodidad insuperable en ensayos', 'Un nivel incomparable de prueba',
+    'Un diseño sintético revolucionario', 'Fibra sintética de excelente calidad', 'Calidad premium en la línea sintética', 'Lente sintético de máxima calidad',
+    'Visor de la más alta calidad sintética', 'Armazón sintético con garantía de por vida', 'Garantía de 2 años en ensayos', 'Para quienes exigen lo mejor',
+    'Número uno en ensayos sintéticos',
+    // Lo que no es una frase de venta: describir el rendimiento, el mercado o una garantía de otro sentido.
+    'Es cómodo y rendidor en ensayos', 'Excelente agarre en seco', 'Ideal para ensayos sintéticos', 'Producto sintético para el mercado industrial',
+    'Sellado sintético para garantía de hermeticidad', 'Disponible en tallas sintéticas',
+  ];
+  const result = characteristicsOf({ features }, {}, undefined, context);
+  assert.deepEqual(result, ['Es cómodo y rendidor en ensayos', 'Excelente agarre en seco', 'Ideal para ensayos sintéticos', 'Producto sintético para el mercado industrial',
+    'Sellado sintético para garantía de hermeticidad', 'Disponible en tallas sintéticas']);
+  // «Líderes en» y «Garantía de 2 años» los dejan fuera antes las reglas del sitio (R-RULE-06, R-RULE-26); las otras 20,
+  // la voz del vendedor.
+  assert.deepEqual(dropped(report).filter(line => line.includes('voz del vendedor')), ['característica · voz del vendedor o frase de venta · 20']);
+  assert.equal(dropped(report).filter(line => /R-RULE-06|R-RULE-26/.test(line)).length, 2);
+  const table = fresh();
+  assert.equal(specificationsOf({ specs: [{ name: 'Nota', value: 'Más longitudes sintéticas sobre pedido' }] }, {}, new Set(), table.context).specifications, undefined);
+  assert.deepEqual(dropped(table.report), ['especificación · voz del vendedor o frase de venta · 1']);
+});
+
 test('un texto que rompe dos reglas se cuenta una vez, bajo la primera, y las cuentas de cada campo suman', () => {
   const { report, context } = fresh();
   const at160 = `${words(15)} sí`.padEnd(160, '.');

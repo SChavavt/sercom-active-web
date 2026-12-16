@@ -117,9 +117,11 @@ deja fuera.
 
 **La voz del vendedor.** Un texto en el que la tienda habla de sí misma o vende («nuestros guantes», «ofrecemos»,
 «tenemos», «el más vendido», «el favorito de…», «muy popular», «tienda en línea», «compra ahora», «envíos», «no busque
-más», «los mejores», «precio accesible», «llámanos») no describe el producto: se deja fuera entero, como cualquier texto
-que rompe una regla, y se cuenta bajo «voz del vendedor o frase de venta». Nunca se reescribe. La lista está en
-`SELLER_VOICE` de `scripts/importar/texto.mjs`.
+más», «los mejores», «precio accesible», «llámanos»), afirma lo que no se puede probar («el más rendidor», «Rendidor.»
+como frase entera, «único en el mercado», «los más cómodos del mercado», «número uno», «líder en», «inigualable»,
+«excelente calidad», «calidad premium», «garantía de por vida») o habla de lo que se pide aparte («sobre pedido», «bajo
+pedido») no describe el producto: se deja fuera entero, como cualquier texto que rompe una regla, y se cuenta bajo «voz
+del vendedor o frase de venta». Nunca se reescribe. La lista está en `SELLER_VOICE` de `scripts/importar/texto.mjs`.
 
 **Cada texto se cuenta una vez.** Un texto que rompe varias reglas se deja fuera una sola vez, bajo la primera que
 rompe, en este orden: caracteres rotos; lo que la configuración o la forma del campo deja fuera (una fila sin valor,
