@@ -700,6 +700,38 @@ test('R-RULE-06: «100 %» junto a un material de la lista cerrada es la composi
   await assertEachFails('R-RULE-06', ['<p>Algodón 100% garantizado</p>', '<p>Somos una empresa 100% algodón</p>']);
 });
 
+test('R-RULE-06: «100 %» pasa solo como composición: con el material pegado y, si el material va antes, sin otra afirmación después', async () => {
+  // Con el material antes, después del par solo puede ir el final del texto o del bloque, un signo, una conjunción, una
+  // cifra, una unidad u otro material.
+  const claims = [
+    '<p>Algodón 100% hipoalergénico</p>', '<p>Algodón 100% Hipoalergénico</p>', '<p>Bota de PVC 100% impermeable</p>',
+    '<p>Lente de policarbonato 100% contra impacto</p>', '<p>Cuero 100% garantía sintética de por vida</p>', '<p>Látex 100% natural</p>',
+    '<p>Anclaje sintético 100% de conexión</p>', '<p>Plástico 100% reciclable</p>', '<p>Guante de nitrilo al 100% resistente</p>',
+    '<p>Bota de PVC 100% <strong>impermeable</strong></p>',
+    // Límite: un adjetivo entre el material y «100 %» ya no es la composición pegada.
+    '<p>Tela de algodón natural 100%</p>',
+    // Un bloque no se pega al siguiente: «100 %» al final de uno y el material al principio del otro no son un par.
+    '<ul><li>Tela sintética 100%</li><li>algodón de prueba</li></ul>',
+  ];
+  for (const body of claims) {
+    const production = await scan({ 'pagina/index.html': page(body) });
+    assert.deepEqual([failedIds(production), warnedIds(production)], [[], ['R-RULE-06']], body);
+  }
+  // «100% garantizado» cuenta también por «100 %», no solo por «garantizado».
+  const guaranteed = await scan({ 'pagina/index.html': page('<p>Guante sintético 100% garantizado</p>') });
+  assert.ok(guaranteed.findings.some(finding => finding.id === 'R-RULE-06' && finding.level === 'WARN' && /100 ?%/.test(finding.message)), JSON.stringify(guaranteed.findings));
+  const compositions = [
+    '<p>Manga 100% Kevlar™ tejida</p>', '<p>Manga de Kevlar™ 100%</p>', '<p>Fabricado en 100% poliamida</p>', '<p>Suela 100% caucho</p>',
+    '<p>Pantalón 100% mezclilla</p>', '<p>Fibra 100% HPPE</p>', '<p>Tela 100% Lycra</p>', '<p>Hilo 100% fibra de vidrio</p>', '<p>Suela 100% PU</p>',
+    '<p>Lente 100% CR39</p>', '<p>Lente 100% CR-39</p>', '<p>Tela de algodón al 100%</p>', '<p>Tela compuesta 100 % por algodón</p>',
+    '<p>Tela de algodón 100%, lavable</p>', '<p>Tela de algodón 100%. Lavable</p>', '<p>Hilo de nylon 100% y poliéster</p>',
+    '<p>Tela de algodón 100% 12 oz</p>', '<p>Tela de algodón 100% de 12 oz</p>', '<p>Tela de algodón 100% poliéster</p>', '<p>Tela de poliéster 100% (sintética)</p>',
+    '<ul><li>Manga de Kevlar 100%</li><li>Talla sintética única</li></ul>', '<p>Hecha de PVC 100%</p>',
+    '<ul><li>Manga de Kevlar 100%</li><li>resistente al corte sintético</li></ul>', '<p>Manga de Kevlar 100%</p><p>tejida en prueba</p>',
+  ];
+  for (const body of compositions) assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+});
+
 // Las pruebas de R-RULE-14 tratan de la regla, no de los datos reales: parten del catálogo real vaciado (las mismas
 // categorías, todas en borrador, y ninguna ficha), así dan lo mismo con cualquier catálogo válido.
 const emptiedData = { ...data, catalog: emptiedCatalog(data.catalog) };

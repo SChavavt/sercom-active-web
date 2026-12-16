@@ -112,6 +112,17 @@ function visibleParts(html) {
   const attributes = attributesOf(body).filter(([name]) => TEXT_ATTRIBUTES.test(name)).map(([, value]) => value);
   return [body.replace(/<[^>]+>/g, ' '), ...attributes];
 }
+/**
+ * El texto visible por bloques (el ámbito `blocks`): el de `visibleText`, con cada bloque de la página (lo que separan
+ * las etiquetas que no son en línea) y cada atributo de texto en su propia línea, cada línea con un solo espacio entre
+ * palabras. Así una regla puede ver dónde termina un bloque («Manga de Kevlar 100%» antes de «<li>Talla única</li>»).
+ */
+function visibleBlocks(html) {
+  const body = withoutScripts(html);
+  const attributes = attributesOf(body).filter(([name]) => TEXT_ATTRIBUTES.test(name)).map(([, value]) => value);
+  const blocks = body.replace(INLINE_TAG, ' ').replace(/<[^>]+>/g, '\n');
+  return decodeEntities([blocks, ...attributes].join('\n')).split(/\r\n|\r|\n/).map(oneLine).filter(Boolean).join('\n');
+}
 // Elementos en línea: no separan palabras, así que «GI<span>SA</span>» se lee «GISA».
 const INLINE_TAG = /<\/?(?:a|abbr|b|bdi|bdo|cite|code|data|del|dfn|em|font|i|ins|kbd|mark|q|s|samp|small|span|strong|sub|sup|time|u|var|wbr)\b[^>]*>/gi;
 /** Texto visible con las etiquetas en línea retiradas sin dejar espacio. */
@@ -573,6 +584,8 @@ const withoutAllowed = text => FOLDED_ALLOWED_SENTENCES.reduce((rest, sentence) 
 // Ámbitos (`scope`). Salvo `raw`, todos están en forma comparable (`fold`: NFKC, sin caracteres invisibles y sin
 // acentos), así que un patrón escrito sin acentos también encuentra el texto acentuado o descompuesto.
 //   text    texto visible de cada página HTML, sin las frases permitidas
+//           (una regla con `byBlock` lo lee con cada bloque, lo que separan las etiquetas que no son en línea, y cada
+//           atributo de texto en su propia línea: `visibleBlocks`)
 //   joined  texto visible de cada página HTML con las etiquetas en línea retiradas sin dejar espacio, sin las frases permitidas
 //   words   lo que una persona podría llegar a leer: el texto visible, los demás atributos (data-*, enlaces con su
 //           %XX decodificado; el marcado que guardan se lee también sin sus etiquetas), los <script> en línea, las
@@ -596,8 +609,23 @@ const rule = (id, level, scope, pattern, title, doc) => ({ id, level, scope, pat
 const COMPOSITION_MATERIALS = Object.freeze([
   'algodón', 'poliéster', 'nylon', 'nailon', 'PVC', 'policarbonato', 'polipropileno', 'poliuretano', 'polietileno', 'Kevlar', 'aramida',
   'hule', 'látex', 'nitrilo', 'neopreno', 'vinilo', 'piel', 'cuero', 'lana', 'acrílico', 'spandex', 'elastano', 'acero', 'microfibra', 'plástico',
+  'poliamida', 'caucho', 'mezclilla', 'HPPE', 'Lycra', 'fibra de vidrio', 'PU', 'CR39', 'CR-39',
 ]);
-const COMPOSITION_MATERIAL = `(?:${COMPOSITION_MATERIALS.map(material => material.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()).join('|')})`;
+const COMPOSITION_MATERIAL = `(?:${COMPOSITION_MATERIALS.map(material => material.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[-\s]/g, match => (match === '-' ? '-' : '\\s'))).join('|')})`;
+// Un material con su marca registrada: «Kevlar®», o «Kevlar™», que se lee «KevlarTM».
+const MARKED_MATERIAL = `${COMPOSITION_MATERIAL}(?:®|tm)?`;
+// Las unidades que pueden seguir a «material 100 %» con su cifra («Algodón 100% 12 oz»).
+const COMPOSITION_UNITS = '(?:g|gr|grs|kg|oz|mm|cm|m|mts?|ml|l|lts?|cal|pulg|in|denier)';
+// «100 %» es la composición cuando el material lo sigue (con «de», «en» o «por» en medio, o sin nada: «100% algodón»,
+// «100 % por algodón») o cuando el material va justo antes (con «al» en medio o sin nada: «PVC 100%», «algodón al 100%»)
+// y después no se afirma otra cosa: el final del texto o del bloque, un signo, una conjunción, una cifra (también con
+// «de» delante: «algodón 100% de 12 oz»), una unidad u otro material. Los espacios no cruzan un salto de línea: en una
+// página, la regla lee cada bloque en su línea (`byBlock`), y lo que sigue en el bloque de abajo no es parte del par.
+const SAME_LINE_SPACE = '[^\\S\\n]';
+const MATERIAL_AFTER = `(?=${SAME_LINE_SPACE}*(?:(?:de|en|por)${SAME_LINE_SPACE}+)?${MARKED_MATERIAL}\\b)`;
+const MATERIAL_BEFORE = `\\b${MARKED_MATERIAL}${SAME_LINE_SPACE}?(?:al${SAME_LINE_SPACE})?`;
+const NOTHING_CLAIMED = `${SAME_LINE_SPACE}*(?:$|\\n|[.,;:!?()\\[\\]{}/…«»"'“”‘’–—-]|(?:y|o|e|u|ni)\\b|(?:de${SAME_LINE_SPACE}+)?\\d|${COMPOSITION_UNITS}\\b|${MARKED_MATERIAL}\\b)`;
+const NOT_A_COMPOSITION = `(?<!${MATERIAL_BEFORE})\\b100${SAME_LINE_SPACE}?%(?!${MATERIAL_AFTER})|(?<=${MATERIAL_BEFORE})\\b100${SAME_LINE_SPACE}?%(?!${MATERIAL_AFTER})(?!${NOTHING_CLAIMED})`;
 // Lo que dicen de las direcciones publicadas las reglas que leen `words` y `prose`.
 const PUBLISHED_ADDRESS_DOC = 'Un atributo cuyo valor es entero una dirección que publican los datos (los enlaces del fabricante de una marca de brands.json y, de una ficha aprobada, cada documento, la foto por dirección y la página de donde viene la foto) no se lee aquí: es una dirección del fabricante, no una frase del sitio. Se compara el valor entero, con sus entidades decodificadas, tal cual o con su %XX decodificado; una dirección que solo empieza como esa, que la contiene o que lleva algo más, la misma dirección en el texto, en un script, en un JSON o junto a otro texto en un atributo, y cualquier dirección del sitio se leen como siempre. Las reglas que leen el archivo tal cual o decodificado (la marca excluida, las marcas de los ejemplos, la dirección del negocio, los metadatos internos, las confirmaciones) leen también esas direcciones; el validador revisa antes las de cada ficha.';
 
@@ -931,9 +959,12 @@ export const RULES = [
     /\ba[ñn]os de experiencia\b|\bm[aá]s de \d+ a[ñn]os\b|\bdesde (?:19|20)\d{2}\b|\bISO 9001\b|\bl[ií]der(?:es)?\b|\bgarantizad[oa]s?\b|\bel mejor precio\b|\bempresa 100\s?%/i,
     'experiencia o liderazgo sin evidencia',
     'Años de experiencia, liderazgo y garantías no se afirman sin evidencia del negocio.'),
-  rule('R-RULE-06', strictInPreview, 'text', new RegExp(`\\bcertificad[oa]s?\\b|\\bcertificaci[oó]n(?:es)?\\b|\\bdistintivos?\\b|(?<!\\b${COMPOSITION_MATERIAL}[®™]?\\s?)\\b100\\s?%(?!\\s*(?:(?:de|en)\\s+)?${COMPOSITION_MATERIAL}\\b)`, 'i'),
+  rule('R-RULE-06', strictInPreview, 'text', /\bcertificad[oa]s?\b|\bcertificaci[oó]n(?:es)?\b|\bdistintivos?\b/i,
     'certificación o distintivo',
-    `Toda mención de certificación debe poder rastrearse a una evidencia. Producción: WARN. Vista previa: FAIL. «100 %» junto a un material de una lista cerrada es la composición del producto y no cuenta: antes del material, con «de» o «en» en medio o sin ellos («100% algodón», «100 % de PVC», «100% en policarbonato»), o después de él («PVC 100%»). Los materiales: ${COMPOSITION_MATERIALS.join(', ')}. Cualquier otro «100 %» sí cuenta («100% probado», «conexión al 100%», «100% hipoalergénico», «100% Dupont Kevlar»).`),
+    'Toda mención de certificación debe poder rastrearse a una evidencia. Producción: WARN. Vista previa: FAIL.'),
+  { ...rule('R-RULE-06', strictInPreview, 'text', new RegExp(NOT_A_COMPOSITION, 'i'),
+    'certificación o distintivo',
+    `«100 %» es una afirmación que debe poder rastrearse a una evidencia, salvo junto a un material de una lista cerrada, donde es la composición del producto y no cuenta. Producción: WARN. Vista previa: FAIL. Es la composición antes del material, con «de», «en» o «por» en medio o sin ellos («100% algodón», «100 % de PVC», «100 % por algodón»), o justo después de él, con «al» en medio o sin nada, si después no se afirma otra cosa: el final del texto o del bloque, un signo, una conjunción, una cifra, una unidad u otro material («PVC 100%.», «algodón al 100%, lavable», «algodón 100% de 12 oz»). Los materiales: ${COMPOSITION_MATERIALS.join(', ')}. Cualquier otro «100 %» sí cuenta («100% probado», «conexión al 100%», «100% hipoalergénico», «algodón 100% hipoalergénico», «PVC 100% impermeable», «100% Dupont Kevlar»).`), byBlock: true },
   rule('R-RULE-07', 'FAIL', 'words',
     /\boficial(?:es|mente)?\b|\bautorizad[oa]s?\b|\bdistribuidor(?:a|es|as)?\b|\bsucursal(?:es)?\b|\brepresentante(?:s)?\b/i,
     '«oficial», «autorizado», distribuidor, sucursal o representante',
@@ -1810,6 +1841,7 @@ export async function scanDist(directory, options = {}) {
     const shown = isHtml ? visibleText(raw) : '';
     const text = isHtml ? withoutAllowed(oneLine(fold(shown))) : '';
     const joined = isHtml ? withoutAllowed(joinedText(raw)) : '';
+    const blocks = isHtml ? fold(visibleBlocks(raw)).split('\n').map(line => withoutAllowed(oneLine(line))).join('\n') : '';
     // `words` junta lo que no es código (`visible`: texto, atributos, `content:` del CSS) y el código de los scripts.
     let readable;
     let visible;
@@ -1847,9 +1879,9 @@ export async function scanDist(directory, options = {}) {
 
     // Un mismo hallazgo (regla y texto encontrado) se informa una sola vez aunque lo encuentren varios ámbitos.
     const seen = new Set();
-    for (const { id, level, scope, pattern, title } of rules) {
+    for (const { id, level, scope, pattern, title, byBlock } of rules) {
       if ((scope === 'text' || scope === 'joined') && !isHtml) continue;
-      const haystack = id === 'R-RULE-04' && scope === 'text' ? normsText : scopes[scope];
+      const haystack = byBlock ? blocks : id === 'R-RULE-04' && scope === 'text' ? normsText : scopes[scope];
       for (const match of haystack.matchAll(globalPattern(pattern))) {
         const key = `${id}\u0000${oneLine(fold(match[0])).toLowerCase()}`;
         if (seen.has(key)) continue;
