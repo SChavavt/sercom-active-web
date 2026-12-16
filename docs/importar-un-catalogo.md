@@ -174,7 +174,7 @@ que la prueba de origen nombra una por una.
 | `saleUnits` | categoría del sitio → unidad de venta, para los productos cuyas categorías están todas en la tabla | `{ calzado: 'par' }` |
 | `placeholderPhotos` | fotos de relleno que no se usan: su sha256 o su dirección | `['https://fabricante.mx/sin-foto.png']` |
 | `retired` | productos que el negocio dejó de ofrecer, por código o por id, con su motivo | `[{ model: 'SIN-5', reason: 'Se dejó de ofrecer.' }]` |
-| `acknowledged` | hallazgos de la revisión de lo bajado que alguien revisó y están bien: la revisión, los productos que cubre (`products`, por dirección o código) o cuántas filas como máximo (`max`), y el motivo (20 caracteres o más, no solo signos) | `[{ check: 'paginas-sin-200', max: 3, reason: 'Productos que el fabricante retiró y todavía lista.' }]` |
+| `acknowledged` | hallazgos de la revisión de lo bajado que alguien revisó y están bien: la revisión, los productos que cubre (`products`, por dirección o por código, sin distinguir mayúsculas ni acentos) o cuántas filas como máximo (`max`), y el motivo (20 caracteres o más, no solo signos) | `[{ check: 'paginas-sin-200', max: 3, reason: 'Productos que el fabricante retiró y todavía lista.' }]` |
 
 Sin `documentLabels` ni `documentLabelsAsPublished`, los documentos bajados se dejan fuera (se cuentan) y la ficha
 lleva solo la página del producto.

@@ -312,3 +312,12 @@ test('solo se revisan las filas que se leen: las de otra marca del mismo sitio n
   rows[1].codes = rows[0].codes;
   assert.deepEqual(checks(auditRows(rows, { modelLabels: ['Código'], only: 'uvexInName' }).stops), ['codigo-principal-repetido']);
 });
+
+test('un reconocimiento nombra un código sin distinguir mayúsculas ni acentos, como el catálogo compara modelos', () => {
+  const rows = many(4);
+  rows[1].codes = [{ label: 'Código', value: 'SIN-100' }];
+  const acknowledge = products => auditRows(rows, { modelLabels: ['Código'], acknowledged: [{ check: 'codigo-principal-repetido', products, reason: 'Dos páginas sintéticas comparten el código; cada una lleva el suyo por su dirección.' }] });
+  for (const code of ['sin-100', 'Sin-100', ' SÍN-100 ']) assert.deepEqual(checks(acknowledge([code]).stops), [], code);
+  // Con otro signo es otro código, y no lo cubre.
+  assert.deepEqual(checks(acknowledge(['SIN100']).stops), ['codigo-principal-repetido']);
+});

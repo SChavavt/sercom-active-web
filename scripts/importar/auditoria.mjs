@@ -98,8 +98,9 @@ function* rowTexts(row) {
   for (const [i, variant] of listOf(row.variants).entries()) yield [`variants[${i}].label`, variant?.label];
 }
 
-/** Lo que identifica a una fila para reconocer un hallazgo: su dirección y su código principal. */
-const rowKeys = (row, settings) => [pageAddress(row.url), mainCode(row, settings)].filter(Boolean);
+/** Lo que identifica a una fila para reconocer un hallazgo: su dirección y su código principal (como el catálogo compara
+ * modelos: sin distinguir mayúsculas ni acentos). */
+const rowKeys = (row, settings) => [pageAddress(row.url), modelKey(mainCode(row, settings))].filter(Boolean);
 const short = (text, length = 120) => ([...text].length > length ? `${[...text].slice(0, length).join('')}…` : text);
 const describe = row => `${short(rowName(row), 80)} (${fixAddress(row.url)})`;
 
@@ -281,7 +282,7 @@ export function auditRows(rows, settings = {}) {
     let covered = false;
     let beyond = '';
     if (entry && Array.isArray(entry.products)) {
-      const named = new Set(entry.products.map(product => (String(product).startsWith('https://') ? pageAddress(product) : String(product))));
+      const named = new Set(entry.products.map(product => (String(product).startsWith('https://') ? pageAddress(product) : modelKey(product))));
       const outside = rowsFound.filter(row => !rowKeys(row, settings).some(key => named.has(key)));
       covered = outside.length === 0;
       if (!covered) beyond = `El reconocimiento de la configuración no lo cubre: la revisión encontró ${rowsFound.length} filas y el reconocimiento admite ${named.size} (los productos que nombra); fuera de él: ${outside.slice(0, EXAMPLES).map(describe).join(' · ')}.`;
