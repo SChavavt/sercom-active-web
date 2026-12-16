@@ -10,6 +10,7 @@
 // subcarpeta y un archivo «.json» cuyo nombre empieza con un punto (.msa.json) son un error: la compilación no los
 // leería y el sitio perdería esas fichas sin aviso. Un archivo «.json» que no es JSON válido es un error que lo
 // nombra. catalog.json se lee como siempre: si falta o no es JSON, la lectura falla con el error del programa.
+import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { importedFileLabel, IMPORTED_FOLDER, MANIFEST_SUFFIX, mergeCatalog } from '../src/lib/catalog-merge.mjs';
@@ -18,6 +19,58 @@ import { importedFileLabel, IMPORTED_FOLDER, MANIFEST_SUFFIX, mergeCatalog } fro
 export const CATALOG_FILE = 'src/data/catalog.json';
 /** La carpeta de los archivos importados, relativa a la carpeta del proyecto. */
 export const IMPORTED_DIRECTORY = `src/data/${IMPORTED_FOLDER}`;
+
+/** El archivo de una marca y su manifiesto, relativos a la carpeta del proyecto. */
+export const brandFile = brandId => `${IMPORTED_DIRECTORY}/${brandId}.json`;
+export const manifestFile = brandId => `${IMPORTED_DIRECTORY}/${brandId}${MANIFEST_SUFFIX}`;
+/** La huella de una ficha tal como se escribe: sha256 de su JSON. */
+export const recordChecksum = record => createHash('sha256').update(JSON.stringify(record)).digest('hex');
+
+/**
+ * Las fichas del archivo de una marca que el importador no escribió así: las que no están en su manifiesto y las que
+ * cambiaron desde que se escribieron. Sin manifiesto, ninguna está en él. La usan el importador, que se detiene antes
+ * de escribir (scripts/importar/orden.mjs), y el validador, que se detiene antes de compilar (`manifestErrors`).
+ * @param {any[]} products las fichas del archivo de la marca
+ * @param {{ records?: { id: string, sha256: string }[] } | null} manifest
+ * @param {string} brandId
+ * @returns {string[]} un mensaje por ficha
+ */
+export function handEdits(products, manifest, brandId) {
+  const entries = Array.isArray(manifest?.records) ? manifest.records : [];
+  const out = [];
+  for (const [index, record] of products.entries()) {
+    const id = typeof record?.id === 'string' ? record.id : `products[${index}]`;
+    const mine = entries.filter(entry => entry?.id === record?.id);
+    if (!mine.length) out.push(`El archivo se editó a mano: la ficha ${id} de ${brandFile(brandId)} no la escribió el importador (no está en ${manifestFile(brandId)}).`);
+    else if (!mine.some(entry => entry.sha256 === recordChecksum(record))) out.push(`El archivo se editó a mano: la ficha ${id} de ${brandFile(brandId)} cambió desde que el importador la escribió.`);
+  }
+  return out;
+}
+
+/** Qué hacer cuando el archivo de una marca se editó a mano: el mismo texto en el importador y en el validador. */
+export const handEditsWayOut = brandId => `Para seguir, quita esa edición o esa ficha de ${brandFile(brandId)} (o borra ${brandFile(brandId)} y ${manifestFile(brandId)}) y vuelve a correr la orden: una ficha importada no se corrige a mano, se corrige en el módulo de la marca (docs/importar-un-catalogo.md).`;
+
+/**
+ * Cada archivo importado frente a su manifiesto (`<brandId>.manifiesto.json`, junto a él): por cada archivo con alguna
+ * ficha que el importador no escribió así, un mensaje por ficha y después qué hacer. El brandId es el nombre del
+ * archivo, como lo escribe el importador. Un archivo sin lista de fichas no se compara: su error lo da la unión.
+ * @param {string} root
+ * @param {{ file: string, data: unknown }[]} files los archivos importados leídos (`readImportedFiles`)
+ * @returns {Promise<string[]>}
+ */
+export async function manifestErrors(root, files) {
+  const errors = [];
+  for (const { file, data } of files) {
+    const products = /** @type {any} */ (data)?.products;
+    if (!Array.isArray(products)) continue;
+    const brandId = file.slice(`${IMPORTED_DIRECTORY}/`.length, -'.json'.length);
+    let manifest = null;
+    try { manifest = JSON.parse(await readFile(join(root, manifestFile(brandId)), 'utf8')); } catch { manifest = null; }
+    const edited = handEdits(products, manifest, brandId);
+    if (edited.length) errors.push(...edited, handEditsWayOut(brandId));
+  }
+  return errors;
+}
 
 /**
  * Los archivos importados de la carpeta del proyecto `root`, leídos y sin unir: `{ file, data }` por cada «.json», con
@@ -67,13 +120,13 @@ export async function readImportedFiles(root) {
 /**
  * El catálogo unido de la carpeta del proyecto `root`: catalog.json y los archivos importados, con `mergeCatalog`.
  * `errors` lleva primero los de la carpeta y después los de la unión; el catálogo lleva lo que se pudo unir; `files`, la
- * ruta de cada archivo importado que se leyó.
+ * ruta de cada archivo importado que se leyó, e `imported`, cada uno con lo que se leyó (`readImportedFiles`).
  * @param {string} root
- * @returns {Promise<{ catalog: ReturnType<typeof mergeCatalog>['catalog'], errors: string[], files: string[] }>}
+ * @returns {Promise<{ catalog: ReturnType<typeof mergeCatalog>['catalog'], errors: string[], files: string[], imported: { file: string, data: unknown }[] }>}
  */
 export async function readCatalog(root) {
   const handWritten = JSON.parse(await readFile(join(root, CATALOG_FILE), 'utf8'));
   const { files, errors } = await readImportedFiles(root);
   const merged = mergeCatalog(handWritten, files);
-  return { catalog: merged.catalog, errors: [...errors, ...merged.errors], files: files.map(entry => entry.file) };
+  return { catalog: merged.catalog, errors: [...errors, ...merged.errors], files: files.map(entry => entry.file), imported: files };
 }

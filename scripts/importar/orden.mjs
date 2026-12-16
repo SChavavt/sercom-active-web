@@ -12,16 +12,17 @@
 //
 // El manifiesto (`<brandId>.manifiesto.json`) dice qué fichas escribió el importador y la huella de cada una tal como
 // la escribió. Al empezar, una ficha del archivo de la marca que no está en el manifiesto, o cuya huella cambió, detiene
-// la corrida: el archivo se editó a mano, y la corrida no lo pisa sin decirlo.
+// la corrida: el archivo se editó a mano, y la corrida no lo pisa sin decirlo. `npm run validate:catalog` hace la misma
+// comparación, con el mismo mensaje, antes de compilar (scripts/catalog-files.mjs).
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { MANIFEST_SUFFIX, mergeCatalog } from '../../src/lib/catalog-merge.mjs';
+import { mergeCatalog } from '../../src/lib/catalog-merge.mjs';
 import { photoSourceErrors, validateCatalog } from '../../src/lib/catalog-policy.mjs';
-import { CATALOG_FILE, IMPORTED_DIRECTORY, readImportedFiles } from '../catalog-files.mjs';
+import { brandFile, CATALOG_FILE, handEdits, handEditsWayOut, IMPORTED_DIRECTORY, manifestFile, readImportedFiles, recordChecksum } from '../catalog-files.mjs';
 import { reviewCatalogText } from '../catalog-text.mjs';
 import { checkProductPhotos, PHOTO_FOLDER } from '../product-photos.mjs';
 import { validateModule } from './ajustes.mjs';
@@ -41,40 +42,17 @@ const EXAMPLES_FILE = 'src/data/preview/example-products.json';
 /** Cuántas fotos se convierten a la vez. */
 const PHOTO_WORKERS = 4;
 
-/** El archivo de la marca y su informe, relativos a la carpeta del proyecto. */
-export const brandFile = brandId => `${IMPORTED_DIRECTORY}/${brandId}.json`;
+/** El informe de una marca, relativo a la carpeta del proyecto. El archivo de la marca, su manifiesto, la huella de una
+ * ficha y la comparación del archivo con su manifiesto están en scripts/catalog-files.mjs: el validador los usa también. */
+export { brandFile, manifestFile, recordChecksum, handEdits };
 export const reportFile = brandId => `${IMPORTED_DIRECTORY}/${brandId}.informe.md`;
 /** El texto del archivo de una marca: JSON con dos espacios y un salto de línea al final. */
 export const fileText = (brandId, products) => `${JSON.stringify({ schemaVersion: 1, brandId, products }, null, 2)}\n`;
-/** El manifiesto de una marca, relativo a la carpeta del proyecto. */
-export const manifestFile = brandId => `${IMPORTED_DIRECTORY}/${brandId}${MANIFEST_SUFFIX}`;
-/** La huella de una ficha tal como se escribe: sha256 de su JSON. */
-export const recordChecksum = record => createHash('sha256').update(JSON.stringify(record)).digest('hex');
 /** Una entrada del manifiesto: el id de la ficha, su página y su huella. */
 const manifestEntry = record => ({ id: record.id, page: pageAddress(record?.source?.url), sha256: recordChecksum(record) });
 /** El texto del manifiesto de una marca, con sus entradas ordenadas por id y por huella. */
 export const manifestText = (brandId, entries) => `${JSON.stringify({ schemaVersion: 1, brandId, records: [...entries]
   .sort((a, b) => (a.id !== b.id ? (a.id < b.id ? -1 : 1) : a.sha256 < b.sha256 ? -1 : a.sha256 > b.sha256 ? 1 : 0)) }, null, 2)}\n`;
-
-/**
- * Las fichas del archivo de una marca que el importador no escribió así: las que no están en su manifiesto y las que
- * cambiaron desde que se escribieron. Sin manifiesto, ninguna está en él.
- * @param {any[]} products las fichas del archivo de la marca
- * @param {{ records?: { id: string, sha256: string }[] } | null} manifest
- * @param {string} brandId
- * @returns {string[]} un mensaje por ficha
- */
-export function handEdits(products, manifest, brandId) {
-  const entries = Array.isArray(manifest?.records) ? manifest.records : [];
-  const out = [];
-  for (const [index, record] of products.entries()) {
-    const id = typeof record?.id === 'string' ? record.id : `products[${index}]`;
-    const mine = entries.filter(entry => entry?.id === record?.id);
-    if (!mine.length) out.push(`El archivo se editó a mano: la ficha ${id} de ${brandFile(brandId)} no la escribió el importador (no está en ${manifestFile(brandId)}).`);
-    else if (!mine.some(entry => entry.sha256 === recordChecksum(record))) out.push(`El archivo se editó a mano: la ficha ${id} de ${brandFile(brandId)} cambió desde que el importador la escribió.`);
-  }
-  return out;
-}
 
 /** El principio del nombre de la carpeta temporal de una corrida: la marca y la carpeta del proyecto. */
 const workPrefix = (root, brandId) => `importar-${brandId}-${createHash('sha256').update(resolve(root)).digest('hex').slice(0, 12)}-`;
@@ -204,7 +182,7 @@ export async function importBrand({ root, brandId, folder, simulate = false, acc
   if (existing) {
     const edited = handEdits(existing.products, manifest, brandId);
     if (edited.length) {
-      return stop([...edited, `Para seguir, quita esa edición o esa ficha de ${own} (o borra ${own} y ${manifestFile(brandId)}) y vuelve a correr la orden: una ficha importada no se corrige a mano, se corrige en el módulo de la marca (docs/importar-un-catalogo.md).`], brand);
+      return stop([...edited, handEditsWayOut(brandId)], brand);
     }
   }
 

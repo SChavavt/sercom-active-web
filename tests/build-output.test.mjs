@@ -28,7 +28,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { allElements, hasClass, parseHtml, textOf } from '../scripts/check-markup.mjs';
-import { CATALOG_FILE, IMPORTED_DIRECTORY } from '../scripts/catalog-files.mjs';
+import { CATALOG_FILE, IMPORTED_DIRECTORY, manifestFile, recordChecksum } from '../scripts/catalog-files.mjs';
 import { scanDist } from '../scripts/scan-dist.mjs';
 import { PHOTO_FOLDER } from '../scripts/product-photos.mjs';
 import { IMPORTED_FILE_KEYS, IMPORTED_SCHEMA_VERSION, mergeCatalog } from '../src/lib/catalog-merge.mjs';
@@ -203,7 +203,7 @@ async function buildProject(site, name, outDir) {
 /**
  * Una copia del proyecto en `site` para compilarla con datos sintéticos: src/, public/, scripts/ (el validador),
  * research/ (el registro que lee el validador) y la configuración, con node_modules enlazado. Su catalog.json es
- * `HAND_WRITTEN`, su carpeta de importados lleva solo `IMPORTED_DATA` (los .json que tenga el repositorio no se copian;
+ * `HAND_WRITTEN`, su carpeta de importados lleva solo `IMPORTED_DATA` y su manifiesto (los .json que tenga el repositorio no se copian;
  * la nota LEEME.md sí, y no se lee) y su carpeta de fotos lleva solo las fotos que usa el catálogo sintético: el
  * validador rechaza un archivo que ninguna ficha aprobada usa, y las del repositorio, que pueden ser miles, no se copian.
  */
@@ -219,6 +219,9 @@ async function copyProject(site) {
   await writeFile(join(site, CATALOG_FILE), JSON.stringify(HAND_WRITTEN));
   await mkdir(join(site, IMPORTED_DIRECTORY), { recursive: true });
   await writeFile(join(site, IMPORTED_FILE), JSON.stringify(IMPORTED_DATA));
+  // Con su manifiesto, como lo escribe el importador: el validador compara el archivo con él antes de compilar.
+  const written = JSON.parse(JSON.stringify(IMPORTED_DATA)).products;
+  await writeFile(join(site, manifestFile(BRAND.id)), JSON.stringify({ schemaVersion: 1, brandId: BRAND.id, records: written.map(record => ({ id: record.id, page: record.source?.url, sha256: recordChecksum(record) })) }));
   await mkdir(join(site, PHOTO_FOLDER), { recursive: true });
   for (const file of new Set(HAND_WRITTEN.products.map(product => product.image?.file).filter(Boolean))) await cp(join(photos, file), join(site, PHOTO_FOLDER, file));
 }

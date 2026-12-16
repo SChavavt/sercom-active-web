@@ -319,7 +319,9 @@ texto ya no sería el del fabricante. Si hace falta ese producto con otras palab
   como estaba mientras convierte las fotos; la siguiente corrida quita primero lo que dejó (los archivos
   `.importando` y su carpeta temporal), lo dice en la primera línea y escribe lo que faltó.
 - **El manifiesto.** Junto al archivo de la marca el importador escribe `src/data/importado/<brandId>.manifiesto.json`:
-  el id de cada ficha que escribió, su página y la huella (sha256) de la ficha tal como la escribió. El sitio no lo lee.
+  el id de cada ficha que escribió, su página y la huella (sha256) de la ficha tal como la escribió. El sitio no lo lee; `npm run validate:catalog` (y con él
+  `npm run check` y `npm run build`) compara cada archivo de una marca con su manifiesto y se detiene con el mismo mensaje
+  y la misma salida.
   Al empezar, una ficha del archivo de la marca que no está en el manifiesto, o cuya huella cambió, detiene la corrida
   y la nombra: «El archivo se editó a mano: la ficha … no la escribió el importador» o «… cambió desde que el
   importador la escribió». La salida: quitar esa edición o esa ficha del archivo (o borrar el archivo de la marca y su

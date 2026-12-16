@@ -4,13 +4,15 @@
 // foto en su línea. Los pasos están en `validateProject`, que recibe la carpeta del proyecto: así las pruebas lo corren
 // sobre una carpeta temporal, con sus propios datos y fotos. El catálogo que revisa es el que ve la compilación:
 // catalog.json unido a los archivos del importador de src/data/importado/ (`readCatalog`, scripts/catalog-files.mjs).
+// Cada archivo importado se compara además con su manifiesto: una ficha que no está en él, o que cambió, se editó a
+// mano y detiene la validación con el mensaje y la salida del importador (`manifestErrors`).
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateCatalog, getPublishedProducts, getRetiredProducts, isWithdrawn, photoSourceErrors } from '../src/lib/catalog-policy.mjs';
 import { isImported } from '../src/lib/catalog-merge.mjs';
 import { crossCheckBrands, MANUFACTURER_LINK_LABELS, registryPortalErrors, validateExampleProducts } from '../src/lib/site-data-core.mjs';
-import { CATALOG_FILE, readCatalog } from './catalog-files.mjs';
+import { CATALOG_FILE, manifestErrors, readCatalog } from './catalog-files.mjs';
 import { reviewCatalogText } from './catalog-text.mjs';
 import { checkProductPhotos, PHOTO_FOLDER } from './product-photos.mjs';
 
@@ -113,10 +115,11 @@ export async function validateProject(root, { listWithoutPhoto = false } = {}) {
   const [merged, registry, brands, examples] = await Promise.all([
     readCatalog(root), read(DATA_FILES.registry), read(DATA_FILES.brands), read(DATA_FILES.examples),
   ]);
-  // Primero, lo que impidió unir un archivo importado o una ficha suya; después, las demás revisiones sobre lo que sí
-  // se unió.
+  // Primero, lo que impidió unir un archivo importado o una ficha suya; después, cada archivo importado frente a su
+  // manifiesto, con el mensaje y la salida del importador (una ficha que el importador no escribió así se editó a mano,
+  // scripts/catalog-files.mjs); después, las demás revisiones sobre lo que sí se unió.
   const { catalog, files } = merged;
-  const errors = [...merged.errors, ...validateCatalog(catalog, registry)];
+  const errors = [...merged.errors, ...await manifestErrors(root, merged.imported), ...validateCatalog(catalog, registry)];
   // El texto de cada ficha, en cualquier estado, frente a las reglas de redacción del escáner (catalog-text.mjs).
   errors.push(...reviewCatalogText(catalog, { registry, brands, examples }));
   // Los archivos de las fotografías: solo los de fichas aprobadas, con su formato, medidas y peso (product-photos.mjs).
