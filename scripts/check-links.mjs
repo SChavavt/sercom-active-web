@@ -187,7 +187,6 @@ function anchorIds(parsed) {
 // Clasificación de direcciones
 // ---------------------------------------------------------------------------------------------------
 
-/** Equipo local o red privada: nunca es un destino válido en un sitio publicado. */
 /** Los textos de un valor JSON, en su orden (los de las listas y los valores de los objetos; las claves no). */
 function jsonStrings(value) {
   if (typeof value === 'string') return [value];
@@ -196,6 +195,7 @@ function jsonStrings(value) {
   return [];
 }
 
+/** Equipo local o red privada: nunca es un destino válido en un sitio publicado. */
 export function isLocalHost(hostname) {
   const host = String(hostname).toLowerCase().replace(/^\[|\]$/g, '');
   return host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host === '0.0.0.0' || host === '::1' || host === '::'

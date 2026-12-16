@@ -127,7 +127,7 @@ const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
   } from '../lib/catalog-filters.mjs';
   import { messageOf } from '../lib/contact-core.mjs';
   import { completePageLink } from '../lib/page-link.mjs';
-  import { pageCount, pageSlice, pagerItemClass, pagerSentence, pagerSequence } from '../lib/pagination.mjs';
+  import { formatCount, pageCount, pageSlice, pagerItemClass, pagerSentence, pagerSequence } from '../lib/pagination.mjs';
   import { cardFields } from '../lib/product-card.mjs';
   import { SEARCH_PARAM, displayQuery, isActiveQuery, orderResults, resultSummary, resultSummaryParts, searchText } from '../lib/search.mjs';
 
@@ -453,12 +453,15 @@ const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
     }
   }
 
-  /** El número de cada opción: en modo resultados, el de todo el índice; en modo listado, el que imprimió la compilación. */
+  /**
+   * El número de cada opción: en modo resultados, el de todo el índice, con la coma de los miles desde 1,000 como lo
+   * imprime CheckRow (`formatCount`); en modo listado, el que imprimió la compilación.
+   */
   function writeOptionCounts(optionCounts: ReturnType<typeof applyCatalogState>['optionCounts'] | null) {
     boxes.forEach((box, index) => {
       const cells = compiledCounts[index];
       const n = optionCounts ? optionCounts[box.name as keyof CatalogFilters]?.[box.value] ?? 0 : null;
-      if (cells.value) cells.value.textContent = n === null ? cells.valueText : String(n);
+      if (cells.value) cells.value.textContent = n === null ? cells.valueText : formatCount(n);
       if (cells.text) cells.text.textContent = n === null ? cells.textText : resultSummary(n);
     });
   }

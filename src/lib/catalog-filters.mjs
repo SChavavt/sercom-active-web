@@ -142,14 +142,14 @@ export function emptyFilters() {
 
 /**
  * La página de un valor de `pagina`: un entero escrito con cifras, sin signo ni ceros delante, de 2 en adelante; 1 con
- * cualquier otra cosa («1», «0», «-3», «2.5», «02», «dos», vacío). Las cifras de más de un millón cuentan como un millón:
- * la página que no existe se lleva a la última al mostrar los resultados (`clampPage`).
+ * cualquier otra cosa («1», «0», «-3», «2.5», «02», «dos», vacío). Un número de más de un millón, por largo que sea,
+ * cuenta como un millón: la página que no existe se lleva a la última al mostrar los resultados (`clampPage`).
  * @param {unknown} value
  * @returns {number}
  */
 export function pageParam(value) {
-  if (typeof value !== 'string' || !/^[1-9]\d{0,6}$/.test(value)) return 1;
-  return Math.min(Math.max(1, Number(value)), 1000000);
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return 1;
+  return value.length > 7 ? 1000000 : Math.min(Number(value), 1000000);
 }
 
 /**

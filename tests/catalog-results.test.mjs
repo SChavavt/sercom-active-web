@@ -23,7 +23,8 @@ test('la página de los resultados se lee de «pagina»: un entero de 2 en adela
   // Sin búsqueda ni filtros también se lee (la página fija del catálogo es otra dirección: catalogHref no la escribe).
   assert.equal(parseCatalogState('?pagina=5').page, 5);
   // Una cifra enorme cuenta como un millón; al mostrarla se lleva a la última página (clampPage).
-  assert.equal(parseCatalogState('?q=a&pagina=99999999999').page, 1);
+  assert.equal(parseCatalogState('?q=a&pagina=99999999999').page, 1000000);
+  assert.equal(pageParam('9'.repeat(400)), 1000000);
   assert.equal(pageParam('9999999'), 1000000);
   assert.equal(pageParam('1000000'), 1000000);
   for (const value of [undefined, null, 3, {}, []]) assert.equal(pageParam(value), 1, String(value));
