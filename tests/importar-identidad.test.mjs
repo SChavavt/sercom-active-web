@@ -220,3 +220,19 @@ test('el código se compara como lo compara el validador del catálogo', () => {
     assert.equal(modelKey(a) === modelKey(b), errors.some(error => error.includes('modelo vacío o duplicado')), `${a} / ${b}`);
   }
 });
+
+test('la configuración retiene un producto por código o por dirección, con su motivo: no se importa, el informe lo lista y su ficha de antes no se conserva', () => {
+  const reason = 'Sus variantes llevan los códigos de otro producto sintético.';
+  const rows = [row(1), row(2), row(3)];
+  const result = run(rows, { hold: [{ model: 'sin-200', reason }, { url: `${SITE}/producto-sintetico/?p=3`, reason: 'Página sintética que alguien tiene que revisar.' }] });
+  assert.deepEqual(result.records.map(record => record.id), ['golden-eagle-sin-100']);
+  assert.deepEqual(result.report.held.map(entry => [entry.url, entry.reason]), [
+    [`${SITE}/producto-sintetico/?p=2`, `la configuración lo retiene: ${reason}`],
+    [`${SITE}/producto-sintetico/?p=3`, 'la configuración lo retiene: Página sintética que alguien tiene que revisar.'],
+  ]);
+  // Una ficha de antes de un producto retenido no se conserva: no se publica mientras está retenido.
+  const before = run(rows);
+  const again = run(rows, { hold: [{ model: 'SIN-200', reason }] }, { existing: { products: before.records } });
+  assert.deepEqual(again.records.map(record => record.id), ['golden-eagle-sin-100', 'golden-eagle-sin-300']);
+  assert.deepEqual(again.report.kept, []);
+});

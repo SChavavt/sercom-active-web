@@ -6,7 +6,8 @@
 // ninguna de las diez categorías del sitio (un detector de humo, tres absorbentes industriales, dos bebidas de
 // hidratación). Unos productos van en otras categorías que las de su tabla (`productCategories`): la careta para
 // soldador en soldadura, las micas de reemplazo solo en ojos y cara, el juego de protector facial con cabezal también en
-// ojos y cara, y la visera y el cubrenuca para casco también en cabeza. No necesita lector.
+// ojos y cara, y la visera y el cubrenuca para casco también en cabeza. Un producto se retiene (`hold`): sus variantes
+// llevan los códigos de otro producto de la tienda. No necesita lector.
 export const settings = {
   approvedOn: '2026-11-23',
   modelLabels: ['SKU'],
@@ -75,6 +76,9 @@ export const settings = {
     SC1013: ['cabeza', 'ropa'],
     SR1040: ['cabeza', 'ropa'],
   },
+  hold: [
+    { model: 'SR1077', reason: 'Sus variantes llevan los códigos de SR1076, otro producto de la tienda; no se publica con los códigos de otro producto mientras la tienda no los corrija.' },
+  ],
   nameFrom: 'title',
   variantSpecs: ['Color', 'Talla', 'Color / Talla', 'Sabor', 'Longitud', 'Capacidad'],
   dropSpecValuesStartingWith: ['Elige una opción'],

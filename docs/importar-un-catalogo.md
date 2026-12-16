@@ -150,6 +150,7 @@ que la prueba de origen nombra una por una.
 | `titleCodeLabel` | la etiqueta de `codes` que la revisión compara con el título, para avisar cuando difieren | `'SKU'` |
 | `only` | una clave de la fila que debe tener valor para que la fila se lea; las demás son «de otra marca del mismo sitio» | `'uvexInName'` |
 | `skip` | páginas que la configuración deja fuera, por código o por dirección, cada una con su motivo | `[{ model: 'SIN-0', reason: 'Es una página de relleno.' }]` |
+| `hold` | productos que no se importan hasta que alguien decida (sus datos bajados están mal), por código o por dirección, cada uno con su motivo: el informe los lista entre los retenidos y su ficha de antes no se conserva | `[{ model: 'SIN-8', reason: 'Sus variantes llevan los códigos de otro producto.' }]` |
 | `categories` | la tabla de categorías: nombre del fabricante → `{ categoryIds, noun?, alone? }`, `null` (no decide: otro nombre del producto decide) o `'out'` (fuera de las diez categorías) | `{ Guantes: { categoryIds: ['manos'], noun: 'Guante' }, Accesorios: null, Detectores: 'out' }` |
 | `defaultCategoryIds` | las categorías de todos los productos cuando las páginas no tienen ninguna | `['ropa']` |
 | `productCategoryIds` | las categorías de un producto cuya página no tiene ninguna, por código o por dirección | `{ 'SIN-3': ['manos'] }` |

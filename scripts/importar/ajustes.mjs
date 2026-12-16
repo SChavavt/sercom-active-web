@@ -27,6 +27,7 @@ export const SETTINGS_KEYS = Object.freeze({
   titleCodeLabel: 'la etiqueta de codes que se compara con el título: el informe avisa cuando es distinta',
   only: 'una clave de la fila que debe tener un valor para que la fila se lea (las demás son de otra marca del mismo sitio)',
   skip: 'páginas que no son productos, por código o por dirección, cada una con su motivo',
+  hold: 'productos que no se importan hasta que alguien decida (sus datos bajados están mal), por código o por dirección, cada uno con su motivo: el informe los lista entre los retenidos y su ficha de antes no se conserva',
   categories: 'la tabla de categorías: nombre del fabricante → categorías del sitio, null (no decide) u «out» (fuera de las diez)',
   defaultCategoryIds: 'las categorías de todos los productos de la marca, cuando sus páginas no tienen ninguna',
   productCategoryIds: 'las categorías de un producto, por código o por dirección, cuando su página no tiene ninguna',
@@ -125,18 +126,22 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
     if (!isText(code)) say(key, 'debe ser el código, un texto.');
   });
   for (const key of ['titleCodeLabel', 'only']) if (key in settings && !isText(settings[key])) say(key, 'debe ser un texto.');
-  if ('skip' in settings) {
-    if (!Array.isArray(settings.skip)) say('skip', 'debe ser una lista de { model o url, reason }.');
-    else settings.skip.forEach((entry, i) => {
-      const key = `skip[${i}]`;
+  // Una lista de productos por código o por dirección, cada uno con su motivo (`skip` y `hold`).
+  const checkProductList = (name, why) => {
+    if (!(name in settings)) return;
+    if (!Array.isArray(settings[name])) return say(name, 'debe ser una lista de { model o url, reason }.');
+    settings[name].forEach((entry, i) => {
+      const key = `${name}[${i}]`;
       if (!isRecord(entry)) return say(key, 'debe ser un objeto { model o url, reason }.');
-      for (const name of Object.keys(entry)) if (!['model', 'url', 'reason'].includes(name)) say(`${key}.${name}`, 'clave desconocida; usa model o url, y reason.');
+      for (const field of Object.keys(entry)) if (!['model', 'url', 'reason'].includes(field)) say(`${key}.${field}`, 'clave desconocida; usa model o url, y reason.');
       if (('model' in entry) === ('url' in entry)) say(key, 'lleva model o url, uno de los dos.');
       if ('model' in entry && !isText(entry.model)) say(`${key}.model`, 'debe ser un texto.');
       if ('url' in entry && !isHttps(entry.url)) say(`${key}.url`, 'debe ser la dirección https de la página.');
-      if (!isText(entry.reason)) say(`${key}.reason`, 'falta el motivo; escribe por qué esa página no es un producto.');
+      if (!isText(entry.reason)) say(`${key}.reason`, `falta el motivo; escribe ${why}.`);
     });
-  }
+  };
+  checkProductList('skip', 'por qué esa página no es un producto');
+  checkProductList('hold', 'por qué ese producto no se importa todavía');
 
   let nouns = 0;
   if ('categories' in settings) checkMap('categories', (key, _name, entry) => {

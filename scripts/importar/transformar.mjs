@@ -122,6 +122,10 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     const { model, problem: modelProblem } = modelOf(row, settings, url, leaks);
     const byModel = model !== undefined && listOf(settings.skip).find(item => item.model !== undefined && modelKey(item.model) === modelKey(model));
     if (byModel) { report.omitted.push(entry(`la configuración la deja fuera: ${byModel.reason}`)); deliberatelyOut.add(pageAddress(url)); continue; }
+    // Un producto que la configuración retiene: no se importa, se lista entre los retenidos y su ficha de antes no se
+    // conserva (no se publica mientras alguien no decida).
+    const hold = listOf(settings.hold).find(item => (item.url !== undefined ? pageAddress(item.url) === pageAddress(url) : model !== undefined && modelKey(item.model) === modelKey(model)));
+    if (hold) { report.held.push(entry(`la configuración lo retiene: ${hold.reason}`)); deliberatelyOut.add(pageAddress(url)); continue; }
     const categories = categoriesOf(row, settings, model, url);
     for (const name of categories.names) {
       const table = settings.categories ?? {};

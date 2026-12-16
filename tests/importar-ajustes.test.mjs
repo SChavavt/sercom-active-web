@@ -24,7 +24,7 @@ test('una configuración completa y correcta no da errores', () => {
     dropSpecValuesStartingWith: ['Elige una opción'], variantLabels: { njhv: 'Naranja' }, codeAsLabel: true,
     variantsNotOffered: [{ attribute: 'Estado', value: 'Descontinuado' }], documentLabels: { one: 'Ficha técnica (PDF)', several: 'Ficha técnica: {nombre} (PDF)' },
     saleUnits: { calzado: 'par' }, placeholderPhotos: ['a'.repeat(64), 'https://fabricante-sintetico.invalid/sin-foto.png'],
-    retired: [{ model: 'SIN-5', reason: 'El negocio dejó de ofrecerlo.' }], acknowledged: [{ check: 'paginas-sin-200', max: 3, reason: 'Páginas que el fabricante retiró.' }, { check: 'misma-foto', products: ['SIN-1', 'https://fabricante-sintetico.invalid/p/2'], reason: 'Es la foto de la familia sintética.' }],
+    retired: [{ model: 'SIN-5', reason: 'El negocio dejó de ofrecerlo.' }], hold: [{ model: 'SIN-8', reason: 'Sus variantes son de otro producto.' }, { url: 'https://fabricante-sintetico.invalid/p/8', reason: 'Página sintética en revisión.' }], acknowledged: [{ check: 'paginas-sin-200', max: 3, reason: 'Páginas que el fabricante retiró.' }, { check: 'misma-foto', products: ['SIN-1', 'https://fabricante-sintetico.invalid/p/2'], reason: 'Es la foto de la familia sintética.' }],
   }), []);
   // Cada clave que acepta está documentada.
   assert.ok(Object.values(SETTINGS_KEYS).every(text => typeof text === 'string' && text.length > 10));
@@ -34,6 +34,9 @@ test('una clave desconocida es un error que la nombra, también dentro de una en
   assert.deepEqual(errorsOf({ ...base, modelLabel: ['Código'] }), ['settings.modelLabel: clave desconocida; las claves de la configuración están en docs/importar-un-catalogo.md.']);
   assert.match(errorsOf({ ...base, categories: { Guantes: { categoryIds: ['manos'], nombre: 'Guante' } } }).join('\n'), /settings\.categories\["Guantes"\]\.nombre: clave desconocida/);
   assert.match(errorsOf({ ...base, skip: [{ model: 'SIN-1', motivo: 'x' }] }).join('\n'), /settings\.skip\[0\]\.motivo: clave desconocida/);
+  assert.match(errorsOf({ ...base, hold: [{ model: 'SIN-1', motivo: 'x' }] }).join('\n'), /settings\.hold\[0\]\.motivo: clave desconocida/);
+  assert.match(errorsOf({ ...base, hold: [{ model: 'SIN-1' }] }).join('\n'), /settings\.hold\[0\]\.reason: falta el motivo/);
+  assert.match(errorsOf({ ...base, hold: [{ model: 'SIN-1', url: 'https://fabricante-sintetico.invalid/p/1', reason: 'Motivo sintético.' }] }).join('\n'), /settings\.hold\[0\]: lleva model o url, uno de los dos/);
   assert.match(errorsOf({ ...base, acknowledged: [{ check: 'paginas-sin-200', reason: 'Revisado.', productos: ['x'] }] }).join('\n'), /settings\.acknowledged\[0\]\.productos: clave desconocida/);
 });
 
