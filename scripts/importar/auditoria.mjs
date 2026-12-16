@@ -7,9 +7,10 @@
 //   - el mismo juego de códigos de variante en dos productos o más (el lector tomó el bloque de otro producto);
 //   - más del 2 % de los productos con códigos de variante cuyo juego entero es de otro producto: ninguno empieza con un
 //     código propio y todos empiezan con un código de un mismo producto distinto (los juegos rotaron entre productos);
-//   - más del 2 % de las tablas de especificaciones que no cuadran (la tabla corrida): una fila sin nombre; un valor que
-//     es el nombre de una fila de la marca, aunque otros productos publiquen el mismo par; un nombre que lleva dos filas
-//     o más; o una fila de normas de la configuración cuyo valor no lleva una cifra;
+//   - más del 2 % de las tablas de especificaciones que no cuadran (la tabla corrida): una fila sin nombre (salvo la
+//     tabla vacía: una sola fila sin nombre con «N/A»); un valor que es el nombre de una fila de la marca, aunque otros
+//     productos publiquen el mismo par; un nombre que lleva dos filas o más; o una fila de normas de la configuración
+//     cuyo valor no lleva una cifra;
 //   - más del 5 % de las páginas que no respondieron 200;
 //   - dos productos con el mismo código principal, comparado como el catálogo compara modelos.
 // Lo demás es un aviso, con hasta cinco ejemplos. La configuración de una marca puede reconocer un hallazgo que alguien
@@ -172,20 +173,23 @@ export function auditRows(rows, settings = {}) {
   }
   const normRows = new Set(listOf(settings.normSpecs));
   // Una fila corrida (la tabla se leyó nombre con nombre y valor con valor, o corrida una fila):
-  //   - sin nombre;
+  //   - sin nombre, salvo la tabla vacía: una sola fila, sin nombre, con un texto de relleno («N/A»), que no tiene con
+  //     qué correrse (la página publica la tabla sin nada; la fila no se importa);
   //   - su valor es el nombre de una fila de la marca, lo use un producto o muchos, y aunque otros productos publiquen
   //     el mismo par: un lector que se equivoca siempre igual repite el par en cada tabla que corre;
   //   - su nombre lleva dos filas o más («Material: Lona Ancho: 40 mm»): es el valor de la fila de antes;
   //   - es una fila de normas de la configuración (`normSpecs`) y su valor no lleva una cifra: una norma siempre la lleva.
-  const shiftedSpec = spec => {
+  const shiftedSpec = (spec, table) => {
     const name = textOf(spec?.name).trim();
     const value = textOf(spec?.value).trim();
-    return !name || rowNameUse.has(value) || SEVERAL_ROWS.test(name) || (normRows.has(name) && !/\p{N}/u.test(value));
+    if (!name) return !(table.length === 1 && isPlaceholderText(value));
+    return rowNameUse.has(value) || SEVERAL_ROWS.test(name) || (normRows.has(name) && !/\p{N}/u.test(value));
   };
+  const shiftedRows = row => listOf(row.specs).filter((spec, _, table) => shiftedSpec(spec, table));
   const withTable = read.filter(row => listOf(row.specs).length);
-  const shifted = withTable.filter(row => listOf(row.specs).some(shiftedSpec));
+  const shifted = withTable.filter(row => shiftedRows(row).length);
   add('tablas-que-no-cuadran', shifted.map(row => [row]), withTable.length, withTable.length > 0 && shifted.length / withTable.length > MAX_SHIFTED_TABLES,
-    ([row]) => `${describe(row)}: ${listOf(row.specs).filter(shiftedSpec).slice(0, 2)
+    ([row]) => `${describe(row)}: ${shiftedRows(row).slice(0, 2)
       .map(spec => `«${short(textOf(spec?.name), 40)}» → «${short(textOf(spec?.value), 40)}»`).join(', ')}`);
 
   // 4. El mismo código principal.

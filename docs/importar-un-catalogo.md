@@ -236,7 +236,8 @@ Antes de transformar nada, el importador cuenta. **Se detiene** con:
   un mismo producto distinto; los juegos rotaron entre productos sin repetirse); los ejemplos dicen los códigos y los
   dos productos. Por debajo del 2 % es un aviso;
 - más del 2 % de las tablas que no cuadran (`tablas-que-no-cuadran`: la tabla está corrida, nombre con nombre y valor
-  con valor, o los valores corridos una fila): una fila sin nombre; un valor que es el nombre de una fila de la marca,
+  con valor, o los valores corridos una fila): una fila sin nombre (salvo la tabla vacía: una sola fila, sin nombre, con
+  un texto de relleno como «N/A», que no tiene con qué correrse); un valor que es el nombre de una fila de la marca,
   lo use un producto o muchos, aunque otros productos publiquen el mismo par (un lector que se equivoca siempre igual
   repite el par en cada tabla que corre); un nombre que lleva dos filas o más («Material: Lona Ancho: 40 mm», el valor
   de la fila de antes); o una fila de normas de la configuración (`normSpecs`) cuyo valor no lleva una cifra. Un par de

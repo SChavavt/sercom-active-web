@@ -191,6 +191,27 @@ test('una tabla corrida también se reconoce por un nombre que lleva varias fila
   assert.equal(auditRows(norm, { modelLabels: ['Código'] }).notices.find(finding => finding.check === 'tablas-que-no-cuadran'), undefined);
 });
 
+test('una tabla vacía (una sola fila, sin nombre, con un texto de relleno) no es una tabla corrida', () => {
+  const table = [{ name: 'Material', value: 'Poliéster sintético' }, { name: 'Peso', value: '1 kg' }];
+  const shifted = rows => {
+    const { stops, notices } = auditRows(rows, { modelLabels: ['Código'] });
+    return [...stops, ...notices].find(finding => finding.check === 'tablas-que-no-cuadran');
+  };
+  // La página publica una tabla vacía: su única fila no tiene nombre y su valor es «N/A». No hay nada que corra.
+  const empty = many(60, () => ({ specs: table }));
+  empty[0].specs = [{ name: '', value: 'N/A' }];
+  empty[1].specs = [{ name: '  ', value: ' #N/A ' }];
+  assert.equal(shifted(empty), undefined);
+  // Una fila sin nombre con un valor que no es de relleno sí cuenta, también sola.
+  const lost = many(60, () => ({ specs: table }));
+  lost[0].specs = [{ name: '', value: 'Lona sintética' }];
+  assert.equal(shifted(lost)?.count, 1);
+  // Y una fila sin nombre con «N/A» en una tabla de dos filas o más también.
+  const longer = many(60, () => ({ specs: table }));
+  longer[0].specs = [{ name: '', value: 'N/A' }, ...table];
+  assert.equal(shifted(longer)?.count, 1);
+});
+
 test('se detiene cuando más del 5 % de las páginas no respondieron 200', () => {
   const rows = many(100, n => (n <= 5 ? { status: 404 } : {}));
   assert.deepEqual(stopChecks(rows), []);

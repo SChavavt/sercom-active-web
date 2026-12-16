@@ -6,7 +6,7 @@
 // sustantivo (`nouns`), el que abre el resumen de su página, y los soportes sacrolumbares van en ropa
 // (`productCategories`). Sus características son las mismas tres frases genéricas en todos
 // los productos: no se usan. La fila «Norma» de la tabla lleva las normas, y solo se admiten las filas de la lista
-// revisada. Cuatro tablas que la revisión de lo bajado señala se revisaron y están bien (`acknowledged`). No necesita
+// revisada. Dos tablas que la revisión de lo bajado señala se revisaron y están bien (`acknowledged`). No necesita
 // lector.
 export const settings = {
   approvedOn: '2026-11-23',
@@ -71,10 +71,10 @@ export const settings = {
   // Dos guantes publican «Talla: 44474»: una hoja de cálculo volvió fecha un rango de tallas. La fila se deja fuera.
   dropValues: [{ value: '44474', products: ['10030', '11030'] }],
   documentLabels: { one: 'Ficha técnica del producto (PDF)', several: 'Ficha técnica del producto: {nombre} (PDF)' },
-  // Cuatro tablas que la revisión señala y que se revisaron una por una: no están corridas.
+  // Dos tablas que la revisión señala y que se revisaron: no están corridas.
   acknowledged: [{
     check: 'tablas-que-no-cuadran',
-    products: ['AT-01', 'CSA-00', 'TL-04G', 'TLW01'],
-    reason: 'Se revisaron sus tablas: en AT-01 y CSA-00 «Accesorio» es el valor de la fila «Sistema» (el tipo de sistema, como «Posicionamiento» en otros productos) y las demás filas tienen su nombre y su valor en su lugar; en TL-04G y TLW01 la tabla es una sola fila sin nombre con «N/A», que el importador deja fuera.',
+    products: ['AT-01', 'CSA-00'],
+    reason: 'Se revisaron sus tablas: «Accesorio» es el valor de la fila «Sistema» (el tipo de sistema, como «Posicionamiento» en otros productos), aunque otro producto tenga una fila con ese nombre, y las demás filas tienen su nombre y su valor en su lugar.',
   }],
 };
