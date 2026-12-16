@@ -303,8 +303,10 @@ texto ya no sería el del fabricante. Si hace falta ese producto con otras palab
   se conserva.
 - Una página da un solo producto: si su página da esta vez otra ficha (el fabricante cambió el código), la de antes se
   quita, no queda al lado, y el informe la lista en las reemplazadas.
-- Las fotos de esta marca que ya no usa ninguna de sus fichas se quitan de `src/assets/productos/`. Las de las fichas
-  escritas a mano y las de otras marcas nunca se tocan.
+- Una corrida completa quita de `src/assets/productos/` cada foto de esta marca (su nombre empieza con el id de la
+  marca y un guion) que no usa ninguna ficha, también la que dejó una corrida que se cortó, y las nombra en lo que
+  imprime («Fotos de la marca que no usa ninguna ficha, quitadas: …»; con `--simular`, «que se quitarían»). Las de las
+  fichas escritas a mano y las de otras marcas nunca se tocan.
 - Nada queda a medias: todo se arma en memoria (las fotos, convertidas en una carpeta temporal del sistema), el
   resultado entero pasa por el validador del catálogo y los archivos se reemplazan al final, en este orden: el
   manifiesto, el archivo de la marca, el manifiesto otra vez, el informe y al final las fotos. Si algo falla al

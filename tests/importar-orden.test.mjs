@@ -256,6 +256,42 @@ test('una foto de la marca que ya no usa nadie se quita; las de otras marcas y o
   }
 });
 
+test('una corrida completa quita toda foto de la marca que no usa ninguna ficha, también la que dejó una corrida cortada, y las nombra', async () => {
+  const { root, folder } = await project(2);
+  try {
+    // Una ficha escrita a mano de la marca, con su foto: su foto empieza igual y no se toca.
+    const handWritten = catalog.products.find(product => product.brandId === 'golden-eagle' && product.image?.file);
+    const written = JSON.parse(await readFile(join(root, DATA_FILES.catalog), 'utf8'));
+    for (const category of written.categories) if (handWritten.categoryIds.includes(category.id)) category.status = 'approved';
+    await writeFile(join(root, DATA_FILES.catalog), JSON.stringify({ ...written, products: [handWritten] }));
+    await mkdir(join(root, PHOTOS), { recursive: true });
+    await writeFile(join(root, PHOTOS, handWritten.image.file), await readFile(join(PHOTOS, handWritten.image.file)));
+    const first = await run(root, folder);
+    assert.equal(first.ok, true, first.lines.join('\n'));
+    // Lo que deja una corrida que se cortó antes de quitar una foto que ya no se usa: una foto de la marca sin ficha.
+    const orphan = await sharp({ create: { width: 400, height: 400, channels: 3, background: '#808080' } }).webp().toBuffer();
+    await writeFile(join(root, PHOTOS, 'golden-eagle-sin-77.webp'), orphan);
+    const other = join(root, PHOTOS, 'otra-marca-sintetica-1.webp');
+    await writeFile(other, orphan);
+    assert.ok((await validateProject(root)).errors.some(error => error.includes('golden-eagle-sin-77.webp')));
+    const result = await run(root, folder);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-77.webp')), false);
+    assert.ok(result.lines.includes('Fotos de la marca que no usa ninguna ficha, quitadas: golden-eagle-sin-77.webp.'), result.lines.join('\n'));
+    assert.deepEqual(result.written, [`${PHOTOS}/golden-eagle-sin-77.webp`]);
+    // La foto de la ficha escrita a mano y la de otra marca siguen.
+    assert.equal(existsSync(join(root, PHOTOS, handWritten.image.file)), true);
+    assert.equal(existsSync(other), true);
+    // Una simulación solo dice cuáles quitaría.
+    await writeFile(join(root, PHOTOS, 'golden-eagle-sin-78.webp'), orphan);
+    const simulated = await run(root, folder, { simulate: true });
+    assert.ok(simulated.lines.includes('Fotos de la marca que no usa ninguna ficha, que se quitarían: golden-eagle-sin-78.webp.'), simulated.lines.join('\n'));
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-78.webp')), true);
+  } finally {
+    await removeTree(root);
+  }
+});
+
 test('la orden escribe junto al archivo de la marca un manifiesto con cada ficha que escribió, su página y su huella', async () => {
   const { root, folder } = await project(2);
   try {

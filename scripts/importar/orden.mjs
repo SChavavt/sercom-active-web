@@ -6,8 +6,9 @@
 // Nada queda a medias: todo se arma en memoria (las fotos, en una carpeta temporal) y los archivos se reemplazan al
 // final: primero el archivo de la marca y su manifiesto, luego el informe y al final las fotos. Si algo falla al
 // escribir, se devuelve lo que había; si el programa se corta (lo matan, se va la luz), la siguiente corrida quita
-// primero lo que quedó (los «.importando» y la carpeta temporal) y lo dice. Con `simulate` se hace todo, también
-// convertir las fotos, y no se escribe nada.
+// primero lo que quedó (los «.importando» y la carpeta temporal) y lo dice, y al final quita cada foto de la marca que
+// no usa ninguna ficha, la lea o no en el archivo de antes. Con `simulate` se hace todo, también convertir las fotos, y
+// no se escribe nada.
 //
 // El manifiesto (`<brandId>.manifiesto.json`) dice qué fichas escribió el importador y la huella de cada una tal como
 // la escribió. Al empezar, una ficha del archivo de la marca que no está en el manifiesto, o cuya huella cambió, detiene
@@ -26,7 +27,7 @@ import { checkProductPhotos, PHOTO_FOLDER } from '../product-photos.mjs';
 import { validateModule } from './ajustes.mjs';
 import { auditRows } from './auditoria.mjs';
 import { dropText } from './contenido.mjs';
-import { pageAddress, parseRows, ROWS_FILE, textOf } from './entrada.mjs';
+import { listOf, pageAddress, parseRows, ROWS_FILE, textOf } from './entrada.mjs';
 import { convertPhoto, imageFor, photoFile } from './fotos.mjs';
 import { countBlocks, renderFinding, renderReport, renderStops, renderSummary, sharedGroups } from './informe.mjs';
 import { ordered, transformRows } from './transformar.mjs';
@@ -99,6 +100,23 @@ async function leftovers(root, brandId, remove) {
 }
 /** Cómo se nombra un resto: relativo a la carpeta del proyecto si está en ella. */
 const shownPath = (root, path) => (relative(root, path).startsWith('..') ? path : relative(root, path));
+
+/**
+ * Las fotos de la carpeta de fotos que son de una marca y que no usa ninguna de las fichas dadas: su nombre empieza con
+ * el id de la marca y un guion (y no con el de otra marca cuyo id empieza así), y no es un «.importando».
+ * @param {string} root
+ * @param {string} brandId
+ * @param {unknown} brands la lista de brands.json
+ * @param {unknown[][]} lists las fichas que usan fotos (las de la marca ahora, las escritas a mano, las de otros archivos)
+ * @returns {Promise<string[]>} los nombres, en orden
+ */
+export async function unusedPhotos(root, brandId, brands, lists) {
+  const used = new Set(lists.flat().map(record => record?.image?.file).filter(file => typeof file === 'string'));
+  const longer = listOf(brands).map(entry => entry?.id).filter(id => typeof id === 'string' && id !== brandId && id.startsWith(`${brandId}-`));
+  let names = [];
+  try { names = await readdir(join(root, PHOTO_FOLDER)); } catch { return []; }
+  return names.filter(name => name.startsWith(`${brandId}-`) && !longer.some(id => name.startsWith(`${id}-`)) && !name.endsWith('.importando') && !used.has(name)).sort();
+}
 
 /** Las filas en un orden que no depende del orden de la descarga: por su página y, entre iguales, por su texto. */
 const sortRows = rows => rows
@@ -246,12 +264,15 @@ export async function importBrand({ root, brandId, folder, simulate = false, acc
     report.written = final.length;
     const json = fileText(brandId, final);
     const markdown = renderReport(report, rows);
-    const lines = [...notes, ...renderSummary(report, { simulate, photos: final.filter(record => record.image).length })];
+
+    // Las fotos de esta marca que no usa ninguna ficha: cada foto de la carpeta cuyo nombre empieza con el id de la
+    // marca (y no con el de otra marca más larga), que no usan las fichas de ahora, las escritas a mano ni las de los
+    // otros archivos. Se leen de la carpeta, no del archivo de antes: así se quita también la que dejó una corrida cortada.
+    const unused = await unusedPhotos(root, brandId, brands, [final, listOf(handWritten?.products), ...otherFiles.map(entry => listOf(entry.data?.products))]);
+    const removal = !unused.length ? [] : [`Fotos de la marca que no usa ninguna ficha, ${simulate ? 'que se quitarían' : 'quitadas'}: ${unused.join(', ')}.`];
+    const lines = [...notes, ...renderSummary(report, { simulate, photos: final.filter(record => record.image).length }), ...removal];
     if (simulate) return { ok: true, stops: [], lines, records: final, report, written: [] };
 
-    // Las fotos de esta marca que ya no usa ninguna de sus fichas: las de su archivo de antes.
-    const used = new Set(final.map(record => record.image?.file).filter(Boolean));
-    const unused = [...new Set((existing?.products ?? []).map(record => record?.image?.file).filter(file => typeof file === 'string' && !used.has(file)))].sort();
     // El orden: el manifiesto con las fichas de antes y las de ahora (así, si el programa se corta entre los dos, el
     // archivo de la marca, el de antes o el nuevo, sigue de acuerdo con su manifiesto), el archivo de la marca, el
     // manifiesto de ahora, el informe y, al final, las fotos, que esperaron convertidas en la carpeta temporal.
