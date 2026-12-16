@@ -381,6 +381,37 @@ test('una página que esta vez da otro código reemplaza su ficha de antes, y el
   }
 });
 
+test('una ficha nueva con el id de una ficha de antes que viene de otra página detiene la orden y nombra las dos páginas', async () => {
+  const { root, folder, rows } = await project(6);
+  try {
+    await run(root, folder);
+    const before = await snapshot(root);
+    // La página 3 ya no está en lo bajado (su ficha se conservaría), y la página 2 da esta vez el código de la 3.
+    await writeRows(folder, [rows[0], { ...rows[1], codes: [{ label: 'Código', value: 'SIN-3' }] }, ...rows.slice(3)]);
+    const result = await run(root, folder);
+    assert.equal(result.ok, false);
+    const text = result.lines.join('\n');
+    assert.match(text, /golden-eagle-sin-3/);
+    assert.ok(text.includes(`${SITE}/producto-sintetico/?p=3`) && text.includes(`${SITE}/producto-sintetico/?p=2`), text);
+    assert.deepEqual(await snapshot(root), before);
+    // Con las dos páginas en lo bajado (los códigos cambiaron de página), también.
+    await writeRows(folder, [rows[0], { ...rows[1], codes: [{ label: 'Código', value: 'SIN-3' }] }, { ...rows[2], codes: [{ label: 'Código', value: 'SIN-2' }] }, ...rows.slice(3)]);
+    const swapped = await run(root, folder);
+    assert.equal(swapped.ok, false);
+    assert.deepEqual(await snapshot(root), before);
+    // Quitar la ficha de antes del archivo de la marca la deja seguir: la página 2 da golden-eagle-sin-3.
+    await writeRows(folder, [rows[0], { ...rows[1], codes: [{ label: 'Código', value: 'SIN-3' }] }, ...rows.slice(3)]);
+    const file = JSON.parse(await readFile(join(root, FILE), 'utf8'));
+    await writeFile(join(root, FILE), `${JSON.stringify({ ...file, products: file.products.filter(product => product.id !== 'golden-eagle-sin-3') }, null, 2)}\n`);
+    const after = await run(root, folder);
+    assert.equal(after.ok, true, after.lines.join('\n'));
+    const written = JSON.parse(await readFile(join(root, FILE), 'utf8')).products;
+    assert.equal(written.find(product => product.id === 'golden-eagle-sin-3').source.url, `${SITE}/producto-sintetico/?p=2`);
+  } finally {
+    await removeTree(root);
+  }
+});
+
 test('una página que no respondió 200 se dice una sola vez, con su ficha de antes conservada', async () => {
   // 21 productos: una página de 21 que no responde queda bajo el tope de la revisión de lo bajado.
   const { root, folder, rows } = await project(21);

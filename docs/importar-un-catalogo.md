@@ -303,6 +303,10 @@ texto ya no sería el del fabricante. Si hace falta ese producto con otras palab
   se conserva.
 - Una página da un solo producto: si su página da esta vez otra ficha (el fabricante cambió el código), la de antes se
   quita, no queda al lado, y el informe la lista en las reemplazadas.
+- Y una ficha es de una sola página: si una ficha de esta vez tiene el id de una de antes que venía de otra página (dos
+  páginas cambiaron de código, o la configuración da a una página el código de otra), la orden se detiene, nombra las
+  dos páginas y no escribe nada. Si es el mismo producto en otra dirección, se quita la ficha de antes del archivo de la
+  marca y se corre otra vez.
 - Una corrida completa quita de `src/assets/productos/` cada foto de esta marca (su nombre empieza con el id de la
   marca y un guion) que no usa ninguna ficha, también la que dejó una corrida que se cortó, y las nombra en lo que
   imprime («Fotos de la marca que no usa ninguna ficha, quitadas: …»; con `--simular`, «que se quitarían»). Las de las

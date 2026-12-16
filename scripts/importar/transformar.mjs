@@ -17,6 +17,7 @@
 // Una ficha que ya estaba en el archivo de la marca y que esta vez no sale (el producto ya no está en lo bajado, o esta
 // vez quedó retenido) se conserva tal como estaba: una descarga fallida nunca borra un producto.
 import { normalizeText } from '../../src/lib/text.mjs';
+import { IMPORTED_FOLDER } from '../../src/lib/catalog-merge.mjs';
 import { MAX_ID_LENGTH, validateCatalog } from '../../src/lib/catalog-policy.mjs';
 import { registryLeaks } from '../scan-dist.mjs';
 import { answered, fixAddress, listOf, pageAddress, rowName, textOf } from './entrada.mjs';
@@ -189,14 +190,24 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
   // Lo que había en el archivo de la marca y esta vez no sale: se conserva, salvo lo que esta vez se dejó fuera a
   // propósito (una ficha escrita a mano lo tiene, la configuración dice que no es un producto, quedó fuera de las diez
   // categorías o es de otra marca del sitio). Una página da un solo producto: si su página dio esta vez otra ficha (el
-  // código cambió), la de antes se reemplaza y el informe lo dice.
+  // código cambió), la de antes se reemplaza y el informe lo dice. Y una ficha es de una sola página: si una ficha nueva
+  // tiene el id de una de antes que venía de otra página, la orden se detiene y nombra las dos (nada se pierde callado).
   const producedIds = new Set(produced.map(candidate => candidate.record.id));
+  const producedById = new Map(produced.map(candidate => [candidate.record.id, candidate.record]));
+  const samePage = (a, b) => pageAddress(a) === pageAddress(b) || (typeof module.pageKey === 'function' && module.pageKey(a) !== undefined && module.pageKey(a) === module.pageKey(b));
   const producedNames = new Set(produced.map(candidate => normalizeText(candidate.record.name)));
   const producedPages = new Map(produced.map(candidate => [pageAddress(candidate.record.source.url), candidate.record.id]));
   const kept = [];
   for (const previous of listOf(existing?.products)) {
-    if (!previous || typeof previous !== 'object' || producedIds.has(previous.id)) continue;
+    if (!previous || typeof previous !== 'object') continue;
     const previousUrl = textOf(previous.source?.url);
+    if (producedIds.has(previous.id)) {
+      const now = textOf(producedById.get(previous.id).source?.url);
+      if (!samePage(now, previousUrl)) {
+        stops.push(`La ficha ${previous.id} es de una página y esta vez la da otra: la de antes viene de ${previousUrl} y la de esta vez, de ${now}. Una ficha no pasa de una página a otra sin que alguien lo vea: revisa el código de las dos páginas en lo bajado y en modelByUrl de la configuración. Si es el mismo producto en otra dirección, quita la ficha de antes de src/data/${IMPORTED_FOLDER}/${brandId}.json y vuelve a correr la orden.`);
+      }
+      continue;
+    }
     const claim = claimOf(handWritten, { brandId, model: previous.model, url: previousUrl, id: previous.id, name: previous.name }, module.pageKey);
     if (claim) { report.omitted.push({ title: previous.name, url: previousUrl, reason: `${claim}; la ficha importada de antes se quita` }); continue; }
     if (deliberatelyOut.has(pageAddress(previousUrl))) continue;
