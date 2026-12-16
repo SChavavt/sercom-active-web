@@ -145,18 +145,26 @@ export function renderReport(report, rows) {
   lines.push('', '## Lo que se dejó fuera, por campo y regla', '');
   const dropped = [...report.dropped.values()].sort((a, b) => (a.field !== b.field ? (a.field < b.field ? -1 : 1) : b.count - a.count || (a.rule < b.rule ? -1 : 1)));
   const tally = report.tally ?? new Map();
-  if (!dropped.length && !tally.size) lines.push('Nada.');
+  const included = report.included ?? new Map();
+  const unread = report.unread ?? new Map();
+  if (!dropped.length && !tally.size && !unread.size) lines.push('Nada.');
   // Cada campo empieza con sus cuentas: lo leído es lo escrito más lo dejado fuera, porque un texto se cuenta una sola
-  // vez, bajo la primera regla que rompe. Si no suman, el informe lo dice en lugar de esconderlo.
-  const fields = [...new Set([...tally.keys(), ...dropped.map(entry => entry.field)])].sort();
+  // vez, bajo la primera regla que rompe. Si no suman, el informe lo dice en lugar de esconderlo. Las cuentas dicen lo
+  // que incluyen (la página del producto entre los documentos, las filas de normas entre las normas) y las líneas
+  // bajadas que no se leen.
+  const fields = [...new Set([...tally.keys(), ...unread.keys(), ...dropped.map(entry => entry.field)])].sort();
   for (const field of fields) {
     const entries = dropped.filter(entry => entry.field === field);
     const counted = tally.get(field);
+    const skipped = unread.get(field);
+    if (skipped) lines.push(`- ${md(field)}: ${plural(skipped.count, 'bajada que no se lee', 'bajadas que no se leen')} (${md(skipped.why)})`);
     if (counted) {
       const out = entries.reduce((sum, entry) => sum + entry.count, 0);
       const parts = [plural(counted.read, 'leída', 'leídas'), plural(counted.written, 'escrita', 'escritas'), plural(out, 'dejada fuera', 'dejadas fuera')];
+      const inside = included.get(field);
+      const includes = inside ? `; de las leídas, ${count(inside.count)} ${md(inside.count === 1 ? inside.what[0] : inside.what[1])}` : '';
       lines.push(counted.read === counted.written + out
-        ? `- ${md(field)}: ${parts[0]} = ${parts[1]} + ${parts[2]}`
+        ? `- ${md(field)}: ${parts[0]} = ${parts[1]} + ${parts[2]}${includes}`
         : `- ${md(field)}: ${parts[0]}, ${parts[1]} y ${parts[2]}: no suman; es un defecto del importador`);
     }
     for (const entry of entries) {

@@ -7,7 +7,7 @@ import { normalizeText } from '../../src/lib/text.mjs';
 import { MAX_ID_LENGTH, MAX_VARIANT_LABEL_LENGTH, addressProblem } from '../../src/lib/catalog-policy.mjs';
 import { addressFindings, registryFindings } from '../scan-dist.mjs';
 import { DOCUMENT_NAME_MARK } from './ajustes.mjs';
-import { DROP_VALUE_RULE, readLength, tallyText } from './contenido.mjs';
+import { DROP_VALUE_RULE, readLength, tallyIncluded, tallyText } from './contenido.mjs';
 import { fixAddress, listOf, textOf } from './entrada.mjs';
 import { PRODUCT_PAGE_LABEL } from './origen.mjs';
 import { readText, slugOf, textProblems } from './texto.mjs';
@@ -148,5 +148,7 @@ export function documentsOf(row, settings, pageUrl, context) {
     else out.push({ label: PRODUCT_PAGE_LABEL, url: pageUrl });
   }
   tallyText(context.report, FIELD, { read, written: out.length });
+  // La página del producto se cuenta entre los leídos: no es un documento bajado, la agrega el importador.
+  tallyIncluded(context.report, FIELD, ['es la página del producto, que agrega el importador', 'son la página del producto, que agrega el importador'], 1);
   return out.length ? out : undefined;
 }

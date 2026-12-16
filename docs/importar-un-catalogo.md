@@ -211,8 +211,8 @@ Lo único que se excusa, y nada más:
 
 - el código que la configuración da para esa página (`modelByUrl`), cuando la página no lo publica;
 - el código agregado al final del nombre;
-- delante de ese código, el sustantivo de una categoría de la configuración (`categories`, `noun`) o el del producto en
-  `nouns`, que vale solo si está en su página, sin distinguir mayúsculas;
+- delante de ese código, el sustantivo de una categoría de la configuración (`categories`, `noun`), o el del producto en
+  `nouns`: este último vale solo si está en su página, sin distinguir mayúsculas;
 - la etiqueta de una variante que da el diccionario (`variantLabels`), un código usado como etiqueta y una etiqueta
   repetida con su código entre paréntesis;
 - las etiquetas de documentos de la configuración (`documentLabels`, con el nombre publicado del documento o, sin él,
@@ -280,7 +280,11 @@ descarga. En este orden:
 6. las que ya no aparecen en lo bajado (se conservan), las reemplazadas (su página dio esta vez otra ficha), las
    retiradas y las páginas que no respondieron 200, cada una con su ficha de antes si la tenía, si hay;
 7. lo que se dejó fuera, por campo y regla, con hasta tres ejemplos; cada campo empieza con sus cuentas, «4 leídas = 3
-   escritas + 1 dejada fuera» (si alguna vez no suman, el informe lo dice: es un defecto del importador);
+   escritas + 1 dejada fuera» (si alguna vez no suman, el informe lo dice: es un defecto del importador), y dice lo que
+   incluyen las leídas que no vienen de ese campo de la página: entre los documentos, la página de cada producto, que
+   agrega el importador; entre las normas, las designaciones de las filas de normas de la tabla (`normSpecs`). Las
+   líneas de `features` que la configuración no lee (`features: false`) se cuentan en su propia línea, «12 bajadas que
+   no se leen»;
 8. los productos distintos que comparten los mismos bytes de foto o la dirección de un documento (sin contar la página
    de cada producto), como los publica el fabricante, para revisar que sean productos distintos;
 9. los caracteres rotos reparados (antes → después);

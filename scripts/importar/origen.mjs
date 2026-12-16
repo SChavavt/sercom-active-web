@@ -16,12 +16,14 @@
 // texto se encuentra pegando dos claves, ni dos piezas de otra clave. Una especificación se prueba como par (su nombre
 // y su valor, de una misma fila de la tabla) y una variante también (su etiqueta y su código, de una misma opción).
 //
-// Las piezas que no son del fabricante se excusan una por una y nada más: el código agregado al nombre, el sustantivo
-// de una categoría de la configuración o el del producto en `nouns` (que tiene que estar en su página, sin distinguir
-// mayúsculas), una etiqueta del diccionario de variantes, las etiquetas de documentos de la
-// configuración (con el nombre publicado del documento o, si no lo tiene, el nombre del archivo de su propia
-// dirección), un código usado como etiqueta (también entre paréntesis detrás de una etiqueta repetida) y la
-// etiqueta que escribe el programa para la página del producto. La dirección de cada documento también se prueba: es una de las que la fila
+// Las piezas que no son del fabricante se excusan una por una y nada más (la misma lista que «Lo único que se excusa»
+// en docs/importar-un-catalogo.md): el código que la configuración da a la página (`modelByUrl`), el código agregado al
+// nombre, el sustantivo de una categoría de la configuración o el del producto en `nouns` (que tiene que estar en su
+// página, sin distinguir mayúsculas), una etiqueta del diccionario de variantes, un código usado como etiqueta
+// (también entre paréntesis detrás de una etiqueta repetida), las etiquetas de documentos de la configuración (con el
+// nombre publicado del documento o, si no lo tiene, el nombre del archivo de su propia dirección) y las publicadas si
+// la configuración las admite, la etiqueta que escribe el programa para la página del producto y el texto alternativo
+// de la foto, que es el nombre o su principio. La dirección de cada documento también se prueba: es una de las que la fila
 // lista (sus documentos o su página), la misma página para `samePage` (src/lib/address-match.mjs). Un texto que no se
 // encuentra es un defecto del importador o del lector, y la importación se detiene (transformar.mjs).
 import { DOCUMENT_NAME_MARK } from './ajustes.mjs';

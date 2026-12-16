@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { countBlocks, renderReport, renderSummary, sharedGroups } from '../scripts/importar/informe.mjs';
-import { dropText } from '../scripts/importar/contenido.mjs';
+import { characteristicsOf, dropText, standardsOf, textContext } from '../scripts/importar/contenido.mjs';
+import { documentsOf } from '../scripts/importar/variantes.mjs';
+import { registryLeaks } from '../scripts/scan-dist.mjs';
+import { readJson } from './helpers.mjs';
 import { emptyReport } from '../scripts/importar/transformar.mjs';
 
 // El informe de una marca y el resumen de la orden (scripts/importar/informe.mjs), con un informe sintético.
@@ -101,4 +104,27 @@ test('los grupos de productos con la misma foto o el mismo documento no cuentan 
     photos: [['a', 'c']],
     documents: [{ url: 'https://fabricante-sintetico.example/ficha.pdf', ids: ['a', 'b'] }],
   });
+});
+
+test('las cuentas de un campo dicen lo que incluyen las leídas que no vienen de ese campo, y las líneas bajadas que no se leen', async () => {
+  const leaks = registryLeaks(await readJson('research/Sercom_Active_Fuentes_Catalogos.json'), await readJson('src/data/brands.json'));
+  const report = emptyReport({ id: 'golden-eagle', name: 'Golden Eagle' });
+  const page = n => `${URL}${n}`;
+  const context = n => textContext({ report, leaks, title: `Producto sintético ${n}`, url: page(n) });
+  const settings = { documentLabels: { one: 'Ficha técnica sintética (PDF)', several: 'Ficha técnica sintética: {nombre} (PDF)' }, features: false };
+  // Dos productos: uno con un documento bajado y otro sin ninguno; cada uno lleva además su página.
+  documentsOf({ documents: [{ label: 'Ficha', url: 'https://www.goldeneagle.com.mx/ficha-sintetica-1.pdf' }] }, settings, page(1), context(1));
+  documentsOf({ documents: [] }, settings, page(2), context(2));
+  // Normas: dos de la página y una de una fila de normas de la tabla.
+  standardsOf({ norms: ['NORMA-SIN 1', 'NORMA-SIN 2'] }, ['NORMA-SIN 3'], page(1), context(1));
+  // Características que la configuración no lee: tres líneas con texto y una vacía.
+  characteristicsOf({ features: ['Línea sintética uno', 'Línea sintética dos', '', 'Línea sintética tres'] }, settings, undefined, context(1));
+  characteristicsOf({ features: ['Línea sintética cuatro'] }, settings, undefined, context(2));
+  const text = renderReport(report, []);
+  const section = text.slice(text.indexOf('## Lo que se dejó fuera'), text.indexOf('## Productos distintos'));
+  assert.deepEqual(section.trim().split('\n').slice(2), [
+    '- característica: 4 bajadas que no se leen (la configuración dice features: false)',
+    '- documento: 3 leídas = 3 escritas + 0 dejadas fuera; de las leídas, 2 son la página del producto, que agrega el importador',
+    '- norma: 3 leídas = 3 escritas + 0 dejadas fuera; de las leídas, 1 es una designación de una fila de normas de la tabla (normSpecs)',
+  ]);
 });

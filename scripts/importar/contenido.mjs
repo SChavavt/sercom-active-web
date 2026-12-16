@@ -6,7 +6,9 @@
 // mismas funciones que usa el validador para ese campo, el inglés y los límites del contrato (importados de
 // src/lib/catalog-policy.mjs). Lo que no pasa se deja fuera y se cuenta en el informe por campo y por regla, una vez,
 // bajo la primera regla que lo detiene. De las características, las especificaciones y las normas se cuentan también
-// las líneas leídas y las escritas (`tally`): las leídas son las escritas más las que se dejaron fuera.
+// las líneas leídas y las escritas (`tally`): las leídas son las escritas más las que se dejaron fuera. Las leídas de
+// las normas incluyen las designaciones de las filas de normas de la tabla (`included`), y las características que la
+// configuración no lee (`features: false`) se cuentan aparte (`unread`).
 import { cleanQuery, normalizeText } from '../../src/lib/text.mjs';
 import { MAX_IMPORTED_CHARACTERISTICS, MAX_SPECIFICATION_NAME_LENGTH, MAX_SPECIFICATION_VALUE_LENGTH, MAX_SPECIFICATIONS, MAX_STANDARD_LENGTH, MAX_STANDARDS } from '../../src/lib/catalog-policy.mjs';
 import { listOf, pageAddress, textOf } from './entrada.mjs';
@@ -24,6 +26,26 @@ export const readLength = text => [...String(text).normalize('NFC')].length;
 export function tallyText(report, field, { read = 0, written = 0 }) {
   const entry = report.tally.get(field) ?? { read: 0, written: 0 };
   report.tally.set(field, { read: entry.read + read, written: entry.written + written });
+}
+
+/**
+ * Cuenta, entre las líneas leídas de un campo, las que no vienen de ese campo de la página (`what`, en singular y en
+ * plural): el informe las nombra junto a las cuentas del campo, para que digan lo que incluyen.
+ * @param {[string, string]} what
+ */
+export function tallyIncluded(report, field, what, n) {
+  if (!n) return;
+  report.included ??= new Map();
+  const entry = report.included.get(field) ?? { what, count: 0 };
+  report.included.set(field, { what, count: entry.count + n });
+}
+
+/** Cuenta las líneas bajadas de un campo que no se leen, con el motivo: el informe las dice en lugar de callarlas. */
+export function tallyUnread(report, field, why, n) {
+  if (!n) return;
+  report.unread ??= new Map();
+  const entry = report.unread.get(field) ?? { why, count: 0 };
+  report.unread.set(field, { why, count: entry.count + n });
 }
 
 /** Cuenta un texto que se dejó fuera: por campo y regla, con hasta tres ejemplos. */
@@ -179,7 +201,11 @@ const sentenceKeys = description => new Set(description ? sentencesOf(descriptio
  */
 export function characteristicsOf(row, settings, description, context) {
   const FIELD = 'característica';
-  if (settings.features === false) return undefined;
+  if (settings.features === false) {
+    // No se leen, pero se cuentan: el informe dice cuántas líneas bajadas no se leyeron y por qué.
+    tallyUnread(context.report, FIELD, 'la configuración dice features: false', listOf(row.features).filter(value => readText(value).text || readText(value).broken).length);
+    return undefined;
+  }
   const seen = sentenceKeys(description);
   const out = [];
   let read = 0;
@@ -276,5 +302,6 @@ export function standardsOf(row, fromSpecs, url, context) {
   for (const standard of out.slice(MAX_STANDARDS)) context.drop(FIELD, `más de ${MAX_STANDARDS} en la ficha`, standard.text);
   const written = out.slice(0, MAX_STANDARDS);
   tallyText(context.report, FIELD, { read: texts.length, written: written.length });
+  tallyIncluded(context.report, FIELD, ['es una designación de una fila de normas de la tabla (normSpecs)', 'son designaciones de las filas de normas de la tabla (normSpecs)'], fromSpecs.length);
   return written.length ? written : undefined;
 }
