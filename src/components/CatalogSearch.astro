@@ -48,9 +48,11 @@
 //     normal se atiende aquí: cambia las tarjetas, lleva a la vista el principio del área de resultados, pasa el foco al
 //     área ([data-catalog-results], tabindex="-1", región «Resultados») y la región viva [data-catalog-live] dice la
 //     frase del paginador.
-//   - En una página fija de la 2 en adelante, en modo resultados, el documento es el catálogo: `document.title` es el de
-//     la página 1 (`data-title-first` del área de resultados) y la ruta oculta «Página n de m»
-//     ([data-catalog-page-crumb]) y la diagonal que la precede; los dos vuelven con el modo listado.
+//   - En una página fija de la 2 en adelante, en modo resultados, el documento es la página 1 del catálogo:
+//     `document.title` es el de la página 1 (`data-title-first` del área de resultados), el bloque de título lleva su
+//     entrada (`data-lead-first`) en lugar de la frase del paginador de la página fija, que ya no diría dónde está el
+//     visitante, y la ruta oculta «Página n de m» ([data-catalog-page-crumb]) y la diagonal que la precede; los tres
+//     vuelven con el modo listado.
 //   - Atrás desde una ficha: con la caché de Atrás y Adelante la página vuelve como estaba. Sin ella, la página se
 //     carga de nuevo y los resultados se arman cuando llega el índice, después de que el navegador ya restauró el
 //     desplazamiento: por eso, en modo resultados el historial lleva `scrollRestoration = 'manual'` y el script guarda la
@@ -168,6 +170,10 @@ const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
   const ownPath = window.location.pathname;
   const ownTitle = document.title;
   const firstTitle = results?.dataset.titleFirst ?? '';
+  // La entrada del bloque de título: en una página fija de la 2 en adelante, la frase de su paginador.
+  const leadLine = document.querySelector<HTMLElement>('.page-head .t-lead');
+  const ownLead = leadLine?.textContent ?? '';
+  const firstLead = results?.dataset.leadFirst ?? '';
   const pageCrumb = document.querySelector<HTMLElement>('[data-catalog-page-crumb]');
   const pageCrumbSeparator = pageCrumb?.previousElementSibling?.querySelector<HTMLElement>('.crumbs__sep') ?? null;
   const compiledSummary = count?.textContent ?? '';
@@ -505,6 +511,7 @@ const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
 
     // El documento: en una página fija, el título y la ruta son los del catálogo mientras muestra resultados.
     if (firstTitle) document.title = resultsMode ? firstTitle : ownTitle;
+    if (firstLead && leadLine) leadLine.textContent = resultsMode ? firstLead : ownLead;
     if (pageCrumb) pageCrumb.hidden = resultsMode;
     if (pageCrumbSeparator) pageCrumbSeparator.hidden = resultsMode;
     if (staticGrid) staticGrid.hidden = resultsMode;

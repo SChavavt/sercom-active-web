@@ -15,8 +15,9 @@
 //     resultados en su área ([data-catalog-results], oculta hasta entonces), con las tarjetas y el paginador que arma
 //     con la plantilla (CatalogTemplates); la región viva [data-catalog-live] dice la frase de ese paginador al cambiar
 //     de página. Si el índice no llega, el bloque «No se pudo cargar la búsqueda» ([data-catalog-failure], oculto) con
-//     «Reintentar». Desde la página 2, el área lleva el título de la página 1 (`data-title-first`) y la ruta marca
-//     «Página n de m» (`data-catalog-page-crumb`): en modo resultados el documento es el catálogo.
+//     «Reintentar». Desde la página 2, el área lleva el título y la entrada de la página 1 (`data-title-first`,
+//     `data-lead-first`) y la ruta marca «Página n de m» (`data-catalog-page-crumb`): en modo resultados el documento es
+//     la página 1 del catálogo, sin la frase del paginador de su página fija.
 //   - Página 2 en adelante: el título «Catálogo, página 2 de 42», la ruta Inicio / Catálogo (enlace a la página 1) /
 //     «Página 2 de 42», el mismo bloque de título con la frase del paginador donde la página 1 lleva su entrada (en un
 //     celular la ruta no muestra su último elemento), la misma fila de búsqueda y la misma barra lateral, sus 48
@@ -80,7 +81,7 @@ const pager = { page, count, total: products.length, href: (n: number) => routes
       <PageHeader title="Catálogo" breadcrumbs={breadcrumbs} lead={first ? lead : pagerSentence(page, products.length)} />
       <CatalogSearch total={products.length} />
       <CatalogListing products={pageSlice(products, page)} categories={categories} brands={brands} facets={facetGroups} pager={pager}>
-        <div class="catalog-results" role="region" aria-label="Resultados" tabindex="-1" data-catalog-results data-title-first={first ? undefined : firstTitle} hidden></div>
+        <div class="catalog-results" role="region" aria-label="Resultados" tabindex="-1" data-catalog-results data-title-first={first ? undefined : firstTitle} data-lead-first={first ? undefined : lead} hidden></div>
         <p class="vh" role="status" data-catalog-live></p>
         <div
           class="catalog-body__empty"

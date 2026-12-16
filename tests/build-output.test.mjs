@@ -981,8 +981,10 @@ test('el catálogo de la copia sale en páginas de 48 con su índice: cada pági
       assert.deepEqual(templates.map(element => element.attributes.get('data-catalog-index')), ['/catalogo/indice.json'], `compilación «${build}», ${path}: una plantilla con la dirección del índice`);
       const area = elements.filter(element => element.attributes.has('data-catalog-results'));
       assert.equal(area.length, 1, `compilación «${build}», ${path}: el área de los resultados`);
-      // Desde la página 2: el título de la página 1 para el modo resultados y «Página n de m» marcada en la ruta.
+      // Desde la página 2: el título y la entrada de la página 1 para el modo resultados y «Página n de m» marcada en la ruta.
       assert.equal(area[0].attributes.get('data-title-first'), page === 1 ? undefined : titleOf(firstTitle), `compilación «${build}», ${path}: data-title-first`);
+      const leadOf = root => textOf(allElements(root).find(element => element.name === 'p' && hasClass(element, 't-lead')));
+      assert.equal(area[0].attributes.get('data-lead-first'), page === 1 ? undefined : leadOf(firstTitle), `compilación «${build}», ${path}: data-lead-first`);
       const crumbs = elements.filter(element => element.attributes.has('data-catalog-page-crumb')).map(textOf);
       assert.deepEqual(crumbs, page === 1 ? [] : [`Página ${page} de ${count}`], `compilación «${build}», ${path}: el elemento de la ruta que esconde el modo resultados`);
       if (page > 1) assert.equal(titleOf(parseHtml(html).root), `Catálogo, página ${page} de ${count} · Sercom Active`, `compilación «${build}», ${path}: el título`);
