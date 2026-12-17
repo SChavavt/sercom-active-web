@@ -185,3 +185,38 @@ test('MCR Safety: el nombre y las características salen de las piezas del títu
   assert.deepEqual(mexican.records, []);
   assert.match(mexican.report.held[0].reason, /^la página es de las líneas hechas en México/);
 });
+
+test('MSA: sin código, el nombre es el título, solo las familias de equipo de protección, las variantes descontinuadas no se ofrecen y la misma página es el mismo número después de «/p/»', async () => {
+  const page = (path, n) => `https://mx.msasafety.com/${path}/p/${n}?locale=es`;
+  const long = `Orejera sintética con ${'banda sintética '.repeat(8)}para ensayos`;
+  const rows = [
+    { url: page('Proteccion-auditiva/Orejera-sintetica', '000999000100001001'), title: 'Orejera™ sintética', categories: ['Protección auditiva', 'Tapones y bandas'],
+      summary: 'Lema sintético', description: ['Orejera sintética para ensayos de laboratorio. Otra frase sintética.', 'Segundo párrafo sintético.'],
+      features: ['Banda sintética acolchada'], specs: [{ name: 'Mercados', value: 'Industria sintética' }, { name: 'UNSPSC', value: '46181900' }],
+      variants: [
+        { label: 'Orejera sintética chica', code: 'SIN-1', attributes: { Grupo: 'Orejera sintética' } },
+        { label: 'Orejera sintética grande', code: 'SIN-2', attributes: { Grupo: 'Orejera sintética', Estado: 'Descontinuado' } },
+        { label: long, code: 'SIN-3', attributes: { Grupo: 'Orejera sintética' } },
+      ],
+      documents: [{ label: 'Manual de instrucciones: Orejera sintética', url: 'https://mx.msasafety.com/manual-sintetico.pdf' }] },
+    { url: page('Detectores-Portatiles/Detector-sintetico', '000999000100001002'), title: 'Detector sintético', categories: ['Detectores Portátiles', 'Multigas'] },
+    { url: page('c', '000999000100001003'), title: 'Página sintética sin ruta' },
+  ];
+  const { stops, records: [record], report } = await transform('msa', rows);
+  assert.deepEqual(stops, []);
+  assert.equal(record.id, 'msa-orejera-sintetica');
+  assert.equal(record.model, undefined);
+  assert.equal(record.name, 'Orejera sintética');
+  assert.deepEqual(record.categoryIds, ['auditiva']);
+  assert.equal(record.description, 'Orejera sintética para ensayos de laboratorio. Otra frase sintética.');
+  assert.deepEqual(record.characteristics, ['Banda sintética acolchada']);
+  assert.deepEqual(record.specifications, [{ name: 'Mercados', value: 'Industria sintética' }]);
+  assert.deepEqual(record.variants.map(variant => [variant.label, variant.manufacturerCode]), [['Orejera sintética chica', 'SIN-1'], ['SIN-3', 'SIN-3']]);
+  assert.deepEqual(record.documents.map(document => document.label), ['Manual de instrucciones: Orejera sintética', 'Página del producto en el sitio del fabricante']);
+  assert.deepEqual(report.out.map(entry => entry.title), ['Detector sintético']);
+  assert.deepEqual(report.held.map(entry => entry.reason), ['sin categoría del sitio (la página no tiene categorías)']);
+  // La misma página con otra ruta: el mismo número después de «/p/».
+  const { pageKey } = await moduleOf('msa');
+  assert.equal(pageKey(page('Head-Protection/Hard-Hats/Synthetic', '000999000100001001')), pageKey(rows[0].url));
+  assert.notEqual(pageKey(rows[1].url), pageKey(rows[0].url));
+});
