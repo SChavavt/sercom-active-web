@@ -58,3 +58,27 @@ test('DuPont: el nombre es el título con el «Estilo», todo es ropa, y la tabl
   assert.deepEqual(plain.records[0].specifications, [{ name: 'Tela', value: 'Tela sintética' }, { name: 'Tallas', value: 'CH, GDE' }]);
   assert.deepEqual(plain.report.held.map(entry => entry.reason), ['el fabricante no publica un código para este producto']);
 });
+
+test('Uvex: solo sus filas, sin código, el nombre es el título, y un resumen que repite el título da paso al primer párrafo', async () => {
+  const page = n => `https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/lente-sintetico-${n}`;
+  const rows = [
+    { url: page(1), uvexInName: true, title: 'Lente™ sintético uno', codes: [{ label: 'Nombre interno', value: 'Lente sintético uno' }], categories: ['Lentes de seguridad'],
+      summary: 'Lente sintético uno', description: ['Lente sintético para ensayos de laboratorio. Otra frase sintética.'] },
+    { url: page(2), uvexInName: true, title: 'Gafa sintética dos', categories: ['Gafas de seguridad'], summary: 'Gafa sintética para ensayos.', description: ['Párrafo sintético que no se usa.'] },
+    { url: page(3), uvexInName: false, title: 'Careta sintética de otra marca', categories: ['Lentes de seguridad'], summary: 'Careta sintética.' },
+    // Una página en inglés: ni sus líneas cortas quedan.
+    { url: page(4), uvexInName: true, title: 'Goggle sintético cuatro', categories: ['Gafas de seguridad'], summary: 'A synthetic goggle that is made for the lab and is worn with the frame on.',
+      features: ['Large synthetic frame'], norms: ['NORMA-SIN 1'] },
+  ];
+  const { stops, records, report } = await transform('uvex', rows);
+  assert.deepEqual(stops, []);
+  assert.deepEqual(records.map(record => [record.id, record.name, record.model, record.categoryIds.join(' '), record.description]), [
+    ['uvex-gafa-sintetica-dos', 'Gafa sintética dos', undefined, 'ojos-y-cara', 'Gafa sintética para ensayos.'],
+    ['uvex-goggle-sintetico-cuatro', 'Goggle sintético cuatro', undefined, 'ojos-y-cara', undefined],
+    ['uvex-lente-sintetico-uno', 'Lente sintético uno', undefined, 'ojos-y-cara', 'Lente sintético para ensayos de laboratorio. Otra frase sintética.'],
+  ]);
+  assert.deepEqual(report.otherBrand.map(entry => entry.reason), ['de otra marca del mismo sitio']);
+  const english = records.find(record => record.id === 'uvex-goggle-sintetico-cuatro');
+  assert.equal(english.characteristics, undefined);
+  assert.deepEqual(english.standards.map(standard => standard.text), ['NORMA-SIN 1']);
+});
