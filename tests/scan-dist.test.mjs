@@ -763,7 +763,7 @@ test('R-RULE-06: con el material después de «100 %», después del par tampoco
 });
 
 test('R-RULE-06: después del par puede ir el código de un producto, seguido del final, de un signo o de una conjunción', async () => {
-  // Una palabra con letras y cifras (con guiones dentro), o solo de tres cifras o más, en los dos órdenes del par.
+  // Una palabra con letras y cifras (con guiones dentro) en los dos órdenes del par; uno solo de cifras ya es una cifra.
   const compositions = [
     '<p>Guante sintético 100% poliéster SIN9629</p>', '<p>Manga sintética de algodón 100% SIN118.</p>', '<p>Guante sintético de nitrilo 100% SIN-77B, talla única</p>',
     '<p>Tela sintética 100% algodón azul SIN4 y SIN5</p>', '<p>Manga sintética de Kevlar® 100% 4500</p>', '<ul><li>Guante sintético 100% nylon SIN12</li><li>lavable</li></ul>',
