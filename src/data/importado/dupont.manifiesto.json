@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "brandId": "dupont",
+  "records": [
+    {
+      "id": "dupont-fc450s",
+      "page": "https://www.dupont.mx/products/dupont-tyvek-fc450s.html",
+      "sha256": "7f87b3293c615b2413c713a4e5a2549dd35a0214dc4751cdcfd0efb0f632c03d"
+    },
+    {
+      "id": "dupont-fc454s",
+      "page": "https://www.dupont.mx/products/dupont-tyvek-fc454s.html",
+      "sha256": "e6bb9b5ace68901617b341db7c0bc3cfb97532da8dc6886c8ad442627917ba3c"
+    },
+    {
+      "id": "dupont-tj198t",
+      "page": "https://www.dupont.mx/products/dupont-tyvek-800j-tj198t.html",
+      "sha256": "a19655525f5a3ff911b09d5567b5dc750ed043304d7f6edc4258eccc95a0a7dd"
+    },
+    {
+      "id": "dupont-ty198t",
+      "page": "https://www.dupont.mx/products/dupont-tyvek-plus-ty198t.html",
+      "sha256": "fd25f81c8c7a3228f348a7c7e48a13c84b87c8e70654501f35129fe7ab342aee"
+    },
+    {
+      "id": "dupont-ty273b",
+      "page": "https://www.dupont.mx/products/dupont-tyvek-ty273b.html",
+      "sha256": "6474e24731c75f9a59fcfbbbb7343bffa78be201a5249eeca7f89c73046c10b5"
+    },
+    {
+      "id": "dupont-ty657s",
+      "page": "https://www.dupont.mx/products/dupont-tyvek-ty657s.html",
+      "sha256": "bc46505c9cdf5ee753f37d77e359cc30f2407f1b1fed4c39aa34faaa6e42f1cd"
+    }
+  ]
+}
