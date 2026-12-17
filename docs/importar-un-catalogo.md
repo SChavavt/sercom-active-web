@@ -76,6 +76,10 @@ Escrito: src/data/importado/golden-eagle.json, su manifiesto src/data/importado/
 Para revisar el resultado: npm run check
 ```
 
+Si el lector de la marca deja páginas fuera por una decisión de quien dirige el proyecto (más abajo), la tercera línea
+las cuenta también, entre las de fuera de las diez categorías y las retenidas: «fuera por decisión de quien dirige el
+proyecto: 89». Sin ninguna, la línea es la de arriba.
+
 Con `--simular`, las dos últimas líneas son una sola, «Simulación: no se escribió nada. Para escribirlo, corre la orden
 sin --simular.», y si hay retenidas lo dice así: «Cada retenida necesita una decisión: la corrida sin --simular escribe
 el informe, que dice cuál y por qué.».
@@ -108,7 +112,7 @@ commit**. El camino completo:
 
 **Lo que pesa.** Con las descargas de noviembre de 2026, las ocho marcas suben 1,393 archivos y 56,217,166 bytes: los 8
 archivos de las marcas (2,922,826 bytes), sus 8 manifiestos (296,950) y 1,377 fotos WebP (52,997,390). Los 8 informes,
-que no se suben, pesan 221,375 bytes. Por marca (archivo, manifiesto y fotos):
+que no se suben, pesan 191,416 bytes. Por marca (archivo, manifiesto y fotos):
 
 | Marca | Fotos | Bytes |
 | --- | --- | --- |
@@ -130,6 +134,9 @@ Cada página termina de una de estas formas, y el informe las cuenta:
   su nombre: la escrita a mano siempre gana y el importador nunca la cambia), o la configuración la deja fuera (`skip`);
 - **fuera de las diez categorías del sitio**: sus categorías del fabricante están marcadas `"out"`; no es un error y
   nadie tiene que hacer nada;
+- **fuera por decisión de quien dirige el proyecto**: el lector de la marca la deja fuera con su motivo
+  (`outByDecision`); ya se decidió, así que no es un error ni una retenida. Así quedan fuera las páginas de las líneas
+  hechas en México de MCR Safety, por la decisión del 17 de diciembre de 2026;
 - **retenida**: algo impide escribirla (sin código, un código o un nombre que rompe una regla, en inglés, repetido, sin
   categoría del sitio, un id demasiado largo, el validador del catálogo la rechaza (el motivo lleva su mensaje), o su
   página no da nada del producto: ni foto, ni descripción, ni
@@ -292,7 +299,9 @@ lleva solo la página del producto.
 Una función pura fila → fila para lo que una tabla no puede decir: «el título es código - nombre - rasgo - rasgo», «la
 descripción son las líneas entre `Función:` y el siguiente encabezado», «una línea sin viñeta sigue a la anterior».
 Devuelve la misma clase de fila con cada pieza en su lugar, y puede marcar una fila como dejada fuera con
-`leftOut: '<motivo>'` (queda retenida con ese motivo). Puede dar también el nombre, `name`: un texto de la página (una
+`leftOut: '<motivo>'` (queda retenida con ese motivo) o como fuera por una decisión de quien dirige el proyecto con
+`outByDecision: '<motivo>'` (no se escribe ni se retiene: el informe la cuenta aparte, con ese motivo, y su ficha de
+antes no se conserva; esa clave de una fila bajada no se lee). Puede dar también el nombre, `name`: un texto de la página (una
 línea, o una línea sin su punto final) que va en lugar del título, seguido del código cuando no lo lleva; `names`,
 `nouns` y `nameFrom: 'noun'` de la configuración ganan sobre él, y `nounsBeforeName` va delante de él. Solo el lector da `name`: esa clave de una fila bajada
 no se lee.
@@ -456,12 +465,13 @@ relleno (`texto-de-relleno`), un producto sin código (`sin-codigo`), el texto d
 `src/data/importado/<brandId>.informe.md` se escribe junto con el archivo y, como él, da los mismos bytes con la misma
 descarga. En este orden:
 
-1. las cuentas: páginas leídas, fichas escritas, omitidas, fuera de las diez categorías, retenidas, conservadas de
-   antes, reemplazadas y retiradas; cuántas fichas tienen cada bloque y cuántas no tienen ningún texto del fabricante;
+1. las cuentas: páginas leídas, fichas escritas, omitidas, fuera de las diez categorías, fuera por decisión de quien
+   dirige el proyecto (solo si hay alguna), retenidas, conservadas de antes, reemplazadas y retiradas; cuántas fichas tienen cada bloque y cuántas no tienen ningún texto del fabricante;
 2. los avisos de la revisión, y los hallazgos reconocidos con su motivo;
 3. **las retenidas**, con su título, su página y el motivo;
 4. las omitidas, con el motivo;
-5. las que quedan fuera de las diez categorías, por categoría del fabricante;
+5. las que quedan fuera de las diez categorías, por categoría del fabricante, y, si hay, las que quedan fuera por
+   decisión de quien dirige el proyecto, por motivo;
 6. las conservadas de antes, cada una con su motivo («ya no aparece en lo bajado», «su página se leyó y esta vez quedó
    retenida…», «el validador del catálogo rechaza su versión de esta vez…» o «la descarga no trajo datos del
    producto»), las reemplazadas (su página dio esta vez otra ficha), las
@@ -526,8 +536,8 @@ texto ya no sería el del fabricante. Si hace falta ese producto con otras palab
   producto») y la de antes se conserva, con el motivo «la descarga no trajo datos del producto» y sin la foto de
   relleno, y no se cuenta entre las reemplazadas. Una descarga fallida, vacía o rechazada nunca borra un producto
   publicado. Lo que esta vez se dejó fuera a propósito no se conserva: la configuración la deja fuera (`skip`) o la
-  retiene (`hold`), es de otra marca del mismo sitio (`only`), quedó fuera de las diez categorías, una ficha escrita a
-  mano la tiene, o un producto de esta vez de otra página que sí se escribe lleva su nombre y la página de la de antes
+  retiene (`hold`), es de otra marca del mismo sitio (`only`), quedó fuera de las diez categorías o por una decisión de
+  quien dirige el proyecto (`outByDecision`), una ficha escrita a mano la tiene, o un producto de esta vez de otra página que sí se escribe lleva su nombre y la página de la de antes
   no volvió sin datos ni con una versión que el validador rechaza (el informe lo dice entre las retenidas: «se quita la
   de antes»). Si ese producto no se escribe (su página no trae datos o el validador lo rechaza), la de antes se conserva
   con su propio motivo.

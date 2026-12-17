@@ -18,16 +18,18 @@
 // opciones de cada selector, no sus combinaciones: un producto con dos selectores o más no lleva variantes.
 //
 // Las páginas con la plantilla de las líneas hechas en México (los encabezados «BENEFICIOS», «OPERACIÓN» y
-// «LIMITACIONES DE USO», y la fila «Clasificación» con el nombre de la línea) se retienen: el registro de investigación
-// pide revisar en el catálogo de esta marca la exclusión de la empresa que el proyecto excluye, y esas líneas pueden ser
-// suyas. Alguien tiene que decidir antes de publicarlas.
+// «LIMITACIONES DE USO», y la fila «Clasificación» con el nombre de la línea) quedan fuera por decisión de quien dirige
+// el proyecto del 17 de diciembre de 2026: el registro de investigación pedía revisar en el catálogo de esta marca la
+// exclusión de la empresa que el proyecto excluye, y esas líneas podían ser suyas. El informe las cuenta aparte, como
+// las de fuera de las diez categorías.
 import { readText } from '../texto.mjs';
 
 /** El separador de las piezas del título. */
 const SEPARATOR = ' - ';
 /** El encabezado de la plantilla de las líneas hechas en México. */
 const MEXICAN_LINES_HEADING = 'BENEFICIOS';
-const MEXICAN_LINES_REASON = 'la página es de las líneas hechas en México (la plantilla con «BENEFICIOS», «OPERACIÓN» y «LIMITACIONES DE USO» y la fila «Clasificación»): el registro de investigación pide revisar en este catálogo la exclusión de la empresa que el proyecto excluye, y alguien tiene que decidir si estas líneas son suyas antes de publicarlas';
+/** Por qué quedan fuera las páginas de las líneas hechas en México. */
+const MEXICAN_LINES_DECISION = 'fuera por decisión de quien dirige el proyecto (17 de diciembre de 2026)';
 
 export const settings = {
   approvedOn: '2026-11-23',
@@ -146,11 +148,11 @@ function titleParts(title, code) {
 
 /**
  * El nombre y las características salen de las piezas del título; la descripción, del primer párrafo de prosa. Una
- * página de las líneas hechas en México se deja fuera.
+ * página de las líneas hechas en México queda fuera por decisión de quien dirige el proyecto.
  */
 export function reader(row) {
   const description = (Array.isArray(row.description) ? row.description : []).filter(text => typeof text === 'string');
-  if (description.some(text => readText(text).text === MEXICAN_LINES_HEADING)) row.leftOut = MEXICAN_LINES_REASON;
+  if (description.some(text => readText(text).text === MEXICAN_LINES_HEADING)) row.outByDecision = MEXICAN_LINES_DECISION;
   const title = readText(row.title).text;
   const code = readText((Array.isArray(row.codes) ? row.codes : []).find(entry => entry?.label === 'SKU')?.value).text;
   const [name = '', ...rest] = titleParts(title, code);

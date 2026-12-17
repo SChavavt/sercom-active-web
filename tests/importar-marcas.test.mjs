@@ -132,7 +132,7 @@ test('JYRSA: el código es el título, el nombre es la primera línea del resume
   assert.deepEqual(bare.records[0].categoryIds, ['cabeza']);
 });
 
-test('MCR Safety: el nombre y las características salen de las piezas del título, la descripción del primer párrafo de prosa, y las páginas de las líneas hechas en México se retienen', async () => {
+test('MCR Safety: el nombre y las características salen de las piezas del título, la descripción del primer párrafo de prosa, y las páginas de las líneas hechas en México quedan fuera por decisión de quien dirige el proyecto', async () => {
   const page = code => `https://www.mcrsafety.com.mx/${code.toLowerCase()}`;
   // Una pieza del título que es una frase de más de 80 caracteres y que la descripción repite: no es el párrafo de prosa.
   const LONG_PIECE = 'Palma sintética de nitrilo con un largo de laboratorio que pasa de ochenta caracteres en total.';
@@ -180,10 +180,12 @@ test('MCR Safety: el nombre y las características salen de las piezas del títu
   assert.deepEqual([...two.report.dropped.values()].filter(entry => entry.field === 'variante').map(entry => [entry.rule, entry.count]),
     [['opciones de dos selectores o más: sus combinaciones no se publican', 3]]);
 
-  // Una página con la plantilla de las líneas hechas en México se retiene, con su motivo.
+  // Una página con la plantilla de las líneas hechas en México queda fuera por decisión de quien dirige el proyecto (17
+  // de diciembre de 2026): no es una retenida.
   const mexican = await transform('mcr-safety', [{ ...row, description: ['BENEFICIOS', 'OPERACIÓN', 'LIMITACIONES DE USO'] }]);
   assert.deepEqual(mexican.records, []);
-  assert.match(mexican.report.held[0].reason, /^la página es de las líneas hechas en México/);
+  assert.deepEqual(mexican.report.held, []);
+  assert.deepEqual(mexican.report.outByDecision.map(entry => [entry.url, entry.reason]), [[page('SIN-100'), 'fuera por decisión de quien dirige el proyecto (17 de diciembre de 2026)']]);
 });
 
 test('MSA: sin código, el nombre es el título, solo las familias de equipo de protección, las variantes descontinuadas no se ofrecen y la misma página es el mismo número después de «/p/»', async () => {

@@ -12,6 +12,8 @@
 //   - escrita: una ficha;
 //   - omitida: una ficha escrita a mano ya tiene ese producto, o la configuración dice que la página no es un producto;
 //   - fuera de las diez categorías del sitio: no se importa por ahora (no es un error y nadie tiene que hacer nada);
+//   - fuera por decisión de quien dirige el proyecto: el lector de la marca la deja fuera con su motivo
+//     (`outByDecision`); tampoco es un error, ni una retenida: ya se decidió;
 //   - retenida: algo impide escribirla y alguien tiene que decidir (corregir la configuración o aceptar que no entra),
 //     también una ficha nueva que no lleva foto, descripción, características ni especificaciones (`hasProductData`:
 //     la orden la retiene después de convertir las fotos, cuando ya sabe cuáles tienen);
@@ -80,7 +82,7 @@ export function emptyReport(brand) {
   return {
     brandId: brand.id, brandName: brand.name, pagesRead: 0, written: 0,
     failedPages: [], otherBrand: [], omitted: [], out: [], held: [], kept: [], replaced: [], retired: [], retiredWithoutRecord: [],
-    notices: [], dropped: new Map(), tally: new Map(), repairs: [], categories: new Map(), unlistedCategories: new Map(), blocks: null,
+    outByDecision: [], notices: [], dropped: new Map(), tally: new Map(), repairs: [], categories: new Map(), unlistedCategories: new Map(), blocks: null,
     shared: { photos: [], documents: [] },
   };
 }
@@ -200,9 +202,11 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     readPages.add(pageAddress(url));
 
     // El lector de la marca recibe una copia: la fila bajada queda intacta para la prueba de origen. Solo el lector da
-    // un nombre (`name`): esa clave de la fila bajada no se lee.
+    // un nombre (`name`) o deja una página fuera por una decisión (`outByDecision`): esas claves de la fila bajada no se
+    // leen.
     let row = structuredClone(raw);
     delete row.name;
+    delete row.outByDecision;
     if (module.reader) {
       row = module.reader(row);
       if (!row || typeof row !== 'object' || Array.isArray(row)) {
@@ -239,6 +243,13 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     if (claim) { report.omitted.push(entry(claim)); deliberatelyOut.add(pageAddress(url)); continue; }
     if (!categories.ids.length && categories.out.length) {
       report.out.push({ title, url, categories: categories.out });
+      deliberatelyOut.add(pageAddress(url));
+      continue;
+    }
+    // Una página que el lector deja fuera por una decisión de quien dirige el proyecto: el informe la cuenta aparte, con
+    // su motivo, y lo que había de ella no se conserva.
+    if (row.outByDecision) {
+      report.outByDecision.push(entry(String(row.outByDecision)));
       deliberatelyOut.add(pageAddress(url));
       continue;
     }

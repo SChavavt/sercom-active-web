@@ -96,6 +96,24 @@ test('el resumen dice lo escrito, lo que necesita una decisión y cómo revisar'
   assert.equal(renderSummary(report, { simulate: true, photos: 1 }).length, 4);
 });
 
+test('las páginas fuera por decisión de quien dirige el proyecto se cuentan aparte, en el resumen y en el informe, por motivo; sin ninguna, nada cambia', () => {
+  const report = sample();
+  const reason = 'fuera por decisión sintética de prueba (1 de enero de 2026)';
+  report.outByDecision.push({ title: 'Guante sintético Z', url: `${URL}8`, reason }, { title: 'Guante sintético Y', url: `${URL}7`, reason });
+  assert.equal(renderSummary(report, { simulate: false, photos: 1 })[2],
+    'Omitidas: 1 · fuera de las diez categorías del sitio: 1 · fuera por decisión de quien dirige el proyecto: 2 · retenidas: 2 · avisos de la revisión: 1.');
+  const text = renderReport(report, []);
+  assert.ok(text.includes('- Fuera de las diez categorías del sitio: 1\n- Fuera por decisión de quien dirige el proyecto: 2\n- Retenidas: 2\n'), text);
+  assert.ok(text.includes('## Fuera de las diez categorías del sitio\n\n- Detectores: 1\n'
+    + `  - Detector sintético (${URL}4)\n\n`
+    + '## Fuera por decisión de quien dirige el proyecto\n\n'
+    + '- fuera por decisión sintética de prueba (1 de enero de 2026): 2\n'
+    + `  - Guante sintético Y (${URL}7)\n  - Guante sintético Z (${URL}8)\n\n## Lo que se dejó fuera`), text);
+  // Sin ninguna, el resumen y el informe no las nombran.
+  assert.doesNotMatch(renderReport(sample(), []), /decisión de quien dirige/);
+  assert.equal(renderSummary(sample(), { simulate: false, photos: 1 })[2], 'Omitidas: 1 · fuera de las diez categorías del sitio: 1 · retenidas: 2 · avisos de la revisión: 1.');
+});
+
 test('lo que se dejó fuera dice, por campo, cuántas líneas se leyeron, cuántas se escribieron y cuántas quedaron fuera', () => {
   const report = sample();
   report.tally.set('característica', { read: 4, written: 3 });

@@ -77,6 +77,11 @@ const UNUSED_FILL = 'no es la foto principal de ninguna página de lo bajado';
  */
 export const KEPT_INTRO = 'Una descarga que no trae un producto, lo trae sin datos (también con otro código en su misma página) o lo trae en una versión que el validador del catálogo rechaza nunca borra su ficha: queda la de antes, como estaba y con su foto, salvo que la configuración la retire o le quite la foto (withoutPhoto). Solo la que se conserva porque su página volvió sin datos queda además sin foto cuando la que su página publica esta vez es de relleno (placeholderPhotos); la que se conserva por otro motivo guarda su foto hasta que su página vuelva con datos o withoutPhoto se la quite.';
 
+/** Lo que se dice de las páginas que quedan fuera por una decisión de quien dirige el proyecto. */
+const DECIDED = 'fuera por decisión de quien dirige el proyecto';
+/** Su cuenta en el resumen, solo si hay alguna: el resumen de una marca sin ninguna no cambia. */
+const decidedCount = report => ((report.outByDecision ?? []).length ? ` · ${DECIDED}: ${formatCount(report.outByDecision.length)}` : '');
+
 /** El resumen que imprime la orden cuando termina. */
 export function renderSummary(report, { simulate, photos }) {
   const kept = report.kept.length + report.failedPages.filter(page => page.kept).length;
@@ -84,7 +89,7 @@ export function renderSummary(report, { simulate, photos }) {
   const lines = [
     `${report.brandName} (${report.brandId}): ${plural(report.pagesRead, 'página leída', 'páginas leídas')}.`,
     `Fichas escritas: ${formatCount(report.written)} (con foto: ${formatCount(photos)}; conservadas de antes: ${formatCount(kept)}; reemplazadas: ${formatCount((report.replaced ?? []).length)}; retiradas: ${formatCount(retired)}).`,
-    `Omitidas: ${formatCount(report.omitted.length)} · fuera de las diez categorías del sitio: ${formatCount(report.out.length)} · retenidas: ${formatCount(report.held.length)} · avisos de la revisión: ${formatCount(report.notices.length)}.`,
+    `Omitidas: ${formatCount(report.omitted.length)} · fuera de las diez categorías del sitio: ${formatCount(report.out.length)}${decidedCount(report)} · retenidas: ${formatCount(report.held.length)} · avisos de la revisión: ${formatCount(report.notices.length)}.`,
   ];
   // Una entrada de la configuración que no encuentra nada se dice también aquí: una foto que había que quitar no puede
   // quedarse callada.
@@ -125,6 +130,7 @@ export function renderReport(report, rows) {
     `- Fichas escritas: ${formatCount(report.written)} (conservadas de antes: ${formatCount(report.kept.length + report.failedPages.filter(page => page.kept).length)}; reemplazadas: ${formatCount((report.replaced ?? []).length)}; retiradas: ${formatCount(report.retired.length)})`,
     `- Omitidas: ${formatCount(report.omitted.length)}`,
     `- Fuera de las diez categorías del sitio: ${formatCount(report.out.length)}`,
+    ...((report.outByDecision ?? []).length ? [`- Fuera por decisión de quien dirige el proyecto: ${formatCount(report.outByDecision.length)}`] : []),
     `- Retenidas: ${formatCount(report.held.length)}`,
     `- Fichas con cada bloque: ${BLOCKS.map(([key, name]) => `${name} ${formatCount(blocks[key])}`).join(' · ')}`,
     `- Sin ningún texto del fabricante (ni descripción, ni características, ni especificaciones, ni normas): ${formatCount(blocks.withoutText)}`, '',
@@ -147,6 +153,19 @@ export function renderReport(report, rows) {
   for (const [name, entries] of [...outBy].sort(byText(([key]) => key))) {
     lines.push(`- ${md(name)}: ${formatCount(entries.length)}`);
     for (const entry of [...entries].sort(byText(item => item.title))) lines.push(`  - ${md(entry.title)} (${md(entry.url)})`);
+  }
+
+  // Las páginas que el lector de la marca deja fuera por una decisión de quien dirige el proyecto, por motivo, como las
+  // de fuera de las diez categorías; la sección se escribe solo si hay alguna.
+  const decided = report.outByDecision ?? [];
+  if (decided.length) {
+    lines.push('', '## Fuera por decisión de quien dirige el proyecto', '');
+    const byReason = new Map();
+    for (const entry of decided) byReason.set(entry.reason, [...(byReason.get(entry.reason) ?? []), entry]);
+    for (const [reason, entries] of [...byReason].sort(byText(([key]) => key))) {
+      lines.push(`- ${md(reason)}: ${formatCount(entries.length)}`);
+      for (const entry of [...entries].sort(byText(item => `${item.title} ${item.url}`))) lines.push(`  - ${md(entry.title)} (${md(entry.url)})`);
+    }
   }
 
   if (report.kept.length) {

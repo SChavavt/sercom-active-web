@@ -1229,3 +1229,30 @@ test('dos fichas que llevarían el mismo nombre porque el validador rechaza la v
     await removeTree(root);
   }
 });
+
+test('una página que el lector deja fuera por una decisión de quien dirige el proyecto no se escribe, no se retiene y no conserva su ficha de antes; la clave bajada no cuenta', async () => {
+  const { root, folder, rows } = await project(5);
+  try {
+    assert.equal((await run(root, folder)).ok, true);
+    const reason = 'fuera por decisión sintética de prueba (1 de enero de 2026)';
+    const reader = item => (item.url === rows[2].url ? { ...item, outByDecision: reason } : item);
+    const result = await run(root, folder, { module: { ...module(), reader } });
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    assert.deepEqual(JSON.parse(await readFile(join(root, FILE), 'utf8')).products.map(product => product.id), [1, 2, 4, 5].map(n => `golden-eagle-sin-${n}`));
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-3.webp')), false);
+    assert.deepEqual(result.report.outByDecision, [{ title: 'Guante sintético 3', url: rows[2].url, reason }]);
+    assert.deepEqual(result.report.held, []);
+    assert.deepEqual(result.report.kept, []);
+    assert.ok(result.lines.includes('Omitidas: 0 · fuera de las diez categorías del sitio: 0 · fuera por decisión de quien dirige el proyecto: 1 · retenidas: 0 · avisos de la revisión: 0.'), result.lines.join('\n'));
+    assert.match(await readFile(join(root, REPORT), 'utf8'), /## Fuera por decisión de quien dirige el proyecto\n\n- fuera por decisión sintética de prueba \(1 de enero de 2026\): 1\n  - Guante sintético 3 \(/);
+    assert.deepEqual((await validateProject(root)).errors, []);
+    // Solo el lector deja una página fuera: la misma clave en una fila bajada no se lee.
+    await writeRows(folder, [rows[0], rows[1], { ...rows[2], outByDecision: reason }, rows[3], rows[4]]);
+    const downloaded = await run(root, folder);
+    assert.equal(downloaded.ok, true, downloaded.lines.join('\n'));
+    assert.deepEqual(downloaded.report.outByDecision, []);
+    assert.deepEqual(JSON.parse(await readFile(join(root, FILE), 'utf8')).products.map(product => product.id), [1, 2, 3, 4, 5].map(n => `golden-eagle-sin-${n}`));
+  } finally {
+    await removeTree(root);
+  }
+});
