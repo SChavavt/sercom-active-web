@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { brokenTextsFor, characteristicsOf, descriptionOf, sentencesOf, specificationsOf, standardsOf, textContext } from '../scripts/importar/contenido.mjs';
 import { emptyReport } from '../scripts/importar/transformar.mjs';
-import { hasPageCode, readText, repairText, sellerVoice } from '../scripts/importar/texto.mjs';
+import { continuesLine, hasPageCode, lineGroups, readText, repairText, sellerVoice } from '../scripts/importar/texto.mjs';
 import { registryLeaks } from '../scripts/scan-dist.mjs';
 import { readJson } from './helpers.mjs';
 
@@ -105,9 +105,10 @@ test('un texto cortado por la tienda, de menos de tres palabras o sin terminar n
   assert.deepEqual(dropped(heading.report), ['descripción · frase sin terminar · 1']);
   // Una línea que termina en una preposición sigue en la siguiente.
   assert.equal(describe({ summary: 'Una frase sintética partida en\ndos líneas por la página. Otra frase.' }).description, 'Una frase sintética partida en dos líneas por la página. Otra frase.');
-  // Una línea que termina en otra palabra, sin signo final, es un elemento de una lista aunque la siguiente empiece con
-  // minúscula: un pedazo sin terminar, y la descripción se detiene ahí.
-  const listed = describe({ summary: 'Una frase sintética partida\nen dos líneas por la página. Otra frase.' });
+  // Una línea que termina en otra palabra, sin signo final, sigue en la siguiente si esta empieza con minúscula: la
+  // página partió la frase. Si la siguiente empieza con mayúscula, es un pedazo sin terminar y la descripción se detiene.
+  assert.equal(describe({ summary: 'Una frase sintética partida\nen dos líneas por la página. Otra frase.' }).description, 'Una frase sintética partida en dos líneas por la página. Otra frase.');
+  const listed = describe({ summary: 'Una frase sintética partida\nEn dos líneas por la página. Otra frase.' });
   assert.equal(listed.description, undefined);
   assert.deepEqual(dropped(listed.report), ['descripción · frase sin terminar · 1']);
   assert.equal(describe({ summary: 'Línea sintética sin punto final' }).description, undefined);
@@ -386,10 +387,14 @@ test('las líneas de las características que la página partió a media frase s
   assert.deepEqual(characteristicsOf({ features }, {}, undefined, context),
     ['Guante sintético que no es apto para soldadura sintética.', 'Línea sintética aparte', 'Soporta una carga de 3.5 toneladas sintéticas', 'Otra línea sintética']);
   assert.deepEqual(report.tally.get('característica'), { read: 4, written: 4 });
-  // El límite: una frase que la página partió después de una palabra cualquiera son dos líneas de una lista.
+  // Después de una palabra cualquiera, la línea que empieza con minúscula sigue la frase; la que empieza con mayúscula es
+  // otra línea de la lista.
+  const lower = fresh();
+  assert.deepEqual(characteristicsOf({ features: ['Guante sintético que no es', 'apto para soldadura sintética.'] }, {}, undefined, lower.context),
+    ['Guante sintético que no es apto para soldadura sintética.']);
   const limit = fresh();
-  assert.deepEqual(characteristicsOf({ features: ['Guante sintético que no es', 'apto para soldadura sintética.'] }, {}, undefined, limit.context),
-    ['Guante sintético que no es', 'apto para soldadura sintética.']);
+  assert.deepEqual(characteristicsOf({ features: ['Guante sintético que no es', 'Apto para soldadura sintética.'] }, {}, undefined, limit.context),
+    ['Guante sintético que no es', 'Apto para soldadura sintética.']);
   // Una línea vacía o una con caracteres rotos que no se reparan corta: lo de antes y lo de después no se unen.
   const cut = fresh();
   assert.deepEqual(characteristicsOf({ features: ['Guante sintético de', 'Comillas â€ sueltas', 'nitrilo sintético', 'Guante sintético de', '', 'nitrilo sintético'] }, {}, undefined, cut.context),
@@ -456,4 +461,39 @@ test('un texto con «100 %» que no es la composición de la lista del escáner 
   const other = fresh();
   characteristicsOf({ features: ['Guante sintético certificado.'] }, {}, undefined, other.context);
   assert.equal(other.report.composition, undefined);
+});
+
+test('brokenTexts nombra un producto por su código sin distinguir mayúsculas ni acentos, como los demás ajustes', () => {
+  const sha256 = createHash('sha256').update('Chaleco sintético 2/ciere pegado.', 'utf8').digest('hex');
+  const settings = { brokenTexts: [{ sha256, products: ['sin-100'], reason: 'Una línea sintética con una palabra rota.' }] };
+  assert.deepEqual([...brokenTextsFor(settings, 'SIN-100', 'https://fabricante-sintetico.invalid/p/100')], [sha256]);
+  assert.deepEqual([...brokenTextsFor(settings, undefined, 'https://fabricante-sintetico.invalid/p/100')], []);
+});
+
+test('una línea que empieza con minúscula después de una que no termina su frase sigue esa frase: no es una característica sola', () => {
+  assert.deepEqual(characteristicsOf({ features: ['Las perforaciones sintéticas no afectan su', 'flotabilidad sintética.', 'Puño tejido sintético'] }, {}, undefined, fresh().context),
+    ['Las perforaciones sintéticas no afectan su flotabilidad sintética.', 'Puño tejido sintético']);
+  assert.deepEqual(characteristicsOf({ features: ['Guante sintético resistente a la', 'Abrasión sintética', 'Puño tejido sintético'] }, {}, undefined, fresh().context),
+    ['Guante sintético resistente a la Abrasión sintética', 'Puño tejido sintético']);
+  assert.deepEqual(characteristicsOf({ features: ['Palma lisa sintética', 'Puño tejido sintético'] }, {}, undefined, fresh().context),
+    ['Palma lisa sintética', 'Puño tejido sintético']);
+  // Después de una frase terminada, una minúscula no une.
+  assert.deepEqual(characteristicsOf({ features: ['Palma lisa sintética.', 'puño tejido sintético.'] }, {}, undefined, fresh().context),
+    ['Palma lisa sintética.', 'puño tejido sintético.']);
+});
+
+test('las abreviaturas se leen como las escribe la página; una pregunta sigue solo en una respuesta que niega; una línea rota en medio de un grupo lo rompe entero', () => {
+  // «Ref.» y «p.» están en la lista; «REF.» y «P.» no: antes de una mayúscula terminan la frase.
+  assert.deepEqual(sentencesOf('Código sintético Ref. Otra parte sintética.').map(sentence => sentence.text), ['Código sintético Ref. Otra parte sintética.']);
+  assert.deepEqual(sentencesOf('Código sintético REF. Otra frase sintética.').map(sentence => sentence.text), ['Código sintético REF.', 'Otra frase sintética.']);
+  assert.deepEqual(sentencesOf('Guante sintético talla P. Otra frase sintética.').map(sentence => sentence.text), ['Guante sintético talla P.', 'Otra frase sintética.']);
+  // Después de una línea que termina en «?», solo una respuesta que empieza con una negación sigue en ella.
+  assert.equal(continuesLine('¿Apto para chispa sintética?', 'No.'), true);
+  assert.equal(continuesLine('¿Apto para chispa sintética?', 'Guante sintético de ensayo.'), false);
+  assert.equal(continuesLine('¿Apto para chispa sintética?', 'apto para ensayo.'), false);
+  // Una línea rota unida como segunda línea de un grupo rompe el grupo entero.
+  const broken = line => line === 'nitrilo sintético roto';
+  assert.deepEqual(lineGroups(['Guante sintético de', 'nitrilo sintético roto', 'Otra línea sintética'], broken).map(group => [group.text, group.broken]),
+    [['Guante sintético de nitrilo sintético roto', true], ['Otra línea sintética', false]]);
+  assert.deepEqual(lineGroups(['Guante sintético partido', 'en la línea sintética rota'], line => line === 'en la línea sintética rota').map(group => group.broken), [true]);
 });

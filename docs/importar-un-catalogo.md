@@ -102,8 +102,9 @@ Lo que se toma de cada página:
   se detiene antes.
 - `characteristics`: las líneas de `features` que pasan, de 160 caracteres como máximo, sin repetir una frase de la
   descripción; las primeras 8. Las líneas de una frase que la página partió (abajo: la de arriba termina en una coma,
-  en «:», en un artículo, una preposición, una conjunción o una negación) son una sola característica, unidas con un
-  espacio. Una línea que termina en otra palabra, sin signo final, es un elemento de la lista y queda sola.
+  en «:», en un artículo, una preposición, una conjunción o una negación, o la de abajo empieza con minúscula) son una
+  sola característica, unidas con un espacio. Una línea que termina en otra palabra, sin signo final, seguida de una
+  que empieza con mayúscula o una cifra, es un elemento de la lista y queda sola.
 - `specifications`: las filas de la tabla que pasan, dentro de los límites del contrato y sin repetir un nombre.
 - `standards`: cada norma de `norms` y de las filas de normas, con una cifra y de 80 caracteres como máximo; las
   primeras 12. Nada se saca de un texto corrido.
@@ -225,9 +226,12 @@ de una línea es el nombre de una clase. También sigue una línea en mayúscula
 las líneas en mayúsculas que siguen llegan, sin una línea vacía, a una que termina una frase («ESTE GUANTE ES» / «APTO
 PARA SOLDAR.»); una lista en mayúsculas («PUÑO TEJIDO» / «PALMA LISA», una lista de códigos o de títulos) nunca
 termina una frase y queda en piezas. Y una pregunta sigue en la línea de su respuesta cuando la respuesta empieza con
-una negación («¿Apto para chispa?» / «No.»). Esas líneas son una sola pieza, unidas con un espacio. Una línea que
-termina en otra palabra, sin signo final, es un elemento de una lista (así son casi todas las listas de
-características) y queda sola, aunque la siguiente empiece con minúscula. Una línea vacía, o que es solo una viñeta,
+una negación («¿Apto para chispa?» / «No.»). Y una línea que no termina una frase sigue en la siguiente cuando esta
+empieza con minúscula (con lo que abre delante: comillas, «(», «¿», «¡»): la página partió ahí la frase («Las
+perforaciones no afectan su» / «flotabilidad.», «Una frase partida» / «en dos líneas»). Esas líneas son una sola pieza,
+unidas con un espacio. Una línea que termina en otra palabra, sin signo final, seguida de una que empieza con
+mayúscula o con una cifra, es un elemento de una lista (así son casi todas las listas de características) y queda
+sola. Una línea vacía, o que es solo una viñeta,
 corta: nada se une por encima de ella. Una línea que la configuración dice rota (`brokenTexts`) no da ninguna pieza: ni
 ella, ni la pieza que la une a otra.
 
@@ -267,7 +271,7 @@ párrafos que terminan su frase pegados; dos líneas con una línea vacía en me
 el principio de la descripción, el título y la etiqueta del código, una característica y el nombre de una fila).
 
 El límite: la prueba no ve lo que la página no dice. Una frase que la página partió después de una palabra cualquiera
-(«El guante no resiste» / «300 grados») son dos piezas, como dos elementos de una lista, y la prueba no lo puede
+antes de una mayúscula o una cifra («El guante no resiste» / «300 grados») son dos piezas, como dos elementos de una lista, y la prueba no lo puede
 saber: «300 grados» solo pasa.
 
 Dos textos se prueban como par: una especificación (su nombre

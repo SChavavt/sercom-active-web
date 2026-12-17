@@ -10,6 +10,8 @@ import { emptiedCatalog, importedManifest, loadProjectData, makeTree, png, readT
 // El validador (`npm run validate:catalog`) corrido sobre una carpeta temporal con los datos del repositorio y un
 // catálogo y unas fotos sintéticas. Datos exclusivamente de prueba.
 const { catalog } = await loadProjectData();
+/** Solo las fichas escritas a mano, sin las de src/data/importado/. */
+const handCatalog = JSON.parse(await readText('src/data/catalog.json'));
 const [registryText, brandsText, examplesText] = await Promise.all([readText(DATA_FILES.registry), readText(DATA_FILES.brands), readText(DATA_FILES.examples)]);
 
 const product = (index, change = {}) => ({
@@ -309,9 +311,10 @@ test('el visor de Google Drive donde está el catálogo de MR Seguridad no es el
   assert.deepEqual(photoSourceErrors({ products: [withPhotoFrom('mr-seguridad', 'https://drive.google.com/file/d/archivo-ficticio/view')] }, REGISTRY), [
     'products[0] (ficha-mr-seguridad).image.sourceUrl: la foto viene de drive.google.com, pero el sitio de MR Seguridad en el registro es mrseguridad.com. La ficha muestra bajo la foto un crédito que enlaza esa página: escribe la página del sitio del fabricante de donde viene la foto, o agrega ese sitio a la marca en el registro de investigación, con su verificación.',
   ]);
-  // Sus dos fotos reales vienen de mrseguridad.com y pasan.
+  // Sus dos fotos escritas a mano (catalog.json) vienen de mrseguridad.com y pasan; las de las fichas importadas también.
+  const handWritten = handCatalog.products.filter(entry => entry.brandId === 'mr-seguridad' && entry.image);
+  assert.equal(handWritten.length, 2);
   const real = catalog.products.filter(entry => entry.brandId === 'mr-seguridad' && entry.image);
-  assert.equal(real.length, 2);
   for (const entry of real) assert.equal(new URL(entry.image.sourceUrl).hostname, 'mrseguridad.com');
   assert.deepEqual(photoSourceErrors({ products: real }, REGISTRY), []);
   // Una plataforma de catálogos tampoco es el sitio de la marca (registro sintético).

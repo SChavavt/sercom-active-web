@@ -442,9 +442,14 @@ test('una línea sigue en la siguiente después de una coma, de «:», de un art
     assert.match(run([page], publish('3.5 toneladas sintéticas.')).stops.join('\n'), /«3\.5 toneladas sintéticas\.»/, end);
     assert.deepEqual(run([page]).stops, [], end);
   }
-  // Una línea que termina en otra palabra es un elemento: queda sola, aunque la siguiente empiece con minúscula. Una
-  // letra en mayúscula al final («Clase A») es el nombre de una clase, no una preposición.
-  for (const features of [['Guante sintético gris', 'puño tejido de ensayo'], ['Guante sintético clase A', 'Talla sintética mediana'], ['Guante sintético tipo E', 'Talla sintética mediana']]) {
+  // Una línea que termina en otra palabra sigue en la siguiente si esta empieza con minúscula: la página partió la frase;
+  // la siguiente sola no se publica.
+  const lower = withFeatures(['Guante sintético gris', 'puño tejido de ensayo']);
+  assert.deepEqual(run([lower]).records[0].characteristics, ['Guante sintético gris puño tejido de ensayo']);
+  assert.match(run([lower], publish('puño tejido de ensayo')).stops.join('\n'), /«puño tejido de ensayo»/);
+  // Si la siguiente empieza con mayúscula, es un elemento: queda sola. Una letra en mayúscula al final («Clase A») es el
+  // nombre de una clase, no una preposición.
+  for (const features of [['Guante sintético gris', 'Puño tejido de ensayo'], ['Guante sintético clase A', 'Talla sintética mediana'], ['Guante sintético tipo E', 'Talla sintética mediana']]) {
     const page = withFeatures(features);
     assert.deepEqual(run([page]).records[0].characteristics, features);
     assert.match(run([page], publish(features.join(' '))).stops.join('\n'), /La prueba de origen no encuentra/, features.join(' / '));

@@ -15,7 +15,7 @@ import { cleanQuery, normalizeText } from '../../src/lib/text.mjs';
 import { MAX_IMPORTED_CHARACTERISTICS, MAX_SPECIFICATION_NAME_LENGTH, MAX_SPECIFICATION_VALUE_LENGTH, MAX_SPECIFICATIONS, MAX_STANDARD_LENGTH, MAX_STANDARDS } from '../../src/lib/catalog-policy.mjs';
 import { listOf, pageAddress, textOf } from './entrada.mjs';
 import { textFindings } from '../scan-dist.mjs';
-import { cleanLines, groupsFlow, hasPageCode, isEnglish, lineGroups, readText, repairText, sentenceEndsAt, textLines, textProblems, wordCount } from './texto.mjs';
+import { cleanLines, groupsFlow, hasPageCode, isEnglish, lineGroups, modelKey, readText, repairText, sentenceEndsAt, textLines, textProblems, wordCount } from './texto.mjs';
 
 /** El largo máximo de la descripción de una ficha importada: sus frases enteras hasta ese largo. */
 export const MAX_DESCRIPTION_LENGTH = 300;
@@ -75,7 +75,7 @@ export const textChecksum = text => createHash('sha256').update(String(text), 'u
 export function brokenTextsFor(settings, model, url) {
   const out = new Set();
   for (const entry of listOf(settings.brokenTexts)) {
-    const mine = listOf(entry?.products).some(product => (String(product).startsWith('https://') ? pageAddress(product) === pageAddress(url) : product === model));
+    const mine = listOf(entry?.products).some(product => (String(product).startsWith('https://') ? pageAddress(product) === pageAddress(url) : model !== undefined && modelKey(product) === modelKey(model)));
     if (mine && typeof entry?.sha256 === 'string') out.add(entry.sha256);
   }
   return out;
@@ -147,7 +147,7 @@ export function valuesToDrop(settings, model, url) {
   const out = new Set();
   for (const entry of listOf(settings.dropValues)) {
     const products = listOf(entry?.products);
-    const mine = !products.length || products.some(product => (String(product).startsWith('https://') ? pageAddress(product) === pageAddress(url) : product === model));
+    const mine = !products.length || products.some(product => (String(product).startsWith('https://') ? pageAddress(product) === pageAddress(url) : model !== undefined && modelKey(product) === modelKey(model)));
     if (mine && typeof entry?.value === 'string') out.add(entry.value);
   }
   return out;

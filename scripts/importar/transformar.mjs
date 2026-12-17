@@ -179,7 +179,7 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
   // página cambió y la entrada ya no deja fuera nada. El informe la nombra para que alguien revise el ajuste.
   for (const entry of listOf(settings.brokenTexts)) {
     const products = listOf(entry?.products).map(String);
-    const mine = page => products.some(product => (product.startsWith('https://') ? pageAddress(product) === pageAddress(page.url) : page.model !== undefined && product === page.model));
+    const mine = page => products.some(product => (product.startsWith('https://') ? pageAddress(product) === pageAddress(page.url) : page.model !== undefined && modelKey(product) === modelKey(page.model)));
     if (!pageChecksums.some(page => mine(page) && page.checksums.has(entry?.sha256))) {
       (report.unusedBrokenTexts ??= []).push({ sha256: String(entry?.sha256), products, reason: String(entry?.reason ?? '') });
     }

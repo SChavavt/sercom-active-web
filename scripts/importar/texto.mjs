@@ -239,9 +239,11 @@ const allUpper = line => /\p{Lu}/u.test(line) && !/\p{Ll}/u.test(line);
  * dónde empieza una frase, pero una lista en mayúsculas («PUÑO TEJIDO» / «PALMA LISA», códigos, títulos) nunca
  * termina una frase y no se une. Y una
  * pregunta sigue en la línea de su respuesta cuando la respuesta empieza con una negación («¿Apto para chispa?» /
- * «No.»). Una línea que termina en otra palabra, sin signo final, es un elemento de una lista y queda sola; también la
- * de una frase que la página partió después de una palabra cualquiera («…no resiste» / «300 grados»), que el
- * importador no puede distinguir de dos elementos.
+ * «No.»). Una línea que termina en otra palabra, sin signo final, sigue en la siguiente si esta empieza con minúscula
+ * (con lo que abre delante: comillas, «(», «¿», «¡»): la página partió la frase («…partida» / «en dos líneas»). Si la
+ * siguiente empieza con mayúscula o una cifra, es un elemento de una lista y queda sola; también la de una frase que la
+ * página partió después de una palabra cualquiera antes de una mayúscula o una cifra («…no resiste» / «300 grados»),
+ * que el importador no puede distinguir de dos elementos.
  * @param {string} previous
  * @param {string} next
  * @param {string[]} [after] las líneas que siguen a `next` ('' la vacía), para una frase en mayúsculas
@@ -250,6 +252,8 @@ export function continuesLine(previous, next, after = []) {
   if (!previous || !next) return false;
   if (sentenceEndsAt(previous, previous.length)) return /\?["'”’»)\]]*$/u.test(previous) && startsWithNegation(next);
   if (/[,:]$/u.test(previous) || endsOpen(previous)) return true;
+  // Una línea que empieza con minúscula después de una que no termina su frase sigue esa frase: la página la partió.
+  if (/^["'“‘«(¿¡]*\p{Ll}/u.test(next)) return true;
   if (!allUpper(previous)) return false;
   for (const line of [next, ...after]) {
     if (!line || !allUpper(line)) return false;
