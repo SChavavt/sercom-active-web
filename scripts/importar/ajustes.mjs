@@ -27,7 +27,7 @@ export const SETTINGS_KEYS = Object.freeze({
   titleCodeLabel: 'la etiqueta de codes que se compara con el título: el informe avisa cuando es distinta',
   only: 'una clave de la fila que debe tener un valor para que la fila se lea (las demás son de otra marca del mismo sitio)',
   skip: 'páginas que no son productos, por código o por dirección, cada una con su motivo',
-  hold: 'productos que no se importan hasta que alguien decida (sus datos bajados están mal), por código o por dirección, cada uno con su motivo: el informe los lista entre los retenidos y su ficha de antes no se conserva',
+  hold: 'productos que no se importan hasta que alguien decida (sus datos bajados están mal, o su página dice que no está listo), por código o por dirección, cada uno con su motivo: el informe los lista entre los retenidos, su ficha de antes no se conserva y la revisión de lo bajado no los cuenta',
   categories: 'la tabla de categorías: nombre del fabricante → categorías del sitio, null (no decide) u «out» (fuera de las diez)',
   defaultCategoryIds: 'las categorías de todos los productos de la marca, cuando sus páginas no tienen ninguna',
   productCategoryIds: 'las categorías de un producto, por código o por dirección, cuando su página no tiene ninguna',

@@ -13,7 +13,9 @@
 //     cuyo valor no lleva una cifra;
 //   - más del 5 % de las páginas que no respondieron 200;
 //   - dos productos con el mismo código principal, comparado como el catálogo compara modelos.
-// Lo demás es un aviso, con hasta cinco ejemplos. La configuración de una marca puede reconocer un hallazgo que alguien
+// Lo demás es un aviso, con hasta cinco ejemplos. Un producto que la configuración retiene (`hold`, por su código o
+// por su página) no se revisa: no es un hallazgo ni cuenta entre las filas de ninguna revisión, porque no se importa
+// (sus datos bajados están mal, y por eso se retiene). La configuración de una marca puede reconocer un hallazgo que alguien
 // revisó y está bien (`acknowledged`: la revisión, los productos que cubre o cuántas filas como máximo, y el motivo):
 // pasa a aviso y el informe dice el motivo. Un hallazgo más grande que su reconocimiento no está reconocido. No hay una
 // opción que se salte la revisión.
@@ -98,6 +100,19 @@ function* rowTexts(row) {
   for (const [i, variant] of listOf(row.variants).entries()) yield [`variants[${i}].label`, variant?.label];
 }
 
+/**
+ * ¿La configuración retiene esta fila (`hold`)? Por su página, o por su código: el que la configuración da a su página
+ * (`modelByUrl`) o, si no, su código principal (`mainCode`), comparados como el catálogo compara modelos.
+ */
+export function isHeld(row, settings = {}) {
+  const entries = listOf(settings.hold);
+  if (!entries.length) return false;
+  const page = pageAddress(row?.url);
+  const byUrl = Object.entries(settings.modelByUrl ?? {}).find(([address]) => pageAddress(address) === page)?.[1];
+  const code = modelKey(byUrl ?? mainCode(row, settings));
+  return entries.some(item => (item?.url !== undefined ? pageAddress(item.url) === page : code !== '' && modelKey(item?.model) === code));
+}
+
 /** Lo que identifica a una fila para reconocer un hallazgo: su dirección y su código principal (como el catálogo compara
  * modelos: sin distinguir mayúsculas ni acentos). */
 const rowKeys = (row, settings) => [pageAddress(row.url), modelKey(mainCode(row, settings))].filter(Boolean);
@@ -108,7 +123,7 @@ const describe = row => `${short(rowName(row), 80)} (${fixAddress(row.url)})`;
  * Revisa las filas de una marca.
  * @param {Record<string, any>[]} rows las filas de productos.jsonl
  * @param {Record<string, any>} [settings] la configuración de la marca (`modelLabels`, `titleIsModel`, `noModel`,
- *   `only`, `titleCodeLabel`, `acknowledged`)
+ *   `only`, `titleCodeLabel`, `hold`, `modelByUrl`, `acknowledged`)
  * @returns {{ stops: Finding[], notices: Finding[] }}
  *
  * @typedef {{ check: string, title: string, count: number, total: number, examples: string[], meaning?: string,
@@ -121,8 +136,10 @@ export function auditRows(rows, settings = {}) {
     if (!groups.length) return;
     found.push({ check, count: groups.flat().length, total, examples: groups.slice(0, EXAMPLES).map(example), groups, stop });
   };
-  const read = rows.filter(row => answered(row) && (!settings.only || Boolean(row[settings.only])));
-  const considered = rows.filter(row => !settings.only || Boolean(row[settings.only]) || !answered(row));
+  // Las filas que la configuración retiene no se revisan (`isHeld`).
+  const reviewed = rows.filter(row => !isHeld(row, settings));
+  const read = reviewed.filter(row => answered(row) && (!settings.only || Boolean(row[settings.only])));
+  const considered = reviewed.filter(row => !settings.only || Boolean(row[settings.only]) || !answered(row));
 
   // 1. Páginas que no respondieron.
   const failed = considered.filter(row => !answered(row));

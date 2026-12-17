@@ -321,3 +321,29 @@ test('un reconocimiento nombra un código sin distinguir mayúsculas ni acentos,
   // Con otro signo es otro código, y no lo cubre.
   assert.deepEqual(checks(acknowledge(['SIN100']).stops), ['codigo-principal-repetido']);
 });
+
+test('un producto que la configuración retiene (hold) no cuenta en la revisión: ni como hallazgo ni entre los que se cuentan', () => {
+  // 40 productos con códigos de variante; los del producto 1 son todos del producto 2 (1 de 40: más del 2 %).
+  const rows = many(40, n => ({ variants: variants([`SIN-${n}00-1`, `SIN-${n}00-2`]) }));
+  rows[0].variants = variants(['SIN-200-3', 'SIN-200-4']);
+  const settings = { modelLabels: ['Código'] };
+  assert.deepEqual(checks(auditRows(rows, settings).stops), ['variantes-de-otro-producto']);
+  // Retenido por su código (sin distinguir mayúsculas) o por su página: la revisión no lo ve, y los demás no son 40.
+  for (const hold of [{ model: 'sin-100' }, { url: 'https://fabricante-sintetico.invalid/producto/1/' }]) {
+    const held = auditRows(rows, { ...settings, hold: [{ ...hold, reason: 'Sus variantes llevan los códigos de otro producto sintético.' }] });
+    assert.deepEqual(checks(held.stops), [], JSON.stringify(hold));
+    assert.deepEqual(checks(held.notices).filter(check => check.startsWith('variantes')), [], JSON.stringify(hold));
+    assert.equal(held.notices.length, 0, JSON.stringify(hold));
+  }
+  // Retener otro producto no cambia nada.
+  assert.deepEqual(checks(auditRows(rows, { ...settings, hold: [{ model: 'SIN-3000', reason: 'Un producto sintético que no está en lo bajado.' }] }).stops), ['variantes-de-otro-producto']);
+  // Uno retenido no es una página que no respondió, ni el total de las páginas: con 2 de 30 caídas y una de ellas
+  // retenida, es 1 de 29 (no llega al 5 %).
+  const pages = many(30);
+  pages[0].status = 404;
+  pages[1].status = 500;
+  assert.deepEqual(checks(auditRows(pages, settings).stops), ['paginas-sin-200']);
+  const one = auditRows(pages, { ...settings, hold: [{ url: pages[0].url, reason: 'Una página sintética que el fabricante retiró.' }] });
+  assert.deepEqual(checks(one.stops), []);
+  assert.equal(one.notices.find(finding => finding.check === 'paginas-sin-200').total, 29);
+});
