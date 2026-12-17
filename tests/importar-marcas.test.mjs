@@ -192,7 +192,7 @@ test('MSA: sin código, el nombre es el título, solo las familias de equipo de 
   const rows = [
     { url: page('Proteccion-auditiva/Orejera-sintetica', '000999000100001001'), title: 'Orejera™ sintética', categories: ['Protección auditiva', 'Tapones y bandas'],
       summary: 'Lema sintético', description: ['Orejera sintética para ensayos de laboratorio. Otra frase sintética.', 'Segundo párrafo sintético.'],
-      features: ['Banda sintética acolchada'], specs: [{ name: 'Mercados', value: 'Industria sintética' }, { name: 'UNSPSC', value: '46181900' }],
+      features: ['Banda sintética acolchada', 'arco sintético ajustable'], specs: [{ name: 'Mercados', value: 'Industria sintética' }, { name: 'UNSPSC', value: '46181900' }],
       variants: [
         { label: 'Orejera sintética chica', code: 'SIN-1', attributes: { Grupo: 'Orejera sintética' } },
         { label: 'Orejera sintética grande', code: 'SIN-2', attributes: { Grupo: 'Orejera sintética', Estado: 'Descontinuado' } },
@@ -209,7 +209,8 @@ test('MSA: sin código, el nombre es el título, solo las familias de equipo de 
   assert.equal(record.name, 'Orejera sintética');
   assert.deepEqual(record.categoryIds, ['auditiva']);
   assert.equal(record.description, 'Orejera sintética para ensayos de laboratorio. Otra frase sintética.');
-  assert.deepEqual(record.characteristics, ['Banda sintética acolchada']);
+  // Una línea que empieza con minúscula es su propio elemento (lowercaseJoins: false).
+  assert.deepEqual(record.characteristics, ['Banda sintética acolchada', 'arco sintético ajustable']);
   assert.deepEqual(record.specifications, [{ name: 'Mercados', value: 'Industria sintética' }]);
   assert.deepEqual(record.variants.map(variant => [variant.label, variant.manufacturerCode]), [['Orejera sintética chica', 'SIN-1'], ['SIN-3', 'SIN-3']]);
   assert.deepEqual(record.documents.map(document => document.label), ['Manual de instrucciones: Orejera sintética', 'Página del producto en el sitio del fabricante']);

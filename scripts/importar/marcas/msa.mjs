@@ -6,10 +6,10 @@
 //
 // El fabricante no publica un código por producto (`codes` son los números de parte de sus variantes): las fichas no
 // llevan model, el nombre es el título y el id es «msa-» y el nombre. La descripción son las frases del principio del
-// primer párrafo de la descripción; el resumen es un lema y no se usa. Las características son `features`; de la tabla,
-// solo las filas con nombre en español. Las variantes son los números de parte: la que está «Descontinuado» no se
-// ofrece; su etiqueta es la descripción publicada del número de parte o, si no se puede usar, el número mismo. Los
-// documentos son manuales con la etiqueta publicada.
+// primer párrafo de la descripción; el resumen es un lema y no se usa. Las características son `features`, una por
+// línea también cuando una línea empieza con minúscula; de la tabla, solo las filas con nombre en español. Las variantes
+// son los números de parte: la que está «Descontinuado» no se ofrece; su etiqueta es la descripción publicada del
+// número de parte o, si no se puede usar, el número mismo. Los documentos son manuales con la etiqueta publicada.
 //
 // Una página con el título en inglés se retiene, y también la de unos visores cuya lista de variantes el escaneo del
 // sitio lee como un teléfono. 37 direcciones del mapa del sitio responden 404: productos que MSA retiró y todavía
@@ -22,6 +22,8 @@ export const settings = {
   approvedOn: '2026-11-23',
   noModel: true,
   descriptionFrom: 'description',
+  // Sus listas llevan elementos que empiezan con minúscula, uno debajo de otro: cada línea es un elemento.
+  lowercaseJoins: false,
   specNames: ['Mercados', 'Aplicaciones', 'Opciones', 'Homologaciones y certificaciones', 'Material', 'Ventilación', 'Protección contra impactos', 'Tipo',
     'Tipo de arnés', 'Color', 'Empaquetado', 'Longitud', 'Tamaño', 'Protección dieléctrica', 'Garantía', 'Altura del artículo (mm)',
     'Ancho del artículo (mm)', 'Longitud del artículo (mm)', 'Vida útil'],

@@ -39,6 +39,7 @@ export const SETTINGS_KEYS = Object.freeze({
   descriptionFrom: '«summary» o «description»: de dónde salen las frases de la descripción (sin la clave, del resumen y si no hay, del primer párrafo de la descripción)',
   features: 'false: las líneas de features no se usan como características',
   bulletItems: 'true: en una lista de características con viñetas, una línea sin viñeta sigue el elemento de la anterior',
+  lowercaseJoins: 'false: una línea que empieza con minúscula no sigue por eso la anterior (una lista del fabricante con elementos en minúscula); sin la clave, sí la sigue',
   descriptionLines: 'true: los elementos de description son las líneas de un solo texto, partido en secciones por sus encabezados (una línea que termina en «:» y no niega)',
   englishPages: 'true: en una página en inglés (su resumen o el primer párrafo de su descripción lo están) se deja fuera todo su texto, también las líneas cortas; quedan el nombre y las normas',
   normSpecs: 'las filas de la tabla cuyo valor es una lista de normas',
@@ -115,7 +116,7 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
   for (const key of Object.keys(settings)) if (!(key in SETTINGS_KEYS)) say(key, 'clave desconocida; las claves de la configuración están en docs/importar-un-catalogo.md.');
 
   if (!validDate(settings.approvedOn)) say('approvedOn', 'falta o no es una fecha AAAA-MM-DD; escribe el día en que se aprobó la primera importación de la marca.');
-  for (const key of ['titleIsModel', 'noModel', 'features', 'englishPages', 'bulletItems', 'descriptionLines', 'codeAsLabel', 'oneSelector', 'documentLabelsAsPublished']) {
+  for (const key of ['titleIsModel', 'noModel', 'features', 'englishPages', 'bulletItems', 'lowercaseJoins', 'descriptionLines', 'codeAsLabel', 'oneSelector', 'documentLabelsAsPublished']) {
     if (key in settings && typeof settings[key] !== 'boolean') say(key, 'debe ser true o false.');
   }
   if ('titleSeparator' in settings && (typeof settings.titleSeparator !== 'string' || settings.titleSeparator.trim() === '')) {

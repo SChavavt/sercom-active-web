@@ -466,6 +466,21 @@ test('una línea sigue en la siguiente después de una coma, de «:», de un art
   assert.deepEqual(run([withFeatures(['El guante sintético no resiste', '300 grados sintéticos.'])], publish('300 grados sintéticos.')).stops, []);
 });
 
+test('con lowercaseJoins: false, una línea que empieza con minúscula es su propia pieza; las demás uniones siguen igual', () => {
+  const off = { lowercaseJoins: false };
+  const lower = withFeatures(['Guante sintético gris', 'puño tejido de ensayo', 'forro sintético']);
+  assert.deepEqual(run([lower], undefined, off).records[0].characteristics, ['Guante sintético gris', 'puño tejido de ensayo', 'forro sintético']);
+  // La prueba de origen lee igual: la línea sola pasa, las dos unidas se detienen.
+  assert.deepEqual(run([lower], publish('puño tejido de ensayo'), off).stops, []);
+  assert.match(run([lower], publish('Guante sintético gris puño tejido de ensayo'), off).stops.join('\n'), /La prueba de origen no encuentra/);
+  // Después de una coma o de una preposición, la línea en minúscula sigue la anterior como siempre.
+  for (const features of [['Guante sintético gris,', 'puño tejido de ensayo'], ['Guante sintético con', 'puño tejido de ensayo']]) {
+    assert.deepEqual(run([withFeatures(features)], undefined, off).records[0].characteristics, [features.join(' ')], features[0]);
+  }
+  // Sin la clave, o con true, la regla de siempre.
+  assert.deepEqual(run([lower], undefined, { lowercaseJoins: true }).records[0].characteristics, ['Guante sintético gris puño tejido de ensayo forro sintético']);
+});
+
 test('dos líneas en mayúsculas siguen una en la otra solo si llegan a una línea que termina una frase; una lista en mayúsculas queda en piezas', () => {
   const sentence = withFeatures(['ESTE GUANTE SINTÉTICO ES', 'APTO PARA', 'SOLDADURA DE ENSAYO.']);
   assert.deepEqual(run([sentence]).records[0].characteristics, ['ESTE GUANTE SINTÉTICO ES APTO PARA SOLDADURA DE ENSAYO.']);

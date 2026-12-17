@@ -22,7 +22,7 @@ test('una configuración completa y correcta no da errores', () => {
     dropValues: [{ value: '99999', products: ['SIN-7'] }, { value: 'Valor sintético de relleno' }],
     brokenTexts: [{ sha256: 'b'.repeat(64), products: ['SIN-7', 'https://fabricante-sintetico.invalid/p/7'], reason: 'Una línea sintética con una palabra rota.' }],
     descriptionFrom: 'description', features: false, normSpecs: ['Norma'], dropSpecs: ['Nombre'], variantSpecs: ['Talla', { name: 'Tallas', attribute: 'Talla' }], specNames: ['Material'],
-    dropSpecValuesStartingWith: ['Elige una opción'], variantLabels: { njhv: 'Naranja' }, codeAsLabel: true,
+    dropSpecValuesStartingWith: ['Elige una opción'], variantLabels: { njhv: 'Naranja' }, codeAsLabel: true, lowercaseJoins: false,
     variantsNotOffered: [{ attribute: 'Estado', value: 'Descontinuado' }], documentLabels: { one: 'Ficha técnica (PDF)', several: 'Ficha técnica: {nombre} (PDF)' },
     saleUnits: { calzado: 'par' }, placeholderPhotos: ['a'.repeat(64), 'https://fabricante-sintetico.invalid/sin-foto.png'],
     retired: [{ model: 'SIN-5', reason: 'El negocio dejó de ofrecerlo.' }], hold: [{ model: 'SIN-8', reason: 'Sus variantes son de otro producto.' }, { url: 'https://fabricante-sintetico.invalid/p/8', reason: 'Página sintética en revisión.' }], acknowledged: [{ check: 'paginas-sin-200', max: 3, reason: 'Páginas que el fabricante retiró.' }, { check: 'misma-foto', products: ['SIN-1', 'https://fabricante-sintetico.invalid/p/2'], reason: 'Es la foto de la familia sintética.' }],
@@ -44,6 +44,7 @@ test('una clave desconocida es un error que la nombra, también dentro de una en
 test('un tipo equivocado es un error con la clave', () => {
   const cases = [
     [{ titleIsModel: 'sí' }, /settings\.titleIsModel: debe ser true o false/],
+    [{ lowercaseJoins: 'no' }, /settings\.lowercaseJoins: debe ser true o false/],
     [{ modelLabels: 'Código' }, /settings\.modelLabels: debe ser una lista de textos/],
     [{ approvedOn: '2026-02-30' }, /settings\.approvedOn: falta o no es una fecha/],
     [{ nameFrom: 'titulo' }, /settings\.nameFrom: debe ser «title» o «noun»/],

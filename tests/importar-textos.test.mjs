@@ -500,6 +500,12 @@ test('las abreviaturas se leen como las escribe la página; una pregunta sigue s
   assert.equal(continuesLine('¿Apto para chispa sintética?', 'No.'), true);
   assert.equal(continuesLine('¿Apto para chispa sintética?', 'Guante sintético de ensayo.'), false);
   assert.equal(continuesLine('¿Apto para chispa sintética?', 'apto para ensayo.'), false);
+  // lowercaseJoins: false quita solo la unión por la minúscula.
+  assert.equal(continuesLine('Guante sintético gris', 'puño de ensayo'), true);
+  assert.equal(continuesLine('Guante sintético gris', 'puño de ensayo', [], { lowercaseJoins: false }), false);
+  assert.equal(continuesLine('Guante sintético de', 'puño de ensayo', [], { lowercaseJoins: false }), true);
+  assert.deepEqual(sentencesOf('Frase sintética de ensayo\notra línea sintética.', undefined, { lowercaseJoins: false }).map(sentence => sentence.text), ['Frase sintética de ensayo', 'otra línea sintética.']);
+  assert.deepEqual(sentencesOf('Frase sintética de ensayo\notra línea sintética.').map(sentence => sentence.text), ['Frase sintética de ensayo otra línea sintética.']);
   // Una línea rota unida como segunda línea de un grupo rompe el grupo entero.
   const broken = line => line === 'nitrilo sintético roto';
   assert.deepEqual(lineGroups(['Guante sintético de', 'nitrilo sintético roto', 'Otra línea sintética'], broken).map(group => [group.text, group.broken]),

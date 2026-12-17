@@ -15,7 +15,7 @@ import { cleanQuery, normalizeText } from '../../src/lib/text.mjs';
 import { MAX_IMPORTED_CHARACTERISTICS, MAX_SPECIFICATION_NAME_LENGTH, MAX_SPECIFICATION_VALUE_LENGTH, MAX_SPECIFICATIONS, MAX_STANDARD_LENGTH, MAX_STANDARDS } from '../../src/lib/catalog-policy.mjs';
 import { listOf, pageAddress, textOf } from './entrada.mjs';
 import { textFindings } from '../scan-dist.mjs';
-import { bulletJoins, cleanLines, groupsFlow, hasPageCode, isEnglish, lineGroups, modelKey, readText, repairText, sentenceEndsAt, textLines, textProblems, wordCount } from './texto.mjs';
+import { bulletJoins, cleanLines, groupsFlow, hasPageCode, isEnglish, joinOptions, lineGroups, modelKey, readText, repairText, sentenceEndsAt, textLines, textProblems, wordCount } from './texto.mjs';
 
 /** El largo máximo de la descripción de una ficha importada: sus frases enteras hasta ese largo. */
 export const MAX_DESCRIPTION_LENGTH = 300;
@@ -206,10 +206,11 @@ function splitSentences(line) {
  * con `broken`: no se usa, ni partido en frases.
  * @param {string} text el texto ya reparado
  * @param {(line: string) => boolean} [isBroken]
+ * @param {{ lowercaseJoins?: boolean }} [options] para `continuesLine` (el ajuste de la marca)
  * @returns {{ text: string, terminated: boolean, stop: boolean, broken: boolean }[]}
  */
-export function sentencesOf(text, isBroken = () => false) {
-  const groups = lineGroups(textLines(text), isBroken);
+export function sentencesOf(text, isBroken = () => false, options = {}) {
+  const groups = lineGroups(textLines(text), isBroken, undefined, options);
   const out = [];
   groups.forEach((group, g) => {
     if (group.broken) { out.push({ text: group.text, terminated: false, stop: true, broken: true }); return; }
@@ -242,7 +243,7 @@ export function descriptionOf(row, settings, context) {
   if (/(?:…|\.\.\.)$/.test(whole)) { context.drop(FIELD, 'texto cortado por la tienda («…» al final)', whole); return undefined; }
   if (wordCount(whole) < 3) { context.drop(FIELD, 'menos de tres palabras', whole); return undefined; }
   const taken = [];
-  const sentences = sentencesOf(repair.text, line => context.brokenLine?.(line) ?? false);
+  const sentences = sentencesOf(repair.text, line => context.brokenLine?.(line) ?? false, joinOptions(settings));
   /** La primera frase que la descripción no lee: las líneas rotas desde ahí se cuentan igual. */
   let rest = sentences.length;
   for (const [i, sentence] of sentences.entries()) {
@@ -301,7 +302,7 @@ export function characteristicsOf(row, settings, description, context) {
   // Las líneas de una frase que la página partió van juntas: una línea así no es una característica sola. Con
   // `bulletItems`, en una lista con viñetas, una línea sin viñeta sigue el elemento de la anterior.
   const joins = settings.bulletItems === true ? bulletJoins(listOf(row.features)) : undefined;
-  const groups = lineGroups(lines, line => context.brokenLine?.(line) ?? false, joins);
+  const groups = lineGroups(lines, line => context.brokenLine?.(line) ?? false, joins, joinOptions(settings));
   for (const { text, broken: isBroken } of groups) {
     // Una línea que la configuración dice rota no se publica, ni unida a la línea que la sigue.
     if (isBroken) { context.drop(FIELD, BROKEN_TEXT_RULE, text); continue; }

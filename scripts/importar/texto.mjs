@@ -249,13 +249,15 @@ const allUpper = line => /\p{Lu}/u.test(line) && !/\p{Ll}/u.test(line);
  * @param {string} previous
  * @param {string} next
  * @param {string[]} [after] las líneas que siguen a `next` ('' la vacía), para una frase en mayúsculas
+ * @param {{ lowercaseJoins?: boolean }} [options] `lowercaseJoins: false` (el ajuste de la marca): una línea que empieza
+ *   con minúscula no sigue por eso la anterior; las demás reglas, igual
  */
-export function continuesLine(previous, next, after = []) {
+export function continuesLine(previous, next, after = [], { lowercaseJoins = true } = {}) {
   if (!previous || !next) return false;
   if (sentenceEndsAt(previous, previous.length)) return /\?["'”’»)\]]*$/u.test(previous) && startsWithNegation(next);
   if (/[,:]$/u.test(previous) || endsOpen(previous)) return true;
   // Una línea que empieza con minúscula después de una que no termina su frase sigue esa frase: la página la partió.
-  if (/^["'“‘«(¿¡]*\p{Ll}/u.test(next)) return true;
+  if (lowercaseJoins && /^["'“‘«(¿¡]*\p{Ll}/u.test(next)) return true;
   if (!allUpper(previous)) return false;
   for (const line of [next, ...after]) {
     if (!line || !allUpper(line)) return false;
@@ -263,6 +265,9 @@ export function continuesLine(previous, next, after = []) {
   }
   return false;
 }
+
+/** Cómo se unen las líneas de un texto de una marca (`continuesLine`): `lowercaseJoins: false` en su configuración. */
+export const joinOptions = settings => ({ lowercaseJoins: settings?.lowercaseJoins !== false });
 
 /**
  * Las líneas o los párrafos de un texto (el resumen, la descripción, las características), juntados donde la página
@@ -273,15 +278,16 @@ export function continuesLine(previous, next, after = []) {
  * @param {(line: string) => boolean} [isBroken]
  * @param {(index: number) => boolean} [joins] en lugar de `continuesLine`: ¿la línea `index` sigue el elemento de la
  *   anterior? (`bulletJoins`). La línea vacía corta igual.
+ * @param {{ lowercaseJoins?: boolean }} [options] para `continuesLine`
  * @returns {{ text: string, lines: number, first: number, last: number, broken: boolean }[]} `first` y `last`: el
  *   número de su primera y su última línea en `lines`
  */
-export function lineGroups(lines, isBroken = () => false, joins = undefined) {
+export function lineGroups(lines, isBroken = () => false, joins = undefined, options = {}) {
   const groups = [];
   lines.forEach((line, i) => {
     if (!line) return;
     const group = groups.at(-1);
-    if (group && group.last === i - 1 && (joins ? joins(i) : continuesLine(lines[i - 1], line, lines.slice(i + 1)))) {
+    if (group && group.last === i - 1 && (joins ? joins(i) : continuesLine(lines[i - 1], line, lines.slice(i + 1), options))) {
       group.text = `${group.text} ${line}`;
       group.lines += 1;
       group.last = i;

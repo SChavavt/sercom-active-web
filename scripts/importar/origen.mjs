@@ -47,7 +47,7 @@ import { samePage } from '../../src/lib/address-match.mjs';
 import { fixAddress, listOf, pageAddress, textOf } from './entrada.mjs';
 import { byCodeOrPage } from './identidad.mjs';
 import { brokenTextsFor, textChecksum } from './contenido.mjs';
-import { bulletJoins, groupsFlow, isHeading, lineGroups, negates, readText, sentenceEndsAt, sentenceStartsAt, textLines } from './texto.mjs';
+import { bulletJoins, groupsFlow, isHeading, joinOptions, lineGroups, negates, readText, sentenceEndsAt, sentenceStartsAt, textLines } from './texto.mjs';
 
 /** La etiqueta del último documento de cada ficha: la página del producto en el sitio del fabricante. */
 export const PRODUCT_PAGE_LABEL = 'Página del producto en el sitio del fabricante';
@@ -96,7 +96,7 @@ function joinedPieces(row, isBroken, settings = {}) {
     // Con `bulletItems`, las características de una lista con viñetas se agrupan por sus viñetas, como las escribe
     // `characteristicsOf`.
     const joins = key === 'features' && settings.bulletItems === true ? bulletJoins(listOf(row?.features)) : undefined;
-    const groups = lineGroups(linesOf(row, key, settings), isBroken, joins);
+    const groups = lineGroups(linesOf(row, key, settings), isBroken, joins, joinOptions(settings));
     let run = [];
     groups.forEach((group, i) => {
       if (!group.broken) pieces.push(group.text);
