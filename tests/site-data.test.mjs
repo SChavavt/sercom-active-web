@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSiteData, DEVELOPMENT_NOTICE, EXAMPLE_TAG, PREVIEW_NOTICE, routes } from '../src/lib/site-data-core.mjs';
 import { searchText } from '../src/lib/search.mjs';
-import { allKeys, allStrings, emptiedCatalog, loadProjectData, publicCatalog } from './helpers.mjs';
+import { mergeCatalog as mergeFiles } from '../src/lib/catalog-merge.mjs';
+import { allKeys, allStrings, emptiedCatalog, loadProjectData, publicCatalog, readJson } from './helpers.mjs';
 
 const { brands, catalog, examples } = await loadProjectData();
 // Las pruebas de los ejemplos, de los modos y de una ficha sintética usan el catálogo real vaciado (las mismas
@@ -10,6 +11,10 @@ const { brands, catalog, examples } = await loadProjectData();
 // datos reales comparan con lo que se deriva de ellos (`publicCatalog`), nunca con una cifra escrita a mano.
 const emptied = emptiedCatalog(catalog);
 const real = publicCatalog(catalog);
+// Lo que lee site-data.mjs en Node: sin empaquetador no carga los archivos del importador (src/data/importado/), solo
+// catalog.json. Sus pruebas comparan con lo que se deriva de ese catálogo; con importaciones en la carpeta, las del
+// catálogo unido siguen probando createSiteData con todo.
+const handWritten = publicCatalog(mergeFiles(await readJson('src/data/catalog.json'), []).catalog);
 const categoryIds = catalog.categories.map(category => category.id);
 const brandIds = brands.map(brand => brand.id);
 // Los dieciséis ejemplos de los listados; el último del archivo es el ejemplo de producto retirado (solo tiene su página).
@@ -81,12 +86,12 @@ function byTurns(list, groupOf, place) {
 }
 /** Las fichas aprobadas del catálogo real, tal como están en catalog.json. */
 const firstCategoryOf = product => product.categoryIds[0];
-const expectedCategoryOrder = id => byTurns(real.approvedProducts.filter(product => product.categoryIds.includes(id)).sort(groupSort), product => product.brandId, brandIndex).map(product => product.id);
-const expectedBrandOrder = id => real.approvedProducts.filter(product => product.brandId === id)
+const expectedCategoryOrder = (id, data = real) => byTurns(data.approvedProducts.filter(product => product.categoryIds.includes(id)).sort(groupSort), product => product.brandId, brandIndex).map(product => product.id);
+const expectedBrandOrder = (id, data = real) => data.approvedProducts.filter(product => product.brandId === id)
   .sort((a, b) => categoryIndex(firstCategoryOf(a)) - categoryIndex(firstCategoryOf(b)) || groupSort(a, b)).map(product => product.id);
-const expectedCatalogOrder = () => {
+const expectedCatalogOrder = (data = real) => {
   // Dentro de cada marca, sus categorías por turnos; después, las marcas por turnos.
-  const brandSequences = brandIds.flatMap(id => byTurns(real.approvedProducts.filter(product => product.brandId === id).sort(groupSort), firstCategoryOf, categoryIndex));
+  const brandSequences = brandIds.flatMap(id => byTurns(data.approvedProducts.filter(product => product.brandId === id).sort(groupSort), firstCategoryOf, categoryIndex));
   return byTurns(brandSequences, product => product.brandId, brandIndex).map(product => product.id);
 };
 
@@ -95,35 +100,36 @@ const expectedCatalogOrder = () => {
  * producción, exactamente las categorías y las fichas aprobadas; en la vista previa, además las categorías en borrador
  * y los ejemplos. Ninguna ficha en borrador, en revisión o retirada está en una lista, y un retirado que fue público
  * solo tiene su registro (su página). Sirve para `createSiteData` y para el módulo `site-data.mjs`.
+ * @param {ReturnType<typeof publicCatalog>} [data] lo que se deriva del catálogo que lee el sitio
  */
-function assertRealData(site) {
+function assertRealData(site, data = real) {
   const isPreview = site.isPreview;
   const categoryStatus = new Map(catalog.categories.map(category => [category.id, category.status]));
-  const visibleCategoryIds = isPreview ? categoryIds : real.approvedCategoryIds;
+  const visibleCategoryIds = isPreview ? categoryIds : data.approvedCategoryIds;
   // En el orden del catálogo: una marca por turnos y, dentro de una, sus categorías por turnos; los ejemplos al final.
-  const listedIds = isPreview ? [...expectedCatalogOrder(), ...exampleIds] : expectedCatalogOrder();
-  assert.deepEqual([...listedIds].sort(), (isPreview ? [...real.approvedProductIds, ...exampleIds] : real.approvedProductIds).sort());
+  const listedIds = isPreview ? [...expectedCatalogOrder(data), ...exampleIds] : expectedCatalogOrder(data);
+  assert.deepEqual([...listedIds].sort(), (isPreview ? [...data.approvedProductIds, ...exampleIds] : data.approvedProductIds).sort());
   assert.deepEqual(site.paths, { categoryIds: visibleCategoryIds, brandIds, productIds: listedIds });
   assert.deepEqual(site.categories.map(category => [category.id, category.isDraft]), visibleCategoryIds.map(id => [id, categoryStatus.get(id) !== 'approved']));
   assert.deepEqual(site.products.map(product => product.id), listedIds);
   assert.deepEqual(site.products.map(product => product.isExample), listedIds.map(id => exampleIds.includes(id)));
   assert.deepEqual(site.brands.map(brand => brand.id), brandIds);
-  assert.deepEqual(site.retiredProducts.map(product => product.id), isPreview ? [...real.publicRetiredIds, RETIRED_EXAMPLE_ID] : real.publicRetiredIds);
+  assert.deepEqual(site.retiredProducts.map(product => product.id), isPreview ? [...data.publicRetiredIds, RETIRED_EXAMPLE_ID] : data.publicRetiredIds);
   // Nada sin aprobar está en una lista; un retirado público solo tiene su registro.
-  for (const id of real.unlistedProductIds) assert.equal(site.getProduct(id), undefined, id);
-  for (const id of real.publicRetiredIds) assert.equal(site.getRetiredProduct(id)?.id, id);
+  for (const id of data.unlistedProductIds) assert.equal(site.getProduct(id), undefined, id);
+  for (const id of data.publicRetiredIds) assert.equal(site.getRetiredProduct(id)?.id, id);
   if (!isPreview) for (const id of exampleIds) assert.equal(site.getProduct(id), undefined, id);
   // Conteos y listados por categoría y por marca: solo lo listado (los ejemplos no tienen marca real), cada listado en
   // su orden: la categoría, una marca por turnos, con sus ejemplos al final en el orden de su archivo; la marca, por
   // categoría.
   for (const category of site.categories) {
     const examplesHere = isPreview ? examples.filter(example => example.retired !== true && example.categoryIds.includes(category.id)).map(example => example.id) : [];
-    const expected = [...expectedCategoryOrder(category.id), ...examplesHere];
+    const expected = [...expectedCategoryOrder(category.id, data), ...examplesHere];
     assert.deepEqual(site.productsByCategory(category.id).map(product => product.id), expected, category.id);
     assert.equal(category.productCount, expected.length, category.id);
   }
   for (const brand of site.brands) {
-    const expected = expectedBrandOrder(brand.id);
+    const expected = expectedBrandOrder(brand.id, data);
     assert.deepEqual(site.productsByBrand(brand.id).map(product => product.id), expected, brand.id);
     assert.equal(brand.productCount, expected.length, brand.id);
   }
@@ -485,7 +491,7 @@ test('site-data.mjs en producción: solo las categorías y las fichas aprobadas,
   assert.equal(site.mode, 'production');
   assert.equal(site.isPreview, false);
   assert.equal(site.brands.length, 15);
-  assertRealData(site);
+  assertRealData(site, handWritten);
   assert.equal(site.getProduct('ejemplo-orejera'), undefined);
   assert.equal(site.getRetiredProduct(RETIRED_EXAMPLE_ID), undefined);
 });
@@ -499,7 +505,7 @@ test('site-data.mjs en vista previa: lo de producción, las diez categorías y l
   assert.equal(site.categories.length, 10);
   assert.equal(site.products.filter(product => product.isExample).length, 16);
   assert.equal(site.brands.length, 15);
-  assertRealData(site);
+  assertRealData(site, handWritten);
   assert.equal(site.getProduct('ejemplo-orejera')?.code, 'EJ-5001');
   // Los ejemplos de cada categoría, en su orden, después de las fichas reales que haya.
   assert.deepEqual(site.productsByCategory('soldadura').filter(product => product.isExample).map(product => product.code), ['EJ-1101']);

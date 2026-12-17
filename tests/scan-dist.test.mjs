@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { CHECKS, loadProjectData as loadScannerData, RULES, SOON_EXPRESSIONS, decodeEntities, scanDist } from '../scripts/scan-dist.mjs';
 import { DEVELOPMENT_NOTICE, EXAMPLE_TAG, PREVIEW_NOTICE } from '../src/lib/site-data-core.mjs';
-import { emptiedCatalog, loadProjectData, makeTree, readText, removeTree, ROOT } from './helpers.mjs';
+import { PAGE_SIZE } from '../src/lib/pagination.mjs';
+import { emptiedCatalog, importedManifest, loadProjectData, makeTree, readText, removeTree, ROOT } from './helpers.mjs';
 
 const data = await loadProjectData();
 const ROBOTS = 'User-agent: *\nDisallow: /\n';
@@ -669,6 +670,134 @@ test('R-RULE-04 y R-RULE-06: normas y certificaciones son aviso en producción y
   // «en 2026» o «en 100 piezas» no son una norma.
   const plain = await scan({ 'pagina/index.html': page('<p>Catálogo en 2026 con guantes en 100 presentaciones</p>') });
   assert.deepEqual(plain.findings, []);
+});
+
+test('R-RULE-06: «100 %» junto a un material de la lista cerrada es la composición, no una certificación', async () => {
+  const compositions = [
+    '<p>Manga sintética 100% algodón</p>', '<p>Tela 100 % poliéster</p>', '<p>Tela 100% poliester</p>', '<p>Cono sintético 100% de PVC</p>',
+    '<p>Reflejante de PVC 100%</p>', '<p>Mica fabricada 100% en policarbonato</p>', '<p>Lentes 100% de policarbonato</p>',
+    '<p>Hilo 100% nylon y 100% nailon</p>', '<p>Manga 100% Kevlar® y nylon</p>', '<p>Cinta de Kevlar 100%</p>', '<p>Tela 100% polipropileno</p>',
+    '<p>Forro 100% aramida</p>', '<p>Bota 100% hule</p>', '<p>Guante 100% látex</p>', '<p>Guante 100% nitrilo</p>', '<p>Mandil 100% neopreno</p>',
+    '<p>Mandil 100% vinilo</p>', '<p>Guante 100% piel</p>', '<p>Guante 100% cuero</p>', '<p>Gorro 100% lana</p>', '<p>Gorro 100% acrílico</p>',
+    '<p>Faja 100% spandex</p>', '<p>Faja 100% elastano</p>', '<p>Cable 100% acero</p>', '<p>Paño 100% microfibra</p>', '<p>Funda 100% poliuretano</p>',
+    '<p>Bolsa 100% polietileno</p>', '<p>Casco 100% plástico</p>', '<img src="/logo.svg" alt="Playera 100% algodón">',
+  ];
+  for (const body of compositions) {
+    assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+    assert.deepEqual(failures(await scan({ 'index.html': previewPage('<h1>Inicio</h1>'), 'pagina/index.html': previewPage(body) }, { preview: true })), [], body);
+  }
+  // Cualquier otro «100 %» sigue siendo una afirmación: aviso en producción, fallo en la vista previa.
+  const claims = [
+    '<p>Calidad 100% probada</p>', '<p>Anclaje con conexión al 100%</p>', '<p>Tapón 100% hipoalergénico</p>', '<p>Rango de 0-100% LEL</p>',
+    '<p>Producto 100%</p>', '<p>Manga 100% Dupont Kevlar</p>', '<p>Tela 100% algodonera</p>', '<p>Tela 100 % impermeable</p>',
+    '<img src="/logo.svg" alt="Tapón 100% hipoalergénico">',
+  ];
+  for (const body of claims) {
+    const production = await scan({ 'pagina/index.html': page(body) });
+    assert.deepEqual([failedIds(production), warnedIds(production)], [[], ['R-RULE-06']], body);
+    assert.deepEqual(failedIds(await scan({ 'index.html': previewPage('<h1>Inicio</h1>'), 'pagina/index.html': previewPage(body) }, { preview: true })), ['R-RULE-06'], body);
+  }
+  // «100% garantizado» falla además por la otra regla de R-RULE-06, y «empresa 100%» sigue fallando siempre.
+  await assertEachFails('R-RULE-06', ['<p>Algodón 100% garantizado</p>', '<p>Somos una empresa 100% algodón</p>']);
+});
+
+test('R-RULE-06: «100 %» pasa solo como composición: con el material pegado y, si el material va antes, sin otra afirmación después', async () => {
+  // Con el material antes, después del par solo puede ir el final del texto o del bloque, un signo, una conjunción, una
+  // cifra, una unidad u otro material.
+  const claims = [
+    '<p>Algodón 100% hipoalergénico</p>', '<p>Algodón 100% Hipoalergénico</p>', '<p>Bota de PVC 100% impermeable</p>',
+    '<p>Lente de policarbonato 100% contra impacto</p>', '<p>Cuero 100% garantía sintética de por vida</p>', '<p>Látex 100% natural</p>',
+    '<p>Anclaje sintético 100% de conexión</p>', '<p>Plástico 100% reciclable</p>', '<p>Guante de nitrilo al 100% resistente</p>',
+    '<p>Bota de PVC 100% <strong>impermeable</strong></p>',
+    // Con el material después de «100 %» tampoco se afirma otra cosa después del par.
+    '<p>Manga 100% Kevlar™ tejida</p>', '<p>Manga 100% Kevlar® tejida</p>',
+    // Un bloque no se pega al siguiente: «100 %» al final de uno y el material al principio del otro no son un par.
+    '<ul><li>Tela sintética 100%</li><li>algodón de prueba</li></ul>',
+  ];
+  for (const body of claims) {
+    const production = await scan({ 'pagina/index.html': page(body) });
+    assert.deepEqual([failedIds(production), warnedIds(production)], [[], ['R-RULE-06']], body);
+  }
+  // «100% garantizado» cuenta también por «100 %», no solo por «garantizado».
+  const guaranteed = await scan({ 'pagina/index.html': page('<p>Guante sintético 100% garantizado</p>') });
+  assert.ok(guaranteed.findings.some(finding => finding.id === 'R-RULE-06' && finding.level === 'WARN' && /100 ?%/.test(finding.message)), JSON.stringify(guaranteed.findings));
+  const compositions = [
+    '<p>Manga 100% Kevlar™ y nylon</p>', '<p>Manga de Kevlar™ 100%</p>', '<p>Tela de algodón natural 100%</p>', '<p>Fabricado en 100% poliamida</p>', '<p>Suela 100% caucho</p>',
+    '<p>Pantalón 100% mezclilla</p>', '<p>Fibra 100% HPPE</p>', '<p>Tela 100% Lycra</p>', '<p>Hilo 100% fibra de vidrio</p>', '<p>Suela 100% PU</p>',
+    '<p>Lente 100% CR39</p>', '<p>Lente 100% CR-39</p>', '<p>Tela de algodón al 100%</p>', '<p>Tela compuesta 100 % por algodón</p>',
+    '<p>Tela de algodón 100%, lavable</p>', '<p>Tela de algodón 100%. Lavable</p>', '<p>Hilo de nylon 100% y poliéster</p>',
+    '<p>Tela de algodón 100% 12 oz</p>', '<p>Tela de algodón 100% de 12 oz</p>', '<p>Tela de algodón 100% poliéster</p>', '<p>Tela de poliéster 100% (sintética)</p>',
+    '<ul><li>Manga de Kevlar 100%</li><li>Talla sintética única</li></ul>', '<p>Hecha de PVC 100%</p>',
+    '<ul><li>Manga de Kevlar 100%</li><li>resistente al corte sintético</li></ul>', '<p>Manga de Kevlar 100%</p><p>tejida en prueba</p>',
+  ];
+  for (const body of compositions) assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+});
+
+test('R-RULE-06: con el material después de «100 %», después del par tampoco se afirma otra cosa; entre el material y «100 %» caben hasta dos palabras de color o de calidad del material', async () => {
+  const claims = [
+    // El material después de «100 %» y otra afirmación después del par.
+    '<p>Bota sintética 100% PVC impermeable</p>', '<p>Tapón sintético 100% algodón hipoalergénico</p>',
+    '<p>Overol sintético 100% poliéster resistente al fuego</p>', '<p>Manga sintética 100% Kevlar® resistente al corte</p>',
+    '<p>Tela sintética 100 % de algodón para siempre</p>', '<p>Guante sintético 100% Kevlar Marca TM tejido</p>',
+    '<p>Guante sintético 100% KevlarTM tejido</p>', '<p>Tela sintética 100% poliéster tipo prueba</p>',
+    // Más de dos palabras, o una palabra que no es de la lista, entre el material y «100 %».
+    '<p>Hilo de nylon azul marino claro 100%</p>', '<p>Hilo de nylon pesado 100%</p>',
+    // Una afirmación después del par aunque el par tenga sus palabras de color.
+    '<p>Hilo de fibra acrílica azul rey 100% de alta visibilidad</p>', '<p>Tela de algodón puro 100% hipoalergénico</p>',
+    // «natural», «puro» y «pura» justo después de «100 %» son la afirmación «100 % natural»; «al 100% con» sigue contando.
+    '<p>Mandil de PVC 100% puro</p>', '<p>Lona de nylon al 100% con un peso sintético</p>', '<p>Guante de nitrilo 100% de galga</p>',
+  ];
+  for (const body of claims) {
+    const production = await scan({ 'pagina/index.html': page(body) });
+    assert.deepEqual([failedIds(production), warnedIds(production)], [[], ['R-RULE-06']], body);
+    assert.deepEqual(failedIds(await scan({ 'index.html': previewPage('<h1>Inicio</h1>'), 'pagina/index.html': previewPage(body) }, { preview: true })), ['R-RULE-06'], body);
+  }
+  const compositions = [
+    '<p>Forro de algodón natural 100% de galga 10</p>', '<p>Cubierta de PVC 100% virgen.</p>', '<p>Hilo de nylon azul marino 100%</p>',
+    '<p>Hilo de nylon azul marino 100%, lavable</p>', '<p>Tela sintética 100% poliéster reciclado.</p>', '<p>Guante sintético 100% nitrilo verde lima</p>',
+    '<p>Tela sintética 100% algodón azul marino y nylon</p>', '<p>Guante sintético 100% Kevlar® y nylon</p>', '<p>Guante sintético 100% Kevlar TM.</p>',
+    '<p>Guante sintético 100% Kevlar® de 12 oz</p>', '<p>Guante de nitrilo 100% de calibre 13 sintético</p>', '<p>Mandil sintético 100% PVC puro.</p>',
+    '<p>Hilo de fibra acrílica gris 100%</p>', '<p>Tela sintética 100% algodón natural</p>',
+  ];
+  for (const body of compositions) assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+});
+
+test('R-RULE-06: después del par puede ir el código de un producto, seguido del final, de un signo o de una conjunción', async () => {
+  // Una palabra con letras y cifras (con guiones dentro) en los dos órdenes del par; uno solo de cifras ya es una cifra.
+  const compositions = [
+    '<p>Guante sintético 100% poliéster SIN9629</p>', '<p>Manga sintética de algodón 100% SIN118.</p>', '<p>Guante sintético de nitrilo 100% SIN-77B, talla única</p>',
+    '<p>Tela sintética 100% algodón azul SIN4 y SIN5</p>', '<p>Manga sintética de Kevlar® 100% 4500</p>', '<ul><li>Guante sintético 100% nylon SIN12</li><li>lavable</li></ul>',
+  ];
+  for (const body of compositions) {
+    assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+    assert.deepEqual(failures(await scan({ 'index.html': previewPage('<h1>Inicio</h1>'), 'pagina/index.html': previewPage(body) }, { preview: true })), [], body);
+  }
+  // Una palabra sin cifras no es un código; un código seguido de otra palabra, sí afirma otra cosa; sin material, nada cambia.
+  const claims = [
+    '<p>Manga sintética 100% Kevlar resistente</p>', '<p>Guante sintético 100% probado</p>', '<p>Guante sintético 100% probado SIN1</p>',
+    '<p>Tela sintética 100% algodón SINX</p>', '<p>Tela sintética 100% algodón SIN1 lavable</p>', '<p>Tela sintética de PVC 100% SIN9 impermeable</p>',
+    '<p>Guante sintético SIN1 100%</p>',
+    // El código termina donde termina la palabra: pegado a un guion y otra palabra, o a una letra, ya no es un código.
+    '<p>Guante sintético 100% nitrilo SIN-77B-resistente al corte</p>', '<p>Guante sintético 100% nitrilo SIN77y resistente</p>',
+  ];
+  for (const body of claims) {
+    const production = await scan({ 'pagina/index.html': page(body) });
+    assert.deepEqual([failedIds(production), warnedIds(production)], [[], ['R-RULE-06']], body);
+  }
+});
+
+test('R-RULE-06: el punto medio con que el sitio separa el nombre de una página del suyo («Nombre · Sitio») termina el par', async () => {
+  // El nombre de una ficha que termina en la composición, o en el código después de ella, como lo pone el título de su página.
+  const compositions = [
+    '<p>Guante sintético 100% algodón · Sitio sintético</p>', '<p>Guante sintético 100% poliéster SIN9629 · Sitio sintético</p>',
+    '<p>Manga sintética de PVC 100% · Sitio sintético</p>', '<p>Guante sintético 100% nylon azul SIN-12 · Sitio sintético</p>',
+  ];
+  for (const body of compositions) assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+  // Lo que sigue al punto medio no cambia lo que va antes: una afirmación sigue contando.
+  for (const body of ['<p>Guante sintético 100% probado · Sitio sintético</p>', '<p>Guante sintético 100% algodón SIN1 lavable · Sitio sintético</p>']) {
+    const production = await scan({ 'pagina/index.html': page(body) });
+    assert.deepEqual([failedIds(production), warnedIds(production)], [[], ['R-RULE-06']], body);
+  }
 });
 
 // Las pruebas de R-RULE-14 tratan de la regla, no de los datos reales: parten del catálogo real vaciado (las mismas
@@ -2013,8 +2142,15 @@ test('R-RULE-13: un catálogo del fabricante publicado pasa en la página de su 
   const catalogLinks = data.brands.flatMap(brand => brand.manufacturerLinks.filter(link => link.label === PDF || link.label === ONLINE).map(link => ({ brand, link })));
   assert.ok(catalogLinks.some(({ link }) => link.label === PDF) && catalogLinks.some(({ link }) => link.label === ONLINE));
   const anchor = ({ brand, link }) => `<a href="${link.url.replaceAll('&', '&amp;')}" target="_blank" rel="noopener noreferrer">${link.label}<span class="vh">, ${brand.name} (se abre en otra pestaña)</span></a>`;
+  // La página de una marca con sus fichas en más de una página del listado lleva también las siguientes (con fichas
+  // importadas, una marca pasa de 48): el sitio de prueba es el de una compilación completa, que las tiene.
+  const brandListing = (id, html) => {
+    const products = data.catalog.products.filter(product => product.brandId === id && product.status === 'approved').length;
+    const following = Array.from({ length: Math.max(0, Math.ceil(products / PAGE_SIZE) - 1) }, (_, i) => [`marcas/${id}/pagina/${i + 2}/index.html`, page(`<h1>Página ${i + 2}</h1>`)]);
+    return { [`marcas/${id}/index.html`]: html, ...Object.fromEntries(following) };
+  };
   for (const entry of catalogLinks) {
-    assert.deepEqual(failures(await scan({ [`marcas/${entry.brand.id}/index.html`]: page(`<h1>${entry.brand.name}</h1>${anchor(entry)}`) })), [], entry.link.url);
+    assert.deepEqual(failures(await scan(brandListing(entry.brand.id, page(`<h1>${entry.brand.name}</h1>${anchor(entry)}`)))), [], entry.link.url);
   }
   assert.deepEqual(failures(await scan({ 'marcas/index.html': page(`<h1>Marcas que manejamos</h1><ul>${catalogLinks.map(entry => `<li>${anchor(entry)}</li>`).join('')}</ul>`) })), []);
   // Un catálogo del registro que no está publicado falla, en la página de su marca y en cualquier otra.
@@ -2023,16 +2159,17 @@ test('R-RULE-13: un catálogo del fabricante publicado pasa en la página de su 
   assert.ok(unpublished.length >= 2, 'el registro tiene catálogos en PDF sin publicar');
   for (const { id, url } of unpublished) {
     // Una entidad retirada del portal no tiene página: su catálogo se prueba en la página de otra marca.
-    const brandPage = data.brands.some(brand => brand.id === id) ? `marcas/${id}/index.html` : 'marcas/ansell/index.html';
-    for (const path of [brandPage, 'marcas/index.html', 'catalogo/index.html']) {
-      const result = await scan({ [path]: page(`<a href="${url}" target="_blank" rel="noopener noreferrer">${PDF}<span class="vh"> (se abre en otra pestaña)</span></a>`) });
+    const brandId = data.brands.some(brand => brand.id === id) ? id : 'ansell';
+    for (const path of [`marcas/${brandId}/index.html`, 'marcas/index.html', 'catalogo/index.html']) {
+      const html = page(`<a href="${url}" target="_blank" rel="noopener noreferrer">${PDF}<span class="vh"> (se abre en otra pestaña)</span></a>`);
+      const result = await scan(path.startsWith('marcas/') && path !== 'marcas/index.html' ? brandListing(brandId, html) : { [path]: html });
       assert.deepEqual(failedIds(result), ['R-RULE-13'], `${path}: ${url}`);
       assert.match(failures(result)[0].message, /^enlace del registro de investigación que no es un enlace del fabricante publicado en brands\.json: /);
     }
   }
   // La lista de guías de MCR Safety, que nombra el catálogo de la marca excluida, nunca pasa.
   const guides = data.registry.sources.find(source => source.entity_id === 'mcr-safety').resources.find(resource => /guias-de-recursos\/$/.test(resource.url));
-  assert.deepEqual(failedIds(await scan({ 'marcas/mcr-safety/index.html': page(`<a href="${guides.url}">Guías</a>`) })), ['R-RULE-13']);
+  assert.deepEqual(failedIds(await scan(brandListing('mcr-safety', page(`<a href="${guides.url}">Guías</a>`)))), ['R-RULE-13']);
 });
 
 test('R-RULE-13 y R-RULE-14: una marca retirada del portal no tiene página, y la dirección que publicaba falla en cualquier página', async () => {
@@ -2552,9 +2689,11 @@ test('R-RULE-14: el escáner lee el catálogo unido con los archivos importados:
   // Una carpeta de proyecto sintética: los datos del repositorio, un catálogo con una ficha escrita a mano y un archivo
   // importado con otra. Solo lo que lee R-RULE-14 (id y estado). Datos exclusivamente de prueba.
   const handWritten = { ...emptiedCatalog(data.catalog), products: [{ id: 'guante-escrito-a-mano', brandId: 'ansell', status: 'approved' }] };
+  const importedProducts = [{ id: 'ansell-importado-1', brandId: 'ansell', status: 'approved' }];
   const files = {
     'src/data/catalog.json': JSON.stringify(handWritten),
-    'src/data/importado/ansell.json': JSON.stringify({ schemaVersion: 1, brandId: 'ansell', products: [{ id: 'ansell-importado-1', brandId: 'ansell', status: 'approved' }] }),
+    'src/data/importado/ansell.json': JSON.stringify({ schemaVersion: 1, brandId: 'ansell', products: importedProducts }),
+    'src/data/importado/ansell.manifiesto.json': importedManifest('ansell', importedProducts),
   };
   for (const path of ['src/data/business.json', 'src/data/brands.json', 'src/data/preview/example-products.json', 'research/Sercom_Active_Fuentes_Catalogos.json']) files[path] = await readText(path);
   const root = await makeTree(files);
@@ -2580,6 +2719,21 @@ test('R-RULE-24: dos atributos seguidos no se leen como un solo número; uno con
   assert.deepEqual((await scan({ 'pagina/index.html': page('<h1>Acoples</h1><img src="/a.png" alt="628768"><img src="/b.png" alt="9961">') })).findings, []);
   // Un atributo que sí tiene forma de teléfono, o un texto visible con dos números juntos: aviso, como hoy.
   for (const body of [options('5511223344'), options('55 1122 3344'), '<h1>Acoples</h1><p>628768 9961</p>', '<h1>Acoples</h1><p title="628768 9961">Pieza</p>']) {
+    assert.deepEqual(warnedIds(await scan({ 'pagina/index.html': page(body) })), ['R-RULE-24'], body);
+  }
+});
+
+test('R-RULE-24: el final de una opción de una lista y el principio de la siguiente no son un número; una opción con forma de teléfono sí da aviso', async () => {
+  // Una lista de variantes en la que una opción termina en un número y la siguiente es solo un número de parte: la lista
+  // las muestra una debajo de otra, así que «25» y «40012345» no son el número «25 40012345».
+  const select = (...texts) => `<h1>Repuestos</h1><select>${texts.map((text, index) => `<option value="v${index}">${text}</option>`).join('')}</select>`;
+  // Los dos bordes de una opción cortan: el texto que sigue a la lista y el que la precede tampoco se unen a una opción.
+  for (const body of [select('Mica sintética 25', '40012345'), select('Mica sintética 25', '<span>40012345</span>'), `${select('Mica sintética 25')}${select('40012345')}`,
+    `${select('Mica sintética 25')}<p>40012345</p>`, `<h1>Repuestos</h1><p>Mica sintética 25</p><select><option value="v0">40012345</option></select>`]) {
+    assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+  }
+  // Dentro de una sola opción, o en un párrafo, el mismo texto sí da aviso, como hoy.
+  for (const body of [select('Mica sintética 25 40012345'), select('Mica', '55 1122 3344'), '<h1>Repuestos</h1><p>Mica sintética 25</p><p>40012345</p>']) {
     assert.deepEqual(warnedIds(await scan({ 'pagina/index.html': page(body) })), ['R-RULE-24'], body);
   }
 });

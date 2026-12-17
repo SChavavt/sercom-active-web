@@ -30,7 +30,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { allElements, checkMarkup, hasClass, parseHtml, textOf } from '../scripts/check-markup.mjs';
-import { CATALOG_FILE, IMPORTED_DIRECTORY } from '../scripts/catalog-files.mjs';
+import { CATALOG_FILE, IMPORTED_DIRECTORY, manifestFile } from '../scripts/catalog-files.mjs';
 import { scanDist } from '../scripts/scan-dist.mjs';
 import { PHOTO_FOLDER } from '../scripts/product-photos.mjs';
 import { IMPORTED_FILE_KEYS, IMPORTED_SCHEMA_VERSION, mergeCatalog } from '../src/lib/catalog-merge.mjs';
@@ -38,7 +38,7 @@ import { validateCatalog } from '../src/lib/catalog-policy.mjs';
 import { parseCatalogIndex } from '../src/lib/catalog-index.mjs';
 import { PAGE_SIZE, pageCount } from '../src/lib/pagination.mjs';
 import { matchesSearchText, SEARCH_PARAM, searchText } from '../src/lib/search.mjs';
-import { listFiles, loadProjectData, publicCatalog, ROOT } from './helpers.mjs';
+import { importedManifest, listFiles, loadProjectData, publicCatalog, ROOT } from './helpers.mjs';
 
 const PROBE = join(ROOT, 'tests', 'build-probe');
 // --root es relativo a la carpeta del proyecto y --config es relativo a --root.
@@ -225,8 +225,8 @@ async function buildProject(site, name, outDir) {
 /**
  * Una copia del proyecto en `site` para compilarla con datos sintéticos: src/, public/, scripts/ (el validador),
  * research/ (el registro que lee el validador) y la configuración, con node_modules enlazado. Su catalog.json es
- * `HAND_WRITTEN`, su carpeta de importados lleva solo los dos de `IMPORTED_FILES` (los .json que tenga el repositorio no
- * se copian; la nota LEEME.md sí, y no se lee) y su carpeta de fotos lleva solo las fotos que usa el catálogo sintético: el
+ * `HAND_WRITTEN`, su carpeta de importados lleva solo los dos de `IMPORTED_FILES` con su manifiesto (los .json que tenga el
+ * repositorio no se copian; la nota LEEME.md sí, y no se lee) y su carpeta de fotos lleva solo las fotos que usa el catálogo sintético: el
  * validador rechaza un archivo que ninguna ficha aprobada usa, y las del repositorio, que pueden ser miles, no se copian.
  */
 async function copyProject(site) {
@@ -240,7 +240,11 @@ async function copyProject(site) {
   await symlink(join(ROOT, 'node_modules'), join(site, 'node_modules'), 'junction');
   await writeFile(join(site, CATALOG_FILE), JSON.stringify(HAND_WRITTEN));
   await mkdir(join(site, IMPORTED_DIRECTORY), { recursive: true });
-  for (const { file, data: content } of IMPORTED_FILES) await writeFile(join(site, file), JSON.stringify(content));
+  // Cada archivo con su manifiesto, escrito por la función del importador: el validador compara el archivo con él antes de compilar.
+  for (const { file, data: content } of IMPORTED_FILES) {
+    await writeFile(join(site, file), JSON.stringify(content));
+    await writeFile(join(site, manifestFile(content.brandId)), importedManifest(content.brandId, JSON.parse(JSON.stringify(content)).products));
+  }
   await mkdir(join(site, PHOTO_FOLDER), { recursive: true });
   for (const file of new Set(HAND_WRITTEN.products.map(product => product.image?.file).filter(Boolean))) await cp(join(photos, file), join(site, PHOTO_FOLDER, file));
 }

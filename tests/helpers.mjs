@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
-import { readCatalog } from '../scripts/catalog-files.mjs';
+import { manifestOf, readCatalog } from '../scripts/catalog-files.mjs';
 
 /** Carpeta del proyecto. */
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -88,6 +88,15 @@ export async function makeTree(files) {
 }
 
 export const removeTree = directory => rm(directory, { recursive: true, force: true });
+
+/**
+ * El texto del manifiesto de un archivo importado de prueba (`src/data/importado/<brandId>.manifiesto.json`), escrito
+ * por la misma función que usa el importador (`manifestOf`, scripts/catalog-files.mjs). Toda prueba que escribe en el
+ * disco un archivo importado escribe su manifiesto con esta: ninguna copia cómo se calcula la huella de una ficha.
+ * @param {string} brandId
+ * @param {any[]} products las fichas del archivo, tal como se escriben
+ */
+export const importedManifest = (brandId, products) => manifestOf(brandId, products);
 
 /** Rutas relativas (con «/») de todos los archivos de una carpeta. */
 export async function listFiles(directory, prefix = '') {

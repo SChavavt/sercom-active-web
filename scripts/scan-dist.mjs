@@ -104,14 +104,28 @@ function visibleText(html) {
   return oneLine(decodeEntities(visibleParts(html).join(' \n ')));
 }
 /**
- * Lo mismo que `visibleText`, por partes: el texto de la página y el valor de cada atributo de texto, cada uno solo.
- * Para buscar un número (R-RULE-24): dos atributos seguidos («<option value="628768">», «<option value="9961">») no
- * son un número.
+ * Lo mismo que `visibleText`, por partes: el texto de la página, con el de cada opción de una lista aparte, y el valor
+ * de cada atributo de texto, cada uno solo. Para buscar un número (R-RULE-24): dos atributos seguidos
+ * («<option value="628768">», «<option value="9961">») no son un número, ni el final de una opción y el principio de
+ * la siguiente («… 25</option><option>40012345</option>»): la lista las muestra una debajo de otra, nunca juntas.
  */
 function visibleParts(html) {
   const body = withoutScripts(html);
   const attributes = attributesOf(body).filter(([name]) => TEXT_ATTRIBUTES.test(name)).map(([, value]) => value);
-  return [body.replace(/<[^>]+>/g, ' '), ...attributes];
+  return [...body.split(OPTION_EDGE).map(piece => piece.replace(/<[^>]+>/g, ' ')), ...attributes];
+}
+// Donde empieza o termina una opción de una lista: el texto de cada opción se lee aparte (`visibleParts`).
+const OPTION_EDGE = /<\/?option\b[^>]*>/i;
+/**
+ * El texto visible por bloques (el ámbito `blocks`): el de `visibleText`, con cada bloque de la página (lo que separan
+ * las etiquetas que no son en línea) y cada atributo de texto en su propia línea, cada línea con un solo espacio entre
+ * palabras. Así una regla puede ver dónde termina un bloque («Manga de Kevlar 100%» antes de «<li>Talla única</li>»).
+ */
+function visibleBlocks(html) {
+  const body = withoutScripts(html);
+  const attributes = attributesOf(body).filter(([name]) => TEXT_ATTRIBUTES.test(name)).map(([, value]) => value);
+  const blocks = body.replace(INLINE_TAG, ' ').replace(/<[^>]+>/g, '\n');
+  return decodeEntities([blocks, ...attributes].join('\n')).split(/\r\n|\r|\n/).map(oneLine).filter(Boolean).join('\n');
 }
 // Elementos en línea: no separan palabras, así que «GI<span>SA</span>» se lee «GISA».
 const INLINE_TAG = /<\/?(?:a|abbr|b|bdi|bdo|cite|code|data|del|dfn|em|font|i|ins|kbd|mark|q|s|samp|small|span|strong|sub|sup|time|u|var|wbr)\b[^>]*>/gi;
@@ -574,6 +588,8 @@ const withoutAllowed = text => FOLDED_ALLOWED_SENTENCES.reduce((rest, sentence) 
 // Ámbitos (`scope`). Salvo `raw`, todos están en forma comparable (`fold`: NFKC, sin caracteres invisibles y sin
 // acentos), así que un patrón escrito sin acentos también encuentra el texto acentuado o descompuesto.
 //   text    texto visible de cada página HTML, sin las frases permitidas
+//           (una regla con `byBlock` lo lee con cada bloque, lo que separan las etiquetas que no son en línea, y cada
+//           atributo de texto en su propia línea: `visibleBlocks`)
 //   joined  texto visible de cada página HTML con las etiquetas en línea retiradas sin dejar espacio, sin las frases permitidas
 //   words   lo que una persona podría llegar a leer: el texto visible, los demás atributos (data-*, enlaces con su
 //           %XX decodificado; el marcado que guardan se lee también sin sus etiquetas), los <script> en línea, las
@@ -590,6 +606,62 @@ const withoutAllowed = text => FOLDED_ALLOWED_SENTENCES.reduce((rest, sentence) 
 // `level` puede ser una función del modo: los ejemplos nunca deben llevar normas ni certificaciones.
 
 const rule = (id, level, scope, pattern, title, doc) => ({ id, level, scope, pattern, title, doc });
+// Los materiales con los que «100 %» es la composición de un producto y no una certificación (R-RULE-06): «100%
+// algodón», «PVC 100%». Es una lista cerrada, sacada de las menciones de «100 %» de los catálogos de los fabricantes; un
+// material que no está aquí sigue contando. La regla los compara sin acentos y sin distinguir mayúsculas, como lee el
+// texto.
+const COMPOSITION_MATERIALS = Object.freeze([
+  'algodón', 'poliéster', 'nylon', 'nailon', 'PVC', 'policarbonato', 'polipropileno', 'poliuretano', 'polietileno', 'Kevlar', 'aramida',
+  'hule', 'látex', 'nitrilo', 'neopreno', 'vinilo', 'piel', 'cuero', 'lana', 'acrílico', 'acrílica', 'spandex', 'elastano', 'acero', 'microfibra', 'plástico',
+  'poliamida', 'caucho', 'mezclilla', 'HPPE', 'Lycra', 'fibra de vidrio', 'PU', 'CR39', 'CR-39',
+]);
+// Las palabras que pueden ir junto al par sin afirmar otra cosa, hasta dos: los colores con que los fabricantes nombran
+// el color de sus productos (lista cerrada, sacada de los valores de color de los catálogos) y cuatro calidades del
+// material. Entre el material y «100 %» («algodón natural 100%», «nylon azul marino 100%») o después del par («100%
+// algodón natural», «PVC 100% virgen.»). Justo después de «100 %», «natural», «puro» y «pura» no se leen como del
+// material sino como «100 % natural», que es una afirmación.
+const COMPOSITION_COLOURS = Object.freeze([
+  'amarillo', 'amarilla', 'naranja', 'azul', 'negro', 'verde', 'rojo', 'roja', 'marino', 'blanco', 'rey', 'gris', 'rosa', 'menta', 'celeste',
+  'traslúcido', 'beige', 'morado', 'guindo', 'café', 'caki', 'caqui', 'manzana', 'mango', 'lima', 'plata', 'plateado', 'bicolor', 'vino', 'claro',
+  'oscuro', 'canario', 'turquesa', 'perla', 'militar', 'marrón', 'crudo', 'multicolor',
+]);
+const COMPOSITION_QUALITIES = Object.freeze(['natural', 'virgen', 'puro', 'pura', 'reciclado', 'reciclada']);
+const CLAIMED_RIGHT_AFTER = Object.freeze(['natural', 'puro', 'pura']);
+const comparableWords = words => `(?:${words.map(word => word.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[-\s]/g, match => (match === '-' ? '-' : '\\s'))).join('|')})`;
+const COMPOSITION_MATERIAL = comparableWords(COMPOSITION_MATERIALS);
+const SAME_LINE_SPACE = '[^\\S\\n]';
+// Un material entero, con su marca registrada si la lleva justo detrás: «Kevlar®», «Kevlar ®» o «Kevlar™», que se lee
+// «KevlarTM» (también «Kevlar TM»). Una marca más lejos («Kevlar Marca TM») ya no es parte del material.
+const MARKED_MATERIAL = `${COMPOSITION_MATERIAL}(?:${SAME_LINE_SPACE}?®|${SAME_LINE_SPACE}?tm\\b|\\b)`;
+const DESCRIBING_WORD = `${comparableWords([...COMPOSITION_COLOURS, ...COMPOSITION_QUALITIES])}\\b`;
+const DESCRIBING_WORDS = `(?:${SAME_LINE_SPACE}+${DESCRIBING_WORD}){0,2}`;
+// Las unidades que pueden seguir a «material 100 %» con su cifra («Algodón 100% 12 oz»), y la galga o el calibre de un
+// tejido con su número («algodón 100% de galga 7»).
+const COMPOSITION_UNITS = '(?:g|gr|grs|kg|oz|mm|cm|m|mts?|ml|l|lts?|cal|pulg|in|denier)';
+const GAUGE = `(?:galga|calibre)${SAME_LINE_SPACE}+\\d`;
+// «100 %» es la composición cuando el material lo sigue (con «de», «en» o «por» en medio, o sin nada: «100% algodón»,
+// «100 % por algodón») o cuando el material va antes (con «al» en medio o sin nada: «PVC 100%», «algodón al 100%»; con
+// hasta dos palabras de color o de calidad entre los dos: «algodón natural 100%»), y, en los dos órdenes, después del par
+// (y de sus hasta dos palabras de color o de calidad) no se afirma otra cosa: el final del texto o del bloque, un signo,
+// una conjunción, una cifra (también con «de» delante: «algodón 100% de 12 oz»), la galga o el calibre con su número,
+// una unidad, otro material, o el código de un producto seguido del final del texto o del bloque, de un signo o de una
+// conjunción («Guante 100% poliéster SIN9629», «Manga de algodón 100% SIN118.»): una palabra con letras y cifras (un
+// código solo de cifras, «Manga de Kevlar 100% 4500», ya es una cifra). Entre los signos, el punto medio con que el sitio
+// separa el nombre de una página del suyo en el título («Guante 100% algodón · Sercom Active»). Los espacios no cruzan un
+// salto de línea: en una página, la regla lee cada bloque en su línea (`byBlock`), y lo que sigue en el bloque de abajo no
+// es parte del par.
+const END_OF_PAIR = `${SAME_LINE_SPACE}*(?:$|\\n|[.,;:!?()\\[\\]{}/…·«»"'“”‘’–—-]|(?:y|o|e|u|ni)\\b)`;
+/**
+ * El código de un producto: una palabra (con guiones dentro) con una letra y una cifra. Un código solo de cifras no
+ * necesita su propia forma: `NOTHING_CLAIMED` ya acepta cualquier cifra después del par.
+ */
+const PRODUCT_CODE = `(?=[a-z0-9-]*[a-z])(?=[a-z0-9-]*\\d)[a-z0-9]+(?:-[a-z0-9]+)*(?![a-z0-9-])`;
+const NOTHING_CLAIMED = `${SAME_LINE_SPACE}*(?:$|\\n|[.,;:!?()\\[\\]{}/…·«»"'“”‘’–—-]|(?:y|o|e|u|ni)\\b|(?:de${SAME_LINE_SPACE}+)?(?:\\d|${GAUGE})|${COMPOSITION_UNITS}\\b|${MARKED_MATERIAL}|${PRODUCT_CODE}${END_OF_PAIR})`;
+const MATERIAL_AFTER = `(?=${SAME_LINE_SPACE}*(?:(?:de|en|por)${SAME_LINE_SPACE}+)?${MARKED_MATERIAL}${DESCRIBING_WORDS}${NOTHING_CLAIMED})`;
+const MATERIAL_BEFORE = `\\b${MARKED_MATERIAL}${DESCRIBING_WORDS}${SAME_LINE_SPACE}?(?:al${SAME_LINE_SPACE})?`;
+const CLAIMED_AFTER_PERCENT = `${SAME_LINE_SPACE}*${comparableWords(CLAIMED_RIGHT_AFTER)}\\b`;
+const NOTHING_CLAIMED_AFTER_PAIR = `(?!${CLAIMED_AFTER_PERCENT})${DESCRIBING_WORDS}${NOTHING_CLAIMED}`;
+const NOT_A_COMPOSITION = `(?<!${MATERIAL_BEFORE})\\b100${SAME_LINE_SPACE}?%(?!${MATERIAL_AFTER})|(?<=${MATERIAL_BEFORE})\\b100${SAME_LINE_SPACE}?%(?!${MATERIAL_AFTER})(?!${NOTHING_CLAIMED_AFTER_PAIR})`;
 // Lo que dicen de las direcciones publicadas las reglas que leen `words` y `prose`.
 const PUBLISHED_ADDRESS_DOC = 'Un atributo cuyo valor es entero una dirección que publican los datos (los enlaces del fabricante de una marca de brands.json y, de una ficha aprobada, cada documento, la foto por dirección y la página de donde viene la foto) no se lee aquí: es una dirección del fabricante, no una frase del sitio. Se compara el valor entero, con sus entidades decodificadas, tal cual o con su %XX decodificado; una dirección que solo empieza como esa, que la contiene o que lleva algo más, la misma dirección en el texto, en un script, en un JSON o junto a otro texto en un atributo, y cualquier dirección del sitio se leen como siempre. Las reglas que leen el archivo tal cual o decodificado (la marca excluida, las marcas de los ejemplos, la dirección del negocio, los metadatos internos, las confirmaciones) leen también esas direcciones; el validador revisa antes las de cada ficha.';
 
@@ -923,9 +995,12 @@ export const RULES = [
     /\ba[ñn]os de experiencia\b|\bm[aá]s de \d+ a[ñn]os\b|\bdesde (?:19|20)\d{2}\b|\bISO 9001\b|\bl[ií]der(?:es)?\b|\bgarantizad[oa]s?\b|\bel mejor precio\b|\bempresa 100\s?%/i,
     'experiencia o liderazgo sin evidencia',
     'Años de experiencia, liderazgo y garantías no se afirman sin evidencia del negocio.'),
-  rule('R-RULE-06', strictInPreview, 'text', /\bcertificad[oa]s?\b|\bcertificaci[oó]n(?:es)?\b|\bdistintivos?\b|\b100\s?%/i,
+  rule('R-RULE-06', strictInPreview, 'text', /\bcertificad[oa]s?\b|\bcertificaci[oó]n(?:es)?\b|\bdistintivos?\b/i,
     'certificación o distintivo',
     'Toda mención de certificación debe poder rastrearse a una evidencia. Producción: WARN. Vista previa: FAIL.'),
+  { ...rule('R-RULE-06', strictInPreview, 'text', new RegExp(NOT_A_COMPOSITION, 'i'),
+    'certificación o distintivo',
+    `«100 %» es una afirmación que debe poder rastrearse a una evidencia, salvo junto a un material de una lista cerrada, donde es la composición del producto y no cuenta. Producción: WARN. Vista previa: FAIL. Es la composición antes del material, con «de», «en» o «por» en medio o sin ellos («100% algodón», «100 % de PVC», «100 % por algodón»), o después de él, con «al» en medio o sin nada y con hasta dos palabras de color o de calidad entre los dos («PVC 100%», «algodón al 100%», «algodón natural 100%»), si en los dos órdenes después del par, y de hasta dos palabras de color o de calidad, no se afirma otra cosa: el final del texto o del bloque, un signo, una conjunción, una cifra, la galga o el calibre con su número, una unidad, otro material o el código de un producto (una palabra con letras y cifras; uno solo de cifras ya es una cifra) seguido del final del texto o del bloque, de un signo o de una conjunción («PVC 100%.», «algodón al 100%, lavable», «algodón 100% de 12 oz», «100% algodón azul marino», «PVC 100% virgen.», «100% poliéster SIN9629», «algodón 100% SIN118.»). Una marca registrada justo detrás del material («Kevlar®», «Kevlar™») es parte del material. Los materiales: ${COMPOSITION_MATERIALS.join(', ')}. Los colores: ${COMPOSITION_COLOURS.join(', ')}. Las calidades: ${COMPOSITION_QUALITIES.join(', ')}; ${CLAIMED_RIGHT_AFTER.join(', ')} justo después de «100 %» son una afirmación («PVC 100% puro»). Cualquier otro «100 %» sí cuenta («100% probado», «conexión al 100%», «100% hipoalergénico», «algodón 100% hipoalergénico», «PVC 100% impermeable», «100% PVC impermeable», «100% Kevlar® resistente al corte», «100% Dupont Kevlar», «algodón al 100% con un peso»).`), byBlock: true },
   rule('R-RULE-07', 'FAIL', 'words',
     /\boficial(?:es|mente)?\b|\bautorizad[oa]s?\b|\bdistribuidor(?:a|es|as)?\b|\bsucursal(?:es)?\b|\brepresentante(?:s)?\b/i,
     '«oficial», «autorizado», distribuidor, sucursal o representante',
@@ -1019,7 +1094,7 @@ export const CHECKS = [
   ['R-PUB-03', `Con --launch se exige lo contrario de R-RULE-12: ningún grupo de robots.txt bloquea el sitio entero, ninguna página lleva noindex y ninguna lleva el aviso «${DEVELOPMENT_NOTICE}», tampoco oculto: al lanzar el aviso se quita de la página, no se esconde (${ALL_TEXT_DOC}).`],
   ['R-RULE-13', 'Ningún enlace del registro de investigación aparece en la salida, salvo los enlaces del fabricante publicados en brands.json (el catálogo en PDF, el catálogo en línea y el sitio de cada marca) y la página de donde viene la foto de una ficha aprobada (image.sourceUrl), solo en la página de esa ficha (productos/<id>/index.html o productos/<id>.html), donde es el crédito de la foto, y solo si el registro la tiene como publicable (su verificación empieza con «accesible» y su tipo no está bloqueado): la misma dirección en otra página, o en la de un retirado, falla, y una página del registro que no se publica («no enlazar», deprecated, gated_landing) falla también en la de su ficha. Un enlace cuenta escrito tal cual, letra por letra, o en una de las formas de la misma página que se dicen aquí, no de cualquier otra forma de la misma página (src/lib/address-match.mjs), como dicen los límites del final. El módulo lee cada dirección con el analizador de direcciones del navegador (URL), y son la misma página: con http, https o «//»; el servidor con otras mayúsculas, con www. o sin él, con un punto al final, con un usuario antes, con el puerto 80 o 443, con una letra que el navegador lee como otra («𝐦», «ſ», una de ancho completo) o con un carácter que no se ve; la ruta con un segmento «.» o «..», con diagonales repetidas o al final, con otras mayúsculas, con su %XX o con «\\/» (en un script o un JSON); con un fragmento; con pares de la consulta que solo cuentan una visita (utm_…, fbclid, gclid, srsltid, _gl y los demás de TRACKING_PARAMETERS) o con la consulta en otro orden; y codificado entero dentro de otra dirección. El HTML se lee con sus referencias decodificadas como las decodifica el navegador (una numérica también sin «;», &Tab;, &NewLine; y las de los signos de una dirección), y el valor de cada atributo, además, entero (el de uno sin comillas, hasta el primer espacio o «>») y sin sus tabuladores ni saltos de línea. La consulta sí es parte de la página: …/producto/?producto=24 es otra página que …/producto/. Lo que continúa la ruta («…/guias/09-catalogo/», «…/producto.html») es otra página, y un servidor escrito sin «//» ni «www.» o una dirección de correo no son una dirección; pero la dirección escrita tal cual y seguida de un signo que no continúa una dirección cuenta: en una lista («a.pdf,…/catalogos.php,b.pdf») y también en «…/catalogos.php.bak» (una falsa alarma que se acepta). Tampoco sus notas internas, ni archivos de research/, docs/ o documentos sueltos (WARN). Límites: no ve una entidad con nombre que no conoce («&mfr;») o escrita sin su «;», una dirección que un script arma con pedazos o escribe con escapes de sus letras, ni la misma página con un par de la consulta que no está en la lista, con index.html o index.php después de la carpeta, con un parámetro dentro de la ruta («/a;x=1/b») o con otro puerto: cada uno es otra dirección. Fuera del valor entero de un atributo (una frase, un srcset, un refresco, una cadena de un script o de un JSON) tampoco ve una dirección cuyo usuario lleva un espacio, unas comillas, «<», «>» o una llave, ni una con un tabulador o un salto de línea escrito tal cual en el texto que se ve o en una cadena de un script que además lleva «<» o «>»: nadie escribe así una dirección por descuido.'],
   ['R-RULE-14', `Las páginas generadas corresponden a los datos: /categorias/ solo categorías aprobadas (más las de borrador en la vista previa), /productos/ solo fichas aprobadas y productos retirados que fueron públicos (estado retired con aprobación comercial completa: conservan una página informativa), más los ejemplos en la vista previa (también el ejemplo retirado), /marcas/ solo las marcas públicas. Si existe alguna página de categoría o de producto, deben existir las de todos los registros visibles. Una categoría o una marca con más de ${PAGE_SIZE} productos (fichas aprobadas y, en la vista previa, ejemplos no retirados en sus categorías) tiene además sus páginas 2 a la última en /categorias/{id}/pagina/{n}/ o /marcas/{id}/pagina/{n}/: si existe su página, deben existir todas; no existen /pagina/1/, una página más allá de la última, páginas siguientes de un listado de ${PAGE_SIZE} o menos, ni otra dirección dentro de la carpeta de una categoría o de una marca. El catálogo es un listado sin id: con más de ${PAGE_SIZE} productos (los mismos que cuentan para una categoría, de todas) tiene sus páginas 2 a la última en /catalogo/pagina/{n}/, que se exigen cuando existen /catalogo/ y alguna ficha; dentro de /catalogo/ no hay ninguna otra página (el índice de la búsqueda, /catalogo/indice.json, no es una página).`],
-  ['R-RULE-24', 'Cada destino de WhatsApp (wa.me, api., web. o chat.whatsapp.com, wa.link, whatsapp://, intent://), de correo (mailto: y cualquier dirección escrita) y de teléfono (tel:, sms:) que aparece en la salida, en un enlace, en otro atributo, en un script o en un JSON, también escrito con \\/ o codificado con %XX dentro de otra dirección (aunque sea varias veces: se decodifica hasta que el texto deja de cambiar, ocho veces como máximo), es el de src/data/business.json. Un enlace de correo no lleva to, cc ni bcc, y uno de WhatsApp tiene la forma https://wa.me/<número>. En un atributo, un mailto: sin dirección o un tel: sin número, con letras o con un marcador sin sustituir («{correo}», «${tel}») falla: solo el código de un script puede llevar el principio de un enlace que completa. En el código de un script, «mailto:», «tel:» o «sms:» como clave de un objeto («{whatsapp:e,mailto:t}») o como propiedad leída en una condición («a?t.mailto:t.whatsapp») no es un destino; con una «@» detrás, o con siete cifras o más bajo «tel:» o «sms:», sí falla. Los números con forma de teléfono del texto visible que no son el confirmado se listan (WARN), salvo una aparición de uno de los códigos públicos de las fichas, exacto y entero (el model y cada manufacturerCode de variante de una ficha aprobada, y el model de un retirado que fue público), en cualquier página: un código no es un teléfono. Un número que no es uno de esos códigos se lista igual, también junto a un código. La revisión de los destinos (tel:, wa.me, mailto: en enlaces, scripts y JSON) no tiene esa excepción.'],
+  ['R-RULE-24', 'Cada destino de WhatsApp (wa.me, api., web. o chat.whatsapp.com, wa.link, whatsapp://, intent://), de correo (mailto: y cualquier dirección escrita) y de teléfono (tel:, sms:) que aparece en la salida, en un enlace, en otro atributo, en un script o en un JSON, también escrito con \\/ o codificado con %XX dentro de otra dirección (aunque sea varias veces: se decodifica hasta que el texto deja de cambiar, ocho veces como máximo), es el de src/data/business.json. Un enlace de correo no lleva to, cc ni bcc, y uno de WhatsApp tiene la forma https://wa.me/<número>. En un atributo, un mailto: sin dirección o un tel: sin número, con letras o con un marcador sin sustituir («{correo}», «${tel}») falla: solo el código de un script puede llevar el principio de un enlace que completa. En el código de un script, «mailto:», «tel:» o «sms:» como clave de un objeto («{whatsapp:e,mailto:t}») o como propiedad leída en una condición («a?t.mailto:t.whatsapp») no es un destino; con una «@» detrás, o con siete cifras o más bajo «tel:» o «sms:», sí falla. Los números con forma de teléfono del texto visible que no son el confirmado se listan (WARN), salvo una aparición de uno de los códigos públicos de las fichas, exacto y entero (el model y cada manufacturerCode de variante de una ficha aprobada, y el model de un retirado que fue público), en cualquier página: un código no es un teléfono. El texto de cada opción de una lista se lee aparte: la lista nunca muestra dos opciones juntas. Un número que no es uno de esos códigos se lista igual, también junto a un código. La revisión de los destinos (tel:, wa.me, mailto: en enlaces, scripts y JSON) no tiene esa excepción.'],
   ['R-QUOTE-06', 'El texto de un enlace de WhatsApp va codificado en la URL.'],
   ['R-RULE-29', 'Ningún color está a 4 o menos por canal del azul marino o del celeste anteriores (hexadecimal, rgb() o hsl()) en una hoja de estilo, un atributo style o de color (fill, stroke, color, bgcolor, bordercolor, text, link…), los valores to, from, by y values de <animate> y <set> (salvo cuando animan un enlace), un <meta> de color, o en un script o un JSON: el valor de una propiedad, clave o constante cuyo nombre dice color (color, fill, background, bg, fondo, primary, accent, brand, marca, navy, azul, palette, paleta, theme, tema…; la palabra cuenta en cualquier lugar del nombre: «textcolor», «MAINCOLOR», «navbg», «darktheme»; salvo «tema», que cuenta solo al principio del nombre o de una de sus partes, después de «_», «-» o «$» o en camelCase: «temaOscuro», «tema_claro», «miTema»; no dentro de otra palabra, como «sistema», ni en «temas», que son asuntos, ni en «temática», «temático» o «temario», que son otras palabras; pegado a otra palabra sí cuenta: «temaoscuro»), cada valor de un objeto o una lista guardados bajo un nombre de color o de paleta («colores={fondo:…}», «palette=[…]») o el segundo argumento de setProperty, sea cual sea el primero. Ninguna página declara <meta name="color-scheme"> con dark.'],
   ['R-RULE-28', 'Ningún formulario envía datos a un servidor (method="post" o action con dirección absoluta).'],
@@ -1802,6 +1877,7 @@ export async function scanDist(directory, options = {}) {
     const shown = isHtml ? visibleText(raw) : '';
     const text = isHtml ? withoutAllowed(oneLine(fold(shown))) : '';
     const joined = isHtml ? withoutAllowed(joinedText(raw)) : '';
+    const blocks = isHtml ? fold(visibleBlocks(raw)).split('\n').map(line => withoutAllowed(oneLine(line))).join('\n') : '';
     // `words` junta lo que no es código (`visible`: texto, atributos, `content:` del CSS) y el código de los scripts.
     let readable;
     let visible;
@@ -1839,9 +1915,9 @@ export async function scanDist(directory, options = {}) {
 
     // Un mismo hallazgo (regla y texto encontrado) se informa una sola vez aunque lo encuentren varios ámbitos.
     const seen = new Set();
-    for (const { id, level, scope, pattern, title } of rules) {
+    for (const { id, level, scope, pattern, title, byBlock } of rules) {
       if ((scope === 'text' || scope === 'joined') && !isHtml) continue;
-      const haystack = id === 'R-RULE-04' && scope === 'text' ? normsText : scopes[scope];
+      const haystack = byBlock ? blocks : id === 'R-RULE-04' && scope === 'text' ? normsText : scopes[scope];
       for (const match of haystack.matchAll(globalPattern(pattern))) {
         const key = `${id}\u0000${oneLine(fold(match[0])).toLowerCase()}`;
         if (seen.has(key)) continue;
@@ -1929,7 +2005,8 @@ export async function scanDist(directory, options = {}) {
     }
     // Un número con forma de teléfono que no es el confirmado, salvo cuando es, entero, una aparición de un código
     // público de las fichas: un código no es un teléfono.
-    // Cada parte del texto visible por separado (`visibleParts`): dos atributos seguidos no forman un número.
+    // Cada parte del texto visible por separado (`visibleParts`): dos atributos seguidos, o dos opciones seguidas de una
+    // lista, no forman un número.
     for (const part of isHtml ? visibleParts(raw).map(piece => oneLine(decodeEntities(piece))) : []) {
       for (const match of phoneShapedNumbers(part)) {
         const number = match[0].replace(/\D/g, '');

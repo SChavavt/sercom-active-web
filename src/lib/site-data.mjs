@@ -44,7 +44,8 @@ if (__CATALOG_PREVIEW__) {
 // empaquetador, no existe, la carga no se pide y no hay fichas importadas. No va dentro de un try: si el empaquetador
 // dejara la llamada sin reemplazar, la compilación tiene que romperse, no publicar el sitio sin esas fichas.
 /** @type {Record<string, unknown>} */
-const importedModules = import.meta.env ? import.meta.glob('../data/importado/*.json', { eager: true, import: 'default' }) : {};
+// Los manifiestos del importador (`<brandId>.manifiesto.json`) no son archivos de fichas y no se cargan.
+const importedModules = import.meta.env ? import.meta.glob(['../data/importado/*.json', '!../data/importado/*.manifiesto.json'], { eager: true, import: 'default' }) : {};
 const merged = mergeCatalog(catalogFile, Object.entries(importedModules).map(([path, data]) => ({ file: path.replace(/^\.\.\/data\//, 'src/data/'), data })));
 if (merged.errors.length) throw new Error(merged.errors.join('\n'));
 
