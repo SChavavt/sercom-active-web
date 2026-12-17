@@ -222,3 +222,10 @@ test('con oneSelector, las opciones de dos selectores o más no son variantes: s
   // Sin la clave, cada opción es una variante.
   assert.deepEqual(variantsFrom(two).variants.map(variant => variant.label), ['Chica', 'Grande', 'Azul sintético']);
 });
+
+test('con oneSelector, dos nombres de atributo que solo cambian en mayúsculas o acentos son un mismo selector', () => {
+  const options = [{ label: 'Chica', attributes: { Talla: 'Chica' } }, { label: 'Grande', attributes: { talla: 'Grande' } }, { label: 'Mediana', attributes: { TALLA: 'Mediana' } }];
+  assert.deepEqual(variantsFrom(options, { oneSelector: true }).variants.map(variant => variant.label), ['Chica', 'Grande', 'Mediana']);
+  const accents = [{ label: 'Azul', attributes: { Color: 'Azul' } }, { label: 'Rojo', attributes: { 'Cólor': 'Rojo' } }];
+  assert.deepEqual(variantsFrom(accents, { oneSelector: true }).variants.map(variant => variant.label), ['Azul', 'Rojo']);
+});

@@ -699,3 +699,53 @@ test('con titleSeparator, cada pieza del título partido en el separador del fab
   const brokenTexts = [{ sha256, products: ['SIN-100'], reason: 'Una pieza sintética del título que se dice rota.' }];
   assert.match(run([row({ title, features: [] })], pieces, { titleSeparator: ' - ', brokenTexts }).stops.join('\n'), /el nombre de golden-eagle-sin-100/);
 });
+
+// Las piezas que la prueba acepta, una por una, sobre filas y fichas armadas a mano: lo que esperan está escrito aquí.
+const hand = (rowExtra, recordExtra, extraSettings = {}) => proveOrigin({ ...base, ...recordExtra }, row(rowExtra), { ...settings, ...extraSettings })
+  .map(failure => `${failure.field}: ${failure.text}`);
+
+test('con bulletItems, solo las características se agrupan por sus viñetas: las líneas del resumen siguen la regla de siempre', () => {
+  const page = { summary: 'Guante sintético de ensayo\nPuño sintético largo', features: ['• Uno sintético', 'sigue el uno sintético'] };
+  // La segunda línea del resumen es su propia pieza, aunque la segunda línea de las características siga a la primera.
+  assert.deepEqual(hand(page, { characteristics: ['Puño sintético largo'] }, { bulletItems: true }), []);
+  assert.deepEqual(hand(page, { characteristics: ['Uno sintético sigue el uno sintético'] }, { bulletItems: true }), []);
+  assert.deepEqual(hand(page, { characteristics: ['sigue el uno sintético'] }, { bulletItems: true }), ['la característica 1: sigue el uno sintético']);
+});
+
+test('un nombre es una pieza de la página también con su punto final, nunca con «:»', () => {
+  const name = 'Guante sintético de ensayo SIN-100';
+  assert.deepEqual(hand({ title: 'Otro título sintético', features: ['Guante sintético de ensayo.'] }, { name }), []);
+  assert.deepEqual(hand({ title: 'Otro título sintético', features: ['Guante sintético de ensayo'] }, { name }), []);
+  assert.deepEqual(hand({ title: 'Otro título sintético', features: ['Guante sintético de ensayo:'] }, { name }), [`el nombre: ${name}`]);
+});
+
+test('el nombre que da el lector: con caracteres rotos que no se reparan, o vacío, no da paso al título', async () => {
+  const { nameOf } = await import('../scripts/importar/identidad.mjs');
+  const { registryLeaks } = await import('../scripts/scan-dist.mjs');
+  const leaks = registryLeaks(registry, brands);
+  const title = 'Guante sintético de ensayo';
+  assert.deepEqual(nameOf({ name: 'Guante sint\uFFFDtico', title }, {}, 'SIN-1', undefined, URL, leaks),
+    { problem: 'el nombre que da el lector lleva caracteres rotos que no se pueden reparar' });
+  assert.deepEqual(nameOf({ name: '', title }, {}, 'SIN-1', undefined, URL, leaks), { problem: 'el fabricante no publica un nombre' });
+  // Sin la clave, el título.
+  assert.equal(nameOf({ title }, {}, 'SIN-1', undefined, URL, leaks).name, 'Guante sintético de ensayo SIN-1');
+});
+
+test('un encabezado de la descripción termina en «:» y no niega, sea corto o largo', async () => {
+  const { isHeading } = await import('../scripts/importar/texto.mjs');
+  assert.equal(isHeading('Función:'), true);
+  assert.equal(isHeading('Características sintéticas del guante de ensayo para el banco:'), true);
+  assert.equal(isHeading('No apto para:'), false);
+  assert.equal(isHeading('Función: sintética'), false);
+});
+
+test('las piezas del título: el título partido en el separador, y lo que sigue al código solo cuando el título empieza con él', async () => {
+  const { titlePieces } = await import('../scripts/importar/origen.mjs');
+  const separator = { titleSeparator: ' - ' };
+  assert.deepEqual(titlePieces({ title: 'SIN-1 - Nombre sintético - Rasgo sintético' }, separator, 'SIN-1'), ['SIN-1', 'Nombre sintético', 'Rasgo sintético']);
+  assert.deepEqual(titlePieces({ title: 'Nombre sintético - Rasgo sintético' }, separator, undefined), ['Nombre sintético', 'Rasgo sintético']);
+  // El código en medio del título no parte nada.
+  assert.deepEqual(titlePieces({ title: 'Funda SIN-1 de ensayo' }, separator, 'SIN-1'), ['Funda SIN-1 de ensayo']);
+  assert.deepEqual(titlePieces({ title: 'SIN-1 Funda de ensayo' }, separator, 'SIN-1'), ['SIN-1 Funda de ensayo', 'Funda de ensayo']);
+  assert.deepEqual(titlePieces({ title: 'SIN-1 Funda de ensayo' }, {}, 'SIN-1'), []);
+});

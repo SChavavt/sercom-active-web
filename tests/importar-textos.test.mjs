@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { brokenTextsFor, characteristicsOf, descriptionOf, englishTextsFor, otherModelsOf, sentencesOf, specificationsOf, standardsOf, textContext } from '../scripts/importar/contenido.mjs';
+import { brokenTextsFor, characteristicsOf, descriptionOf, englishPage, englishTextsFor, otherModelsOf, sentencesOf, specificationsOf, standardsOf, textContext } from '../scripts/importar/contenido.mjs';
 import { emptyReport } from '../scripts/importar/transformar.mjs';
 import { continuesLine, hasPageCode, lineGroups, readText, repairText, sellerVoice } from '../scripts/importar/texto.mjs';
 import { registryLeaks } from '../scripts/scan-dist.mjs';
@@ -660,4 +660,45 @@ test('un texto que la configuración dice en inglés (englishTexts, por su huell
   const none = run(new Set());
   assert.deepEqual(none.characteristics, [feature, 'Línea sintética que sí va.']);
   assert.equal(none.report.englishTextsUsed, undefined);
+});
+
+test('una página es en inglés por su resumen o por el primer párrafo de su descripción; un párrafo de después no la vuelve inglesa', () => {
+  const english = 'The synthetic glove is made for the bench and for the test of your hands.';
+  const spanish = 'El guante sintético es para el banco de pruebas y para las manos del ensayo.';
+  assert.equal(englishPage({ summary: english, description: [spanish] }), true);
+  assert.equal(englishPage({ summary: '', description: [english, spanish] }), true);
+  assert.equal(englishPage({ summary: '', description: english }), true);
+  // El segundo párrafo en inglés no decide: la página no es en inglés.
+  assert.equal(englishPage({ summary: spanish, description: [spanish, english] }), false);
+  assert.equal(englishPage({ summary: '', description: [spanish, english, english] }), false);
+});
+
+test('con englishPages, la página en inglés se decide con lo bajado, no con la fila que devuelve el lector', async () => {
+  const { transformRows } = await import('../scripts/importar/transformar.mjs');
+  const catalog = await readJson('src/data/catalog.json');
+  const page = {
+    url: 'https://www.goldeneagle.com.mx/producto-sintetico/?p=1', fetchedAt: '2026-11-20T10:00:00Z', status: 200, title: 'Lente sintético 1',
+    codes: [{ label: 'Código', value: 'SIN-1' }], categories: ['Lentes sintéticos'],
+    summary: 'The synthetic lens is made for the bench and for the test of your eyes.', description: [], features: ['Armazón sintético gris'],
+  };
+  const run = reader => transformRows({
+    brand: { id: 'golden-eagle', name: 'Golden Eagle' }, registry, brands, rows: [page],
+    module: { settings: { approvedOn: '2026-11-23', modelLabels: ['Código'], categories: { 'Lentes sintéticos': { categoryIds: ['ojos-y-cara'] } }, englishPages: true }, ...(reader && { reader }) },
+    handWritten: { schemaVersion: 1, categories: catalog.categories, products: [] },
+  });
+  // El lector quita el resumen en inglés: la página sigue siendo en inglés, y la línea corta se deja fuera.
+  const withReader = run(row => ({ ...row, summary: '' }));
+  assert.deepEqual(withReader.stops, []);
+  assert.equal(withReader.records[0].characteristics, undefined);
+  assert.deepEqual(dropped(withReader.report).filter(line => line.startsWith('característica')), ['característica · en inglés (la página está en inglés) · 1']);
+});
+
+test('después de donde se detiene la descripción, cada línea rota (brokenTexts) se cuenta, no solo la primera', () => {
+  const lines = ['Chaleco sintético 2/ciere pegado.', 'Chaleco sintético 3/ciere pegado.'];
+  const brokenTexts = new Set(lines.map(line => createHash('sha256').update(line, 'utf8').digest('hex')));
+  const report = emptyReport({ id: 'golden-eagle', name: 'Golden Eagle' });
+  const context = textContext({ report, leaks, title: 'Producto sintético', url: URL, brokenTexts });
+  const description = descriptionOf({ summary: `Primera frase sintética.\n\n${lines[0]}\n\n${lines[1]}`, description: [] }, {}, context);
+  assert.equal(description, 'Primera frase sintética.');
+  assert.deepEqual(dropped(report), ['descripción · texto roto en la página del fabricante (brokenTexts) · 2']);
 });

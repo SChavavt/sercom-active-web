@@ -221,3 +221,51 @@ test('MSA: sin código, el nombre es el título, solo las familias de equipo de 
   assert.equal(pageKey(page('Head-Protection/Hard-Hats/Synthetic', '000999000100001001')), pageKey(rows[0].url));
   assert.notEqual(pageKey(rows[1].url), pageKey(rows[0].url));
 });
+
+test('los lectores de las marcas, una regla a la vez, con filas sintéticas', async () => {
+  const jyrsa = await import('../scripts/importar/marcas/jyrsa.mjs');
+  const jyrsaRow = extra => jyrsa.reader({ title: 'SIN-1', summary: 'Guante sintético.', description: [], ...extra });
+  // La sección «Función:» llega hasta el siguiente encabezado; una línea que termina en «:» pero niega no es uno.
+  assert.deepEqual(jyrsaRow({ description: ['Función:', 'Protege la mano sintética.', 'No apto para:', 'ácidos sintéticos.', 'Características:', '• Puño.'] }).description,
+    ['Protege la mano sintética.\nNo apto para:\nácidos sintéticos.']);
+  // Solo «Función:» entera empieza la sección.
+  assert.deepEqual(jyrsaRow({ description: ['Funcionamiento sintético del guante.', 'Función:', 'Protege la mano sintética.'] }).description, ['Protege la mano sintética.']);
+  assert.deepEqual(jyrsaRow({ description: ['Funcionamiento sintético del guante.', 'Uso sintético.'] }).description, []);
+  // El nombre pierde un punto final, no unos puntos suspensivos.
+  assert.equal(jyrsaRow({ summary: 'Guante sintético para ensayos.\nOtra línea sintética.' }).name, 'Guante sintético para ensayos');
+  assert.equal(jyrsaRow({ summary: 'Guante sintético para ensayos...\nOtra línea sintética.' }).name, 'Guante sintético para ensayos...');
+
+  const uvex = await import('../scripts/importar/marcas/uvex.mjs');
+  // Un resumen que repite el título, con otras mayúsculas o sin acentos, se quita; uno distinto se queda.
+  assert.equal(uvex.reader({ title: 'Lente sintético uno', summary: 'LENTE SINTETICO UNO' }).summary, '');
+  assert.equal(uvex.reader({ title: 'Lente sintético uno', summary: 'Lente sintético dos' }).summary, 'Lente sintético dos');
+
+  const mcr = await import('../scripts/importar/marcas/mcr-safety.mjs');
+  const mcrRow = extra => mcr.reader({ title: 'SIN-1 - Nombre sintético - Rasgo sintético', codes: [{ label: 'SKU', value: 'SIN-1' }], description: [], ...extra });
+  // El código seguido del separador sin su espacio de antes: lo que sigue es el nombre.
+  assert.equal(mcrRow({ title: 'SIN-1- Nombre sintético - Rasgo sintético' }).name, 'Nombre sintético');
+  assert.equal(mcrRow({ title: 'SIN-1 -Nombre sintético - Rasgo sintético' }).name, 'Nombre sintético');
+  assert.equal(mcrRow({}).name, 'Nombre sintético');
+  // La descripción es el primer párrafo de prosa: empieza con mayúscula, cifra o signo de apertura; uno en minúscula no.
+  const lower = 'texto sintético que empieza en minúscula y sigue largo, con más de ochenta caracteres para esta prueba.';
+  const upper = 'Texto sintético que empieza con mayúscula y sigue largo, con más de ochenta caracteres para esta prueba.';
+  assert.deepEqual(mcrRow({ description: [lower, upper] }).description, [upper]);
+  assert.deepEqual(mcrRow({ description: [lower] }).description, []);
+
+  const msa = await import('../scripts/importar/marcas/msa.mjs');
+  // La misma página es el mismo número después de «/p/», con o sin el idioma en la dirección.
+  const product = 'https://fabricante-sintetico.invalid/Familia/Producto/p/000100020003';
+  assert.equal(msa.pageKey(`${product}?locale=es`), '000100020003');
+  assert.equal(msa.pageKey(`${product}?locale=en`), '000100020003');
+  assert.equal(msa.pageKey(product), '000100020003');
+  assert.equal(msa.pageKey(`${product}#fichas`), '000100020003');
+});
+
+test('JYRSA: «Accesorios» está en su tabla de categorías y no decide; no queda entre las que la tabla no tiene', async () => {
+  const row = { url: 'https://jyrsa.com/producto/sin-101/', title: 'SIN-101', summary: 'Casco sintético.', description: [], categories: ['Accesorios', 'Protección para la cabeza'] };
+  const { records, report } = await transform('jyrsa', [row]);
+  assert.deepEqual(records[0].categoryIds, ['cabeza']);
+  assert.deepEqual([...report.unlistedCategories.keys()], []);
+  const unknown = await transform('jyrsa', [{ ...row, categories: ['Categoría sintética nueva', 'Protección para la cabeza'] }]);
+  assert.deepEqual([...unknown.report.unlistedCategories.keys()], ['Categoría sintética nueva']);
+});
