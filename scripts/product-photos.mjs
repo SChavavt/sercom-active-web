@@ -43,6 +43,7 @@ import { join } from 'node:path';
 import { imageMetadata } from 'astro/assets/utils';
 import sharp from 'sharp';
 import { importedFileLabel, originOf, recordLabel } from '../src/lib/catalog-merge.mjs';
+import { formatCount } from '../src/lib/pagination.mjs';
 
 /** Carpeta de las fotos, relativa a la raíz del proyecto, como la nombran los mensajes. */
 export const PHOTO_FOLDER = 'src/assets/productos';
@@ -55,8 +56,7 @@ export const PHOTO_MAX_BYTES = 1_572_864;
 const FORMAT_NAMES = { jpg: 'JPEG', png: 'PNG', webp: 'WebP' };
 const EXTENSION_FORMATS = { jpg: 'jpg', jpeg: 'jpg', png: 'png', webp: 'webp' };
 const isRecord = value => typeof value === 'object' && value !== null && !Array.isArray(value);
-const bytesText = bytes => bytes.toLocaleString('es-MX');
-const byteCount = count => (count === 1 ? '1 byte' : `${bytesText(count)} bytes`);
+const byteCount = count => (count === 1 ? '1 byte' : `${formatCount(count)} bytes`);
 /**
  * Dónde termina la imagen de un archivo frente a lo que mide: `cut` si le falta el final, `extra` con los bytes que
  * sobran después de él, `null` si termina donde termina su imagen. JPEG: `jpegEnd` si no termina con su marca de fin.
@@ -253,12 +253,12 @@ async function inspectPhoto(path, shown) {
       const metadata = photoMetadata(data, format);
       if (metadata.length > 0) errors.push(`${shown}: lleva metadatos dentro del archivo (${metadata.join(', ')}), que no son parte de la imagen y viajarían con ella en un repositorio público; quítalos sin volver a comprimir la foto y revisa que se vea igual.`);
     }
-    if (built && built.pages > 1) errors.push(`${shown}: es una animación de ${bytesText(built.pages)} cuadros; una foto de producto es una sola imagen: guarda un solo cuadro.`);
+    if (built && built.pages > 1) errors.push(`${shown}: es una animación de ${formatCount(built.pages)} cuadros; una foto de producto es una sola imagen: guarda un solo cuadro.`);
   }
   const longest = Math.max(metadata.width, metadata.height);
   if (longest < PHOTO_MIN_SIDE) errors.push(`${shown}: su lado más largo mide ${longest} px y el mínimo es ${PHOTO_MIN_SIDE} px; usa una foto más grande.`);
   if (longest > PHOTO_MAX_SIDE) errors.push(`${shown}: su lado más largo mide ${longest} px y el máximo es ${PHOTO_MAX_SIDE} px; reduce la foto.`);
   // Primero los bytes: redondeados a megas, 1,572,865 y 1,572,864 se leerían igual.
-  if (data.length > PHOTO_MAX_BYTES) errors.push(`${shown}: pesa ${bytesText(data.length)} bytes y el máximo es ${bytesText(PHOTO_MAX_BYTES)} bytes (1.5 MB); guárdala con más compresión o más chica.`);
+  if (data.length > PHOTO_MAX_BYTES) errors.push(`${shown}: pesa ${formatCount(data.length)} bytes y el máximo es ${formatCount(PHOTO_MAX_BYTES)} bytes (1.5 MB); guárdala con más compresión o más chica.`);
   return errors;
 }

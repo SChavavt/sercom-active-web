@@ -48,7 +48,7 @@ Las páginas reciben una proyección pública de los datos (`src/lib/site-data.m
 | Páginas | `src/pages/` | Portada, catálogo (en páginas de 48, con su índice `/catalogo/indice.json`), categorías, marcas, producto (ficha o retirado), cotizar, solicitud especial, contacto, privacidad y 404. Las rutas con parámetro salen de los datos. |
 | Estilos | `src/styles/` | Hoja global por capas y tres hojas de página. Guía en [`diseno.md`](diseno.md). |
 | Recursos | `src/assets/`, `public/` | Fuente, logotipo, iconos, favicons y `robots.txt`. |
-| Scripts del proyecto | `scripts/` | `validate-catalog.mjs`, `catalog-preview.mjs` (modo de vista previa), `scan-dist.mjs` (reglas), `check-links.mjs` (enlaces), `check-markup.mjs` (marcado), y `numbers.mjs`, que escribe las cuentas de los resúmenes de esos tres con la coma de los miles desde 1,000. |
+| Scripts del proyecto | `scripts/` | `validate-catalog.mjs`, `catalog-preview.mjs` (modo de vista previa), `scan-dist.mjs` (reglas), `check-links.mjs` (enlaces) y `check-markup.mjs` (marcado). Toda cuenta que una persona lee en sus mensajes, y en los del importador, se escribe con `formatCount` (`src/lib/pagination.mjs`, la misma que usa el sitio): con la coma de los miles desde 1,000. |
 | Pruebas | `tests/` | Pruebas de Node y una sonda de compilación (`tests/build-probe/`). |
 | Configuración | `astro.config.mjs`, `package.json`, `vercel.json`, `.github/workflows/quality.yml` | Salida estática con rutas terminadas en diagonal; la bandera de vista previa; el alojamiento y la verificación automática. |
 

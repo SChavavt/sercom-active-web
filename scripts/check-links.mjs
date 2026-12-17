@@ -31,7 +31,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { thousands } from './numbers.mjs';
+import { formatCount } from '../src/lib/pagination.mjs';
 
 export const RULE_ID = 'R-RULE-30';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/[\\/]+$/, '');
@@ -398,8 +398,8 @@ async function main(argv) {
     return 2;
   }
   for (const problem of result.problems) console.log(`FAIL  ${problem.id}  ${problem.file}  ${problem.message}`);
-  console.log(`${result.problems.length ? '\n' : ''}Enlaces · ${target}: ${thousands(result.files)} archivos, ${thousands(result.pages)} páginas HTML, ${thousands(result.internal)} referencias internas revisadas, ${thousands(result.problems.length)} con problemas.`);
-  console.log(`No se consultaron ${thousands(result.external)} enlaces externos ni ${thousands(result.other)} de correo, teléfono o datos: pruébalos a mano antes de publicar.`);
+  console.log(`${result.problems.length ? '\n' : ''}Enlaces · ${target}: ${formatCount(result.files)} archivos, ${formatCount(result.pages)} páginas HTML, ${formatCount(result.internal)} referencias internas revisadas, ${formatCount(result.problems.length)} con problemas.`);
+  console.log(`No se consultaron ${formatCount(result.external)} enlaces externos ni ${formatCount(result.other)} de correo, teléfono o datos: pruébalos a mano antes de publicar.`);
   return result.problems.length ? 1 : 0;
 }
 

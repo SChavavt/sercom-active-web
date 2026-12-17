@@ -29,6 +29,7 @@ import { checkPhotoPages, photoJobFor } from './fotos.mjs';
 import { pageLines, proveOrigin, siblingTexts } from './origen.mjs';
 import { documentsOf, variantsOf } from './variantes.mjs';
 import { modelKey, readText } from './texto.mjs';
+import { formatCount } from '../../src/lib/pagination.mjs';
 
 /** Quién aprueba una ficha importada: un papel, nunca el nombre de una persona (el repositorio es público). */
 export const APPROVER = 'Propietario del proyecto';
@@ -181,7 +182,7 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     const otherBrand = otherBrandIn(named.name, brands, brandId);
     if (otherBrand) { held(`el nombre «${named.name}» nombra otra marca del sitio («${otherBrand}»)`); continue; }
     if (!id) { held('el código y el nombre no dan un id'); continue; }
-    if (id.length > MAX_ID_LENGTH) { held(`el id «${id}» tiene ${id.length} caracteres y el máximo es ${MAX_ID_LENGTH}`); continue; }
+    if (id.length > MAX_ID_LENGTH) { held(`el id «${id}» tiene ${formatCount(id.length)} caracteres y el máximo es ${formatCount(MAX_ID_LENGTH)}`); continue; }
     const checkedOn = dateOf(raw.fetchedAt);
     if (!checkedOn) { held('la fila no dice cuándo se bajó la página (fetchedAt)'); continue; }
 

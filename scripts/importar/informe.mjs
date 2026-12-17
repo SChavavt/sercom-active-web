@@ -3,9 +3,9 @@
 // determinista como los datos: sin la fecha de hoy ni la carpeta de quien lo corre.
 import { normalizeText } from '../../src/lib/text.mjs';
 import { textOf } from './entrada.mjs';
+import { formatCount } from '../../src/lib/pagination.mjs';
 
-const count = value => value.toLocaleString('es-MX');
-const plural = (value, one, many) => `${count(value)} ${value === 1 ? one : many}`;
+const plural = (value, one, many) => `${formatCount(value)} ${value === 1 ? one : many}`;
 /** Ordena por un texto, sin acentos ni mayúsculas y, entre iguales, tal cual. */
 const byText = key => (a, b) => {
   const [x, y] = [normalizeText(key(a)), normalizeText(key(b))];
@@ -57,7 +57,7 @@ export function sharedGroups(records, photoHashes) {
  */
 export function renderFinding(finding) {
   const examples = finding.examples.length ? ` ${finding.all ? 'Son' : 'Ejemplos'}: ${finding.examples.join('; ')}.` : '';
-  return `${finding.title}: ${count(finding.count)} de ${count(finding.total)}.${examples}${finding.meaning ? ` ${finding.meaning}` : ''}`;
+  return `${finding.title}: ${formatCount(finding.count)} de ${formatCount(finding.total)}.${examples}${finding.meaning ? ` ${finding.meaning}` : ''}`;
 }
 
 /** Lo que imprime la orden cuando se detiene. */
@@ -71,8 +71,8 @@ export function renderSummary(report, { simulate, photos }) {
   const retired = report.retired.length;
   const lines = [
     `${report.brandName} (${report.brandId}): ${plural(report.pagesRead, 'página leída', 'páginas leídas')}.`,
-    `Fichas escritas: ${count(report.written)} (con foto: ${count(photos)}; conservadas de antes: ${count(kept)}; reemplazadas: ${count((report.replaced ?? []).length)}; retiradas: ${count(retired)}).`,
-    `Omitidas: ${count(report.omitted.length)} · fuera de las diez categorías del sitio: ${count(report.out.length)} · retenidas: ${count(report.held.length)} · avisos de la revisión: ${count(report.notices.length)}.`,
+    `Fichas escritas: ${formatCount(report.written)} (con foto: ${formatCount(photos)}; conservadas de antes: ${formatCount(kept)}; reemplazadas: ${formatCount((report.replaced ?? []).length)}; retiradas: ${formatCount(retired)}).`,
+    `Omitidas: ${formatCount(report.omitted.length)} · fuera de las diez categorías del sitio: ${formatCount(report.out.length)} · retenidas: ${formatCount(report.held.length)} · avisos de la revisión: ${formatCount(report.notices.length)}.`,
   ];
   if (report.held.length) lines.push('Cada retenida necesita una decisión: el informe dice cuál y por qué.');
   if (simulate) lines.push('Simulación: no se escribió nada. Para escribirlo, corre la orden sin --simular.');
@@ -99,13 +99,13 @@ export function renderReport(report, rows) {
     'Lo escribe el importador (scripts/importar-catalogo.mjs) junto con el archivo de la marca. No se edita a mano: lo que esté mal se corrige en el módulo de la marca (scripts/importar/marcas/) y se vuelve a correr la orden. Cómo leerlo: docs/importar-un-catalogo.md.', '',
     dates.length ? `Páginas bajadas ${dates.length === 1 ? `el ${dates[0]}` : `entre el ${dates[0]} y el ${dates.at(-1)}`}.` : 'Las filas no dicen cuándo se bajaron.', '',
     '## Cuentas', '',
-    `- Páginas leídas: ${count(report.pagesRead)} (no respondieron 200: ${count(report.failedPages.length)}; de otra marca del mismo sitio: ${count(report.otherBrand.length)})`,
-    `- Fichas escritas: ${count(report.written)} (conservadas de antes: ${count(report.kept.length + report.failedPages.filter(page => page.kept).length)}; reemplazadas: ${count((report.replaced ?? []).length)}; retiradas: ${count(report.retired.length)})`,
-    `- Omitidas: ${count(report.omitted.length)}`,
-    `- Fuera de las diez categorías del sitio: ${count(report.out.length)}`,
-    `- Retenidas: ${count(report.held.length)}`,
-    `- Fichas con cada bloque: ${BLOCKS.map(([key, name]) => `${name} ${count(blocks[key])}`).join(' · ')}`,
-    `- Sin ningún texto del fabricante (ni descripción, ni características, ni especificaciones, ni normas): ${count(blocks.withoutText)}`, '',
+    `- Páginas leídas: ${formatCount(report.pagesRead)} (no respondieron 200: ${formatCount(report.failedPages.length)}; de otra marca del mismo sitio: ${formatCount(report.otherBrand.length)})`,
+    `- Fichas escritas: ${formatCount(report.written)} (conservadas de antes: ${formatCount(report.kept.length + report.failedPages.filter(page => page.kept).length)}; reemplazadas: ${formatCount((report.replaced ?? []).length)}; retiradas: ${formatCount(report.retired.length)})`,
+    `- Omitidas: ${formatCount(report.omitted.length)}`,
+    `- Fuera de las diez categorías del sitio: ${formatCount(report.out.length)}`,
+    `- Retenidas: ${formatCount(report.held.length)}`,
+    `- Fichas con cada bloque: ${BLOCKS.map(([key, name]) => `${name} ${formatCount(blocks[key])}`).join(' · ')}`,
+    `- Sin ningún texto del fabricante (ni descripción, ni características, ni especificaciones, ni normas): ${formatCount(blocks.withoutText)}`, '',
     '## Avisos de la revisión de lo bajado', '',
   ];
   if (!report.notices.length) lines.push('Ninguno.');
@@ -123,7 +123,7 @@ export function renderReport(report, rows) {
   for (const entry of report.out) for (const name of entry.categories) outBy.set(name, [...(outBy.get(name) ?? []), entry]);
   if (!outBy.size) lines.push('Ninguno.');
   for (const [name, entries] of [...outBy].sort(byText(([key]) => key))) {
-    lines.push(`- ${md(name)}: ${count(entries.length)}`);
+    lines.push(`- ${md(name)}: ${formatCount(entries.length)}`);
     for (const entry of [...entries].sort(byText(item => item.title))) lines.push(`  - ${md(entry.title)} (${md(entry.url)})`);
   }
 
@@ -165,13 +165,13 @@ export function renderReport(report, rows) {
       const out = entries.reduce((sum, entry) => sum + entry.count, 0);
       const parts = [plural(counted.read, 'leída', 'leídas'), plural(counted.written, 'escrita', 'escritas'), plural(out, 'dejada fuera', 'dejadas fuera')];
       const inside = included.get(field);
-      const includes = inside ? `; de las leídas, ${count(inside.count)} ${md(inside.count === 1 ? inside.what[0] : inside.what[1])}` : '';
+      const includes = inside ? `; de las leídas, ${formatCount(inside.count)} ${md(inside.count === 1 ? inside.what[0] : inside.what[1])}` : '';
       lines.push(counted.read === counted.written + out
         ? `- ${md(field)}: ${parts[0]} = ${parts[1]} + ${parts[2]}${includes}`
         : `- ${md(field)}: ${parts[0]}, ${parts[1]} y ${parts[2]}: no suman; es un defecto del importador`);
     }
     for (const entry of entries) {
-      lines.push(`- ${md(entry.field)} · ${md(entry.rule)}: ${count(entry.count)}`);
+      lines.push(`- ${md(entry.field)} · ${md(entry.rule)}: ${formatCount(entry.count)}`);
       for (const example of entry.examples) lines.push(`  - ${md(example)}`);
     }
   }
@@ -212,9 +212,9 @@ export function renderReport(report, rows) {
 
   lines.push('', '## Categorías del fabricante y lo que hace la tabla de la marca', '');
   if (!report.categories.size) lines.push('Ninguna.');
-  for (const [name, entry] of [...report.categories].sort(byText(([key]) => key))) lines.push(`- ${md(name)} → ${md(entry.action)}: ${count(entry.count)}`);
+  for (const [name, entry] of [...report.categories].sort(byText(([key]) => key))) lines.push(`- ${md(name)} → ${md(entry.action)}: ${formatCount(entry.count)}`);
   lines.push('', '## Categorías del fabricante que la tabla no tiene', '');
   if (!report.unlistedCategories.size) lines.push('Ninguna.');
-  for (const [name, value] of [...report.unlistedCategories].sort(byText(([key]) => key))) lines.push(`- ${md(name)}: ${count(value)}`);
+  for (const [name, value] of [...report.unlistedCategories].sort(byText(([key]) => key))) lines.push(`- ${md(name)}: ${formatCount(value)}`);
   return `${lines.join('\n')}\n`;
 }

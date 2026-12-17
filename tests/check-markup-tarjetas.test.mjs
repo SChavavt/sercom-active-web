@@ -370,6 +370,9 @@ test('R-TARJETA-02: la plantilla dice cuántos productos tiene el catálogo (dat
     'catalogo/index.html: la plantilla de los resultados dice que el catálogo tiene 48 productos (data-catalog-total="48") y el índice lleva 49: la búsqueda no leería el índice',
     'catalogo/pagina/2/index.html: la plantilla de los resultados dice que el catálogo tiene 48 productos (data-catalog-total="48") y el índice lleva 49: la búsqueda no leería el índice',
   ]);
+  // Desde 1,000 la cuenta lleva la coma de los miles; el atributo, como está escrito.
+  assert.deepEqual((await checkBuilt(builtTree({ template: { total: 1234 } })))[0],
+    'catalogo/index.html: la plantilla de los resultados dice que el catálogo tiene 1,234 productos (data-catalog-total="1234") y el índice lleva 49: la búsqueda no leería el índice');
   const files = builtTree();
   files['catalogo/index.html'] = files['catalogo/index.html'].replace(' data-catalog-total="49"', '');
   files['catalogo/pagina/2/index.html'] = files['catalogo/pagina/2/index.html'].replace(' data-catalog-total="49"', ' data-catalog-total="49 "');

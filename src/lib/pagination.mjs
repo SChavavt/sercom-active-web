@@ -150,7 +150,10 @@ export function pagerItemClass(item) {
 }
 
 /**
- * Un número para una frase del paginador: con coma de miles desde 1,000 («512», «1,854», «12,000»).
+ * Una cuenta como la lee una persona: con coma de miles desde 1,000 («512», «1,854», «12,000»). Es la única forma de
+ * escribir una cuenta: la usan el sitio (el paginador, las cuentas de la barra lateral y de los filtros, la frase de
+ * los resultados) y los mensajes del validador, del escáner, de los verificadores de enlaces y de marcado, y del
+ * importador.
  * @param {number} value
  * @returns {string}
  */

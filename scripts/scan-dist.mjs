@@ -27,10 +27,9 @@ import { extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { addressFinder, addressMatcher, samePage } from '../src/lib/address-match.mjs';
 import { isPublicRetired, isPublishableResource } from '../src/lib/catalog-policy.mjs';
-import { PAGE_SIZE, pageCount } from '../src/lib/pagination.mjs';
+import { formatCount, PAGE_SIZE, pageCount } from '../src/lib/pagination.mjs';
 import { readCatalog } from './catalog-files.mjs';
 import { DEVELOPMENT_NOTICE, EXAMPLE_TAG, PREVIEW_NOTICE } from '../src/lib/site-data-core.mjs';
-import { thousands } from './numbers.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SKIP_LINK_TEXT = 'Saltar al contenido';
@@ -42,7 +41,7 @@ const TEXT_EXTENSIONS = new Set(['.html', '.htm', '.js', '.mjs', '.css', '.json'
 // pruebas de R-PUB-05 de tests/scan-dist.test.mjs, que escriben el número y sus fronteras a mano. Con más archivos el
 // escáner falla; desde el 90 % del límite avisa, sin hacer fallar --strict, para que se vea antes de llegar.
 export const MAX_OUTPUT_FILES = 20000;
-const MAX_OUTPUT_FILES_REASON = `Cloudflare Pages, plan gratuito, admite ${thousands(MAX_OUTPUT_FILES)} archivos por despliegue`;
+const MAX_OUTPUT_FILES_REASON = `Cloudflare Pages, plan gratuito, admite ${formatCount(MAX_OUTPUT_FILES)} archivos por despliegue`;
 const OUTPUT_FILES_WARNING = Math.ceil(MAX_OUTPUT_FILES * 0.9);
 
 // ---------------------------------------------------------------------------------------------------
@@ -1106,7 +1105,7 @@ export const CHECKS = [
   ['R-A11Y-06', 'Los enlaces y botones tienen texto o aria-label (WARN).'],
   ['R-A11Y-07', 'Cada imagen tiene atributo alt.'],
   ['BUILD', 'La carpeta no contiene restos de una compilación fallida (.prerender/).'],
-  ['R-PUB-05', `La carpeta que se revisa, en los dos modos, tiene como máximo ${thousands(MAX_OUTPUT_FILES)} archivos, páginas incluidas: ${MAX_OUTPUT_FILES_REASON}. Con más, FAIL; desde el 90 % (${thousands(OUTPUT_FILES_WARNING)} archivos), WARN, que no hace fallar --strict: avisa antes de llegar al límite. El resumen dice cuántos archivos tiene la salida. El número está en MAX_OUTPUT_FILES de scripts/scan-dist.mjs y su motivo en MAX_OUTPUT_FILES_REASON, que toma el número de ahí: si cambia el alojamiento, se cambian ahí (docs/publicacion.md).`],
+  ['R-PUB-05', `La carpeta que se revisa, en los dos modos, tiene como máximo ${formatCount(MAX_OUTPUT_FILES)} archivos, páginas incluidas: ${MAX_OUTPUT_FILES_REASON}. Con más, FAIL; desde el 90 % (${formatCount(OUTPUT_FILES_WARNING)} archivos), WARN, que no hace fallar --strict: avisa antes de llegar al límite. El resumen dice cuántos archivos tiene la salida. El número está en MAX_OUTPUT_FILES de scripts/scan-dist.mjs y su motivo en MAX_OUTPUT_FILES_REASON, que toma el número de ahí: si cambia el alojamiento, se cambian ahí (docs/publicacion.md).`],
 ];
 
 // ---------------------------------------------------------------------------------------------------
@@ -2036,7 +2035,7 @@ export async function scanDist(directory, options = {}) {
       }
       for (const match of shown.matchAll(/\bEJ-\d{3,4}\b/g)) shownExamples.add(match[0]);
       const tags = [...markup.matchAll(new RegExp(`>\\s*${escapeRegExp(EXAMPLE_TAG)}\\s*<`, 'g'))].length;
-      if (shownExamples.size > tags) add('FAIL', 'R-RULE-03', file, `${shownExamples.size} producto(s) de ejemplo en la página y ${tags} etiqueta(s) «${EXAMPLE_TAG}»`);
+      if (shownExamples.size > tags) add('FAIL', 'R-RULE-03', file, `${formatCount(shownExamples.size)} producto(s) de ejemplo en la página y ${formatCount(tags)} etiqueta(s) «${EXAMPLE_TAG}»`);
     }
   }
 
@@ -2071,9 +2070,9 @@ export async function scanDist(directory, options = {}) {
   }
 
   // R-PUB-05: el alojamiento admite un número de archivos por despliegue; se cuentan todos los de la carpeta.
-  const counted = `la salida tiene ${thousands(files.length)} archivos`;
-  if (files.length > MAX_OUTPUT_FILES) add('FAIL', 'R-PUB-05', directory, `${counted}, más que el límite de ${thousands(MAX_OUTPUT_FILES)}: ${MAX_OUTPUT_FILES_REASON}. Publica menos archivos (por ejemplo, menos anchos por foto) o, si cambió el alojamiento, cambia MAX_OUTPUT_FILES en scripts/scan-dist.mjs`);
-  else if (files.length >= OUTPUT_FILES_WARNING) add('WARN', 'R-PUB-05', directory, `${counted}, el 90 % o más del límite de ${thousands(MAX_OUTPUT_FILES)}: ${MAX_OUTPUT_FILES_REASON}. Con más de ${thousands(MAX_OUTPUT_FILES)} el escáner falla`);
+  const counted = `la salida tiene ${formatCount(files.length)} archivos`;
+  if (files.length > MAX_OUTPUT_FILES) add('FAIL', 'R-PUB-05', directory, `${counted}, más que el límite de ${formatCount(MAX_OUTPUT_FILES)}: ${MAX_OUTPUT_FILES_REASON}. Publica menos archivos (por ejemplo, menos anchos por foto) o, si cambió el alojamiento, cambia MAX_OUTPUT_FILES en scripts/scan-dist.mjs`);
+  else if (files.length >= OUTPUT_FILES_WARNING) add('WARN', 'R-PUB-05', directory, `${counted}, el 90 % o más del límite de ${formatCount(MAX_OUTPUT_FILES)}: ${MAX_OUTPUT_FILES_REASON}. Con más de ${formatCount(MAX_OUTPUT_FILES)} el escáner falla`);
 
   // R-RULE-14: las páginas generadas corresponden a registros que pueden mostrarse.
   const categories = data.catalog?.categories ?? [];
@@ -2121,7 +2120,7 @@ export async function scanDist(directory, options = {}) {
       else if (number === undefined) add('FAIL', 'R-RULE-14', file, `dirección que no es una página del listado de la ${label} «${id}»: solo existen ${folder}/${id}/pagina/{n}/, con n de 2 a la última página`);
       else {
         const count = pageCount(countOf(id));
-        if (Number(number) < 2 || Number(number) > count) add('FAIL', 'R-RULE-14', file, `la ${label} «${id}» tiene ${count === 1 ? 'una sola página' : `${count} páginas`} (${countOf(id)} productos, ${PAGE_SIZE} por página): la página ${number} no debe existir${Number(number) === 1 ? ' (la página 1 es la del listado)' : ''}`);
+        if (Number(number) < 2 || Number(number) > count) add('FAIL', 'R-RULE-14', file, `la ${label} «${id}» tiene ${count === 1 ? 'una sola página' : `${formatCount(count)} páginas`} (${formatCount(countOf(id))} productos, ${PAGE_SIZE} por página): la página ${number} no debe existir${Number(number) === 1 ? ' (la página 1 es la del listado)' : ''}`);
       }
     }
     // Con la página 1 de un listado, deben estar todas las siguientes.
@@ -2131,7 +2130,7 @@ export async function scanDist(directory, options = {}) {
         if (!expected.includes(id)) continue;
         const count = pageCount(countOf(id));
         for (let number = 2; number <= count; number += 1) {
-          if (!nestedPaths.has(`${id}/pagina/${number}`)) add('FAIL', 'R-RULE-14', join(directory, folder, id, 'pagina', String(number)), `falta la página ${number} de ${count} de la ${label} «${id}» (${countOf(id)} productos, ${PAGE_SIZE} por página)`);
+          if (!nestedPaths.has(`${id}/pagina/${number}`)) add('FAIL', 'R-RULE-14', join(directory, folder, id, 'pagina', String(number)), `falta la página ${formatCount(number)} de ${formatCount(count)} de la ${label} «${id}» (${formatCount(countOf(id))} productos, ${PAGE_SIZE} por página)`);
         }
       }
     }
@@ -2159,12 +2158,12 @@ export async function scanDist(directory, options = {}) {
       const file = join(directory, 'catalogo', rest);
       const number = /^pagina\/([1-9]\d*)$/.exec(rest)?.[1];
       if (number === undefined) add('FAIL', 'R-RULE-14', file, 'dirección que no es una página del catálogo: solo existen catalogo/pagina/{n}/, con n de 2 a la última página');
-      else if (Number(number) < 2 || Number(number) > catalogCount) add('FAIL', 'R-RULE-14', file, `el catálogo tiene ${catalogCount === 1 ? 'una sola página' : `${catalogCount} páginas`} (${catalogTotal} productos, ${PAGE_SIZE} por página): la página ${number} no debe existir${Number(number) === 1 ? ' (la página 1 es catalogo/)' : ''}`);
+      else if (Number(number) < 2 || Number(number) > catalogCount) add('FAIL', 'R-RULE-14', file, `el catálogo tiene ${catalogCount === 1 ? 'una sola página' : `${formatCount(catalogCount)} páginas`} (${formatCount(catalogTotal)} productos, ${PAGE_SIZE} por página): la página ${number} no debe existir${Number(number) === 1 ? ' (la página 1 es catalogo/)' : ''}`);
       else numbers.add(Number(number));
     }
     if (first && products) {
       for (let number = 2; number <= catalogCount; number += 1) {
-        if (!numbers.has(number)) add('FAIL', 'R-RULE-14', join(directory, 'catalogo', 'pagina', String(number)), `falta la página ${number} de ${catalogCount} del catálogo (${catalogTotal} productos, ${PAGE_SIZE} por página)`);
+        if (!numbers.has(number)) add('FAIL', 'R-RULE-14', join(directory, 'catalogo', 'pagina', String(number)), `falta la página ${formatCount(number)} de ${formatCount(catalogCount)} del catálogo (${formatCount(catalogTotal)} productos, ${PAGE_SIZE} por página)`);
       }
     }
   }
@@ -2223,8 +2222,8 @@ async function main(argv) {
   // El aviso de R-PUB-05 no hace fallar --strict: el alojamiento admite la salida hasta el límite.
   const strictWarnings = result.findings.filter(finding => finding.level === 'WARN' && finding.id !== 'R-PUB-05').length;
   const mode = `${options.preview ? 'vista previa' : 'producción'}${options.launch ? ' + lanzamiento' : ''}${options.inPerson ? ' + atención presencial' : ''}${strict ? ' + estricto' : ''}`;
-  console.log(`${result.findings.length ? '\n' : ''}Reglas · ${target} · modo ${mode}: ${thousands(result.files)} archivos, ${thousands(result.pages)} páginas HTML, ${thousands(fails)} FAIL, ${thousands(warnings)} WARN.`);
-  console.log(`Archivos de la salida (R-PUB-05): ${thousands(result.files)} archivos de ${thousands(MAX_OUTPUT_FILES)} que admite el alojamiento (${MAX_OUTPUT_FILES_REASON}).`);
+  console.log(`${result.findings.length ? '\n' : ''}Reglas · ${target} · modo ${mode}: ${formatCount(result.files)} archivos, ${formatCount(result.pages)} páginas HTML, ${formatCount(fails)} FAIL, ${formatCount(warnings)} WARN.`);
+  console.log(`Archivos de la salida (R-PUB-05): ${formatCount(result.files)} archivos de ${formatCount(MAX_OUTPUT_FILES)} que admite el alojamiento (${MAX_OUTPUT_FILES_REASON}).`);
   if (strict && strictWarnings) console.log('Con --strict los WARN también fallan: retira cada mención o, si tiene evidencia, documenta la decisión antes de relajar la opción.');
   console.log('Solo patrones de texto y datos del proyecto: no sustituye la revisión visual ni comprueba que una afirmación tenga evidencia.');
   return fails || (strict && strictWarnings) ? 1 : 0;

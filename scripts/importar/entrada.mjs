@@ -22,6 +22,8 @@
 //
 // Este módulo es puro: recibe el texto del archivo y devuelve las filas.
 
+import { formatCount } from '../../src/lib/pagination.mjs';
+
 /** El archivo de filas dentro de la carpeta de una marca. */
 export const ROWS_FILE = 'productos.jsonl';
 
@@ -42,9 +44,9 @@ export function parseRows(text) {
     try {
       value = JSON.parse(line);
     } catch {
-      return { rows: [], error: `La línea ${index + 1} de ${ROWS_FILE} no es JSON; vuelve a bajar los datos de la marca o corrige el programa que los bajó.` };
+      return { rows: [], error: `La línea ${formatCount(index + 1)} de ${ROWS_FILE} no es JSON; vuelve a bajar los datos de la marca o corrige el programa que los bajó.` };
     }
-    if (!isRecord(value)) return { rows: [], error: `La línea ${index + 1} de ${ROWS_FILE} no es un objeto con los datos de una página; vuelve a bajar los datos de la marca.` };
+    if (!isRecord(value)) return { rows: [], error: `La línea ${formatCount(index + 1)} de ${ROWS_FILE} no es un objeto con los datos de una página; vuelve a bajar los datos de la marca.` };
     rows.push(value);
   }
   return { rows, error: null };

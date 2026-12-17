@@ -16,6 +16,7 @@ import { crossCheckBrands, MANUFACTURER_LINK_LABELS, registryPortalErrors, valid
 import { CATALOG_FILE, manifestErrors, readCatalog } from './catalog-files.mjs';
 import { reviewCatalogText } from './catalog-text.mjs';
 import { checkProductPhotos, PHOTO_FOLDER } from './product-photos.mjs';
+import { formatCount } from '../src/lib/pagination.mjs';
 
 /** Los archivos de datos que lee el validador, relativos a la carpeta del proyecto. */
 export const DATA_FILES = {
@@ -24,8 +25,7 @@ export const DATA_FILES = {
 };
 
 /** Una cifra del resumen, con la coma de los miles («1,400»). */
-const count = value => value.toLocaleString('es-MX');
-const plural = (value, one, many) => `${count(value)} ${value === 1 ? one : many}`;
+const plural = (value, one, many) => `${formatCount(value)} ${value === 1 ? one : many}`;
 /** Cuántas fichas sin foto nombra el resumen; con más, dice cuántas de cada marca, las primeras y cuántas más. */
 export const WITHOUT_PHOTO_SHOWN = 10;
 /** La opción del validador que escribe cada ficha aprobada sin foto en su línea. */
@@ -42,7 +42,7 @@ const approvedWithoutPhoto = catalog => catalog.products.filter(product => produ
 export function registrySummary(registry) {
   const withdrawn = registry.sources.filter(isWithdrawn).length;
   const portal = withdrawn ? ` (${plural(withdrawn, 'retirada', 'retiradas')} del portal)` : '';
-  return `Registro: ${count(registry.sources.length)} entidades${portal} / ${count(registry.sources.reduce((n, s) => n + s.resources.length, 0))} referencias.`;
+  return `Registro: ${formatCount(registry.sources.length)} entidades${portal} / ${formatCount(registry.sources.reduce((n, s) => n + s.resources.length, 0))} referencias.`;
 }
 
 /**
@@ -61,7 +61,7 @@ export function photoSummary(catalog, brands = []) {
   const photoFiles = new Set(approved.map(product => product.image?.file).filter(Boolean)).size;
   const photoUrls = approved.filter(product => product.image?.url).length;
   const missing = withoutPhoto.length ? `; ${plural(withoutPhoto.length, 'ficha aprobada', 'fichas aprobadas')} sin foto` : '';
-  const lines = [`Fotos de producto: ${plural(photoFiles, 'archivo', 'archivos')} en ${PHOTO_FOLDER}/ y ${count(photoUrls)} por dirección, todas de fichas aprobadas${missing}.`];
+  const lines = [`Fotos de producto: ${plural(photoFiles, 'archivo', 'archivos')} en ${PHOTO_FOLDER}/ y ${formatCount(photoUrls)} por dirección, todas de fichas aprobadas${missing}.`];
   const label = 'Sin foto (se muestran con el pictograma de su categoría):';
   const ids = withoutPhoto.map(product => product.id);
   if (ids.length > WITHOUT_PHOTO_SHOWN) {
@@ -69,8 +69,8 @@ export function photoSummary(catalog, brands = []) {
     const perBrand = new Map(brands.map(brand => [brand.id, 0]));
     for (const product of withoutPhoto) perBrand.set(product.brandId, (perBrand.get(product.brandId) ?? 0) + 1);
     const names = new Map(brands.map(brand => [brand.id, brand.name]));
-    const counts = [...perBrand].filter(([, value]) => value > 0).map(([id, value]) => `${names.get(id) ?? id} ${count(value)}`).join(', ');
-    lines.push(`${label} ${count(ids.length)} (${counts}). Las primeras: ${ids.slice(0, WITHOUT_PHOTO_SHOWN).join(', ')} y ${count(ids.length - WITHOUT_PHOTO_SHOWN)} más. La lista completa: npm run validate:catalog -- ${WITHOUT_PHOTO_OPTION}`);
+    const counts = [...perBrand].filter(([, value]) => value > 0).map(([id, value]) => `${names.get(id) ?? id} ${formatCount(value)}`).join(', ');
+    lines.push(`${label} ${formatCount(ids.length)} (${counts}). Las primeras: ${ids.slice(0, WITHOUT_PHOTO_SHOWN).join(', ')} y ${formatCount(ids.length - WITHOUT_PHOTO_SHOWN)} más. La lista completa: npm run validate:catalog -- ${WITHOUT_PHOTO_OPTION}`);
   } else if (ids.length) lines.push(`${label} ${ids.join(', ')}.`);
   return lines;
 }
@@ -101,7 +101,7 @@ export function brandSummary(brands) {
 export function catalogSummary(catalog, registry, files = 0) {
   const imported = catalog.products.filter(product => isImported(catalog, product)).length;
   const origin = files ? ` (${plural(catalog.products.length - imported, 'escrito a mano', 'escritos a mano')} y ${plural(imported, 'importado', 'importados')} de ${plural(files, 'archivo', 'archivos')})` : '';
-  return `Catálogo: ${count(catalog.products.length)} productos${origin} / ${count(getPublishedProducts(catalog, registry).length)} aprobados / ${count(getRetiredProducts(catalog, registry).length)} retirados con página informativa.`;
+  return `Catálogo: ${formatCount(catalog.products.length)} productos${origin} / ${formatCount(getPublishedProducts(catalog, registry).length)} aprobados / ${formatCount(getRetiredProducts(catalog, registry).length)} retirados con página informativa.`;
 }
 
 /**
@@ -154,7 +154,7 @@ export async function validateProject(root, { listWithoutPhoto = false } = {}) {
     catalogSummary(catalog, registry, files.length),
     ...photoSummary(catalog, brands),
     brandSummary(brands),
-    `Ejemplos de vista previa: ${count(examples.length)} (${count(retiredExamples)} ${retiredExamples === 1 ? 'retirado' : 'retirados'}); no forman parte del catálogo y solo se muestran con CATALOG_PREVIEW.`,
+    `Ejemplos de vista previa: ${formatCount(examples.length)} (${formatCount(retiredExamples)} ${retiredExamples === 1 ? 'retirado' : 'retirados'}); no forman parte del catálogo y solo se muestran con CATALOG_PREVIEW.`,
     'Validación estructural correcta; no acredita disponibilidad ni vuelve a consultar las fuentes.',
     ...(listWithoutPhoto ? approvedWithoutPhoto(catalog).map(product => product.id) : []),
   ] };

@@ -25,6 +25,7 @@
 // Es pura: recibe las filas y la configuración de la marca y devuelve los hallazgos.
 import { answered, fixAddress, listOf, mainImage, pageAddress, rowName, textOf } from './entrada.mjs';
 import { BROKEN_PAIR, cleanLines, isEnglish, isPlaceholderText, modelKey, PLACEHOLDER_TITLES } from './texto.mjs';
+import { formatCount } from '../../src/lib/pagination.mjs';
 
 /** Lo que significa un hallazgo que detiene la importación. */
 export const STOP_MEANING = 'Los datos bajados de esta marca parecen estar mal leídos; hay que corregir la descarga, no el importador.';
@@ -166,7 +167,7 @@ export function auditRows(rows, settings = {}) {
   const shared = withFree([...sets.values()]);
   const codeList = row => {
     const codes = [...new Set(listOf(row.variants).map(variant => cleanLines(variant?.code)).filter(Boolean))];
-    return `${codes.slice(0, 4).map(code => `«${short(code, 30)}»`).join(', ')}${codes.length > 4 ? ` y ${codes.length - 4} más` : ''}`;
+    return `${codes.slice(0, 4).map(code => `«${short(code, 30)}»`).join(', ')}${codes.length > 4 ? ` y ${formatCount(codes.length - 4)} más` : ''}`;
   };
   const sharedFree = shared.map(group => group.filter(row => !held.has(row)));
   found.push(...(shared.length ? [{ check: 'juegos-de-variantes', count: sharedFree.flat().length, total: read.filter(row => listOf(row.variants).length).length,
@@ -263,7 +264,7 @@ export function auditRows(rows, settings = {}) {
     }
   }
   add('mismo-documento', [...documents].filter(([, group]) => group.length >= 3).map(([, group]) => group), read.length, false,
-    group => `${group.length} productos: ${group.slice(0, 3).map(describe).join(' · ')}`);
+    group => `${formatCount(group.length)} productos: ${group.slice(0, 3).map(describe).join(' · ')}`);
 
   const english = read.filter(row => [...rowTexts(row)].some(([, value]) => isEnglish(value)));
   add('texto-en-ingles', english.map(row => [row]), read.length, false);
@@ -314,10 +315,10 @@ export function auditRows(rows, settings = {}) {
       const named = new Set(entry.products.map(product => (String(product).startsWith('https://') ? pageAddress(product) : modelKey(product))));
       const outside = rowsFound.filter(row => !rowKeys(row, settings).some(key => named.has(key)));
       covered = outside.length === 0;
-      if (!covered) beyond = `El reconocimiento de la configuración no lo cubre: la revisión encontró ${rowsFound.length} filas y el reconocimiento admite ${named.size} (los productos que nombra); fuera de él: ${outside.slice(0, EXAMPLES).map(describe).join(' · ')}.`;
+      if (!covered) beyond = `El reconocimiento de la configuración no lo cubre: la revisión encontró ${formatCount(rowsFound.length)} filas y el reconocimiento admite ${formatCount(named.size)} (los productos que nombra); fuera de él: ${outside.slice(0, EXAMPLES).map(describe).join(' · ')}.`;
     } else if (entry && Number.isInteger(entry.max)) {
       covered = rowsFound.length <= entry.max;
-      if (!covered) beyond = `El reconocimiento de la configuración no lo cubre: la revisión encontró ${rowsFound.length} filas y el reconocimiento admite ${entry.max} como máximo.`;
+      if (!covered) beyond = `El reconocimiento de la configuración no lo cubre: la revisión encontró ${formatCount(rowsFound.length)} filas y el reconocimiento admite ${formatCount(entry.max)} como máximo.`;
     }
     if (covered) notices.push({ ...out, acknowledged: entry.reason });
     else if (finding.stop) stops.push({ ...out, meaning: beyond ? `${beyond} ${STOP_MEANING}` : STOP_MEANING });

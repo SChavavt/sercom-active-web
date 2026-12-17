@@ -141,3 +141,18 @@ test('pagerSequence: el ancho es pagerItems; el angosto, la primera, la última 
   // El angosto nunca pasa de siete celdas.
   for (let count = 8; count <= 40; count += 1) for (let current = 1; current <= count; current += 1) assert.ok(pagerSequence(current, count).filter(item => item.narrow).length <= 7, `${current} de ${count}`);
 });
+
+test('formatCount es la única forma de escribir una cuenta: ningún programa del sitio ni de scripts/ usa toLocaleString', async () => {
+  const { readdir, readFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const root = new URL('..', import.meta.url).pathname;
+  const found = [];
+  for (const folder of ['src', 'scripts']) {
+    for (const entry of await readdir(join(root, folder), { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile() || !/\.(?:mjs|js|ts|astro)$/.test(entry.name)) continue;
+      const path = join(entry.parentPath, entry.name);
+      if ((await readFile(path, 'utf8')).includes('toLocaleString(')) found.push(path.slice(root.length));
+    }
+  }
+  assert.deepEqual(found, []);
+});

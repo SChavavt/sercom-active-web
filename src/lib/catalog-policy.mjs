@@ -7,6 +7,7 @@ import { cleanQuery, normalizeCode, normalizeText } from './text.mjs';
 import { samePage } from './address-match.mjs';
 import { isUnitWord, MAX_ID_LENGTH, MAX_UNIT_LENGTH, singularUnit, unitKey } from './quote-list.mjs';
 import { isImported, recordLabel } from './catalog-merge.mjs';
+import { formatCount } from './pagination.mjs';
 
 export { MAX_ID_LENGTH };
 
@@ -50,7 +51,7 @@ const SITE_HOSTNAME = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
 export function addressProblem(value) {
   if (value === undefined || value === '') return 'falta';
   if (typeof value !== 'string') return 'no es un texto';
-  if (value.length > MAX_ADDRESS_LENGTH) return `mide más de ${MAX_ADDRESS_LENGTH.toLocaleString('es-MX')} caracteres`;
+  if (value.length > MAX_ADDRESS_LENGTH) return `mide más de ${formatCount(MAX_ADDRESS_LENGTH)} caracteres`;
   // Lo que no empieza con «https://» se dice así, salvo que empiece con algo que no se ve: eso es lo que hay que borrar.
   const space = /[^\S\uFEFF]/.exec(value);
   const hidden = invisibleAt(value);

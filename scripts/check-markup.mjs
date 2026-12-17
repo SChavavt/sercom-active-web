@@ -30,7 +30,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { routes } from '../src/lib/routes.mjs';
-import { PAGE_SIZE, pagerSentence } from '../src/lib/pagination.mjs';
+import { formatCount, PAGE_SIZE, pagerSentence } from '../src/lib/pagination.mjs';
 import { isLongProductName } from '../src/lib/product-title.mjs';
 import { resultSummary } from '../src/lib/search.mjs';
 import { parseCatalogIndex } from '../src/lib/catalog-index.mjs';
@@ -38,7 +38,6 @@ import { contactLinks, messages } from '../src/lib/contact.mjs';
 import { cardFields } from '../src/lib/product-card.mjs';
 import { fillCard, readCardTemplate } from '../src/lib/card-template.mjs';
 import { EXAMPLE_TAG } from '../src/lib/site-data-core.mjs';
-import { thousands } from './numbers.mjs';
 
 // ---------------------------------------------------------------------------------------------------
 // Lectura de HTML: un árbol de elementos sencillo (Astro escribe HTML bien formado)
@@ -1940,7 +1939,7 @@ export const CHECKS = [
       const survey = listing ? surveyListings(options?.pages ?? [page]).get(listing.address(1)) : undefined;
       if (listing && survey && survey.missing.length && listing.page === survey.first) {
         const [one, many] = [`le falta en la compilación la página ${survey.missing[0]}`, `le faltan en la compilación las páginas ${survey.missing.join(', ')}`];
-        problems.push(`al listado ${listing.address(1)} ${survey.missing.length === 1 ? one : many} (el listado llega a la ${survey.count}): las páginas van de la 2 a la última, sin huecos`);
+        problems.push(`al listado ${listing.address(1)} ${survey.missing.length === 1 ? one : many} (el listado llega a la ${formatCount(survey.count)}): las páginas van de la 2 a la última, sin huecos`);
       }
       // La barra lateral (CatalogNavList, que la página imprime en sus dos formas, computadora y celular), si la página
       // la lleva: solo se marca la fila del listado, que lleva a su página 1, y se marca en cada forma: la página en la
@@ -1961,9 +1960,9 @@ export const CHECKS = [
         }
       }
       if (!pager) {
-        if (listing && survey && survey.count > 1) problems.push(`la página ${listing.page} de un listado no lleva el paginador (nav.pager): el listado tiene ${survey.count} páginas en la compilación, y sin paginador las demás no se alcanzan con enlaces`);
+        if (listing && survey && survey.count > 1) problems.push(`la página ${formatCount(listing.page)} de un listado no lleva el paginador (nav.pager): el listado tiene ${formatCount(survey.count)} páginas en la compilación, y sin paginador las demás no se alcanzan con enlaces`);
         if (!grid) return problems;
-        if (cards > PAGE_SIZE) problems.push(`el listado lleva ${cards} productos y no lleva paginador: lleva ${PAGE_SIZE} por página`);
+        if (cards > PAGE_SIZE) problems.push(`el listado lleva ${formatCount(cards)} productos y no lleva paginador: lleva ${PAGE_SIZE} por página`);
         return problems;
       }
       if (!listing || !survey) return [`${describe(pager)}: paginador en una página que no es de un listado por páginas (LISTING_ROUTES)`];
@@ -1982,7 +1981,7 @@ export const CHECKS = [
       }
       if (shown.length && shown[0] !== 1) problems.push(`el paginador empieza en el número ${shown[0]}; empieza en el 1`);
       const last = shown.length ? shown[shown.length - 1] : 0;
-      if (last !== count) problems.push(`el paginador llega a la página ${last} y el listado tiene ${count} páginas en la compilación: su último número es el ${count}`);
+      if (last !== count) problems.push(`el paginador llega a la página ${formatCount(last)} y el listado tiene ${formatCount(count)} páginas en la compilación: su último número es el ${formatCount(count)}`);
       for (const link of numbers.filter(element => element.name === 'a')) {
         const number = numberOf(link);
         const href = link.attributes.get('href') ?? '';
@@ -1997,19 +1996,19 @@ export const CHECKS = [
       }
       const step = (rel, name, wanted, target) => {
         const links = inPager.filter(element => element.name === 'a' && (element.attributes.get('rel') ?? '').split(/\s+/).includes(rel));
-        if (!wanted) { if (links.length) problems.push(`la página ${current} de ${count} lleva «${name}» (rel="${rel}")`); return; }
-        if (links.length !== 1) problems.push(`la página ${current} de ${count} lleva ${links.length} enlaces «${name}» (rel="${rel}"); lleva uno`);
+        if (!wanted) { if (links.length) problems.push(`la página ${formatCount(current)} de ${formatCount(count)} lleva «${name}» (rel="${rel}")`); return; }
+        if (links.length !== 1) problems.push(`la página ${formatCount(current)} de ${formatCount(count)} lleva ${formatCount(links.length)} enlaces «${name}» (rel="${rel}"); lleva uno`);
         for (const link of links) if (link.attributes.get('href') !== target) problems.push(`«${name}» lleva a ${link.attributes.get('href') ?? '(sin dirección)'} y no a ${target}`);
       };
       step('prev', 'Anterior', current > 1, address(current - 1));
       step('next', 'Siguiente', current < count, address(current + 1));
-      if (current < count && cards !== PAGE_SIZE) problems.push(`la página ${current} de ${count} lleva ${cards} productos; cada página menos la última lleva ${PAGE_SIZE}`);
-      if (current === count && (cards < 1 || cards > PAGE_SIZE)) problems.push(`la última página lleva ${cards} productos; lleva de 1 a ${PAGE_SIZE}`);
+      if (current < count && cards !== PAGE_SIZE) problems.push(`la página ${formatCount(current)} de ${formatCount(count)} lleva ${formatCount(cards)} productos; cada página menos la última lleva ${PAGE_SIZE}`);
+      if (current === count && (cards < 1 || cards > PAGE_SIZE)) problems.push(`la última página lleva ${formatCount(cards)} productos; lleva de 1 a ${PAGE_SIZE}`);
       const status = inPager.find(element => hasClass(element, 'pager__status'));
       const said = status ? textOf(status) : '';
       if (survey.complete) {
         const expected = pagerSentence(current, total);
-        if (said !== expected) problems.push(`la frase del paginador dice «${said || '(sin frase)'}» y debe decir «${expected}» (${total} productos en las ${count} páginas del listado)`);
+        if (said !== expected) problems.push(`la frase del paginador dice «${said || '(sin frase)'}» y debe decir «${expected}» (${formatCount(total)} productos en las ${formatCount(count)} páginas del listado)`);
       }
       // Desde la página 2, el bloque de título (PageHeader, section.page-head) dice la misma frase: en un celular la
       // ruta esconde su último elemento («Página 2 de 11») y sin ella la página n se vería como la 1. Con el listado
@@ -2049,14 +2048,14 @@ export const CHECKS = [
       const problems = [];
       const survey = surveyListings(options?.pages ?? [page]).get(listing.address(1));
       if (listing.page === 1 && survey && survey.total !== index.products.length) {
-        problems.push(`el índice del catálogo lleva ${index.products.length} productos y las páginas del catálogo suman ${survey.total} tarjetas: lleva exactamente los productos de las páginas`);
+        problems.push(`el índice del catálogo lleva ${formatCount(index.products.length)} productos y las páginas del catálogo suman ${formatCount(survey.total)} tarjetas: lleva exactamente los productos de las páginas`);
       }
       const canonical = page.elements.find(element => element.name === 'link' && (element.attributes.get('rel') ?? '').split(/\s+/).includes('canonical'));
       const context = { whatsapp: contactLinks.general().whatsapp, opening: messages.general(), site: canonical?.attributes.get('href') || null };
       const start = (listing.page - 1) * PAGE_SIZE;
       const entries = index.products.slice(start, start + PAGE_SIZE);
       const cards = gridItemsOf(page).map(item => item.children.find(element => element.name === 'article' && hasClass(element, 'product')) ?? item);
-      if (cards.length !== entries.length) problems.push(`la página ${listing.page} lleva ${cards.length} tarjetas y el índice tiene ${entries.length} productos para ella (de la posición ${start + 1} en adelante)`);
+      if (cards.length !== entries.length) problems.push(`la página ${formatCount(listing.page)} lleva ${formatCount(cards.length)} tarjetas y el índice tiene ${formatCount(entries.length)} productos para ella (de la posición ${formatCount(start + 1)} en adelante)`);
       cards.forEach((card, position) => {
         const entry = entries[position];
         if (!entry) return;
@@ -2064,7 +2063,7 @@ export const CHECKS = [
         const sheet = linksOfCard(card, 'product__action--sheet');
         const shownUrl = sheet[0]?.attributes.get('href');
         if (sheet.length === 1 && shownUrl !== entry.url) {
-          problems.push(`la tarjeta ${position + 1} de la página ${listing.page} lleva a ${shownUrl || '(sin dirección)'} y el índice tiene en esa posición (${start + position + 1}) ${entry.url}: el índice va en el orden de las páginas`);
+          problems.push(`la tarjeta ${formatCount(position + 1)} de la página ${formatCount(listing.page)} lleva a ${shownUrl || '(sin dirección)'} y el índice tiene en esa posición (${formatCount(start + position + 1)}) ${entry.url}: el índice va en el orden de las páginas`);
           return;
         }
         for (const message of cardFieldProblems(card, cardFields(entry, context, 'card'))) problems.push(`${where}: ${message}`);
@@ -2101,7 +2100,7 @@ export const CHECKS = [
       // El total que la búsqueda compara con el índice antes de usarlo (`parseCatalogIndex` con `count`).
       const total = templates[0].attributes.get('data-catalog-total');
       if (total === undefined || !/^(0|[1-9]\d*)$/.test(total)) problems.push('la plantilla de los resultados no dice cuántos productos tiene el catálogo (data-catalog-total, un número entero): la búsqueda no leería el índice');
-      else if (Number(total) !== index.products.length) problems.push(`la plantilla de los resultados dice que el catálogo tiene ${total} productos (data-catalog-total="${total}") y el índice lleva ${index.products.length}: la búsqueda no leería el índice`);
+      else if (Number(total) !== index.products.length) problems.push(`la plantilla de los resultados dice que el catálogo tiene ${formatCount(Number(total))} productos (data-catalog-total="${total}") y el índice lleva ${formatCount(index.products.length)}: la búsqueda no leería el índice`);
       const start = (listing.page - 1) * PAGE_SIZE;
       items.forEach((item, position) => {
         const entry = index.products[start + position];
@@ -2382,7 +2381,7 @@ export const CHECKS = [
       const withHook = (hook, name) => reachable.filter(element => element.attributes.has(hook) && (!name || element.name === name));
       const indexes = withHook(QUOTE_PAGE_HOOKS.index, 'script').filter(script => (script.attributes.get('type') ?? '').trim().toLowerCase() === 'application/json');
       const stepperScript = namesHook(page.code ?? '', QUOTE_PAGE_HOOKS.stepper);
-      const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+      const plural = (count, one, many) => `${formatCount(count)} ${count === 1 ? one : many}`;
       const fichasNote = anyFicha ? `la compilación tiene ${plural(built.fichas.size, 'ficha', 'fichas')}` : 'la compilación no tiene fichas';
       const productsNote = anyProduct
         ? `la compilación tiene ${plural(built.fichas.size, 'ficha', 'fichas')} y ${plural(built.retired.size, 'página de retirado', 'páginas de retirado')}`
@@ -2501,7 +2500,7 @@ async function main(argv) {
     return 2;
   }
   for (const problem of result.problems) console.log(`FAIL  ${problem.id}  ${problem.file}  ${problem.message}`);
-  console.log(`${result.problems.length ? '\n' : ''}Marcado · ${target} · modo ${preview ? 'vista previa' : 'producción'}: ${thousands(result.pages)} páginas HTML, ${thousands(result.sheets)} hojas de estilo, ${thousands(CHECKS.length)} comprobaciones (${CHECKS.map(check => check.id).join(', ')}), ${thousands(result.problems.length)} problemas.`);
+  console.log(`${result.problems.length ? '\n' : ''}Marcado · ${target} · modo ${preview ? 'vista previa' : 'producción'}: ${formatCount(result.pages)} páginas HTML, ${formatCount(result.sheets)} hojas de estilo, ${formatCount(CHECKS.length)} comprobaciones (${CHECKS.map(check => check.id).join(', ')}), ${formatCount(result.problems.length)} problemas.`);
   return result.problems.length ? 1 : 0;
 }
 
