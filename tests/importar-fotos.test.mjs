@@ -91,6 +91,28 @@ test('solo la foto principal bajada, y no una de relleno por su dirección', () 
   assert.deepEqual(photoJobFor({ images: [{ role: 'main', url: `${SITE}/a.jpg`, file: 'imagenes/a.jpg' }] }, record, {}), { job: { id: 'golden-eagle-sin-1', file: 'imagenes/a.jpg', url: `${SITE}/a.jpg` } });
 });
 
+test('una foto de relleno también por el sha256 que la descarga dice de ella; withoutPhoto deja sin foto un producto por su código o su página', () => {
+  const record = { id: 'golden-eagle-sin-1', model: 'SIN-1', source: { url: `${SITE}/p/1#arriba` } };
+  const declared = 'e'.repeat(64);
+  const main = { role: 'main', url: `${SITE}/a.jpg`, file: 'imagenes/a.jpg', sha256: declared };
+  // El campo sha256 de la foto en productos.jsonl, aunque no sea el de los bytes del archivo: la foto no se convierte.
+  assert.deepEqual(photoJobFor({ images: [main] }, record, { placeholderPhotos: [declared] }), { reason: 'foto de relleno (configuración)' });
+  assert.deepEqual(photoJobFor({ images: [{ ...main, sha256: declared.toUpperCase() }] }, record, { placeholderPhotos: [declared] }), { reason: 'foto de relleno (configuración)' });
+  // Otro sha256 no la toca.
+  assert.deepEqual(photoJobFor({ images: [main] }, record, { placeholderPhotos: ['f'.repeat(64)] }), { job: { id: 'golden-eagle-sin-1', file: 'imagenes/a.jpg', url: `${SITE}/a.jpg` } });
+  // withoutPhoto por código (sin mayúsculas ni guiones, como el catálogo compara modelos) o por página (sin fragmento ni
+  // diagonal final).
+  const reason = { reason: 'la configuración la deja sin foto (withoutPhoto)' };
+  for (const entry of [{ model: 'SIN-1' }, { model: 'sin1' }, { url: `${SITE}/p/1/` }]) {
+    assert.deepEqual(photoJobFor({ images: [main] }, record, { withoutPhoto: [{ ...entry, reason: 'Motivo sintético.' }] }), reason, JSON.stringify(entry));
+  }
+  for (const entry of [{ model: 'SIN-10' }, { url: `${SITE}/p/2` }]) {
+    assert.ok(photoJobFor({ images: [main] }, record, { withoutPhoto: [{ ...entry, reason: 'Motivo sintético.' }] }).job, JSON.stringify(entry));
+  }
+  // Sin código, solo por su página.
+  assert.deepEqual(photoJobFor({ images: [main] }, { id: 'x', source: { url: `${SITE}/p/7` } }, { withoutPhoto: [{ url: `${SITE}/p/7`, reason: 'Motivo sintético.' }] }), reason);
+});
+
 test('el servidor de la página de la foto tiene que ser un sitio de la marca en el registro, antes de convertir nada', () => {
   assert.deepEqual(checkPhotoPages([{ id: 'a', brandId: 'golden-eagle', url: `${SITE}/producto/?producto=1` }], registry), { hosts: [], hidden: new Set() });
   assert.deepEqual(checkPhotoPages([{ id: 'a', brandId: 'golden-eagle', url: 'https://fabricante-sintetico.invalid/p/1' }], registry).hosts, ['fabricante-sintetico.invalid']);

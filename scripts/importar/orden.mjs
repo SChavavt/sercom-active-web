@@ -31,7 +31,7 @@ import { dropText } from './contenido.mjs';
 import { listOf, pageAddress, parseRows, ROWS_FILE, textOf } from './entrada.mjs';
 import { convertPhoto, imageFor, photoFile } from './fotos.mjs';
 import { countBlocks, renderFinding, renderReport, renderStops, renderSummary, sharedGroups } from './informe.mjs';
-import { ordered, transformRows } from './transformar.mjs';
+import { hasProductData, NO_PRODUCT_DATA, ordered, transformRows } from './transformar.mjs';
 
 /** La carpeta de los módulos de las marcas. */
 export const MODULES_DIRECTORY = fileURLToPath(new URL('./marcas/', import.meta.url));
@@ -209,7 +209,12 @@ export async function importBrand({ root, brandId, folder, simulate = false, acc
       photos.set(photoFile(record.id), item.data);
       record.image = imageFor(record);
     }
-    const final = records.map(ordered);
+    // Una ficha nueva aprobada que, ya con su foto convertida o sin ella, no lleva foto, descripción, características ni
+    // especificaciones se retiene: su página diría solo un nombre. Las fichas conservadas de antes quedan como estaban.
+    const keptIds = new Set([...report.kept.map(entry => entry.id), ...report.failedPages.map(page => page.kept).filter(Boolean)]);
+    const bare = new Set(records.filter(record => record.status === 'approved' && !keptIds.has(record.id) && !hasProductData(record)).map(record => record.id));
+    for (const record of records.filter(entry => bare.has(entry.id))) report.held.push({ title: record.name, url: textOf(record.source?.url), reason: NO_PRODUCT_DATA });
+    const final = records.filter(record => !bare.has(record.id)).map(ordered);
 
     // Las fotos de las fichas conservadas siguen en la carpeta del proyecto: se revisan con las nuevas.
     for (const record of final) {

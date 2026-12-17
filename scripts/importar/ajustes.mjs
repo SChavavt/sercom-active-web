@@ -59,7 +59,8 @@ export const SETTINGS_KEYS = Object.freeze({
   documentLabels: 'la etiqueta de la ficha técnica: { one, several }, y several lleva «{nombre}»',
   documentLabelsAsPublished: 'las etiquetas de los documentos se admiten como las publica el fabricante',
   saleUnits: 'categoría del sitio → unidad de venta, para los productos cuyas categorías están todas en la tabla',
-  placeholderPhotos: 'fotos de relleno que no se usan: su sha256 o su dirección',
+  placeholderPhotos: 'fotos de relleno que no se usan: su sha256 (el de los bytes del archivo bajado o el campo sha256 de la foto en productos.jsonl) o su dirección',
+  withoutPhoto: 'productos que se escriben sin foto (un fabricante pidió quitarla), por código o por dirección, cada uno con su motivo: la ficha se escribe sin image y su foto se quita de la carpeta de fotos',
   retired: 'productos que el negocio dejó de ofrecer, por código ({ model, reason }) o por id ({ id, reason })',
   acknowledged: 'hallazgos de la revisión que alguien revisó y están bien: { check, products | max, reason }, con un motivo de 20 caracteres o más y los productos que cubre o cuántas filas como máximo',
 });
@@ -150,7 +151,7 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
     if (!isText(code)) say(key, 'debe ser el código, un texto.');
   });
   for (const key of ['titleCodeLabel', 'only']) if (key in settings && !isText(settings[key])) say(key, 'debe ser un texto.');
-  // Una lista de productos por código o por dirección, cada uno con su motivo (`skip` y `hold`).
+  // Una lista de productos por código o por dirección, cada uno con su motivo (`skip`, `hold` y `withoutPhoto`).
   const checkProductList = (name, why) => {
     if (!(name in settings)) return;
     if (!Array.isArray(settings[name])) return say(name, 'debe ser una lista de { model o url, reason }.');
@@ -166,6 +167,7 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
   };
   checkProductList('skip', 'por qué esa página no es un producto');
   checkProductList('hold', 'por qué ese producto no se importa todavía');
+  checkProductList('withoutPhoto', 'por qué ese producto va sin foto');
 
   let nouns = 0;
   if ('categories' in settings) checkMap('categories', (key, _name, entry) => {

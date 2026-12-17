@@ -543,3 +543,66 @@ test('una ficha conservada que ya no pasa el validador detiene la orden: el resu
     await removeTree(root);
   }
 });
+
+test('una ficha nueva sin foto, sin descripción, sin características y sin especificaciones se retiene: «la página no publica datos del producto»', async () => {
+  const { root, folder, rows } = await project(5);
+  try {
+    // 2: solo su nombre, su código y su categoría. 3: sin texto, pero con foto. 4: sin foto ni texto, con una fila de la
+    // tabla. 5: sin texto, con una foto que no se puede convertir (más chica que el mínimo).
+    const bare = ({ summary: _summary, features: _features, specs: _specs, images: _images, ...rest }) => rest;
+    rows[1] = bare(rows[1]);
+    rows[2] = { ...bare(rows[2]), images: rows[2].images };
+    rows[3] = { ...bare(rows[3]), specs: [{ name: 'Material', value: 'Fibra sintética' }] };
+    rows[4] = { ...bare(rows[4]), images: rows[4].images };
+    await writeFile(join(folder, 'imagenes', 'sin-5.jpg'), await sharp({ create: { width: 40, height: 30, channels: 3, background: { r: 1, g: 2, b: 3 } } }).jpeg().toBuffer());
+    await writeRows(folder, rows);
+    const result = await run(root, folder);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const data = JSON.parse(await readFile(join(root, FILE), 'utf8'));
+    assert.deepEqual(data.products.map(product => product.id), [1, 3, 4].map(n => `golden-eagle-sin-${n}`));
+    const held = result.report.held.filter(entry => entry.reason === 'la página no publica datos del producto');
+    assert.deepEqual(held.map(entry => entry.url), [rows[1].url, rows[4].url]);
+    assert.match(result.lines.join('\n'), /retenidas: 2/);
+    const report = await readFile(join(root, REPORT), 'utf8');
+    assert.match(report, /la página no publica datos del producto/);
+    assert.ok(!existsSync(join(root, PHOTOS, 'golden-eagle-sin-2.webp')) && !existsSync(join(root, PHOTOS, 'golden-eagle-sin-5.webp')));
+    assert.deepEqual((await validateProject(root)).errors, []);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('withoutPhoto escribe la ficha sin foto y quita su archivo, sin tocar nada a mano; el proyecto pasa el validador', async () => {
+  const { root, folder } = await project(3);
+  try {
+    assert.equal((await run(root, folder)).ok, true);
+    assert.ok(existsSync(join(root, PHOTOS, 'golden-eagle-sin-1.webp')));
+    const reason = 'El fabricante pidió quitar la foto sintética.';
+    const result = await run(root, folder, { module: module({ withoutPhoto: [{ model: 'SIN-1', reason }, { url: `${SITE}/producto-sintetico/?p=3`, reason }] }) });
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const data = JSON.parse(await readFile(join(root, FILE), 'utf8'));
+    assert.deepEqual(data.products.map(product => [product.id, Boolean(product.image)]), [['golden-eagle-sin-1', false], ['golden-eagle-sin-2', true], ['golden-eagle-sin-3', false]]);
+    assert.ok(!existsSync(join(root, PHOTOS, 'golden-eagle-sin-1.webp')) && !existsSync(join(root, PHOTOS, 'golden-eagle-sin-3.webp')));
+    assert.ok(existsSync(join(root, PHOTOS, 'golden-eagle-sin-2.webp')));
+    assert.match(await readFile(join(root, REPORT), 'utf8'), /la configuración la deja sin foto \(withoutPhoto\)/);
+    assert.deepEqual((await validateProject(root)).errors, []);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('placeholderPhotos deja fuera una foto por el sha256 de sus bytes o por el que la descarga dice de ella', async () => {
+  const { root, folder, rows } = await project(3);
+  try {
+    const bytes = createHash('sha256').update(await readFile(join(folder, 'imagenes', 'sin-1.jpg'))).digest('hex');
+    const declared = '9'.repeat(64);
+    rows[1] = { ...rows[1], images: [{ ...rows[1].images[0], sha256: declared }] };
+    await writeRows(folder, rows);
+    const result = await run(root, folder, { module: module({ placeholderPhotos: [bytes, declared] }) });
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const data = JSON.parse(await readFile(join(root, FILE), 'utf8'));
+    assert.deepEqual(data.products.map(product => Boolean(product.image)), [false, false, true]);
+  } finally {
+    await removeTree(root);
+  }
+});

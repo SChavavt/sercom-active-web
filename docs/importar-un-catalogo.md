@@ -84,9 +84,10 @@ Cada página termina de una de estas formas, y el informe las cuenta:
 - **fuera de las diez categorías del sitio**: sus categorías del fabricante están marcadas `"out"`; no es un error y
   nadie tiene que hacer nada;
 - **retenida**: algo impide escribirla (sin código, un código o un nombre que rompe una regla, en inglés, repetido, sin
-  categoría del sitio, un id demasiado largo…). Cada retenida es una decisión que alguien tiene que tomar; la que no
-  tiene categoría del sitio dice también lo que impide su nombre, si algo lo impide («…; y el fabricante no publica un
-  nombre»);
+  categoría del sitio, un id demasiado largo, o su página no da nada del producto: ni foto, ni descripción, ni
+  características, ni especificaciones, y el motivo dice «la página no publica datos del producto»). Cada retenida es
+  una decisión que alguien tiene que tomar; la que no tiene categoría del sitio dice también lo que impide su nombre,
+  si algo lo impide («…; y el fabricante no publica un nombre»);
 - **sin leer**: la página no respondió 200, o es de otra marca del mismo sitio (`only`).
 
 Lo que se toma de cada página:
@@ -223,7 +224,8 @@ que la prueba de origen nombra una por una.
 | `documentLabels` | la etiqueta de la ficha técnica: `one` cuando el producto tiene un documento; `several`, con `{nombre}` (el nombre publicado del documento sin «.pdf», o el del archivo de su dirección), cuando tiene varios | `{ one: 'Ficha técnica del producto (PDF)', several: 'Ficha técnica del producto: {nombre} (PDF)' }` |
 | `documentLabelsAsPublished` | las etiquetas de los documentos se usan como las publica el fabricante (no va con `documentLabels`) | `true` |
 | `saleUnits` | categoría del sitio → unidad de venta, para los productos cuyas categorías están todas en la tabla | `{ calzado: 'par' }` |
-| `placeholderPhotos` | fotos de relleno que no se usan: su sha256 o su dirección | `['https://fabricante.mx/sin-foto.png']` |
+| `placeholderPhotos` | fotos de relleno que no se usan, por su dirección o por un sha256: vale el sha256 de los bytes del archivo bajado y también el campo `images[].sha256` que la descarga declara (casi nunca son el mismo: la descarga calcula el suyo de otra forma, así que cualquiera de los dos sirve) | `['https://fabricante.mx/sin-foto.png']` |
+| `withoutPhoto` | productos que se escriben sin foto (su fabricante pidió quitarla), por código o por dirección, cada uno con su motivo: la ficha se escribe sin `image` y su foto se quita de `src/assets/productos/` | `[{ model: 'SIN-3', reason: 'El fabricante pidió quitar la foto.' }]` |
 | `retired` | productos que el negocio dejó de ofrecer, por código o por id, con su motivo | `[{ model: 'SIN-5', reason: 'Se dejó de ofrecer.' }]` |
 | `acknowledged` | hallazgos de la revisión de lo bajado que alguien revisó y están bien: la revisión, los productos que cubre (`products`, por dirección o por código, sin distinguir mayúsculas, acentos, espacios ni guiones, como el catálogo compara modelos) o cuántas filas como máximo (`max`), y el motivo (20 caracteres o más, no solo signos) | `[{ check: 'paginas-sin-200', max: 3, reason: 'Productos que el fabricante retiró y todavía lista.' }]` |
 
@@ -490,6 +492,13 @@ texto ya no sería el del fabricante. Si hace falta ese producto con otras palab
 **Retirar un producto.** Se agrega a `retired` de la configuración, por su código o por su id, con su motivo, y se
 vuelve a correr la orden. La ficha queda `retired` (su página dice que ya no se ofrece) aunque la descarga ya no lo
 tenga, y su foto se quita.
+
+**Quitar una foto que su fabricante pide quitar.** Se agrega el producto a `withoutPhoto` de la configuración de la
+marca, por su código o por su dirección, con su motivo, y se vuelve a correr la orden: la ficha se escribe sin `image`,
+la página muestra el pictograma de su categoría y la foto sale de `src/assets/productos/` en esa misma corrida. Nunca
+se borra a mano del archivo importado ni de la carpeta de fotos (la siguiente corrida se detendría o la volvería a
+escribir). Si la foto que hay que quitar es la de relleno que el fabricante pone a muchos productos, va en
+`placeholderPhotos`. La foto de una ficha escrita a mano se quita en `catalog.json` ([`licencias-de-terceros.md`](licencias-de-terceros.md#fotografías-de-producto)).
 
 ## Lo que el importador nunca hace
 

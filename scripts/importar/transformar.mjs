@@ -12,7 +12,9 @@
 //   - escrita: una ficha;
 //   - omitida: una ficha escrita a mano ya tiene ese producto, o la configuración dice que la página no es un producto;
 //   - fuera de las diez categorías del sitio: no se importa por ahora (no es un error y nadie tiene que hacer nada);
-//   - retenida: algo impide escribirla y alguien tiene que decidir (corregir la configuración o aceptar que no entra);
+//   - retenida: algo impide escribirla y alguien tiene que decidir (corregir la configuración o aceptar que no entra),
+//     también una ficha nueva que no lleva foto, descripción, características ni especificaciones (`hasProductData`:
+//     la orden la retiene después de convertir las fotos, cuando ya sabe cuáles tienen);
 //   - sin leer: la página no respondió 200, o es de otra marca del mismo sitio (`only`).
 // Una ficha que ya estaba en el archivo de la marca y que esta vez no sale (el producto ya no está en lo bajado, o esta
 // vez quedó retenido) se conserva tal como estaba: una descarga fallida nunca borra un producto.
@@ -35,6 +37,15 @@ export const MIN_PRODUCED_SHARE = 0.8;
 /** Las claves de una ficha importada, en el orden en que se escriben. */
 export const RECORD_KEYS = Object.freeze(['id', 'brandId', 'model', 'name', 'categoryIds', 'status', 'description', 'characteristics', 'saleUnit',
   'specifications', 'standards', 'variants', 'documents', 'image', 'source', 'approval']);
+
+/** Por qué se retiene una ficha nueva sin foto, sin descripción, sin características y sin especificaciones. */
+export const NO_PRODUCT_DATA = 'la página no publica datos del producto';
+/**
+ * ¿La ficha lleva algo del producto además de su nombre: una foto, una descripción, características o especificaciones?
+ * Una ficha nueva que no lleva ninguna de las cuatro se retiene (`NO_PRODUCT_DATA`): su página en el sitio diría solo un
+ * nombre. Las normas, las variantes y los documentos solos no cuentan.
+ */
+export const hasProductData = record => Boolean(record?.image || record?.description || listOf(record?.characteristics).length || listOf(record?.specifications).length);
 
 /** Una ficha con sus claves en el orden de `RECORD_KEYS` (las que no conoce, al final, para que el validador las vea). */
 export function ordered(record) {

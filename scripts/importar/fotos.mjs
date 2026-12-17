@@ -12,7 +12,8 @@ import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { MAX_IMAGE_ALT, photoSourceErrors } from '../../src/lib/catalog-policy.mjs';
 import { PHOTO_MIN_SIDE } from '../product-photos.mjs';
-import { mainImage, textOf } from './entrada.mjs';
+import { listOf, mainImage, pageAddress, textOf } from './entrada.mjs';
+import { modelKey } from './texto.mjs';
 
 /** El lado más largo de una foto escrita, en píxeles: nunca se agranda. */
 export const PHOTO_LONG_SIDE = 1000;
@@ -34,17 +35,37 @@ export function altOf(name) {
 /** `image` de una ficha con foto: el archivo, el nombre como texto alternativo y la página del producto. */
 export const imageFor = record => ({ file: photoFile(record.id), alt: altOf(record.name), sourceUrl: record.source.url, usageConfirmed: true });
 
+/** Por qué una ficha va sin foto cuando la configuración lo dice (`withoutPhoto`): así lo cuenta el informe. */
+export const WITHOUT_PHOTO_REASON = 'la configuración la deja sin foto (withoutPhoto)';
+
 /**
- * La foto principal que hay que convertir para una ficha, o por qué no tiene: sin foto principal bajada, o una que la
- * configuración lista como de relleno (por su dirección; por su sha256 lo decide la conversión, que lee el archivo).
+ * ¿La configuración deja sin foto este producto (`withoutPhoto`)? Por su página (la misma dirección sin fragmento ni
+ * diagonal final) o por su código, comparado como el catálogo compara modelos.
+ */
+export function withoutPhoto(record, settings = {}) {
+  return listOf(settings.withoutPhoto).some(entry => (entry?.url !== undefined
+    ? pageAddress(entry.url) === pageAddress(record?.source?.url)
+    : record?.model !== undefined && modelKey(entry?.model) === modelKey(record.model)));
+}
+
+/**
+ * La foto principal que hay que convertir para una ficha, o por qué no tiene: la configuración la deja sin foto
+ * (`withoutPhoto`), no hay foto principal bajada, o la configuración la lista como de relleno (`placeholderPhotos`) por
+ * su dirección o por el sha256 que la descarga dice de ella (el campo `sha256` de la foto en productos.jsonl). Por el
+ * sha256 de los bytes del archivo lo decide la conversión, que lee el archivo: los dos pueden ser distintos (la descarga
+ * puede guardar la huella de lo que respondió el servidor antes de escribir el archivo), y cualquiera de los dos sirve.
  * @returns {{ job?: { id: string, file: string, url: string }, reason?: string }}
  */
 export function photoJobFor(row, record, settings) {
+  if (withoutPhoto(record, settings)) return { reason: WITHOUT_PHOTO_REASON };
   const image = mainImage(row);
   const file = textOf(image?.file);
   if (!image || !file) return { reason: 'sin foto principal bajada' };
   const url = textOf(image.url);
-  if (url && (settings.placeholderPhotos ?? []).includes(url)) return { reason: 'foto de relleno (configuración)' };
+  const placeholders = settings.placeholderPhotos ?? [];
+  if (url && placeholders.includes(url)) return { reason: 'foto de relleno (configuración)' };
+  const declared = textOf(image.sha256).toLowerCase();
+  if (declared && placeholders.includes(declared)) return { reason: 'foto de relleno (configuración)' };
   return { job: { id: record.id, file, url } };
 }
 

@@ -26,7 +26,7 @@ test('una configuración completa y correcta no da errores', () => {
     dropSpecValuesStartingWith: ['Elige una opción'], variantLabels: { njhv: 'Naranja' }, codeAsLabel: true, lowercaseJoins: false, modelWords: ['modelo'], nounsBeforeName: { 'SIN-7': 'Peto', 'https://fabricante-sintetico.invalid/p/7': 'Faja' },
     variantsNotOffered: [{ attribute: 'Estado', value: 'Descontinuado' }], documentLabels: { one: 'Ficha técnica (PDF)', several: 'Ficha técnica: {nombre} (PDF)' },
     saleUnits: { calzado: 'par' }, placeholderPhotos: ['a'.repeat(64), 'https://fabricante-sintetico.invalid/sin-foto.png'],
-    retired: [{ model: 'SIN-5', reason: 'El negocio dejó de ofrecerlo.' }], hold: [{ model: 'SIN-8', reason: 'Sus variantes son de otro producto.' }, { url: 'https://fabricante-sintetico.invalid/p/8', reason: 'Página sintética en revisión.' }], acknowledged: [{ check: 'paginas-sin-200', max: 3, reason: 'Páginas que el fabricante retiró.' }, { check: 'misma-foto', products: ['SIN-1', 'https://fabricante-sintetico.invalid/p/2'], reason: 'Es la foto de la familia sintética.' }],
+    retired: [{ model: 'SIN-5', reason: 'El negocio dejó de ofrecerlo.' }], withoutPhoto: [{ model: 'SIN-9', reason: 'El fabricante pidió quitar la foto sintética.' }, { url: 'https://fabricante-sintetico.invalid/p/9', reason: 'Foto sintética retirada.' }], hold: [{ model: 'SIN-8', reason: 'Sus variantes son de otro producto.' }, { url: 'https://fabricante-sintetico.invalid/p/8', reason: 'Página sintética en revisión.' }], acknowledged: [{ check: 'paginas-sin-200', max: 3, reason: 'Páginas que el fabricante retiró.' }, { check: 'misma-foto', products: ['SIN-1', 'https://fabricante-sintetico.invalid/p/2'], reason: 'Es la foto de la familia sintética.' }],
   }), []);
   // Cada clave que acepta está documentada.
   assert.ok(Object.values(SETTINGS_KEYS).every(text => typeof text === 'string' && text.length > 10));
@@ -40,6 +40,9 @@ test('una clave desconocida es un error que la nombra, también dentro de una en
   assert.match(errorsOf({ ...base, hold: [{ model: 'SIN-1' }] }).join('\n'), /settings\.hold\[0\]\.reason: falta el motivo/);
   assert.match(errorsOf({ ...base, hold: [{ model: 'SIN-1', url: 'https://fabricante-sintetico.invalid/p/1', reason: 'Motivo sintético.' }] }).join('\n'), /settings\.hold\[0\]: lleva model o url, uno de los dos/);
   assert.match(errorsOf({ ...base, acknowledged: [{ check: 'paginas-sin-200', reason: 'Revisado.', productos: ['x'] }] }).join('\n'), /settings\.acknowledged\[0\]\.productos: clave desconocida/);
+  assert.match(errorsOf({ ...base, withoutPhoto: [{ model: 'SIN-1' }] }).join('\n'), /settings\.withoutPhoto\[0\]\.reason: falta el motivo/);
+  assert.match(errorsOf({ ...base, withoutPhoto: [{ url: 'http://fabricante-sintetico.invalid/p/1', reason: 'Motivo sintético.' }] }).join('\n'), /settings\.withoutPhoto\[0\]\.url: debe ser la dirección https/);
+  assert.match(errorsOf({ ...base, withoutPhoto: 'SIN-1' }).join('\n'), /settings\.withoutPhoto: debe ser una lista/);
 });
 
 test('un tipo equivocado es un error con la clave', () => {
