@@ -87,7 +87,7 @@ export const settings = {
   hold: [
     { model: 'SR1077', reason: 'Sus variantes llevan los códigos de SR1076, otro producto de la tienda; no se publica con los códigos de otro producto mientras la tienda no los corrija.' },
     { model: 'SS1003', reason: 'Su propia página dice que su ficha técnica todavía no está y que sus materiales, su tipo de protección y sus aplicaciones deben validarse antes de publicarlo; no se publica mientras la tienda no lo confirme.' },
-    ...['SQ1004-HV', 'SR1036A-15K', 'DZ1006N', 'SB1009N95CAV', 'SP1033G', 'SP1054-250NJ', 'SP1054-310NJ', 'SP1063', 'SP1063C', 'SP1065', 'SP1065C']
+    ...['SQ1004-HV', 'SR1036A-15K', 'DZ1006N', 'SB1009N95CAV', 'SP1033G', 'SP1072K', 'SP1054-250NJ', 'SP1054-310NJ', 'SP1063', 'SP1063C', 'SP1065', 'SP1065C']
       .map(model => ({ model, reason: CUT_NAME })),
   ],
   brokenTexts: [

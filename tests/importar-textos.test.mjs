@@ -434,6 +434,18 @@ test('un texto que la configuración dice roto en la página (brokenTexts, por s
   assert.deepEqual(dropped(table.report), ['especificación · texto roto en la página del fabricante (brokenTexts) · 1']);
 });
 
+test('«garantizado», «garantizada», «garantizados», «garantizadas» y «garantizar» son una garantía, como «garantiza»: el texto se deja fuera', () => {
+  for (const text of ['Calidad sintética garantizada', 'Ajuste sintético garantizado', 'Ensayos sintéticos garantizados', 'Costuras sintéticas garantizadas',
+    'Para garantizar el ajuste sintético', 'GARANTIZAR EL AJUSTE SINTÉTICO', 'Ajuste sintético GARANTIZADO']) {
+    assert.notEqual(sellerVoice(text), '', text);
+    const { report, context } = fresh();
+    assert.equal(characteristicsOf({ features: [text] }, {}, undefined, context), undefined, text);
+    assert.equal(dropped(report).length, 1, text);
+  }
+  // Una palabra que solo empieza igual no es una garantía.
+  for (const text of ['Garantizadora sintética de ensayo', 'Garantizarla en ensayo']) assert.equal(sellerVoice(text), '', text);
+});
+
 test('un texto con «100 %» que no es la composición de la lista del escáner se deja fuera y se anota con el código del producto', () => {
   const report = emptyReport({ id: 'golden-eagle', name: 'Golden Eagle' });
   const context = textContext({ report, leaks, title: 'Guante sintético', url: URL, code: 'SIN-7' });

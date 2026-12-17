@@ -133,8 +133,9 @@ más», «los mejores», «precio accesible», «llámanos»), afirma lo que no 
 como frase entera, «único en el mercado», «los más cómodos del mercado», «número uno», «número 1 en ventas», «el preferido de»,
 «líder en», «inigualable», «excelente calidad», «calidad premium», «primera calidad», «calidad superior», «alta
 calidad», «producto estrella», «top en ventas», «mejor precio», «pídelo ya», «el producto más completo»), da una
-garantía («garantía», «tres años de garantía», «garantiza», «garantizan»: la garantía la da el fabricante, no la
-promete el catálogo) o habla de lo
+garantía («garantía», «tres años de garantía», «garantiza», «garantizan», «garantizado», «garantizada»,
+«garantizados», «garantizadas», «garantizar»: la garantía la da el fabricante, no la promete el catálogo; «garantizado»
+y sus formas se cuentan antes bajo R-RULE-06, que el escáner ya busca) o habla de lo
 que se pide aparte («sobre pedido», «bajo pedido») no describe el producto: se deja fuera entero, como cualquier texto
 que rompe una regla, y se cuenta bajo «voz del vendedor o frase de venta». Nunca se reescribe. La lista está en `SELLER_VOICE` de `scripts/importar/texto.mjs`.
 

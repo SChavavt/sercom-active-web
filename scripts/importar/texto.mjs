@@ -305,8 +305,9 @@ export function groupsFlow(a, b) {
 // «los más… del mercado», «número uno», «número 1 en ventas», «el preferido de», «líder en», «inigualable», «insuperable»,
 // «incomparable», «revolucionario», «excelente calidad», «calidad premium», «la más alta calidad», «máxima calidad»,
 // «primera calidad», «calidad superior», «alta calidad», «producto estrella», «top en ventas», «mejor precio», «pídelo
-// ya», «el producto más completo»); cualquier garantía («garantía», «años de garantía», «garantiza», «garantizan»: la da
-// el fabricante, no la promete el catálogo); y lo que se pide aparte («sobre pedido», «bajo pedido»). Se busca sin
+// ya», «el producto más completo»); cualquier garantía («garantía», «años de garantía», «garantiza», «garantizan»,
+// «garantizado», «garantizada», «garantizados», «garantizadas», «garantizar»: la da el fabricante, no la promete el
+// catálogo); y lo que se pide aparte («sobre pedido», «bajo pedido»). Se busca sin
 // acentos y sin distinguir mayúsculas.
 const SELLER_VOICE = new RegExp([
   '\\bnuestr[oa]s?\\b',
@@ -322,7 +323,7 @@ const SELLER_VOICE = new RegExp([
   '\\b(?:inigualable|insuperable|incomparable)s?\\b', '\\brevolucionari[oa]s?\\b',
   '\\b(?:excelente|maxima) calidad\\b', '\\bcalidad premium\\b', '\\b(?:la )?mas alta calidad\\b', '\\bprimera calidad\\b', '\\bcalidad superior\\b', '\\balta calidad\\b',
   '\\bproductos? estrella\\b', '\\btop en ventas\\b', '\\bmejor(?:es)? precios?\\b', '\\bpide(?:lo|la|los|las)? ya\\b',
-  '\\b(?:el|la|los|las) [a-z]+ mas complet[oa]s?\\b', '\\bgarantias?\\b', '\\bgarantizan?\\b',
+  '\\b(?:el|la|los|las) [a-z]+ mas complet[oa]s?\\b', '\\bgarantias?\\b', '\\bgarantizan?\\b', '\\bgarantizad[oa]s?\\b', '\\bgarantizar\\b',
   '\\b(?:sobre|bajo) pedido\\b',
 ].join('|'), 'i');
 /** El nombre de la regla del importador para la voz del vendedor, como lo cuenta el informe. */

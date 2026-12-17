@@ -23,3 +23,10 @@ test('cada módulo de marca es de una marca de brands.json y su configuración n
     assert.deepEqual(validateModule(module, { categoryIds: catalog.categories.map(category => category.id), brandId, registry, categories: catalog.categories }), [], brandId);
   }
 });
+
+test('MR Seguridad retiene SP1072K con el mismo motivo que SP1033G: la tienda publica su nombre cortado', async () => {
+  const { settings } = await import(pathToFileURL(join(MODULES_DIRECTORY, 'mr-seguridad.mjs')).href);
+  const reason = model => settings.hold.find(entry => entry.model === model)?.reason;
+  assert.equal(typeof reason('SP1033G'), 'string');
+  assert.equal(reason('SP1072K'), reason('SP1033G'));
+});
