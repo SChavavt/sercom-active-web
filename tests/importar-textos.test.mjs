@@ -319,16 +319,16 @@ test('la alta calidad, el producto estrella, el top en ventas, el mejor precio, 
     'Al mejor precio en ensayos', 'Los mejores precios sintéticos', '¡Pídelo ya para tus ensayos!', 'Pídela ya en talla sintética',
     'El producto más completo para ensayos', 'La careta más completa de la línea sintética', 'El forro sintético garantiza un ajuste firme',
     'Las costuras dobles garantizan hermeticidad sintética',
-    // Lo que no es una frase de venta: una calidad o un precio que no se elogian, un juego completo, una palabra que solo
-    // empieza igual.
-    'Calidad del aire sintético en ensayos', 'Precio unitario de la caja sintética', 'Juego completo de piezas sintéticas', 'Más completo que el modelo sintético anterior',
+    // Lo que no es una frase de venta: una calidad que no se elogia, un juego completo, una palabra que solo empieza
+    // igual. (Un precio, aunque no se elogie, se deja fuera: el sitio no habla de precios.)
+    'Calidad del aire sintético en ensayos', 'Juego completo de piezas sintéticas', 'Más completo que el modelo sintético anterior',
     'Una estrella sintética en el visor', 'Talla grande para ensayos', 'Visor alto para la calidad del ensayo',
   ];
   const result = characteristicsOf({ features }, {}, undefined, context);
-  assert.deepEqual(result, ['Calidad del aire sintético en ensayos', 'Precio unitario de la caja sintética', 'Juego completo de piezas sintéticas',
+  assert.deepEqual(result, ['Calidad del aire sintético en ensayos', 'Juego completo de piezas sintéticas',
     'Más completo que el modelo sintético anterior', 'Una estrella sintética en el visor', 'Talla grande para ensayos', 'Visor alto para la calidad del ensayo']);
   assert.deepEqual(dropped(report), ['característica · voz del vendedor o frase de venta · 12']);
-  for (const text of ['Garantiza un ajuste sintético', 'Lo garantizan las pruebas sintéticas', 'De ALTA CALIDAD sintética', 'PÍDELO YA']) assert.notEqual(sellerVoice(text), '', text);
+  for (const text of ['Garantiza un ajuste sintético', 'Lo garantizan las pruebas sintéticas', 'De ALTA CALIDAD sintética', 'PÍDELO YA', 'Precio unitario de la caja sintética']) assert.notEqual(sellerVoice(text), '', text);
 });
 
 test('un «<» o un «>» suelto al principio o al final de un texto es código de la página: el texto se deja fuera y se cuenta, sin recortarlo', () => {
@@ -731,4 +731,18 @@ test('«nombra otro modelo»: los códigos salen solo de los campos de código d
   // Los de los campos de código de esa misma fila, sí.
   assert.equal(mine('Guante sintético compatible con SIN-200.'), 'SIN-200');
   assert.equal(mine('Talla sintética SIN-200-CH de ensayo.'), 'SIN-200-CH');
+});
+
+test('el dinero en la voz del vendedor: «precio», «costo», «presupuesto», «gastar dinero» y «ahorrar dinero» dejan fuera el texto entero', () => {
+  for (const text of ['Guante sintético con un precio que se adapta al ensayo.', 'Bajo COSTO de propiedad en la prueba sintética.', 'Menor costo de servicio sintético',
+    'Los precios del ensayo sintético', 'Ideal para cualquier presupuesto sintético.', 'Sin presupuestos de prueba', 'No necesita gastar dinero en baterías sintéticas.',
+    'Para ahorrar dinero en el ensayo sintético', 'Costos sintéticos bajos', 'Un PRECIO sintético']) {
+    assert.notEqual(sellerVoice(text), '', text);
+    const { report, context } = fresh();
+    assert.equal(characteristicsOf({ features: [text] }, {}, undefined, context), undefined, text);
+    assert.equal(dropped(report).length, 1, text);
+  }
+  // Como palabras: una palabra que solo empieza igual, o «dinero» sin gastar ni ahorrar, no cuenta.
+  for (const text of ['Restricciones presupuestarias del ensayo sintético', 'Preciosa costura sintética', 'Costosa prueba sintética', 'Costeño sintético',
+    'Dinero sintético de utilería', 'Gastar energía sintética', 'Preciso ajuste sintético']) assert.equal(sellerVoice(text), '', text);
 });

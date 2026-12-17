@@ -342,8 +342,11 @@ export function groupsFlow(a, b) {
 // «primera calidad», «calidad superior», «alta calidad», «producto estrella», «top en ventas», «mejor precio», «pídelo
 // ya», «el producto más completo»); cualquier garantía («garantía», «años de garantía», «garantiza», «garantizan»,
 // «garantizado», «garantizada», «garantizados», «garantizadas», «garantizar»: la da el fabricante, no la promete el
-// catálogo); y lo que se pide aparte («sobre pedido», «bajo pedido»). Se busca sin
-// acentos y sin distinguir mayúsculas.
+// catálogo); lo que se pide aparte («sobre pedido», «bajo pedido»); y el dinero, porque el sitio no muestra precios y
+// dice que los productos se muestran sin precio: las palabras «precio», «costo» y «presupuesto» (y sus plurales) y
+// «gastar dinero» o «ahorrar dinero» («con un precio que se adapta», «costo de propiedad bajo», «No necesita gastar
+// dinero»). Se busca sin acentos y sin distinguir mayúsculas, como palabras: «presupuestarias» no cuenta. El texto que
+// las tiene se deja fuera entero; nunca se reescribe.
 const SELLER_VOICE = new RegExp([
   '\\bnuestr[oa]s?\\b',
   '\\b(?:ofrecemos|tenemos|contamos|invitamos|realizamos|recomendamos|presentamos|trabajamos|estamos|hemos|cubrimos|anadimos|necesitamos|hayamos'
@@ -360,6 +363,7 @@ const SELLER_VOICE = new RegExp([
   '\\bproductos? estrella\\b', '\\btop en ventas\\b', '\\bmejor(?:es)? precios?\\b', '\\bpide(?:lo|la|los|las)? ya\\b',
   '\\b(?:el|la|los|las) [a-z]+ mas complet[oa]s?\\b', '\\bgarantias?\\b', '\\bgarantizan?\\b', '\\bgarantizad[oa]s?\\b', '\\bgarantizar\\b',
   '\\b(?:sobre|bajo) pedido\\b',
+  '\\b(?:precio|costo|presupuesto)s?\\b', '\\b(?:gastar|ahorrar) dinero\\b',
 ].join('|'), 'i');
 /** El nombre de la regla del importador para la voz del vendedor, como lo cuenta el informe. */
 export const SELLER_VOICE_RULE = 'voz del vendedor o frase de venta';
