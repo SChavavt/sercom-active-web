@@ -343,8 +343,8 @@ export function groupsFlow(a, b) {
 // ya», «el producto más completo»); cualquier garantía («garantía», «años de garantía», «garantiza», «garantizan»,
 // «garantizado», «garantizada», «garantizados», «garantizadas», «garantizar»: la da el fabricante, no la promete el
 // catálogo); lo que se pide aparte («sobre pedido», «bajo pedido»); y el dinero, porque el sitio no muestra precios y
-// dice que los productos se muestran sin precio: las palabras «precio», «costo», «presupuesto» y «asequible» (y sus
-// plurales) y «dinero» («con un precio que se adapta», «costo de propiedad bajo», «No necesita gastar dinero», «una
+// dice que los productos se muestran sin precio: las palabras «precio», «costo», «presupuesto», «asequible» y «dinero»
+// (y sus plurales) («con un precio que se adapta», «costo de propiedad bajo», «No necesita gastar dinero», «una
 // opción asequible»). «Económico» no está: en estos catálogos nombra un peso o un grado del producto, no un
 // precio. Se busca sin acentos y sin distinguir mayúsculas, como palabras: «presupuestarias»
 // no cuenta. El texto que las tiene se deja fuera entero; nunca se reescribe.

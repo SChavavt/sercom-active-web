@@ -733,11 +733,11 @@ test('«nombra otro modelo»: los códigos salen solo de los campos de código d
   assert.equal(mine('Talla sintética SIN-200-CH de ensayo.'), 'SIN-200-CH');
 });
 
-test('el dinero en la voz del vendedor: «precio», «costo», «presupuesto», «dinero» y «asequible» dejan fuera el texto entero', () => {
+test('el dinero en la voz del vendedor: «precio», «costo», «presupuesto», «dinero» y «asequible», también en plural, dejan fuera el texto entero', () => {
   for (const text of ['Guante sintético con un precio que se adapta al ensayo.', 'Bajo COSTO de propiedad en la prueba sintética.', 'Menor costo de servicio sintético',
     'Los precios del ensayo sintético', 'Ideal para cualquier presupuesto sintético.', 'Sin presupuestos de prueba', 'No necesita gastar dinero en baterías sintéticas.',
     'Para ahorrar dinero en el ensayo sintético', 'Costos sintéticos bajos', 'Un PRECIO sintético',
-    'Dinero sintético de utilería', 'Vale su DINERO en la prueba sintética', 'Una opción asequible para el ensayo sintético', 'Guantes sintéticos asequibles', 'Equipo sintético ASEQUIBLE']) {
+    'Dinero sintético de utilería', 'Vale su DINERO en la prueba sintética', 'Dineros sintéticos de la utilería', 'Sin DINEROS de prueba', 'Una opción asequible para el ensayo sintético', 'Guantes sintéticos asequibles', 'Equipo sintético ASEQUIBLE']) {
     assert.notEqual(sellerVoice(text), '', text);
     const { report, context } = fresh();
     assert.equal(characteristicsOf({ features: [text] }, {}, undefined, context), undefined, text);

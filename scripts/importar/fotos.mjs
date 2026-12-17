@@ -37,6 +37,8 @@ export const imageFor = record => ({ file: photoFile(record.id), alt: altOf(reco
 
 /** Por qué una ficha va sin foto cuando la configuración lo dice (`withoutPhoto`): así lo cuenta el informe. */
 export const WITHOUT_PHOTO_REASON = 'la configuración la deja sin foto (withoutPhoto)';
+/** Por qué una ficha va sin foto cuando la foto principal de su página es una de relleno (`placeholderPhotos`). */
+export const PLACEHOLDER_REASON = 'foto de relleno (configuración)';
 
 /**
  * ¿La configuración deja sin foto este producto (`withoutPhoto`)? Por su página (la misma dirección sin fragmento ni
@@ -63,9 +65,9 @@ export function photoJobFor(row, record, settings) {
   if (!image || !file) return { reason: 'sin foto principal bajada' };
   const url = textOf(image.url);
   const placeholders = settings.placeholderPhotos ?? [];
-  if (url && placeholders.includes(url)) return { reason: 'foto de relleno (configuración)' };
+  if (url && placeholders.includes(url)) return { reason: PLACEHOLDER_REASON };
   const declared = textOf(image.sha256).toLowerCase();
-  if (declared && placeholders.includes(declared)) return { reason: 'foto de relleno (configuración)' };
+  if (declared && placeholders.includes(declared)) return { reason: PLACEHOLDER_REASON };
   return { job: { id: record.id, file, url } };
 }
 
@@ -136,7 +138,7 @@ export const sha256Of = data => createHash('sha256').update(data).digest('hex');
  * @returns {Promise<{ data: Buffer, width: number, height: number } | { problem: string }>}
  */
 export async function convertPhoto(data, placeholders = []) {
-  if (placeholders.includes(sha256Of(data))) return { problem: 'foto de relleno (configuración)' };
+  if (placeholders.includes(sha256Of(data))) return { problem: PLACEHOLDER_REASON };
   let metadata;
   try { metadata = await sharp(data).metadata(); } catch { return { problem: 'el archivo no es una imagen que se pueda leer' }; }
   const swap = (metadata.orientation ?? 1) >= 5;

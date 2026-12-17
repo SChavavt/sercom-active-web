@@ -29,7 +29,7 @@ import { validateModule } from './ajustes.mjs';
 import { auditRows } from './auditoria.mjs';
 import { dropText } from './contenido.mjs';
 import { listOf, mainImage, pageAddress, parseRows, ROWS_FILE, textOf } from './entrada.mjs';
-import { convertPhoto, imageFor, photoFile, sha256Of, unusedPlaceholders, WITHOUT_PHOTO_REASON, withoutPhoto } from './fotos.mjs';
+import { convertPhoto, imageFor, photoFile, PLACEHOLDER_REASON, sha256Of, unusedPlaceholders, WITHOUT_PHOTO_REASON, withoutPhoto } from './fotos.mjs';
 import { countBlocks, renderFinding, renderReport, renderStops, renderSummary, sharedGroups } from './informe.mjs';
 import { EMPTY_DOWNLOAD, hasProductData, NO_PRODUCT_DATA, ordered, transformRows } from './transformar.mjs';
 
@@ -202,9 +202,16 @@ export async function importBrand({ root, brandId, folder, simulate = false, acc
       return { job, ...(await convertPhoto(data, (settings.placeholderPhotos ?? []).filter(value => /^[0-9a-f]{64}$/.test(value)))) };
     });
     const photos = new Map();
+    // Las fichas cuya foto principal es de relleno: por su dirección o el sha256 declarado (la transformación) o por el
+    // sha256 de los bytes del archivo (la conversión).
+    const fillers = new Set(result.fillers);
     for (const item of converted) {
       const record = byId.get(item.job.id);
-      if ('problem' in item) { dropText(report, 'foto', item.problem, textOf(record.source?.url)); continue; }
+      if ('problem' in item) {
+        dropText(report, 'foto', item.problem, textOf(record.source?.url));
+        if (item.problem === PLACEHOLDER_REASON) fillers.add(record.id);
+        continue;
+      }
       await writeFile(join(photosDir, photoFile(record.id)), item.data);
       photos.set(photoFile(record.id), item.data);
       record.image = imageFor(record);
@@ -212,8 +219,10 @@ export async function importBrand({ root, brandId, folder, simulate = false, acc
     // Una ficha aprobada de esta vez que, ya con su foto convertida o sin ella, no lleva foto, descripción,
     // características ni especificaciones (lo que la página publica: la foto que `withoutPhoto` quita cuenta) no se
     // escribe. Si es nueva, se retiene: su página diría solo un nombre. Si el archivo de la marca ya la tenía, la descarga
-    // no trajo sus datos y se conserva la de antes, tal como estaba y con su foto (salvo la que `withoutPhoto` quita): una
-    // descarga vacía nunca borra un producto publicado. Las fichas conservadas de antes quedan como estaban.
+    // no trajo sus datos y se conserva la de antes, tal como estaba y con su foto: una descarga vacía nunca borra un
+    // producto publicado. La de antes pierde su foto si `withoutPhoto` la quita, o si la foto que la página publica es de
+    // relleno (`placeholderPhotos`): una foto de relleno no es un dato del producto y no vuelve de la ficha de antes; su
+    // archivo se quita con las demás fotos que no usa ninguna ficha. Las fichas conservadas de antes quedan como estaban.
     const keptIds = new Set([...report.kept.map(entry => entry.id), ...report.failedPages.map(page => page.kept).filter(Boolean)]);
     const takenDown = new Set(result.takenDown);
     const previousById = new Map(listOf(existing?.products).filter(previous => previous && typeof previous === 'object').map(previous => [previous.id, previous]));
@@ -231,6 +240,9 @@ export async function importBrand({ root, brandId, folder, simulate = false, acc
       if (kept.image && withoutPhoto(kept, settings)) {
         delete kept.image;
         dropText(report, 'foto', WITHOUT_PHOTO_REASON, textOf(kept.source?.url));
+      } else if (kept.image && fillers.has(record.id)) {
+        // La foto de relleno de su página ya se contó entre lo dejado fuera.
+        delete kept.image;
       }
       restored.set(record.id, kept);
       report.kept.push({ id: previous.id, name: previous.name, url: textOf(previous.source?.url), reason: EMPTY_DOWNLOAD });

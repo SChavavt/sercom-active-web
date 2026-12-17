@@ -130,12 +130,15 @@ Cada página termina de una de estas formas, y el informe las cuenta:
 - **fuera de las diez categorías del sitio**: sus categorías del fabricante están marcadas `"out"`; no es un error y
   nadie tiene que hacer nada;
 - **retenida**: algo impide escribirla (sin código, un código o un nombre que rompe una regla, en inglés, repetido, sin
-  categoría del sitio, un id demasiado largo, o su página no da nada del producto: ni foto, ni descripción, ni
+  categoría del sitio, un id demasiado largo, el validador del catálogo la rechaza (el motivo lleva su mensaje), o su
+  página no da nada del producto: ni foto, ni descripción, ni
   características, ni especificaciones, y el motivo dice «la página no publica datos del producto»; esto último solo a
   un producto nuevo: si el archivo de la marca ya tiene su ficha, se conserva la de antes, como dice «Volver a correr»,
   y la foto que la página publica y `withoutPhoto` quita cuenta como dato). Cada retenida es
   una decisión que alguien tiene que tomar; la que no tiene categoría del sitio dice también lo que impide su nombre,
-  si algo lo impide («…; y el fabricante no publica un nombre»);
+  si algo lo impide («…; y el fabricante no publica un nombre»). Si el archivo de la marca ya tenía ese producto, su
+  ficha de antes se conserva mientras tanto, salvo cuando lo retiene la configuración (`hold`) o un producto de esta
+  vez de otra página lleva su nombre, como dice «Volver a correr»;
 - **sin leer**: la página no respondió 200, o es de otra marca del mismo sitio (`only`).
 
 Lo que se toma de cada página:
@@ -273,7 +276,7 @@ que la prueba de origen nombra una por una.
 | `documentLabels` | la etiqueta de la ficha técnica: `one` cuando el producto tiene un documento; `several`, con `{nombre}` (el nombre publicado del documento sin «.pdf», o el del archivo de su dirección), cuando tiene varios | `{ one: 'Ficha técnica del producto (PDF)', several: 'Ficha técnica del producto: {nombre} (PDF)' }` |
 | `documentLabelsAsPublished` | las etiquetas de los documentos se usan como las publica el fabricante (no va con `documentLabels`) | `true` |
 | `saleUnits` | categoría del sitio → unidad de venta, para los productos cuyas categorías están todas en la tabla | `{ calzado: 'par' }` |
-| `placeholderPhotos` | fotos de relleno que no se usan, por su dirección o por un sha256: vale el sha256 de los bytes del archivo bajado y también el campo `images[].sha256` que la descarga declara (casi nunca son el mismo: la descarga calcula el suyo de otra forma, así que cualquiera de los dos sirve) | `['https://fabricante.mx/sin-foto.png']` |
+| `placeholderPhotos` | fotos de relleno que no se usan, por su dirección o por un sha256: vale el sha256 de los bytes del archivo bajado y también el campo `images[].sha256` que la descarga declara (casi nunca son el mismo: la descarga calcula el suyo de otra forma, así que cualquiera de los dos sirve). Una foto de relleno no vuelve de la ficha de antes: la que se conserva porque la descarga no trajo datos queda sin foto | `['https://fabricante.mx/sin-foto.png']` |
 | `withoutPhoto` | productos que se escriben sin foto (su fabricante pidió quitarla), por código o por dirección, cada uno con su motivo: la ficha se escribe sin `image` y su foto se quita de `src/assets/productos/` | `[{ model: 'SIN-3', reason: 'El fabricante pidió quitar la foto.' }]` |
 | `retired` | productos que el negocio dejó de ofrecer, por código o por id, con su motivo | `[{ model: 'SIN-5', reason: 'Se dejó de ofrecer.' }]` |
 | `acknowledged` | hallazgos de la revisión de lo bajado que alguien revisó y están bien: la revisión, los productos que cubre (`products`, por dirección o por código, sin distinguir mayúsculas, acentos, espacios ni guiones, como el catálogo compara modelos) o cuántas filas como máximo (`max`), y el motivo (20 caracteres o más, no solo signos) | `[{ check: 'paginas-sin-200', max: 3, reason: 'Productos que el fabricante retiró y todavía lista.' }]` |
@@ -457,7 +460,8 @@ descarga. En este orden:
 4. las omitidas, con el motivo;
 5. las que quedan fuera de las diez categorías, por categoría del fabricante;
 6. las conservadas de antes, cada una con su motivo («ya no aparece en lo bajado», «su página se leyó y esta vez quedó
-   retenida…» o «la descarga no trajo datos del producto»), las reemplazadas (su página dio esta vez otra ficha), las
+   retenida…», «el validador del catálogo rechaza su versión de esta vez…» o «la descarga no trajo datos del
+   producto»), las reemplazadas (su página dio esta vez otra ficha), las
    retiradas y las páginas que no respondieron 200, cada una con su ficha de antes si la tenía, si hay;
 7. lo que se dejó fuera, por campo y regla, con hasta tres ejemplos; cada campo empieza con sus cuentas, «4 leídas = 3
    escritas + 1 dejada fuera» (si alguna vez no suman, el informe lo dice: es un defecto del importador), y dice lo que
@@ -503,15 +507,21 @@ texto ya no sería el del fabricante. Si hace falta ese producto con otras palab
 
 - La misma carpeta da los mismos bytes: el archivo, su manifiesto, el informe y cada foto. Las fichas se escriben ordenadas por id, con
   sus claves en un orden fijo, y ninguna lleva la fecha de hoy.
-- Una ficha que estaba en el archivo y que esta vez no sale (el producto ya no está en lo bajado, su página falló, o
-  quedó retenido) **se conserva como estaba**, con su foto, y el informe la lista una vez: en las conservadas de antes
-  con su motivo, o con su página en las que no respondieron 200. También la que vuelve vacía: si la página de un
-  producto que el archivo ya tiene esta vez no trae foto, descripción, características ni especificaciones, no se
-  retiene ni se borra; queda la ficha de antes, byte por byte y con su foto, y el informe la cuenta entre las
-  conservadas con el motivo «la descarga no trajo datos del producto». Una descarga fallida o vacía nunca borra un
-  producto publicado. Lo que esta vez se dejó fuera a
-  propósito (la configuración la deja fuera, quedó fuera de las diez categorías, una ficha escrita a mano la tiene) no
-  se conserva.
+- Una ficha que estaba en el archivo y que esta vez no sale (el producto ya no está en lo bajado, su página falló,
+  quedó retenido, o el validador del catálogo rechaza su versión de esta vez) **se conserva como estaba**, con su foto,
+  y el informe la lista una vez: en las conservadas de antes con su motivo, o con su página en las que no respondieron
+  200. El motivo de la retención o del rechazo sigue entre las retenidas: alguien tiene que decidir. Si la versión
+  rechazada traía otro código de la misma página, la ficha de antes no se cuenta entre las reemplazadas: se conserva.
+  También la que vuelve vacía: si la página de un producto que el archivo ya tiene esta vez no trae foto, descripción,
+  características ni especificaciones, no se retiene ni se borra; queda la ficha de antes, byte por byte y con su foto,
+  y el informe la cuenta entre las conservadas con el motivo «la descarga no trajo datos del producto». La foto es la
+  excepción cuando la que su página publica esta vez es de relleno (`placeholderPhotos`, por su dirección, por el
+  sha256 declarado o por el de sus bytes): una foto de relleno no es un dato del producto, así que la ficha de antes se
+  conserva sin foto y su archivo se quita, como hace `withoutPhoto`. Una descarga fallida, vacía o rechazada nunca
+  borra un producto publicado. Lo que esta vez se dejó fuera a propósito no se conserva: la configuración la deja fuera
+  (`skip`) o la retiene (`hold`), es de otra marca del mismo sitio (`only`), quedó fuera de las diez categorías, una
+  ficha escrita a mano la tiene, o un producto de esta vez de otra página lleva su nombre (el informe lo dice entre
+  las retenidas: «se quita la de antes»).
 - Una página da un solo producto: si su página da esta vez otra ficha (el fabricante cambió el código), la de antes se
   quita, no queda al lado, y el informe la lista en las reemplazadas.
 - Y una ficha es de una sola página: si una ficha de esta vez tiene el id de una de antes que venía de otra página (dos

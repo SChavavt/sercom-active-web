@@ -144,7 +144,7 @@ export function renderReport(report, rows) {
   }
 
   if (report.kept.length) {
-    lines.push('', '## Conservadas de antes', '', 'Una descarga que no trae un producto, o lo trae sin datos, nunca borra su ficha: queda la de antes, como estaba.', '');
+    lines.push('', '## Conservadas de antes', '', 'Una descarga que no trae un producto, lo trae sin datos o lo trae en una versión que el validador del catálogo rechaza nunca borra su ficha: queda la de antes, como estaba, salvo la foto que la configuración quita o que es de relleno.', '');
     for (const entry of [...report.kept].sort(byText(item => item.id))) lines.push(`- ${md(entry.name)} (${entry.id}, ${md(entry.url)}) — ${md(entry.reason)}`);
   }
   if (report.replaced?.length) {

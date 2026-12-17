@@ -779,3 +779,130 @@ test('una entrada de withoutPhoto o de placeholderPhotos que no encuentra ningú
     await removeTree(root);
   }
 });
+
+test('una ficha publicada que vuelve vacía con una foto de relleno se conserva sin foto: la foto de relleno no vuelve de la ficha de antes', async () => {
+  const { root, folder, rows } = await project(4);
+  try {
+    // 1, 2 y 3 publican solo su foto; la de 2 lleva un sha256 declarado distinto del de sus bytes.
+    const declared = '9'.repeat(64);
+    const photoOnly = [0, 1, 2].map(i => ({ ...emptied(rows[i]), images: rows[i].images }));
+    photoOnly[1] = { ...photoOnly[1], images: [{ ...rows[1].images[0], sha256: declared }] };
+    await writeRows(folder, [...photoOnly, rows[3]]);
+    assert.equal((await run(root, folder)).ok, true);
+    const before = await snapshot(root);
+    assert.ok([1, 2, 3, 4].every(n => before[`${PHOTOS}/golden-eagle-sin-${n}.webp`]));
+    // Después su foto pasa a ser de relleno: la de 1 por su dirección, la de 2 por el sha256 declarado y la de 3 por el de sus bytes.
+    const bytes = createHash('sha256').update(await readFile(join(folder, 'imagenes', 'sin-3.jpg'))).digest('hex');
+    const fills = { module: module({ placeholderPhotos: [rows[0].images[0].url, declared, bytes] }) };
+    const result = await run(root, folder, fills);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const text = await readFile(join(root, FILE), 'utf8');
+    for (const n of [1, 2, 3]) {
+      const id = `golden-eagle-sin-${n}`;
+      const { image: _image, ...rest } = JSON.parse(recordText(before[FILE], id));
+      assert.equal(recordText(text, id), JSON.stringify(rest), id);
+      assert.equal(existsSync(join(root, PHOTOS, `${id}.webp`)), false, id);
+    }
+    assert.ok(JSON.parse(recordText(text, 'golden-eagle-sin-4')).image);
+    assert.deepEqual(result.report.held, []);
+    assert.deepEqual(result.report.kept.map(entry => [entry.id, entry.reason]), [1, 2, 3].map(n => [`golden-eagle-sin-${n}`, EMPTY_DOWNLOAD]));
+    assert.ok(result.lines.includes('Fichas escritas: 4 (con foto: 1; conservadas de antes: 3; reemplazadas: 0; retiradas: 0).'), result.lines.join('\n'));
+    assert.equal(result.lines.some(line => line.startsWith('Aviso: ')), false, result.lines.join('\n'));
+    assert.deepEqual((await validateProject(root)).errors, []);
+    // La corrida siguiente, con la misma descarga y la misma configuración, no cambia nada.
+    assert.deepEqual((await run(root, folder, fills)).written, []);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+// Una versión de esta vez que el validador del catálogo rechaza: la dirección de su página pasa de 2,000 caracteres con
+// un fragmento, que no cambia de página.
+const KEPT_REJECTED = 'el validador del catálogo rechaza su versión de esta vez: el motivo está entre las retenidas';
+const rejected = item => ({ ...item, url: `${item.url}#${'f'.repeat(2000)}` });
+
+test('una ficha publicada cuya versión de esta vez rechaza el validador se conserva byte por byte con su foto, y el rechazo sigue entre las retenidas', async () => {
+  const { root, folder, rows } = await project(4);
+  try {
+    assert.equal((await run(root, folder)).ok, true);
+    const before = await snapshot(root);
+    // 2 vuelve con el mismo código, otra frase y otra foto; 3, con otro código en la misma página (su ficha iba a
+    // reemplazar a la de antes). Lo que se conserva es lo de antes, no lo de esta vez.
+    await writeFile(join(folder, 'imagenes', 'sin-2.jpg'), await sharp({ create: { width: 640, height: 480, channels: 3, background: { r: 250, g: 10, b: 10 } } }).jpeg().toBuffer());
+    await writeRows(folder, [rows[0], rejected({ ...rows[1], summary: 'Otra frase sintética del guante 2.' }), rejected({ ...rows[2], codes: [{ label: 'Código', value: 'SIN-3B' }] }), rows[3]]);
+    const result = await run(root, folder);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const after = await snapshot(root);
+    for (const path of Object.keys(before).filter(path => path !== REPORT)) assert.equal(after[path], before[path], path);
+    assert.deepEqual(Object.keys(after), Object.keys(before));
+    assert.deepEqual(result.report.held.map(entry => [entry.url, entry.reason.split(':')[0]]), [rejected(rows[1]).url, rejected(rows[2]).url].map(url => [url, 'el validador del catálogo la rechaza']));
+    assert.deepEqual(result.report.kept.map(entry => [entry.id, entry.reason]).sort(), [2, 3].map(n => [`golden-eagle-sin-${n}`, KEPT_REJECTED]));
+    assert.deepEqual(result.report.replaced, []);
+    assert.ok(result.lines.includes('Fichas escritas: 4 (con foto: 4; conservadas de antes: 2; reemplazadas: 0; retiradas: 0).'), result.lines.join('\n'));
+    assert.match(result.lines.join('\n'), /retenidas: 2 /);
+    assert.match(after[REPORT], new RegExp(`- Guante sintético 2 SIN-2 \\(golden-eagle-sin-2, [^)]*\\) — ${KEPT_REJECTED}\n`));
+    assert.deepEqual((await validateProject(root)).errors, []);
+    assert.deepEqual((await run(root, folder)).written, []);
+    // La ficha conservada sigue a la configuración, como cualquier conservada: withoutPhoto le quita la foto, nunca el producto.
+    const takedown = await run(root, folder, { module: module({ withoutPhoto: [{ model: 'SIN-2', reason: 'El fabricante pidió quitar la foto sintética.' }] }) });
+    assert.equal(takedown.ok, true, takedown.lines.join('\n'));
+    assert.equal(JSON.parse(recordText(await readFile(join(root, FILE), 'utf8'), 'golden-eagle-sin-2')).image, undefined);
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-2.webp')), false);
+    assert.deepEqual(takedown.report.kept.map(entry => [entry.id, entry.reason]).sort(), [2, 3].map(n => [`golden-eagle-sin-${n}`, KEPT_REJECTED]));
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('una ficha nueva que rechaza el validador solo se retiene: no hay ficha de antes que conservar', async () => {
+  const { root, folder, rows } = await project(3);
+  try {
+    await writeRows(folder, rows.slice(0, 2));
+    assert.equal((await run(root, folder)).ok, true);
+    await writeRows(folder, [rows[0], rows[1], rejected(rows[2])]);
+    const result = await run(root, folder);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    assert.deepEqual(result.report.held.map(entry => [entry.url, entry.reason.split(':')[0]]), [[rejected(rows[2]).url, 'el validador del catálogo la rechaza']]);
+    assert.deepEqual(result.report.kept, []);
+    assert.deepEqual(JSON.parse(await readFile(join(root, FILE), 'utf8')).products.map(product => product.id), [1, 2].map(n => `golden-eagle-sin-${n}`));
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-3.webp')), false);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('una ficha publicada cuya página se leyó y esta vez quedó retenida se conserva con el motivo que lo dice', async () => {
+  const { root, folder, rows } = await project(5);
+  try {
+    assert.equal((await run(root, folder)).ok, true);
+    // La página de 2 se lee, pero su categoría del fabricante no está en la tabla: queda retenida.
+    await writeRows(folder, [rows[0], { ...rows[1], categories: ['Categoría sintética sin tabla'] }, ...rows.slice(2)]);
+    const result = await run(root, folder);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    assert.deepEqual(result.report.held.map(entry => entry.url), [rows[1].url]);
+    assert.deepEqual(result.report.kept.map(entry => [entry.id, entry.reason]), [['golden-eagle-sin-2', 'su página se leyó y esta vez quedó retenida: el motivo está entre las retenidas']]);
+    assert.ok(existsSync(join(root, PHOTOS, 'golden-eagle-sin-2.webp')));
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('una entrada de withoutPhoto que nombra solo una ficha conservada de antes, o de placeholderPhotos igual solo al sha256 declarado, no se avisa', async () => {
+  const { root, folder, rows } = await project(5);
+  try {
+    assert.equal((await run(root, folder)).ok, true);
+    const reason = 'El fabricante pidió quitar la foto sintética.';
+    // 1 ya no está en lo bajado: solo su ficha de antes lo nombra. 2 declara un sha256 distinto del de sus bytes.
+    const declared = '9'.repeat(64);
+    await writeRows(folder, [{ ...rows[1], images: [{ ...rows[1].images[0], sha256: declared }] }, ...rows.slice(2)]);
+    const result = await run(root, folder, { module: module({ withoutPhoto: [{ model: 'SIN-1', reason }], placeholderPhotos: [declared] }) });
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    assert.deepEqual(result.lines.filter(line => line.startsWith('Aviso: ')), []);
+    assert.match(await readFile(join(root, REPORT), 'utf8'), /## Fotos de la configuración que no encuentran ningún producto\n\nNinguna\.\n/);
+    // Las dos hicieron su trabajo: 1 se conserva sin foto y 2 se escribe sin la de relleno.
+    const products = JSON.parse(await readFile(join(root, FILE), 'utf8')).products;
+    assert.deepEqual(products.map(product => [product.id, Boolean(product.image)]), [[1, false], [2, false], [3, true], [4, true], [5, true]].map(([n, photo]) => [`golden-eagle-sin-${n}`, photo]));
+  } finally {
+    await removeTree(root);
+  }
+});
