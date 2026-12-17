@@ -173,6 +173,15 @@ export function renderReport(report, rows) {
     }
   }
 
+  // Lo que la regla de «100 %» deja fuera, producto por producto: un material que falta en la lista del escáner se ve aquí.
+  lines.push('', '## Productos que pierden un texto con «100 %», por código', '');
+  const composition = report.composition ?? [];
+  if (!composition.length) lines.push('Ninguno.');
+  else lines.push('El sitio publica «100 %» solo como la composición, junto a un material de la lista cerrada del escáner (R-RULE-06); estos textos se dejan fuera enteros. Si falta un material en esa lista, se agrega en scripts/scan-dist.mjs; el texto nunca se reescribe.', '');
+  for (const entry of [...composition].sort(byText(item => `${item.code ?? ''} ${item.url} ${item.field} ${item.text}`))) {
+    lines.push(`- ${md(entry.code ?? 'sin código')} — ${md(entry.title)}, ${md(entry.field)}: «${md(entry.text)}» (${md(entry.url)})`);
+  }
+
   // Una entrada de brokenTexts que no deja fuera nada esta vez: la página cambió.
   lines.push('', '## Textos rotos de la configuración que ya no están en lo bajado', '');
   const unused = report.unusedBrokenTexts ?? [];

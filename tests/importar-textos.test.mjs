@@ -433,3 +433,15 @@ test('un texto que la configuración dice roto en la página (brokenTexts, por s
   assert.deepEqual(table.result.specifications, [{ name: 'Peso', value: '200 g' }]);
   assert.deepEqual(dropped(table.report), ['especificación · texto roto en la página del fabricante (brokenTexts) · 1']);
 });
+
+test('un texto con «100 %» que no es la composición de la lista del escáner se deja fuera y se anota con el código del producto', () => {
+  const report = emptyReport({ id: 'golden-eagle', name: 'Golden Eagle' });
+  const context = textContext({ report, leaks, title: 'Guante sintético', url: URL, code: 'SIN-7' });
+  const features = ['Guante sintético 100% hipoalergénico.', 'Guante sintético de 100% algodón.', 'Línea sintética sana.'];
+  assert.deepEqual(characteristicsOf({ features }, {}, undefined, context), ['Guante sintético de 100% algodón.', 'Línea sintética sana.']);
+  assert.deepEqual(report.composition, [{ code: 'SIN-7', title: 'Guante sintético', url: URL, field: 'característica', text: 'Guante sintético 100% hipoalergénico.' }]);
+  // Una certificación sin «100 %» se deja fuera bajo la misma regla, pero no es una composición.
+  const other = fresh();
+  characteristicsOf({ features: ['Guante sintético certificado.'] }, {}, undefined, other.context);
+  assert.equal(other.report.composition, undefined);
+});

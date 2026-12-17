@@ -37,6 +37,7 @@ test('el informe lleva sus partes en el orden que se lee', () => {
     '## Omitidas',
     '## Fuera de las diez categorías del sitio',
     '## Lo que se dejó fuera, por campo y regla',
+    '## Productos que pierden un texto con «100 %», por código',
     '## Textos rotos de la configuración que ya no están en lo bajado',
     '## Productos distintos con la misma foto o el mismo documento',
     '## Caracteres rotos reparados',
@@ -122,7 +123,7 @@ test('las cuentas de un campo dicen lo que incluyen las leídas que no vienen de
   characteristicsOf({ features: ['Línea sintética uno', 'Línea sintética dos', '', 'Línea sintética tres'] }, settings, undefined, context(1));
   characteristicsOf({ features: ['Línea sintética cuatro'] }, settings, undefined, context(2));
   const text = renderReport(report, []);
-  const section = text.slice(text.indexOf('## Lo que se dejó fuera'), text.indexOf('## Textos rotos de la configuración'));
+  const section = text.slice(text.indexOf('## Lo que se dejó fuera'), text.indexOf('## Productos que pierden'));
   assert.deepEqual(section.trim().split('\n').slice(2), [
     '- característica: 4 bajadas que no se leen (la configuración dice features: false)',
     '- documento: 3 leídas = 3 escritas + 0 dejadas fuera; de las leídas, 2 son la página del producto, que agrega el importador',
@@ -151,4 +152,12 @@ test('el informe dice cada huella de brokenTexts que ya no está en ninguna lín
     `- brokenTexts ${'a'.repeat(64)} (SIN-1): ya no está en la página: revisar el ajuste`,
   ]);
   assert.match(await imported([page(1, { features: ['Línea sintética sana.'] })]), /## Textos rotos de la configuración que ya no están en lo bajado\n\nNinguno\./);
+});
+
+test('el informe lista por código los productos que pierden un texto con «100 %», también el retenido por su nombre', async () => {
+  const text = await imported([page(1, { features: ['Guante sintético 100% hipoalergénico.', 'Línea sintética sana.'] }), page(2, { title: 'Guante sintético 100% hipoalergénico' })]);
+  assert.deepEqual(sectionLines(text, '## Productos que pierden un texto con «100 %», por código'), [
+    `- SIN-1 — Guante sintético de ensayo 1, característica: «Guante sintético 100% hipoalergénico.» (${URL}1)`,
+    `- SIN-2 — Guante sintético 100% hipoalergénico, nombre (retenido): «Guante sintético 100% hipoalergénico» (${URL}2)`,
+  ]);
 });

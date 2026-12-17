@@ -362,13 +362,23 @@ descarga. En este orden:
    agrega el importador; entre las normas, las designaciones de las filas de normas de la tabla (`normSpecs`). Las
    líneas de `features` que la configuración no lee (`features: false`) se cuentan en su propia línea, «12 bajadas que
    no se leen»;
-8. las entradas de `brokenTexts` cuya huella ya no está en ninguna línea de lo bajado de sus productos: «ya no está en
+8. por código, los productos que pierden un texto con «100 %» (abajo), también el que se retiene porque su nombre lo
+   lleva;
+9. las entradas de `brokenTexts` cuya huella ya no está en ninguna línea de lo bajado de sus productos: «ya no está en
    la página: revisar el ajuste»;
-9. los productos distintos que comparten los mismos bytes de foto o la dirección de un documento (sin contar la página
+10. los productos distintos que comparten los mismos bytes de foto o la dirección de un documento (sin contar la página
    de cada producto), como los publica el fabricante, para revisar que sean productos distintos;
-10. los caracteres rotos reparados (antes → después);
-11. las categorías del fabricante con lo que hace la tabla de cada una, y las que la tabla no tiene (una categoría
+11. los caracteres rotos reparados (antes → después);
+12. las categorías del fabricante con lo que hace la tabla de cada una, y las que la tabla no tiene (una categoría
    nueva en el sitio del fabricante aparece aquí).
+
+**«100 %».** El sitio publica «100 %» solo como la composición, junto a un material de la lista cerrada del escáner
+(R-RULE-06, `scripts/scan-dist.mjs`); un texto con cualquier otro «100 %» se deja fuera entero, y el informe nombra
+cada producto que pierde uno, por código. Si falta un material en esa lista, se agrega en el escáner; el texto nunca
+se reescribe. Con las descargas de noviembre de 2026, Golden Eagle pierde así una frase de la descripción de K118, K218, KB218,
+9200, SAP-D, SAP-D-ULT, SAP-DG, SAP-DG-ULT, SAR-D, SAR-DG, SAW-AD, SAW-DG, SAW-DGLD, SAW-ZD, SAW-ZDG, SAW-ZDGD,
+SAW-ZDGLD, SAW-ZDLD, SAW-ZNDD, SAX-D y SAX-DG, y MR Seguridad pierde una línea de SR1013, SR1014, SR1014-R, SR1038,
+SR1042, SR1043, SR1060 y SR1075 y retiene SR1073 y SR1074, cuyo nombre lleva «100 %».
 
 **Qué hacer con una retenida.** O se corrige el módulo de la marca (una categoría que falta en la tabla, un código por
 dirección, una etiqueta del diccionario) y se vuelve a correr la orden, o se acepta que ese producto no entra. Nunca se

@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto';
 import { cleanQuery, normalizeText } from '../../src/lib/text.mjs';
 import { MAX_IMPORTED_CHARACTERISTICS, MAX_SPECIFICATION_NAME_LENGTH, MAX_SPECIFICATION_VALUE_LENGTH, MAX_SPECIFICATIONS, MAX_STANDARD_LENGTH, MAX_STANDARDS } from '../../src/lib/catalog-policy.mjs';
 import { listOf, pageAddress, textOf } from './entrada.mjs';
+import { textFindings } from '../scan-dist.mjs';
 import { cleanLines, groupsFlow, hasPageCode, isEnglish, lineGroups, readText, repairText, sentenceEndsAt, textLines, textProblems, wordCount } from './texto.mjs';
 
 /** El largo máximo de la descripción de una ficha importada: sus frases enteras hasta ese largo. */
@@ -80,14 +81,31 @@ export function brokenTextsFor(settings, model, url) {
   return out;
 }
 
+/** La regla del escáner con la que «100 %» se deja fuera cuando no es la composición de una lista cerrada de materiales. */
+export const COMPOSITION_RULE = 'R-RULE-06, certificación o distintivo';
+/** ¿Lleva el texto un «100 %» que el escáner no lee como la composición del producto (R-RULE-06)? */
+export const compositionClaim = text => textFindings(String(text ?? ''))
+  .some(finding => `${finding.id}, ${finding.title}` === COMPOSITION_RULE && /\b100\s?%/u.test(finding.found));
+/**
+ * Anota un producto que pierde un texto con «100 %» (la regla de la composición, R-RULE-06): el informe los lista por
+ * código, para que alguien vea qué composición no se publica y decida si falta un material en la lista del escáner.
+ */
+export function noteComposition(report, note) {
+  report.composition ??= [];
+  if (!report.composition.some(item => item.url === note.url && item.field === note.field && item.text === note.text)) report.composition.push(note);
+}
+
 /**
  * Lo que la transformación de una ficha necesita para leer sus textos y contar lo que deja fuera.
- * @param {{ report: any, leaks: { urls: string[], notes: string[] }, title: string, url: string, dropValues?: Set<string>, brokenTexts?: Set<string> }} where
- *   `dropValues`: los valores que la configuración deja fuera para este producto (`valuesToDrop`); `brokenTexts`: las
- *   huellas de las líneas que dice rotas en su página (`brokenTextsFor`)
+ * @param {{ report: any, leaks: { urls: string[], notes: string[] }, title: string, url: string, code?: string, dropValues?: Set<string>, brokenTexts?: Set<string> }} where
+ *   `code`: el código del producto, para el informe; `dropValues`: los valores que la configuración deja fuera para este
+ *   producto (`valuesToDrop`); `brokenTexts`: las huellas de las líneas que dice rotas en su página (`brokenTextsFor`)
  */
-export function textContext({ report, leaks, title, url, dropValues = new Set(), brokenTexts = new Set() }) {
-  const drop = (field, rule, example) => dropText(report, field, rule, example);
+export function textContext({ report, leaks, title, url, code, dropValues = new Set(), brokenTexts = new Set() }) {
+  const drop = (field, rule, example) => {
+    dropText(report, field, rule, example);
+    if (rule === COMPOSITION_RULE && compositionClaim(example)) noteComposition(report, { code, title, url, field, text: String(example) });
+  };
   return {
     report, leaks, title, url, drop, dropValues, brokenTexts,
     /** ¿Es una línea (limpia) de la página una de las que la configuración dice rotas? */
