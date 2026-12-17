@@ -84,7 +84,9 @@ Cada página termina de una de estas formas, y el informe las cuenta:
 - **fuera de las diez categorías del sitio**: sus categorías del fabricante están marcadas `"out"`; no es un error y
   nadie tiene que hacer nada;
 - **retenida**: algo impide escribirla (sin código, un código o un nombre que rompe una regla, en inglés, repetido, sin
-  categoría del sitio, un id demasiado largo…). Cada retenida es una decisión que alguien tiene que tomar;
+  categoría del sitio, un id demasiado largo…). Cada retenida es una decisión que alguien tiene que tomar; la que no
+  tiene categoría del sitio dice también lo que impide su nombre, si algo lo impide («…; y el fabricante no publica un
+  nombre»);
 - **sin leer**: la página no respondió 200, o es de otra marca del mismo sitio (`only`).
 
 Lo que se toma de cada página:
