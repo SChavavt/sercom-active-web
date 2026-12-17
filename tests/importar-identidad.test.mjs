@@ -258,3 +258,18 @@ test('el nombre que da la configuración (names) va sin el sustantivo de nounsBe
   // Sin names, el sustantivo va delante del título.
   assert.equal(run([page], { nounsBeforeName: { 'SIN-100': 'Peto' } }).records[0].name, 'Peto Línea sintética Pro SIN-100');
 });
+
+test('un producto sin categoría del sitio se retiene, y el motivo dice también lo que impide su nombre', () => {
+  const result = run([
+    row(1, { categories: [], title: '' }),
+    row(2, { categories: [] }),
+    row(3, { categories: ['Cascos sintéticos'], title: 'Casco sintético garantizado' }),
+  ]);
+  assert.deepEqual(result.records, []);
+  const reasons = heldReasons(result);
+  assert.deepEqual(reasons.slice(0, 2), [
+    'sin categoría del sitio (la página no tiene categorías); y el fabricante no publica un nombre',
+    'sin categoría del sitio (la página no tiene categorías)',
+  ]);
+  assert.match(reasons[2], /^sin categoría del sitio \(sus categorías del fabricante: Cascos sintéticos\); y el nombre «Casco sintético garantizado SIN-300» no pasa las reglas del sitio: /);
+});

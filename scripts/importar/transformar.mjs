@@ -161,8 +161,9 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     };
     if (row.leftOut) { held(String(row.leftOut)); continue; }
     if (modelProblem) { held(modelProblem); continue; }
+    // Sin categoría del sitio, el motivo dice también lo que impide el nombre: quien decide ve los dos de una vez.
     if (!categories.ids.length) {
-      held(`sin categoría del sitio (${categories.names.length ? `sus categorías del fabricante: ${categories.names.join(', ')}` : 'la página no tiene categorías'})`);
+      held(`sin categoría del sitio (${categories.names.length ? `sus categorías del fabricante: ${categories.names.join(', ')}` : 'la página no tiene categorías'})${named.problem ? `; y ${named.problem}` : ''}`);
       continue;
     }
     if (named.problem) { held(named.problem); continue; }
