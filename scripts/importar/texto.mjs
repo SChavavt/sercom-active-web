@@ -228,9 +228,10 @@ export function lineGroups(lines) {
 // («el más rendidor», «rendidor» como frase entera o con «muy» o «más», «único en el mercado», «el único… del mercado»,
 // «los más… del mercado», «número uno», «número 1 en ventas», «el preferido de», «líder en», «inigualable», «insuperable»,
 // «incomparable», «revolucionario», «excelente calidad», «calidad premium», «la más alta calidad», «máxima calidad»,
-// «primera calidad», «calidad superior»); cualquier garantía («garantía», «años de garantía»: la da el fabricante, no la
-// promete el catálogo); y lo que se pide aparte («sobre pedido», «bajo pedido»). Se busca sin acentos y sin distinguir
-// mayúsculas.
+// «primera calidad», «calidad superior», «alta calidad», «producto estrella», «top en ventas», «mejor precio», «pídelo
+// ya», «el producto más completo»); cualquier garantía («garantía», «años de garantía», «garantiza», «garantizan»: la da
+// el fabricante, no la promete el catálogo); y lo que se pide aparte («sobre pedido», «bajo pedido»). Se busca sin
+// acentos y sin distinguir mayúsculas.
 const SELLER_VOICE = new RegExp([
   '\\bnuestr[oa]s?\\b',
   '\\b(?:ofrecemos|tenemos|contamos|invitamos|realizamos|recomendamos|presentamos|trabajamos|estamos|hemos|cubrimos|anadimos|necesitamos|hayamos'
@@ -243,7 +244,9 @@ const SELLER_VOICE = new RegExp([
   '\\bunic[oa]s? (?:en|del) (?:el |su )?(?:mercado|tipo|clase)\\b', '\\b(?:el|la|los|las) unic[oa]s?\\b[^.]{0,60}\\bdel mercado\\b',
   '\\b(?:mas|mejor(?:es)?)\\b[^.]{0,60}\\bdel mercado\\b', '\\bnumero uno\\b', '\\bnumero 1 en ventas\\b', '\\b(?:el|la|los|las) preferid[oa]s? de\\b', '\\blider(?:es)? en\\b',
   '\\b(?:inigualable|insuperable|incomparable)s?\\b', '\\brevolucionari[oa]s?\\b',
-  '\\b(?:excelente|maxima) calidad\\b', '\\bcalidad premium\\b', '\\b(?:la )?mas alta calidad\\b', '\\bprimera calidad\\b', '\\bcalidad superior\\b', '\\bgarantias?\\b',
+  '\\b(?:excelente|maxima) calidad\\b', '\\bcalidad premium\\b', '\\b(?:la )?mas alta calidad\\b', '\\bprimera calidad\\b', '\\bcalidad superior\\b', '\\balta calidad\\b',
+  '\\bproductos? estrella\\b', '\\btop en ventas\\b', '\\bmejor(?:es)? precios?\\b', '\\bpide(?:lo|la|los|las)? ya\\b',
+  '\\b(?:el|la|los|las) [a-z]+ mas complet[oa]s?\\b', '\\bgarantias?\\b', '\\bgarantizan?\\b',
   '\\b(?:sobre|bajo) pedido\\b',
 ].join('|'), 'i');
 /** El nombre de la regla del importador para la voz del vendedor, como lo cuenta el informe. */

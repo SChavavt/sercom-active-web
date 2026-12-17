@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { brokenTextsFor, characteristicsOf, descriptionOf, sentencesOf, specificationsOf, standardsOf, textContext } from '../scripts/importar/contenido.mjs';
 import { emptyReport } from '../scripts/importar/transformar.mjs';
-import { hasPageCode, readText, repairText } from '../scripts/importar/texto.mjs';
+import { hasPageCode, readText, repairText, sellerVoice } from '../scripts/importar/texto.mjs';
 import { registryLeaks } from '../scripts/scan-dist.mjs';
 import { readJson } from './helpers.mjs';
 
@@ -295,6 +295,25 @@ test('la calidad que no se puede probar, el más vendido, el preferido y cualqui
   const rows = [{ name: 'Garantía', value: 'Dos años sintéticos' }, { name: 'Cobertura', value: 'Garantía sintética de dos años' }, { name: 'Peso', value: '200 g' }];
   assert.deepEqual(specificationsOf({ specs: rows }, {}, new Set(), table.context).specifications, [{ name: 'Peso', value: '200 g' }]);
   assert.deepEqual(dropped(table.report), ['especificación · voz del vendedor o frase de venta · 2']);
+});
+
+test('la alta calidad, el producto estrella, el top en ventas, el mejor precio, «pídelo ya», el producto más completo y lo que «garantiza» son frases de venta', () => {
+  const { report, context } = fresh();
+  const features = [
+    'Fibra sintética de alta calidad', 'El producto estrella de la línea sintética', 'Productos estrella para ensayos', 'Top en ventas de la línea sintética',
+    'Al mejor precio en ensayos', 'Los mejores precios sintéticos', '¡Pídelo ya para tus ensayos!', 'Pídela ya en talla sintética',
+    'El producto más completo para ensayos', 'La careta más completa de la línea sintética', 'El forro sintético garantiza un ajuste firme',
+    'Las costuras dobles garantizan hermeticidad sintética',
+    // Lo que no es una frase de venta: una calidad o un precio que no se elogian, un juego completo, una palabra que solo
+    // empieza igual.
+    'Calidad del aire sintético en ensayos', 'Precio unitario de la caja sintética', 'Juego completo de piezas sintéticas', 'Más completo que el modelo sintético anterior',
+    'Una estrella sintética en el visor', 'Talla grande para ensayos', 'Visor alto para la calidad del ensayo',
+  ];
+  const result = characteristicsOf({ features }, {}, undefined, context);
+  assert.deepEqual(result, ['Calidad del aire sintético en ensayos', 'Precio unitario de la caja sintética', 'Juego completo de piezas sintéticas',
+    'Más completo que el modelo sintético anterior', 'Una estrella sintética en el visor', 'Talla grande para ensayos', 'Visor alto para la calidad del ensayo']);
+  assert.deepEqual(dropped(report), ['característica · voz del vendedor o frase de venta · 12']);
+  for (const text of ['Garantiza un ajuste sintético', 'Lo garantizan las pruebas sintéticas', 'De ALTA CALIDAD sintética', 'PÍDELO YA']) assert.notEqual(sellerVoice(text), '', text);
 });
 
 test('un «<» o un «>» suelto al principio o al final de un texto es código de la página: el texto se deja fuera y se cuenta, sin recortarlo', () => {
