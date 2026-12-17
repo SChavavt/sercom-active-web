@@ -47,10 +47,12 @@ export const settings = {
   },
   // Unos productos van en otras categorías que las de su tabla: las botas, a calzado («Botas resistentes a temperaturas
   // abatidas»), y lo que su página dice para soldar, también a soldadura («para soldador», «ideal para trabajos en
-  // soldadura»).
+  // soldadura»). Las mangas van a manos, como en todas las marcas (la primera línea del resumen de cada una dice que es
+  // una manga), aunque la tienda las liste entre las prendas o la protección contra líquidos.
   productCategories: {
     'JYR-600ANHV': ['calzado'], 'SS-10A-K': ['alturas', 'soldadura'], 'WW-1100S6': ['ojos-y-cara', 'soldadura'],
     'JYR-CAM100': ['ropa', 'soldadura'], 'JYR-PAN100': ['ropa', 'soldadura'],
+    'AC-MGN518IN': ['manos'], 'AL-1300': ['manos'], 'AL-1301E': ['manos'], 'DD-1058': ['manos'], 'DD-1058BIO': ['manos'], 'JYR-1057': ['manos'],
   },
   acknowledged: [
     { check: 'codigo-distinto-del-titulo', max: 20, reason: 'Revisado: el código es el título de la página y el SKU de la tienda no se usa; el informe lista cada uno.' },

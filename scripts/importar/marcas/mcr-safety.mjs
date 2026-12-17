@@ -119,10 +119,12 @@ export const settings = {
     494700: ['ojos-y-cara'],
   },
   // La ropa para soldar va también a soldadura, como lo dice su título («Ropa para Soldadura», «Equipo de soldadura»), y
-  // los guantes para soldador («Guantes para Soldador»).
+  // los guantes para soldador («Guantes para Soldador»). Las mangas van a manos, como en todas las marcas (las piezas de
+  // su título dicen que son mangas), también la de mezclilla que la tienda lista en la vestimenta; las de soldar, a manos
+  // y a soldadura.
   productCategories: {
     39030: ['ropa', 'soldadura'], 39100: ['ropa', 'soldadura'], 39120: ['ropa', 'soldadura'], 39136: ['ropa', 'soldadura'], 39418: ['ropa', 'soldadura'],
-    432016: ['manos', 'soldadura'],
+    432016: ['manos', 'soldadura'], 39423: ['manos', 'soldadura'], 39818: ['manos'],
   },
   acknowledged: [
     { check: 'tablas-que-no-cuadran', max: 128, reason: 'Revisado: cada par señalado es una fila «Features» cuyo valor es una etiqueta que también es el nombre de otra fila («TAA Compliant», «Z87+»…); la tabla no está corrida, y esas filas en inglés no se publican.' },

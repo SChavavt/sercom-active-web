@@ -324,11 +324,16 @@ export const settings = {
     [`${PAGE}Protecci%C3%B3n-Contra-Ca%C3%ADdas/Accesorios/Accesorios/p/000230000200002001?locale=es`]: 'Accesorios y complementos para equipo de protección personal para trabajo en alturas',
   },
   // Lo que es para soldar va también a soldadura, como lo dicen su título y su texto («para soldadura», «Soldador»,
-  // «Ideales para soldadura por gas»).
+  // «Ideales para soldadura por gas»): también el lente que ofrece una mica de tono 5 para soldar, el filtro que su
+  // página dice hecho para ir bajo la careta de soldador (y la soldadura entre sus aplicaciones), y los accesorios de la
+  // máscara 3S, que incluyen un adaptador para soldadura.
   productCategories: {
     [`${PAGE}Protecci%C3%B3n-Contra-Ca%C3%ADdas/Arneses-de-cuerpo-completo/Arn%C3%A9s-de-cuerpo-entero-para-soldadura-V-FORM%C2%AE/p/000200010400001021?locale=es`]: ['alturas', 'soldadura'],
     [`${PAGE}Protecci%C3%B3n-Contra-Ca%C3%ADdas/L%C3%ADneas-de-vida-con-absorbedor-de-impacto/L%C3%ADneas-de-Vida-Soldador-V-SERIES/p/000230000200004004?locale=es`]: ['alturas', 'soldadura'],
     [`${PAGE}Protecci%C3%B3n-facial/Visores/Soldadura%2C-cortado-y-aplicaciones-de-soldadura-fuerte/p/000060007000001250?locale=es`]: ['ojos-y-cara', 'soldadura'],
+    [`${PAGE}Protecci%C3%B3n-visual/Gafas-de-seguridad/Lente-de-Seguridad-Clearview/p/000030000500001478?locale=es`]: ['ojos-y-cara', 'soldadura'],
+    [`${PAGE}Respiradores-Purificadores-de-Aire/Filtros-y-cartuchos/Flexi-Filter%C2%AE-para-L%C3%ADnea-Advantage/p/000100001000001241?locale=es`]: ['respiratoria', 'soldadura'],
+    [`${PAGE}Respiradores-Purificadores-de-Aire/Accesorios-para-m%C3%A1scaras/Accesorios-para-m%C3%A1scara-3S-/p/000010001800002002?locale=es`]: ['respiratoria', 'soldadura'],
   },
   categories: {
     // Las familias de equipo de protección personal.

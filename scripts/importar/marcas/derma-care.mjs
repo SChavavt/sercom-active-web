@@ -50,10 +50,12 @@ export const settings = {
   },
   // Unos productos van en otras categorías que las de su tabla: la polaina es ropa («Polaina de Carnaza»), y lo que su
   // página dice para soldar va también a soldadura («para soldadura», «ideales para soldadores», «guante de soldador»,
-  // «trabajos de soldadura», «procesos de corte y soldadura»).
+  // «trabajos de soldadura», «procesos de corte y soldadura»). Las mangas van a manos, como en todas las marcas (su título
+  // dice que son una manga), aunque la tienda las liste entre los impermeables, las cofias o la mezclilla.
   productCategories: {
     '93-106': ['ropa'], '93-850': ['manos', 'soldadura'], '99-814': ['manos', 'soldadura'], '99-820': ['manos', 'soldadura'], '93-791': ['manos', 'soldadura'],
     '93-101': ['ropa', 'soldadura'], 'ME-6000': ['ropa', 'soldadura'], 'ME-9710': ['ropa', 'soldadura'],
+    'I-1850': ['manos'], 'I-1860': ['manos'], 'LK-MT850': ['manos'], 'ME-1850': ['manos'],
   },
   acknowledged: [
     { check: 'resumen-cortado', max: 249, reason: 'La tienda corta el resumen con «…»; la descripción sale del primer párrafo de la descripción y el resumen no se usa.' },
