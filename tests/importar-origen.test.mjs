@@ -143,6 +143,10 @@ test('una especificación se prueba como par: su nombre y su valor son de la mis
   const swapped = run([table], item => ({ ...item, specs: [{ name: 'Material', value: 'Gris de prueba' }, { name: 'Color', value: 'Fibra sintética' }] }));
   assert.match(swapped.stops.join('\n'), /la especificación «Material» \(su nombre y su valor de una misma fila\) de golden-eagle-sin-100 .*«Material: Gris de prueba»/);
   assert.match(swapped.stops.join('\n'), /«Color: Fibra sintética»/);
+  // El nombre y el valor enteros de una misma fila: no basta otra fila que los lleve dentro.
+  const longer = row({ specs: [{ name: 'Material', value: 'Gris de prueba' }, { name: 'Color', value: 'Fibra sintética' }, { name: 'Material extra', value: 'Fibra sintética gruesa' }] });
+  const inside = run([longer], item => ({ ...item, specs: [{ name: 'Material', value: 'Fibra sintética' }] }));
+  assert.match(inside.stops.join('\n'), /la especificación «Material» \(su nombre y su valor de una misma fila\) de golden-eagle-sin-100 .*«Material: Fibra sintética»/);
 });
 
 test('una variante se prueba como par: su etiqueta y su código son de la misma opción de la página', () => {
@@ -155,6 +159,11 @@ test('una variante se prueba como par: su etiqueta y su código son de la misma 
   assert.deepEqual(run([options], undefined, dictionary).stops, []);
   const moved = run([options], item => ({ ...item, variants: [{ label: 'Chica sintética', code: 'SIN-100-GR' }] }), dictionary);
   assert.match(moved.stops.join('\n'), /«Chica · SIN-100-GR»/);
+  // La etiqueta entera de la opción de su código: otra etiqueta que está dentro de ella no es la suya.
+  const sizes = row({ variants: [{ label: 'Extra Grande', code: 'SIN-100-XG' }, { label: 'Grande', code: 'SIN-100-G' }] });
+  assert.deepEqual(run([sizes]).stops, []);
+  const shorter = run([sizes], item => ({ ...item, variants: [{ label: 'Grande', code: 'SIN-100-XG' }] }));
+  assert.match(shorter.stops.join('\n'), /la variante 1 \(su etiqueta y su código de una misma opción\) de golden-eagle-sin-100 .*«Grande · SIN-100-XG»/);
 });
 
 test('un lector que escribe una norma que la página no tiene detiene la importación', () => {
@@ -202,6 +211,9 @@ test('nada más se excusa', () => {
   assert.deepEqual(failures({ variants: [{ id: 'x', label: 'Naranja', manufacturerCode: 'SIN-100-A' }] }, { variantLabels: {} }), ['la variante 1: Naranja']);
   assert.deepEqual(failures({ documents: [{ label: 'Ficha técnica del fabricante: Manual inventado (PDF)', url: `${SITE}/fichas/manual.pdf` }] }), ['el documento 1: Ficha técnica del fabricante: Manual inventado (PDF)']);
   assert.deepEqual(failures({ documents: [{ label: 'Manual sintético', url: `${SITE}/fichas/manual.pdf` }] }), ['el documento 1: Manual sintético']);
+  // El nombre publicado de un documento va entero (o sin su «.pdf»), y el código de una variante es el de una opción.
+  assert.deepEqual(failures({ documents: [{ label: 'Ficha técnica del fabricante: Manual (PDF)', url: `${SITE}/fichas/manual.pdf` }] }), ['el documento 1: Ficha técnica del fabricante: Manual (PDF)']);
+  assert.deepEqual(failures({ variants: [{ id: 'x', label: 'SIN-100', manufacturerCode: 'SIN-100' }] }), ['el código de la variante 1: SIN-100']);
   assert.deepEqual(failures({ documents: [{ label: 'Manual sintético', url: `${SITE}/fichas/manual.pdf` }] }, { documentLabels: undefined, documentLabelsAsPublished: true }), []);
   assert.deepEqual(failures({ documents: [{ label: PRODUCT_PAGE_LABEL, url: `${SITE}/fichas/manual.pdf` }] }), [`el documento 1: ${PRODUCT_PAGE_LABEL}`]);
   assert.deepEqual(failures({ image: { file: 'golden-eagle-sin-100.webp', alt: 'Foto de un guante', sourceUrl: URL, usageConfirmed: true } }), ['el texto alternativo de la foto: Foto de un guante']);
@@ -218,4 +230,93 @@ test('el sustantivo de un producto en la configuración (nouns) vale solo si est
   assert.deepEqual(failures({ name: 'Manga SIN-100' }, { nouns: { [URL]: 'Manga' } }), ['el nombre: Manga SIN-100']);
   // El sustantivo de otro producto no se excusa en este.
   assert.deepEqual(failures({ name: 'Manga SIN-100' }, { nouns: { 'SIN-200': 'Manga' } }), ['el nombre: Manga SIN-100']);
+});
+
+test('un texto que cruza dos párrafos termina al final de uno o donde la página termina una frase, nunca en el punto de una cifra', () => {
+  const paragraphs = row({ summary: '', description: ['Soporta una carga sintética de', '3.5 toneladas en uso continuo de ensayo. Segunda frase sintética.'] });
+  assert.deepEqual(run([paragraphs]).stops, []);
+  // Hasta el final de una frase de la página (el punto seguido de un espacio) o hasta el final del párrafo: pasa.
+  for (const text of ['Soporta una carga sintética de 3.5 toneladas en uso continuo de ensayo.', 'Soporta una carga sintética de 3.5 toneladas en uso continuo de ensayo. Segunda frase sintética.']) {
+    assert.deepEqual(run([paragraphs], item => ({ ...item, features: [text] })).stops, [], text);
+  }
+  // En el punto de «3.5»: no es el final de una frase.
+  const cut = run([paragraphs], item => ({ ...item, features: ['Soporta una carga sintética de 3.'] }));
+  assert.match(cut.stops.join('\n'), /la característica 1 de golden-eagle-sin-100 .*«Soporta una carga sintética de 3\.»/);
+  // Ni en el punto de una abreviatura sin espacio después.
+  const abbreviation = run([row({ summary: '', description: ['Gancho sintético de', 'acero No.5 para ensayo de carga.'] })], item => ({ ...item, features: ['Gancho sintético de acero No.'] }));
+  assert.match(abbreviation.stops.join('\n'), /«Gancho sintético de acero No\.»/);
+});
+
+test('un texto que empieza a media línea y cruza a la siguiente detiene la importación: empieza donde empieza un párrafo o una línea', () => {
+  const paragraphs = row({ summary: '', description: ['Soporta una carga sintética de', '3.5 toneladas en uso continuo de ensayo.'] });
+  const middle = run([paragraphs], item => ({ ...item, features: ['carga sintética de 3.5 toneladas en uso continuo de ensayo.'] }));
+  assert.match(middle.stops.join('\n'), /la característica 1 de golden-eagle-sin-100 .*«carga sintética de 3\.5 toneladas en uso continuo de ensayo\.»/);
+  // Lo mismo con las líneas de las características.
+  const lines = run([row({ features: ['Línea sintética uno no apta', 'para cortes fuertes en ensayo'] })], item => ({ ...item, features: ['uno no apta para cortes fuertes en ensayo'] }));
+  assert.match(lines.stops.join('\n'), /«uno no apta para cortes fuertes en ensayo»/);
+  // Un texto que empieza a media línea y que, medido desde el principio de la primera, terminaría justo al final de una
+  // línea: solo la prueba de dónde empieza lo detiene.
+  const sameLength = run([row({ features: ['Gris oscuro sintético', 'para ensayo de carga', 'fin.'] })], item => ({ ...item, features: ['oscuro sintético para ensayo de carga fin.'] }));
+  assert.match(sameLength.stops.join('\n'), /«oscuro sintético para ensayo de carga fin\.»/);
+});
+
+test('cada línea del resumen es una pieza: un texto unido empieza donde empieza una línea y termina al final de una o donde termina una frase', () => {
+  const summary = row({ summary: 'Primera frase sintética de la prueba.\nNo usar en ensayo con chispa.\nApto para frío sintético.', features: [] });
+  // La descripción: las frases del principio del resumen, de una línea a la siguiente.
+  const plain = run([summary]);
+  assert.deepEqual(plain.stops, []);
+  assert.equal(plain.records[0].description, 'Primera frase sintética de la prueba. No usar en ensayo con chispa. Apto para frío sintético.');
+  // Líneas enteras y seguidas: pasa.
+  assert.deepEqual(run([summary], item => ({ ...item, features: ['No usar en ensayo con chispa. Apto para frío sintético.'] })).stops, []);
+  // El final de una línea y el principio de la siguiente: se detiene.
+  const stitched = run([summary], item => ({ ...item, features: ['con chispa. Apto para frío sintético.'] }));
+  assert.match(stitched.stops.join('\n'), /la característica 1 de golden-eagle-sin-100 .*«con chispa\. Apto para frío sintético\.»/);
+  // Una línea entera y el principio de otra, sin llegar al final de una frase: se detiene.
+  const half = run([summary], item => ({ ...item, features: ['No usar en ensayo con chispa. Apto para'] }));
+  assert.match(half.stops.join('\n'), /«No usar en ensayo con chispa\. Apto para»/);
+  // Una línea que la página partió a media frase sigue en la siguiente.
+  const wrapped = run([row({ summary: 'Guante sintético de fibra gris\nde prueba para ensayos. Otra frase sintética.', features: [] })]);
+  assert.deepEqual(wrapped.stops, []);
+  assert.equal(wrapped.records[0].description, 'Guante sintético de fibra gris de prueba para ensayos. Otra frase sintética.');
+});
+
+test('un texto es una pieza entera, frases enteras de una pieza o el campo entero después de «:»; un corte dentro de una pieza detiene la importación', () => {
+  const page = row({
+    summary: 'Primera frase sintética de la prueba.\nNo usar en ensayo con chispa.\nApto para frío sintético.',
+    features: ['Línea sintética uno de ensayo. Segunda frase de la línea.', 'Aplicación: No apta para taller sintético'],
+    specs: [{ name: 'Uso', value: 'No apto para soldadura sintética' }, { name: 'Color', value: 'Gris de prueba' }],
+    variants: [{ label: 'Extra Grande', code: 'SIN-100-XG' }, { label: 'Chica', code: 'SIN-100-CH' }],
+  });
+  assert.deepEqual(run([page]).stops, []);
+  // Pasan: una frase entera de una pieza, el campo entero después de «:».
+  for (const text of ['Segunda frase de la línea.', 'Línea sintética uno de ensayo.', 'No apta para taller sintético']) {
+    assert.deepEqual(run([page], item => ({ ...item, features: [text] })).stops, [], text);
+  }
+  const stops = reader => run([page], reader).stops.join('\n');
+  // El valor de una fila sin su primera palabra.
+  assert.match(stops(item => ({ ...item, specs: [{ name: 'Uso', value: 'apto para soldadura sintética' }, item.specs[1]] })),
+    /el valor de la especificación «Uso» de golden-eagle-sin-100 .*«apto para soldadura sintética»/);
+  // El nombre de una fila cortado.
+  assert.match(stops(item => ({ ...item, specs: [{ name: 'Us', value: 'No apto para soldadura sintética' }] })), /el nombre de la especificación «Us»/);
+  // La etiqueta de una variante cortada, con su código.
+  assert.match(stops(item => ({ ...item, variants: [{ label: 'Grande', code: 'SIN-100-XG' }, item.variants[1]] })), /la variante 1 de golden-eagle-sin-100 .*«Grande»/);
+  // El principio de una línea, cortado antes de su final.
+  assert.match(stops(item => ({ ...item, features: ['Línea sintética uno'] })), /la característica 1 de golden-eagle-sin-100 .*«Línea sintética uno»/);
+  // Una línea del resumen sin su «No».
+  assert.match(stops(item => ({ ...item, features: ['usar en ensayo con chispa.'] })), /«usar en ensayo con chispa\.»/);
+  // El campo después de «:», sin su principio, o con lo de antes del «:» cortado.
+  assert.match(stops(item => ({ ...item, features: ['apta para taller sintético'] })), /«apta para taller sintético»/);
+  assert.match(stops(item => ({ ...item, features: ['ción: No apta para taller sintético'] })), /«ción: No apta para taller sintético»/);
+  // Un código de la página cortado.
+  assert.match(stops(item => ({ ...item, codes: [{ label: 'Código', value: 'SIN-10' }] })), /el código de golden-eagle-sin-10 .*«SIN-10»/);
+});
+
+test('una norma es una designación entera de la página o un elemento entero de una fila de normas, partida en sus comas', () => {
+  const norms = row({ norms: ['NORMA-SINTÉTICA 100'], specs: [{ name: 'Norma', value: 'NORMA-SINTÉTICA 200, NORMA-SINTÉTICA 300' }] });
+  const extra = { normSpecs: ['Norma'] };
+  const result = run([norms], undefined, extra);
+  assert.deepEqual(result.stops, []);
+  assert.deepEqual(result.records[0].standards.map(standard => standard.text), ['NORMA-SINTÉTICA 100', 'NORMA-SINTÉTICA 200', 'NORMA-SINTÉTICA 300']);
+  const cut = run([norms], item => ({ ...item, norms: ['NORMA-SINTÉTICA 10'] }), extra);
+  assert.match(cut.stops.join('\n'), /la norma 1 de golden-eagle-sin-100 .*«NORMA-SINTÉTICA 10»/);
 });

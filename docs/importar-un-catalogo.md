@@ -194,18 +194,30 @@ en la página bajada. El lector recibe una copia de la fila; la prueba usa la fi
 **Qué lee la prueba de origen.** Solo las claves de la fila que guardan el texto de la página: `title`, `codes` (sus
 etiquetas y sus valores), `breadcrumbs`, `categories`, `summary`, `description`, `features`, `specs` (sus nombres y sus
 valores), `variants` (sus etiquetas y sus códigos), `norms`, `packaging` y las etiquetas de `documents`. Nunca lo que
-escribió el programa de descarga (`notes`, `raw`, `url`, `fetchedAt`, `brandId`, `lang`, `status`) ni las fotos. Cada
-texto de una ficha tiene que estar dentro de una sola pieza de una sola clave: una fila de la tabla, una norma, el
-resumen, un párrafo de la descripción, una línea de las características, una etiqueta. La única unión que admite:
-párrafos o líneas seguidos de `description` o de `features` que la página partió a media frase (el que se cruza no
-termina en un punto, un signo de cierre de exclamación o de interrogación), unidos con un espacio, y solo si el texto
-empieza donde empieza uno y termina donde termina otro o donde termina una frase. Un texto que pega dos párrafos que
-terminan su frase, el final de un párrafo con el principio del siguiente, o dos claves (el final
-del resumen y el principio de la descripción, el título y la etiqueta del código, una característica y el nombre de una
-fila), detiene la importación. Dos textos se prueban como par: una especificación (su nombre y su valor tienen que ser
-de una misma fila de la tabla, no el nombre de una y el valor de otra) y una variante con código (su etiqueta y su
-código tienen que ser de una misma opción: la etiqueta publicada en la opción de ese código, la que el diccionario da
-para esa etiqueta, o el código mismo).
+escribió el programa de descarga (`notes`, `raw`, `url`, `fetchedAt`, `brandId`, `lang`, `status`) ni las fotos. La
+página son piezas: una fila de la tabla, una norma, cada línea del resumen, cada párrafo de la descripción, cada línea
+de las características, una etiqueta. Un texto de una ficha es, y nada más:
+
+- una pieza entera;
+- frases enteras y seguidas de una pieza: empieza donde empieza la pieza o una frase y termina donde termina la pieza o
+  una frase. Una frase termina en «.», «!» o «?» seguido de un espacio: el punto de «3.5» o el de «No.5» no termina
+  nada;
+- el campo entero de una pieza después de su «:» («Uso: No apto para soldar» da «No apto para soldar», entero);
+- una norma: también un elemento entero de una fila de normas de la configuración (`normSpecs`), partida en sus comas;
+- líneas o párrafos seguidos de `summary`, `description` o `features`, unidos con un espacio: el texto empieza donde
+  empieza uno y termina donde termina otro o donde la página termina una frase (nunca en el punto de una cifra). Las
+  líneas del resumen son un solo texto que la página parte en líneas y se unen siempre; dos párrafos de la descripción o
+  dos líneas de las características, solo donde la página partió una frase (el que se cruza no termina en un punto, un
+  signo de cierre de exclamación o de interrogación).
+
+Cualquier otro corte detiene la importación: el final de una línea con el principio de la siguiente, un texto que
+empieza a media frase o que termina a media frase («apto para soldar» de «No apto para soldar»), dos párrafos que
+terminan su frase pegados, o dos claves (el final del resumen y el principio de la descripción, el título y la etiqueta
+del código, una característica y el nombre de una fila). Dos textos se prueban como par: una especificación (su nombre
+y su valor son el nombre y el valor enteros de una misma fila de la tabla, no el nombre de una y el valor de otra, ni un
+pedazo de la celda) y una variante con código (su código es el código entero de una opción, y su etiqueta es la
+etiqueta entera de esa misma opción, la que el diccionario da para esa etiqueta, o el código mismo: «Grande» no es la
+etiqueta de la opción «Extra Grande»).
 
 Lo único que se excusa, y nada más:
 
@@ -215,8 +227,9 @@ Lo único que se excusa, y nada más:
   `nouns`: este último vale solo si está en su página, sin distinguir mayúsculas;
 - la etiqueta de una variante que da el diccionario (`variantLabels`), un código usado como etiqueta y una etiqueta
   repetida con su código entre paréntesis;
-- las etiquetas de documentos de la configuración (`documentLabels`, con el nombre publicado del documento o, sin él,
-  el nombre del archivo de su dirección) y las publicadas, si la configuración las admite (`documentLabelsAsPublished`);
+- las etiquetas de documentos de la configuración (`documentLabels`, con el nombre publicado del documento, entero o
+  sin su «.pdf», o, sin él, el nombre del archivo de su dirección) y las publicadas, enteras, si la configuración las
+  admite (`documentLabelsAsPublished`);
 - la etiqueta de la página del producto, con la dirección de esa misma página;
 - el texto alternativo de la foto, que es el nombre (o su principio).
 
