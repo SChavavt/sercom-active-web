@@ -906,3 +906,129 @@ test('una entrada de withoutPhoto que nombra solo una ficha conservada de antes,
     await removeTree(root);
   }
 });
+
+// Una ficha de esta vez que iba a quitar una ficha publicada y que al final no se escribe no quita nada: la de su misma
+// página con otro código, o la de otra página con su mismo nombre, se conserva.
+const KEPT_GONE = 'ya no aparece en lo bajado';
+
+test('una página publicada que vuelve vacía y con otro código conserva su ficha de antes con su foto; la nueva se retiene y nada se cuenta como reemplazado', async () => {
+  const { root, folder, rows } = await project(4);
+  try {
+    assert.equal((await run(root, folder)).ok, true);
+    const before = await snapshot(root);
+    // 3 vuelve con otro código y sin ningún dato; 2, con otro código y solo una foto que la configuración dice de relleno.
+    const other = (item, code) => ({ ...item, codes: [{ label: 'Código', value: code }] });
+    await writeRows(folder, [rows[0], { ...other(emptied(rows[1]), 'SIN-2X'), images: rows[1].images }, other(emptied(rows[2]), 'SIN-3X'), rows[3]]);
+    const fills = { module: module({ placeholderPhotos: [rows[1].images[0].url] }) };
+    const result = await run(root, folder, fills);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const text = await readFile(join(root, FILE), 'utf8');
+    assert.deepEqual(JSON.parse(text).products.map(product => product.id), [1, 2, 3, 4].map(n => `golden-eagle-sin-${n}`));
+    // 3: byte por byte, con su foto.
+    assert.equal(recordText(text, 'golden-eagle-sin-3'), recordText(before[FILE], 'golden-eagle-sin-3'));
+    assert.equal((await readFile(join(root, PHOTOS, 'golden-eagle-sin-3.webp'))).toString('base64'), before[`${PHOTOS}/golden-eagle-sin-3.webp`]);
+    // 2: la de antes, sin la foto: la que su página publica esta vez es de relleno.
+    const { image: _image, ...without } = JSON.parse(recordText(before[FILE], 'golden-eagle-sin-2'));
+    assert.equal(recordText(text, 'golden-eagle-sin-2'), JSON.stringify(without));
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-2.webp')), false);
+    for (const id of ['golden-eagle-sin-2x', 'golden-eagle-sin-3x']) assert.equal(existsSync(join(root, PHOTOS, `${id}.webp`)), false, id);
+    assert.deepEqual(result.report.held.map(entry => [entry.url, entry.reason]).sort(), [[rows[1].url, NO_DATA], [rows[2].url, NO_DATA]]);
+    assert.deepEqual(result.report.kept.map(entry => [entry.id, entry.reason]).sort(), [2, 3].map(n => [`golden-eagle-sin-${n}`, EMPTY_DOWNLOAD]));
+    assert.deepEqual(result.report.replaced, []);
+    assert.ok(result.lines.includes('Fichas escritas: 4 (con foto: 3; conservadas de antes: 2; reemplazadas: 0; retiradas: 0).'), result.lines.join('\n'));
+    const report = await readFile(join(root, REPORT), 'utf8');
+    assert.doesNotMatch(report, /## Reemplazadas/);
+    assert.match(report, /- Guante sintético 3 SIN-3 \(golden-eagle-sin-3, [^)]*\) — la descarga no trajo datos del producto\n/);
+    assert.deepEqual((await validateProject(root)).errors, []);
+    // La corrida siguiente, con la misma descarga y la misma configuración, no cambia nada.
+    assert.deepEqual((await run(root, folder, fills)).written, []);
+    // Cuando la página vuelve con datos y el código nuevo, la ficha nueva sí reemplaza a la de antes.
+    await writeRows(folder, [rows[0], rows[1], other(rows[2], 'SIN-3X'), rows[3]]);
+    const back = await run(root, folder);
+    assert.equal(back.ok, true, back.lines.join('\n'));
+    assert.deepEqual(back.report.replaced.map(entry => [entry.id, entry.by]), [['golden-eagle-sin-3', 'golden-eagle-sin-3x']]);
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-3.webp')), false);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('una ficha publicada cuyo nombre lleva un producto de otra página se conserva si ese producto no se escribe: vacío o rechazado por el validador', async () => {
+  const { root, folder, rows } = await project(4);
+  try {
+    // El título de 2 lleva su código y el de 9: el producto 9, en otra página, puede tener el mismo nombre.
+    const shared = 'Guante sintético SIN-2 SIN-9';
+    const nine = { ...row(9), title: shared, images: rows[3].images };
+    await writeRows(folder, [rows[0], { ...rows[1], title: shared }, rows[2], rows[3]]);
+    assert.equal((await run(root, folder)).ok, true);
+    const before = await snapshot(root);
+    assert.match(before[FILE], new RegExp(`"name": "${shared}"`));
+    // La página de 2 ya no está, y la de 9 llega vacía (primero) o con una dirección que el validador rechaza (después).
+    for (const [label, nueve, reason] of [['vacía', emptied(nine), NO_DATA], ['rechazada', rejected(nine), 'el validador del catálogo la rechaza']]) {
+      await writeRows(folder, [rows[0], rows[2], rows[3], nueve]);
+      const result = await run(root, folder);
+      assert.equal(result.ok, true, `${label}: ${result.lines.join('\n')}`);
+      const text = await readFile(join(root, FILE), 'utf8');
+      assert.deepEqual(JSON.parse(text).products.map(product => product.id), [1, 2, 3, 4].map(n => `golden-eagle-sin-${n}`), label);
+      assert.equal(recordText(text, 'golden-eagle-sin-2'), recordText(before[FILE], 'golden-eagle-sin-2'), label);
+      assert.equal((await readFile(join(root, PHOTOS, 'golden-eagle-sin-2.webp'))).toString('base64'), before[`${PHOTOS}/golden-eagle-sin-2.webp`], label);
+      assert.deepEqual(result.report.held.map(entry => [entry.url, entry.reason.split(':')[0]]), [[nueve.url, reason]], label);
+      assert.deepEqual(result.report.kept.map(entry => [entry.id, entry.reason]), [['golden-eagle-sin-2', KEPT_GONE]], label);
+      assert.ok(result.lines.includes('Fichas escritas: 4 (con foto: 4; conservadas de antes: 1; reemplazadas: 0; retiradas: 0).'), `${label}: ${result.lines.join('\n')}`);
+      assert.deepEqual((await validateProject(root)).errors, [], label);
+    }
+    // Cuando el producto 9 sí se escribe, la ficha de antes con su nombre se quita, como antes, y el informe lo dice.
+    await writeRows(folder, [rows[0], rows[2], rows[3], nine]);
+    const written = await run(root, folder);
+    assert.equal(written.ok, true, written.lines.join('\n'));
+    assert.deepEqual(JSON.parse(await readFile(join(root, FILE), 'utf8')).products.map(product => product.id), [1, 3, 4, 9].map(n => `golden-eagle-sin-${n}`));
+    assert.deepEqual(written.report.held.map(entry => entry.reason), ['la ficha de antes (golden-eagle-sin-2) tiene el nombre de un producto de esta vez; se quita la de antes']);
+    assert.deepEqual(written.report.kept, []);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('una ficha publicada cuya página no respondió y cuyo nombre lleva un producto vacío de otra página se conserva, dicha una vez con su página', async () => {
+  // 21 productos: una página de 21 que no responde queda bajo el tope de la revisión de lo bajado.
+  const { root, folder, rows } = await project(21);
+  try {
+    const shared = 'Guante sintético SIN-2 SIN-22';
+    const others = rows.filter((_, index) => index !== 1);
+    await writeRows(folder, [{ ...rows[1], title: shared }, ...others]);
+    assert.equal((await run(root, folder)).ok, true);
+    const before = await snapshot(root);
+    await writeRows(folder, [{ ...rows[1], title: shared, status: 500 }, ...others, emptied({ ...row(22), title: shared })]);
+    const result = await run(root, folder);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    assert.equal(recordText(await readFile(join(root, FILE), 'utf8'), 'golden-eagle-sin-2'), recordText(before[FILE], 'golden-eagle-sin-2'));
+    assert.ok(existsSync(join(root, PHOTOS, 'golden-eagle-sin-2.webp')));
+    assert.deepEqual(result.report.failedPages.map(page => [page.url, page.kept]), [[rows[1].url, 'golden-eagle-sin-2']]);
+    assert.deepEqual(result.report.kept, []);
+    assert.deepEqual(result.report.held.map(entry => [entry.url, entry.reason]), [[row(22).url, NO_DATA]]);
+    assert.ok(result.lines.includes('Fichas escritas: 21 (con foto: 21; conservadas de antes: 1; reemplazadas: 0; retiradas: 0).'), result.lines.join('\n'));
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('una ficha de antes que vuelve porque su página llegó vacía con otro código sigue lo que la configuración decide: retirada, sin foto, y contada entre las retiradas', async () => {
+  const { root, folder, rows } = await project(3);
+  try {
+    assert.equal((await run(root, folder)).ok, true);
+    await writeRows(folder, [rows[0], rows[1], { ...emptied(rows[2]), codes: [{ label: 'Código', value: 'SIN-3X' }] }]);
+    const retire = { module: module({ retired: [{ model: 'SIN-3', reason: 'El negocio dejó de ofrecer el guante sintético.' }] }) };
+    const result = await run(root, folder, retire);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const record = JSON.parse(recordText(await readFile(join(root, FILE), 'utf8'), 'golden-eagle-sin-3'));
+    assert.equal(record.status, 'retired');
+    assert.equal(record.image, undefined);
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-3.webp')), false);
+    assert.deepEqual(result.report.retired, ['golden-eagle-sin-3']);
+    assert.deepEqual(result.report.retiredWithoutRecord, []);
+    assert.ok(result.lines.includes('Fichas escritas: 3 (con foto: 2; conservadas de antes: 1; reemplazadas: 0; retiradas: 1).'), result.lines.join('\n'));
+    assert.deepEqual((await validateProject(root)).errors, []);
+  } finally {
+    await removeTree(root);
+  }
+});

@@ -133,12 +133,13 @@ Cada página termina de una de estas formas, y el informe las cuenta:
   categoría del sitio, un id demasiado largo, el validador del catálogo la rechaza (el motivo lleva su mensaje), o su
   página no da nada del producto: ni foto, ni descripción, ni
   características, ni especificaciones, y el motivo dice «la página no publica datos del producto»; esto último solo a
-  un producto nuevo: si el archivo de la marca ya tiene su ficha, se conserva la de antes, como dice «Volver a correr»,
-  y la foto que la página publica y `withoutPhoto` quita cuenta como dato). Cada retenida es
+  un producto nuevo: si el archivo de la marca ya tiene su ficha, también con otro código en la misma página, se
+  conserva la de antes, como dice «Volver a correr», y la foto que la página publica y `withoutPhoto` quita cuenta como
+  dato). Cada retenida es
   una decisión que alguien tiene que tomar; la que no tiene categoría del sitio dice también lo que impide su nombre,
   si algo lo impide («…; y el fabricante no publica un nombre»). Si el archivo de la marca ya tenía ese producto, su
   ficha de antes se conserva mientras tanto, salvo cuando lo retiene la configuración (`hold`) o un producto de esta
-  vez de otra página lleva su nombre, como dice «Volver a correr»;
+  vez de otra página que sí se escribe lleva su nombre, como dice «Volver a correr»;
 - **sin leer**: la página no respondió 200, o es de otra marca del mismo sitio (`only`).
 
 Lo que se toma de cada página:
@@ -517,13 +518,16 @@ texto ya no sería el del fabricante. Si hace falta ese producto con otras palab
   y el informe la cuenta entre las conservadas con el motivo «la descarga no trajo datos del producto». La foto es la
   excepción cuando la que su página publica esta vez es de relleno (`placeholderPhotos`, por su dirección, por el
   sha256 declarado o por el de sus bytes): una foto de relleno no es un dato del producto, así que la ficha de antes se
-  conserva sin foto y su archivo se quita, como hace `withoutPhoto`. Una descarga fallida, vacía o rechazada nunca
-  borra un producto publicado. Lo que esta vez se dejó fuera a propósito no se conserva: la configuración la deja fuera
-  (`skip`) o la retiene (`hold`), es de otra marca del mismo sitio (`only`), quedó fuera de las diez categorías, una
-  ficha escrita a mano la tiene, o un producto de esta vez de otra página lleva su nombre (el informe lo dice entre
-  las retenidas: «se quita la de antes»).
-- Una página da un solo producto: si su página da esta vez otra ficha (el fabricante cambió el código), la de antes se
-  quita, no queda al lado, y el informe la lista en las reemplazadas.
+  conserva sin foto y su archivo se quita, como hace `withoutPhoto`. Lo mismo si la página vuelve vacía y con otro código: la ficha nueva se retiene («la página no publica datos del
+  producto») y la de antes se conserva, con el motivo «la descarga no trajo datos del producto» y sin la foto de
+  relleno, y no se cuenta entre las reemplazadas. Una descarga fallida, vacía o rechazada nunca borra un producto
+  publicado. Lo que esta vez se dejó fuera a propósito no se conserva: la configuración la deja fuera (`skip`) o la
+  retiene (`hold`), es de otra marca del mismo sitio (`only`), quedó fuera de las diez categorías, una ficha escrita a
+  mano la tiene, o un producto de esta vez de otra página que sí se escribe lleva su nombre (el informe lo dice entre
+  las retenidas: «se quita la de antes»). Si ese producto no se escribe (su página no trae datos o el validador lo
+  rechaza), la de antes se conserva con su propio motivo.
+- Una página da un solo producto: si su página da esta vez otra ficha (el fabricante cambió el código) y esa ficha se
+  escribe, la de antes se quita, no queda al lado, y el informe la lista en las reemplazadas.
 - Y una ficha es de una sola página: si una ficha de esta vez tiene el id de una de antes que venía de otra página (dos
   páginas cambiaron de código, o la configuración da a una página el código de otra), la orden se detiene, nombra las
   dos páginas y no escribe nada. Si es el mismo producto en otra dirección, se quita la ficha de antes del archivo de la

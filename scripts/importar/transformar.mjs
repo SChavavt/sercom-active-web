@@ -21,8 +21,10 @@
 // estaba: una descarga fallida, vacía o rechazada nunca borra un producto. Por lo mismo, una ficha de antes cuya página
 // esta vez no trae foto, descripción, características ni especificaciones no se retiene: la orden conserva la de antes,
 // con su foto, y el informe la cuenta entre las conservadas (`EMPTY_DOWNLOAD`); si la foto que la página publica es
-// de relleno (`placeholderPhotos`), la de antes se conserva sin foto. `withoutPhoto` quita la foto también de una ficha
-// conservada: nunca quita el producto.
+// de relleno (`placeholderPhotos`), la de antes se conserva sin foto. Y una ficha de esta vez que iba a quitar una de
+// antes (la de su misma página con otro código, o la de otra página con su mismo nombre) y que no se escribe (el
+// validador la rechaza o su página no trae datos) no quita nada: la de antes se conserva (`restoreDisplaced`).
+// `withoutPhoto` quita la foto también de una ficha conservada: nunca quita el producto.
 import { normalizeText } from '../../src/lib/text.mjs';
 import { IMPORTED_FOLDER } from '../../src/lib/catalog-merge.mjs';
 import { MAX_ID_LENGTH, validateCatalog } from '../../src/lib/catalog-policy.mjs';
@@ -97,6 +99,58 @@ function saleUnitOf(ids, saleUnits) {
   return units.size === 1 ? [...units][0] : undefined;
 }
 
+/** ¿La configuración retira esta ficha (`retired`), por su id o por su código? */
+export function retiredBy(settings) {
+  const models = new Set(listOf(settings?.retired).filter(entry => entry.model !== undefined).map(entry => modelKey(entry.model)));
+  const ids = new Set(listOf(settings?.retired).filter(entry => entry.id !== undefined).map(entry => entry.id));
+  return record => ids.has(record.id) || (record.model !== undefined && models.has(modelKey(record.model)));
+}
+
+/**
+ * Una ficha de antes que se conserva queda como estaba, salvo lo que la configuración decide de ella: retirada (sin
+ * foto), o sin la foto que `withoutPhoto` quita (contada en el informe); la ficha queda.
+ */
+export function keptVersion(previous, settings, report) {
+  const record = { ...previous };
+  if (retiredBy(settings)(record)) {
+    record.status = 'retired';
+    delete record.image;
+  }
+  if (record.image && withoutPhoto(record, settings)) {
+    delete record.image;
+    dropText(report, 'foto', WITHOUT_PHOTO_REASON, textOf(record.source?.url));
+  }
+  return record;
+}
+
+/**
+ * Las fichas de antes que la ficha `id` de esta vez iba a quitar, de vuelta, porque esa ficha no se escribe (el
+ * validador del catálogo la rechaza, o su página no trae datos del producto): nada las reemplaza, así que se conservan
+ * (`keptVersion`) y salen de las reemplazadas o de las retenidas. La de su misma página con otro código se cuenta con el
+ * motivo de la ficha de esta vez (`reason`) y, si la foto que esa página publica esta vez es de relleno (`filler`),
+ * queda sin foto; la de otra página con su mismo nombre, con el motivo que tendría sin ella (ya no aparece en lo
+ * bajado, su página quedó retenida o no respondió 200).
+ * @param {Map<string, { previous: any, entry: any, samePage: boolean, failed?: any, reason?: string }[]>} displaced
+ *   lo que devuelve `transformRows`
+ * @returns {any[]} las fichas conservadas
+ */
+export function restoreDisplaced(displaced, id, { report, settings, reason, filler = false }) {
+  const restored = [];
+  for (const item of displaced.get(id) ?? []) {
+    const list = item.samePage ? report.replaced : report.held;
+    if (list.includes(item.entry)) list.splice(list.indexOf(item.entry), 1);
+    const record = keptVersion(item.previous, settings, report);
+    // La foto de relleno de su página ya se contó entre lo dejado fuera.
+    if (item.samePage && filler && record.image) delete record.image;
+    restored.push(record);
+    const url = textOf(record.source?.url);
+    if (item.failed) item.failed.kept = record.id;
+    else report.kept.push({ id: record.id, name: record.name, url, reason: item.samePage ? reason : item.reason });
+  }
+  displaced.delete(id);
+  return restored;
+}
+
 /**
  * Transforma las filas de una marca.
  * @param {{
@@ -110,10 +164,11 @@ function saleUnitOf(ids, saleUnits) {
  *   notices?: any[],
  *   acceptDrop?: boolean,
  * }} input
- * @returns {{ stops: string[], records: any[], photoJobs: any[], takenDown: string[], fillers: string[], report: ReturnType<typeof emptyReport> }}
+ * @returns {{ stops: string[], records: any[], photoJobs: any[], takenDown: string[], fillers: string[], displaced: Map<string, any[]>, report: ReturnType<typeof emptyReport> }}
  *   `takenDown`: las fichas cuya página publica una foto que `withoutPhoto` quita; `fillers`: las fichas cuya foto
  *   principal es de relleno por su dirección o por el sha256 que la descarga declara (la orden agrega las que lo son por
- *   el sha256 de los bytes del archivo).
+ *   el sha256 de los bytes del archivo); `displaced`: por el id de cada ficha de esta vez, las fichas de antes que quita
+ *   (`restoreDisplaced` las devuelve si al final no se escribe).
  */
 export function transformRows({ brand, rows, module, handWritten, otherFiles = [], existing = null, registry, brands, notices = [], acceptDrop = false }) {
   const { settings } = module;
@@ -122,9 +177,7 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
   report.notices = notices;
   const stops = [];
   const leaks = registryLeaks(registry, brands);
-  const retiredModels = new Set(listOf(settings.retired).filter(entry => entry.model !== undefined).map(entry => modelKey(entry.model)));
-  const retiredIds = new Set(listOf(settings.retired).filter(entry => entry.id !== undefined).map(entry => entry.id));
-  const isRetired = record => retiredIds.has(record.id) || (record.model !== undefined && retiredModels.has(modelKey(record.model)));
+  const isRetired = retiredBy(settings);
   /** Los códigos de lo bajado de la marca: una descripción o una característica que nombra otro deja de usarse. */
   const otherModels = otherModelsOf(rows, settings);
   /** Las páginas que esta vez se dejaron fuera a propósito: lo que había de ellas no se conserva. */
@@ -253,11 +306,17 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
   // categorías o es de otra marca del sitio). Una página da un solo producto: si su página dio esta vez otra ficha (el
   // código cambió), la de antes se reemplaza y el informe lo dice. Y una ficha es de una sola página: si una ficha nueva
   // tiene el id de una de antes que venía de otra página, la orden se detiene y nombra las dos (nada se pierde callado).
+  // Cada ficha de antes que se quita por una de esta vez queda anotada en `displaced`: si esa ficha al final no se
+  // escribe, la de antes vuelve (`restoreDisplaced`).
   const producedIds = new Set(produced.map(candidate => candidate.record.id));
   const producedById = new Map(produced.map(candidate => [candidate.record.id, candidate.record]));
   const samePage = (a, b) => pageAddress(a) === pageAddress(b) || (typeof module.pageKey === 'function' && module.pageKey(a) !== undefined && module.pageKey(a) === module.pageKey(b));
-  const producedNames = new Set(produced.map(candidate => normalizeText(candidate.record.name)));
+  const producedNames = new Map(produced.map(candidate => [normalizeText(candidate.record.name), candidate.record.id]));
   const producedPages = new Map(produced.map(candidate => [pageAddress(candidate.record.source.url), candidate.record.id]));
+  // Una ficha conservada cuya página no respondió se dice solo con esa página (y que se conserva su ficha).
+  const failedByPage = new Map(report.failedPages.map(page => [pageAddress(page.url), page]));
+  const displaced = new Map();
+  const displace = (id, item) => displaced.set(id, [...(displaced.get(id) ?? []), item]);
   const kept = [];
   for (const previous of listOf(existing?.products)) {
     if (!previous || typeof previous !== 'object') continue;
@@ -273,11 +332,16 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     if (claim) { report.omitted.push({ title: previous.name, url: previousUrl, reason: `${claim}; la ficha importada de antes se quita` }); continue; }
     if (deliberatelyOut.has(pageAddress(previousUrl))) continue;
     if (producedPages.has(pageAddress(previousUrl))) {
-      report.replaced.push({ id: previous.id, by: producedPages.get(pageAddress(previousUrl)), url: previousUrl });
+      const entry = { id: previous.id, by: producedPages.get(pageAddress(previousUrl)), url: previousUrl };
+      report.replaced.push(entry);
+      displace(entry.by, { previous, entry, samePage: true });
       continue;
     }
     if (producedNames.has(normalizeText(previous.name))) {
-      report.held.push({ title: previous.name, url: previousUrl, reason: `la ficha de antes (${previous.id}) tiene el nombre de un producto de esta vez; se quita la de antes` });
+      const entry = { title: previous.name, url: previousUrl, reason: `la ficha de antes (${previous.id}) tiene el nombre de un producto de esta vez; se quita la de antes` };
+      report.held.push(entry);
+      const failed = failedByPage.get(pageAddress(previousUrl));
+      displace(producedNames.get(normalizeText(previous.name)), { previous, entry, samePage: false, ...(failed ? { failed } : { reason: readPages.has(pageAddress(previousUrl)) ? KEPT_HELD : KEPT_GONE }) });
       continue;
     }
     kept.push(previous);
@@ -328,22 +392,7 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
   for (const entry of listOf(settings.englishTexts)) {
     if (!usedEnglish.has(entry?.sha256)) (report.unusedEnglishTexts ??= []).push({ sha256: String(entry?.sha256), products: listOf(entry?.products).map(String), reason: String(entry?.reason ?? '') });
   }
-  // Una ficha de antes que se conserva queda como estaba, salvo lo que la configuración decide de ella: retirada (sin
-  // foto), o sin la foto que `withoutPhoto` quita; la ficha queda.
-  const asKept = previous => {
-    const record = { ...previous };
-    if (isRetired(record)) {
-      record.status = 'retired';
-      delete record.image;
-    }
-    if (record.image && withoutPhoto(record, settings)) {
-      delete record.image;
-      dropText(report, 'foto', WITHOUT_PHOTO_REASON, textOf(record.source?.url));
-    }
-    return record;
-  };
-  // Una ficha conservada cuya página no respondió se dice solo con esa página (y que se conserva su ficha).
-  const failedByPage = new Map(report.failedPages.map(page => [pageAddress(page.url), page]));
+  const asKept = previous => keptVersion(previous, settings, report);
   for (const previous of kept) {
     const record = asKept(previous);
     records.push(record);
@@ -372,7 +421,8 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
   // Cada ficha, sola, frente al validador del catálogo: lo que rechace se retiene con su mensaje. Si el archivo de la
   // marca ya tenía ese producto (con el mismo id, o el de antes de su página, que esta ficha iba a reemplazar), se
   // conserva la ficha de antes, tal como estaba y con su foto, y el informe la cuenta entre las conservadas
-  // (`KEPT_REJECTED`): una versión rechazada nunca borra un producto publicado. Una ficha nueva rechazada solo se retiene.
+  // (`KEPT_REJECTED`): una versión rechazada nunca borra un producto publicado. La ficha de antes de otra página que
+  // tenía su nombre también vuelve, con su propio motivo. Una ficha nueva rechazada solo se retiene.
   const previousById = new Map(listOf(existing?.products).filter(previous => previous && typeof previous === 'object').map(previous => [previous.id, previous]));
   const accepted = [];
   for (const record of records) {
@@ -382,15 +432,14 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     if (errors.length) {
       const candidate = produced.find(item => item.record.id === record.id);
       report.held.push({ title: candidate?.title ?? record.name, url: textOf(record.source?.url), reason: `el validador del catálogo la rechaza: ${errors.join(' ')}` });
-      const replaced = previousById.has(record.id) ? undefined : report.replaced.find(entry => entry.by === record.id);
-      const previous = previousById.get(replaced ? replaced.id : record.id);
+      // La ficha de antes no es de esta descarga: no pasa por la prueba de origen ni lleva una foto convertida.
+      rawById.delete(record.id);
+      const previous = previousById.get(record.id);
       if (previous) {
-        if (replaced) report.replaced.splice(report.replaced.indexOf(replaced), 1);
-        // La ficha de antes no es de esta descarga: no pasa por la prueba de origen ni lleva una foto convertida.
-        rawById.delete(record.id);
         accepted.push(asKept(previous));
         report.kept.push({ id: previous.id, name: previous.name, url: textOf(previous.source?.url), reason: KEPT_REJECTED });
       }
+      accepted.push(...restoreDisplaced(displaced, record.id, { report, settings, reason: KEPT_REJECTED }));
       continue;
     }
     accepted.push(record);
@@ -433,5 +482,5 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
   const sorted = accepted.map(ordered).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   report.written = sorted.length;
   report.retired = sorted.filter(record => record.status === 'retired').map(record => record.id);
-  return { stops, records: sorted, photoJobs: jobs, takenDown, fillers, report };
+  return { stops, records: sorted, photoJobs: jobs, takenDown, fillers, displaced, report };
 }

@@ -29,9 +29,9 @@ import { validateModule } from './ajustes.mjs';
 import { auditRows } from './auditoria.mjs';
 import { dropText } from './contenido.mjs';
 import { listOf, mainImage, pageAddress, parseRows, ROWS_FILE, textOf } from './entrada.mjs';
-import { convertPhoto, imageFor, photoFile, PLACEHOLDER_REASON, sha256Of, unusedPlaceholders, WITHOUT_PHOTO_REASON, withoutPhoto } from './fotos.mjs';
+import { convertPhoto, imageFor, photoFile, PLACEHOLDER_REASON, sha256Of, unusedPlaceholders } from './fotos.mjs';
 import { countBlocks, renderFinding, renderReport, renderStops, renderSummary, sharedGroups } from './informe.mjs';
-import { EMPTY_DOWNLOAD, hasProductData, NO_PRODUCT_DATA, ordered, transformRows } from './transformar.mjs';
+import { EMPTY_DOWNLOAD, hasProductData, keptVersion, NO_PRODUCT_DATA, ordered, restoreDisplaced, retiredBy, transformRows } from './transformar.mjs';
 
 /** La carpeta de los módulos de las marcas. */
 export const MODULES_DIRECTORY = fileURLToPath(new URL('./marcas/', import.meta.url));
@@ -222,32 +222,38 @@ export async function importBrand({ root, brandId, folder, simulate = false, acc
     // no trajo sus datos y se conserva la de antes, tal como estaba y con su foto: una descarga vacía nunca borra un
     // producto publicado. La de antes pierde su foto si `withoutPhoto` la quita, o si la foto que la página publica es de
     // relleno (`placeholderPhotos`): una foto de relleno no es un dato del producto y no vuelve de la ficha de antes; su
-    // archivo se quita con las demás fotos que no usa ninguna ficha. Las fichas conservadas de antes quedan como estaban.
+    // archivo se quita con las demás fotos que no usa ninguna ficha. Lo mismo cuando la ficha de esta vez lleva otro
+    // código que la de antes de su página: la nueva se retiene, la de antes se conserva con ese motivo (y sin la foto de
+    // relleno) y deja de contarse entre las reemplazadas; y la de antes de otra página que tenía su nombre también
+    // vuelve, con su propio motivo (`restoreDisplaced`). Las fichas conservadas de antes por otro motivo quedan como
+    // estaban, con su foto.
     const keptIds = new Set([...report.kept.map(entry => entry.id), ...report.failedPages.map(page => page.kept).filter(Boolean)]);
     const takenDown = new Set(result.takenDown);
     const previousById = new Map(listOf(existing?.products).filter(previous => previous && typeof previous === 'object').map(previous => [previous.id, previous]));
     const held = new Set();
     const restored = new Map();
+    const displacedBack = [];
     for (const record of records) {
       if (record.status !== 'approved' || keptIds.has(record.id) || takenDown.has(record.id) || hasProductData(record)) continue;
+      const filler = fillers.has(record.id);
+      displacedBack.push(...restoreDisplaced(result.displaced, record.id, { report, settings, reason: EMPTY_DOWNLOAD, filler }));
       const previous = previousById.get(record.id);
       if (!previous) {
         held.add(record.id);
         report.held.push({ title: record.name, url: textOf(record.source?.url), reason: NO_PRODUCT_DATA });
         continue;
       }
-      const kept = { ...previous };
-      if (kept.image && withoutPhoto(kept, settings)) {
-        delete kept.image;
-        dropText(report, 'foto', WITHOUT_PHOTO_REASON, textOf(kept.source?.url));
-      } else if (kept.image && fillers.has(record.id)) {
-        // La foto de relleno de su página ya se contó entre lo dejado fuera.
-        delete kept.image;
-      }
+      const kept = keptVersion(previous, settings, report);
+      // La foto de relleno de su página ya se contó entre lo dejado fuera.
+      if (kept.image && filler) delete kept.image;
       restored.set(record.id, kept);
       report.kept.push({ id: previous.id, name: previous.name, url: textOf(previous.source?.url), reason: EMPTY_DOWNLOAD });
     }
-    const final = records.filter(record => !held.has(record.id)).map(record => restored.get(record.id) ?? record).map(ordered);
+    const final = [...records.filter(record => !held.has(record.id)).map(record => restored.get(record.id) ?? record), ...displacedBack]
+      .map(ordered).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    // Lo retirado se cuenta sobre lo que se escribe: una ficha de antes que vuelve puede estar retirada.
+    report.retired = final.filter(record => record.status === 'retired').map(record => record.id);
+    report.retiredWithoutRecord = listOf(settings.retired).filter(entry => !final.some(retiredBy({ retired: [entry] })));
 
     // Una entrada de `placeholderPhotos` que no es la foto principal de ninguna fila de lo bajado: el informe y la consola
     // la nombran. El sha256 de los bytes de cada foto se calcula solo si queda alguna entrada sin encontrar.
