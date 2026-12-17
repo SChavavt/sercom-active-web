@@ -184,6 +184,18 @@ test('el índice lleva exactamente los productos de las páginas, en su orden', 
   assert.match(fewer[1], /la página 2 lleva 1 tarjetas y el índice tiene 0 productos para ella/);
 });
 
+test('una posición del índice se escribe tal cual, sin la coma de los miles: no es una cuenta', async () => {
+  // Un índice de 1,010 productos y la página 22, que empieza en la posición 1009, con una sola tarjeta que no es la suya.
+  const list = [...catalog(), ...Array.from({ length: 961 }, (_, index) => product(index + 50))];
+  const files = tree({ index: buildCatalogIndex(list) });
+  files['catalogo/pagina/22/index.html'] = doc('Catálogo, página 22 de 22', `<h1>Catálogo</h1><section class="catalog-grid"><ul class="catalog-grid__list">${cardHtml(product(5000), SITE)}</ul></section>`, `${SITE}/catalogo/pagina/22/`);
+  const problems = (await check(files)).filter(problem => problem.startsWith('catalogo/pagina/22/'));
+  assert.deepEqual(problems, [
+    'catalogo/pagina/22/index.html: la página 22 lleva 1 tarjetas y el índice tiene 2 productos para ella (de la posición 1009 en adelante)',
+    'catalogo/pagina/22/index.html: la tarjeta 1 de la página 22 lleva a /productos/producto-sintetico-5000/ y el índice tiene en esa posición (1009) /productos/producto-sintetico-1009/: el índice va en el orden de las páginas',
+  ]);
+});
+
 test('sin índice, o con uno que no se lee, falla en la página 1 y no compara nada más', async () => {
   assert.deepEqual(await check(tree({ index: null })), ['catalogo/index.html: falta el índice del catálogo (catalogo/indice.json): la búsqueda y los filtros lo leen']);
   const damaged = await check(tree({ index: '{"version":1,"brands":[],"categories":[],"products":[],"precio":1}' }));

@@ -2055,7 +2055,7 @@ export const CHECKS = [
       const start = (listing.page - 1) * PAGE_SIZE;
       const entries = index.products.slice(start, start + PAGE_SIZE);
       const cards = gridItemsOf(page).map(item => item.children.find(element => element.name === 'article' && hasClass(element, 'product')) ?? item);
-      if (cards.length !== entries.length) problems.push(`la página ${formatCount(listing.page)} lleva ${formatCount(cards.length)} tarjetas y el índice tiene ${formatCount(entries.length)} productos para ella (de la posición ${formatCount(start + 1)} en adelante)`);
+      if (cards.length !== entries.length) problems.push(`la página ${formatCount(listing.page)} lleva ${formatCount(cards.length)} tarjetas y el índice tiene ${formatCount(entries.length)} productos para ella (de la posición ${start + 1} en adelante)`);
       cards.forEach((card, position) => {
         const entry = entries[position];
         if (!entry) return;
@@ -2063,7 +2063,7 @@ export const CHECKS = [
         const sheet = linksOfCard(card, 'product__action--sheet');
         const shownUrl = sheet[0]?.attributes.get('href');
         if (sheet.length === 1 && shownUrl !== entry.url) {
-          problems.push(`la tarjeta ${formatCount(position + 1)} de la página ${formatCount(listing.page)} lleva a ${shownUrl || '(sin dirección)'} y el índice tiene en esa posición (${formatCount(start + position + 1)}) ${entry.url}: el índice va en el orden de las páginas`);
+          problems.push(`la tarjeta ${position + 1} de la página ${formatCount(listing.page)} lleva a ${shownUrl || '(sin dirección)'} y el índice tiene en esa posición (${start + position + 1}) ${entry.url}: el índice va en el orden de las páginas`);
           return;
         }
         for (const message of cardFieldProblems(card, cardFields(entry, context, 'card'))) problems.push(`${where}: ${message}`);
