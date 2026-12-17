@@ -11,9 +11,9 @@
 // ofrece; su etiqueta es la descripción publicada del número de parte o, si no se puede usar, el número mismo. Los
 // documentos son manuales con la etiqueta publicada.
 //
-// Una página con el título en inglés se retiene. 37 direcciones del mapa del sitio responden 404: productos que MSA
-// retiró y todavía lista. Dos páginas son la misma cuando tienen el mismo número después de «/p/», aunque la ruta
-// cambie de idioma.
+// Una página con el título en inglés se retiene, y también la de unos visores cuya lista de variantes el escaneo del
+// sitio lee como un teléfono. 37 direcciones del mapa del sitio responden 404: productos que MSA retiró y todavía
+// lista. Dos páginas son la misma cuando tienen el mismo número después de «/p/», aunque la ruta cambie de idioma.
 
 const ENGLISH_TITLE = 'Su título está en inglés: el nombre no se puede publicar.';
 const PAGE = 'https://mx.msasafety.com/';
@@ -48,7 +48,10 @@ export const settings = {
     `${PAGE}Respiradores-Purificadores-de-Aire/Filtros-y-cartuchos/p/000050000200001120?locale=es`,
     `${PAGE}Respiradores-Purificadores-de-Aire/Filtros-y-cartuchos/p/000100001000001261?locale=es`,
     `${PAGE}Respiradores-Purificadores-de-Aire/M%C3%A1scara-de-Cara-Completa/p/000100000300001450?locale=es`,
-  ].map(url => ({ url, reason: ENGLISH_TITLE })),
+  ].map(url => ({ url, reason: ENGLISH_TITLE })).concat([
+    { url: `${PAGE}Protecci%C3%B3n-facial/Visores/Usos-Generales/p/000060007000001210?locale=es`,
+      reason: 'En la lista de sus variantes, una etiqueta que termina en «0.04» va seguida de un número de parte que es su propia etiqueta, y el escaneo del sitio lee los dos juntos como un teléfono (R-RULE-24); su título tampoco dice qué producto es.' },
+  ]),
   categories: {
     // Las familias de equipo de protección personal.
     'Protección Contra Caídas': { categoryIds: ['alturas'] },
