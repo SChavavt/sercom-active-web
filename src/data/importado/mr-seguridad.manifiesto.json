@@ -1,0 +1,1006 @@
+{
+  "schemaVersion": 1,
+  "brandId": "mr-seguridad",
+  "records": [
+    {
+      "id": "mr-seguridad-dz1001r",
+      "page": "https://mrseguridad.com/product/impermeable-lgo-t-gabardina-c-refl-m-2xl",
+      "sha256": "07d02b89626c5ec68a50139164d89e5a1e6c09d5bd27e805a920c0616c83eaff"
+    },
+    {
+      "id": "mr-seguridad-dz1002r",
+      "page": "https://mrseguridad.com/product/impermeable-2-pzas-cham-y-pant-c-r-m-2xl",
+      "sha256": "65f863a6f0424e0eaed13a1716782190cac474f15c42be6b86efbd05ae1b4eba"
+    },
+    {
+      "id": "mr-seguridad-dz1003r",
+      "page": "https://mrseguridad.com/product/capamanga-impermeable-t-poncho-c-r",
+      "sha256": "947fcd021e016b599c02802882d16f0c7af3659ad86d0a6995795ecedb00ecd7"
+    },
+    {
+      "id": "mr-seguridad-dz1004",
+      "page": "https://mrseguridad.com/product/mandil-blanco",
+      "sha256": "a7e19388eff35a8dd65a73ed148f6322620de46e6aa47ce61927f12cd25a695f"
+    },
+    {
+      "id": "mr-seguridad-dz1005",
+      "page": "https://mrseguridad.com/product/impermeable-2pzas-alta-visib-vd-rj-nj-az",
+      "sha256": "c8ff0c9d7f868690eb2f953bbd74229629b07a1b03ad145e735250c0a3eec708"
+    },
+    {
+      "id": "mr-seguridad-dz1008",
+      "page": "https://mrseguridad.com/product/impermeable-gabardina-c-cap-nac-s-r-m-2xl",
+      "sha256": "d26194a4b102495bb787cd21c5d04610591ea497ae1597f3961330b7d2479077"
+    },
+    {
+      "id": "mr-seguridad-dz1009",
+      "page": "https://mrseguridad.com/product/impermeable-2-pzas-c-capucha-nac-s-r-m-2xl",
+      "sha256": "6b193452c6532a249af50b81783beef7ec2ca12c0c4ac277412443b8dd17dd5b"
+    },
+    {
+      "id": "mr-seguridad-dz1010",
+      "page": "https://mrseguridad.com/product/impermeable-capamanga-135x200-cm-nac",
+      "sha256": "fcb1774a4a39acd2a75e087b154d09e48abdc4967adcefe255382ad5e6cba9b3"
+    },
+    {
+      "id": "mr-seguridad-dz1011",
+      "page": "https://mrseguridad.com/product/impermeable-gabardina-alta-visibilidad",
+      "sha256": "f74c74c488a6827b823f7ec1bc820fac3385ba1c9e549dee15a8e1287b5f04e9"
+    },
+    {
+      "id": "mr-seguridad-dz1012",
+      "page": "https://mrseguridad.com/product/mandil-blanco-calibre-43mm-bco-negro",
+      "sha256": "59720e8d53e785b76fc24e5df28df107fda9ac1552d0961467527072e5572b16"
+    },
+    {
+      "id": "mr-seguridad-dz1013",
+      "page": "https://mrseguridad.com/product/mandil-azul-25-mm-tpu-azul-rojo",
+      "sha256": "9e909d55196013e5655a2b39ed3d761ed56d817bb2f407cdb060253295b33d71"
+    },
+    {
+      "id": "mr-seguridad-dz1014",
+      "page": "https://mrseguridad.com/product/impermeable-de-dos-piezas-con-chamarra-tipo-sudadera-pantalon-con-peto-y-tirantes-con-reflejante-en-hombros-pecho-brazos-y-piernas",
+      "sha256": "0b269de4a00443494795fc6cfa71da570856163368aee0347c7c425c18218cc4"
+    },
+    {
+      "id": "mr-seguridad-sb1004",
+      "page": "https://mrseguridad.com/product/mascarilla-media-cara-p-doble-cartucho",
+      "sha256": "f64ce8bd88d601944588a3b5fe2bb961c203a569829ee205d0ed3d1911d77187"
+    },
+    {
+      "id": "mr-seguridad-sb1005",
+      "page": "https://mrseguridad.com/product/cartucho-vapores-org-y-gas-acido",
+      "sha256": "8cd4fbdb5a550cb4c8fa06a25c8c052f86b69938070c4b18052ce0c1f0b2f5eb"
+    },
+    {
+      "id": "mr-seguridad-sb1006n95",
+      "page": "https://mrseguridad.com/product/respirador-desechable-tipo-concha-n95",
+      "sha256": "c3e817453e4ca49d82e0d7c6c0082ca1e83dd2878587784730c34937b10e01d4"
+    },
+    {
+      "id": "mr-seguridad-sb1007n95v",
+      "page": "https://mrseguridad.com/product/respirador-desechable-t-concha-n95-c-val",
+      "sha256": "70bada8e2c57340995dd7511ea24e7c2189cfe11de213b0a4beb7f61991684ee"
+    },
+    {
+      "id": "mr-seguridad-sb1008n95ca",
+      "page": "https://mrseguridad.com/product/respirador-t-concha-n95-c-carbon-activa",
+      "sha256": "bc5cdebee7580a98995aeb384188f4e65c3367781a9d4c887905febf5cd1e89b"
+    },
+    {
+      "id": "mr-seguridad-sc1002",
+      "page": "https://mrseguridad.com/product/chamarra-termica-naranja-hv-fabricada-en-poliester-resistente-al-agua",
+      "sha256": "ea588bae47a00f34f9940e92014d0fe42eb4360951bd58868200145ebccd5683"
+    },
+    {
+      "id": "mr-seguridad-sc1004",
+      "page": "https://mrseguridad.com/product/chamarra-termica-amarilla-hv-fabricada-en-poliester-resistente-al-agua",
+      "sha256": "9d8b55539d44d8d2f16966b64698f7751e073b476bca07faee72844856ec829c"
+    },
+    {
+      "id": "mr-seguridad-sc1005",
+      "page": "https://mrseguridad.com/product/playera-tipo-polo-hv-manga-corta",
+      "sha256": "5f24ac3aa050e8ee3c686a2d05fec8b0de960d8e31b78b2e1ad855061df23c1c"
+    },
+    {
+      "id": "mr-seguridad-sc1006",
+      "page": "https://mrseguridad.com/product/playera-tipo-polo-hv-manga-larga",
+      "sha256": "971a92382eda4c55536b2499832de1b3d25e8972ec8e6f122b3118db74a964ba"
+    },
+    {
+      "id": "mr-seguridad-sc1007",
+      "page": "https://mrseguridad.com/product/chaleco-termico-con-reflejantes-en-v",
+      "sha256": "4a159366a5992bbbd47ea7e88c9966c022afcd40ef60826e46580a44c443c8d0"
+    },
+    {
+      "id": "mr-seguridad-sc1008",
+      "page": "https://mrseguridad.com/product/chaleco-reflejante-con-gorro",
+      "sha256": "1490a5da8b40b71664fa5208314219e2f106c12a45a2a3e0c3bd864fdddcdbda"
+    },
+    {
+      "id": "mr-seguridad-sc1009",
+      "page": "https://mrseguridad.com/product/chaleco-con-reflejante-horizontal-en-pecho",
+      "sha256": "e96f00a3686f26b53ac353cec253e05867928df546a99a530fec43aed277e85b"
+    },
+    {
+      "id": "mr-seguridad-sc1010",
+      "page": "https://mrseguridad.com/product/chaleco-tipo-reportero-bicolor",
+      "sha256": "a4aee91e1cdbfb45c8f07d2290050c366926ef36dc269cc5bbf5c1a15766b396"
+    },
+    {
+      "id": "mr-seguridad-sc1012",
+      "page": "https://mrseguridad.com/product/chaleco-tipo-brigadista",
+      "sha256": "e5323e39ad3c2d7cc234549ee2d81b2b9d41924bca3582611e892a65ff8b7eb8"
+    },
+    {
+      "id": "mr-seguridad-sc1013",
+      "page": "https://mrseguridad.com/product/visera-para-casco-con-cubrenuca",
+      "sha256": "dac97c61222893bebd148373d17c6d80af08b1ac17b5def2a2cbca34ae2eea3c"
+    },
+    {
+      "id": "mr-seguridad-sg1009b",
+      "page": "https://mrseguridad.com/product/guante-poliester-negro-pma-nitr-gris",
+      "sha256": "a7b82bd385c0646c35d8f51ed5e5a0af9ef4b65aed12b2ca3a5995246cdee4f8"
+    },
+    {
+      "id": "mr-seguridad-sg1012b",
+      "page": "https://mrseguridad.com/product/guante-poliester-negro-pma-pu-negro",
+      "sha256": "2488a0420e794a956e5ace039d4e80ef70a419e1e8349b73f26816a14d53fba9"
+    },
+    {
+      "id": "mr-seguridad-sg1018",
+      "page": "https://mrseguridad.com/product/guant-poliert-rj-pma-nitr-aren-neg",
+      "sha256": "c2e5054626e5824f3b6aaf069655c243aef66c7ca1b773ff63ab207a21ddd3c5"
+    },
+    {
+      "id": "mr-seguridad-sg1019",
+      "page": "https://mrseguridad.com/product/guant-poliert-gr-pma-nitr-aren-neg",
+      "sha256": "666b4bcfdf65a3bfa3baba1a8eb882e921a949e12686a03ecbf074c94621eec3"
+    },
+    {
+      "id": "mr-seguridad-sg1020",
+      "page": "https://mrseguridad.com/product/guante-de-algodon-c-recubrim-nitr",
+      "sha256": "067ba23046b4015e1fef678443db50d0f44f6d0d3f15a896b079d7f1ec594ec4"
+    },
+    {
+      "id": "mr-seguridad-sg1021",
+      "page": "https://mrseguridad.com/product/guante-de-algodon-c-rec-nitr-puno-calc",
+      "sha256": "2db3aa881c2d1ef864bba976f90aa0e30588ff27480d21db70dc1034fe1b4e34"
+    },
+    {
+      "id": "mr-seguridad-sg1022",
+      "page": "https://mrseguridad.com/product/guante-anticorte-nivel-5",
+      "sha256": "9e5da99c4ffd8ae37369470cda7a261ef45dfa56ffbcda51c50394d6cd1fa545"
+    },
+    {
+      "id": "mr-seguridad-sg1023",
+      "page": "https://mrseguridad.com/product/guante-anticorte-n5-pma-nitr-aren",
+      "sha256": "320dce0bfd45e5914951ddd60740e8d7d576d6326eb5975ace382fcdfedddee0"
+    },
+    {
+      "id": "mr-seguridad-sg1024b",
+      "page": "https://mrseguridad.com/product/guante-anticorte-n5-palma-pu",
+      "sha256": "81fcb37967afca52652ab0da6a9d8a3c0bbd0e84a159e4a5d40fcd45f45fbf66"
+    },
+    {
+      "id": "mr-seguridad-sg1029",
+      "page": "https://mrseguridad.com/product/guante-poliest-rjo-pma-latex-ngro",
+      "sha256": "a238aa51aebc6341066048b7a2b823883cff356a6f3eb6614358ead556c4664b"
+    },
+    {
+      "id": "mr-seguridad-sg1033",
+      "page": "https://mrseguridad.com/product/guante-anti-impacto-super-reforzado",
+      "sha256": "7069078a649c02995ec140da374d7f922960fad9719c4d8cf30b663d7f2877c1"
+    },
+    {
+      "id": "mr-seguridad-sg1034",
+      "page": "https://mrseguridad.com/product/guante-anticort-n5-anti-impact-katana",
+      "sha256": "df23eb4fcd5e4f96dce9a745c96817fe8ba4e37b175b5b014f379160c013f241"
+    },
+    {
+      "id": "mr-seguridad-sg1037",
+      "page": "https://mrseguridad.com/product/guante-medio-operador-de-res",
+      "sha256": "fdd4af2c9c87264fc0bcd4ade3f53b4e11a28a062ac551e05f15d15c7e168ac2"
+    },
+    {
+      "id": "mr-seguridad-sg1038",
+      "page": "https://mrseguridad.com/product/guante-operador-de-res",
+      "sha256": "d11e8440d17d3a59afd7d2bcd7e5572da83a2ded997ccd82f115fa1efc80a5df"
+    },
+    {
+      "id": "mr-seguridad-sg1039",
+      "page": "https://mrseguridad.com/product/guante-argonero-de-cerdo-con-elastico",
+      "sha256": "c1f98182793826989b380203563d982119b4493304d52e740d4b9566410666c5"
+    },
+    {
+      "id": "mr-seguridad-sg1040",
+      "page": "https://mrseguridad.com/product/guante-argonero-de-res-con-hebilla",
+      "sha256": "37878f7a01f50fcd5b0e3ed26b8f1f61ea8d1b73fa753b00bfd24390f0bd4d52"
+    },
+    {
+      "id": "mr-seguridad-sg1041",
+      "page": "https://mrseguridad.com/product/guante-operador-de-cerdo",
+      "sha256": "9a9d3bfe493c143639ab75a1e3b39b52b150bc39bf531276808a79d46259aa37"
+    },
+    {
+      "id": "mr-seguridad-sg1042",
+      "page": "https://mrseguridad.com/product/guante-de-carnaza-corto",
+      "sha256": "9b1da42f6800a2120da84b90327fca08ebe9fc1c31502d5dddae37627bda5990"
+    },
+    {
+      "id": "mr-seguridad-sg1043",
+      "page": "https://mrseguridad.com/product/guante-de-carnaza-largo",
+      "sha256": "b0ae74d5333c374a4933026c082f930253b443b776a65d0e641f5c050f462853"
+    },
+    {
+      "id": "mr-seguridad-sg1044",
+      "page": "https://mrseguridad.com/product/guante-soldador-gris-hilo-algodon",
+      "sha256": "8a6b2673b7680aed8e53e4eb400a4ca5266302c9fa774270b1d4c034895f1de8"
+    },
+    {
+      "id": "mr-seguridad-sg1045",
+      "page": "https://mrseguridad.com/product/guante-soldador-rojo-hilo-kev",
+      "sha256": "6ae101739a1ff8d23374ec245cddc83e167fa0f5e9e355585254e7c6e486e80d"
+    },
+    {
+      "id": "mr-seguridad-sg1046",
+      "page": "https://mrseguridad.com/product/guante-soldador-azul-hilo-kev-c-refuerzo",
+      "sha256": "c02fd0f68333890465b2b5515ac3ec143b64437467758482d6d1ecd75f7c8f1f"
+    },
+    {
+      "id": "mr-seguridad-sg1048b",
+      "page": "https://mrseguridad.com/product/gte-polie-anti-impac-rec-nitril-aren",
+      "sha256": "f7b75ab43159af95334c4308ed21164a9e39c9db1bdb5b9f4f3432c8424e8574"
+    },
+    {
+      "id": "mr-seguridad-sg1050",
+      "page": "https://mrseguridad.com/product/gte-anticor-n5-nitri-dorso-palma-are",
+      "sha256": "93743f97acf14048aef70ce2b148724c13866b7cf31bfe701202c56b6648ab3d"
+    },
+    {
+      "id": "mr-seguridad-sg1051",
+      "page": "https://mrseguridad.com/product/gte-polie-nitril-dorso-palma-arenoso",
+      "sha256": "d024e5b6745d5ed3e81ad72853ca438c32ca948889633c3d5e73cbf44f2d8794"
+    },
+    {
+      "id": "mr-seguridad-sg1056",
+      "page": "https://mrseguridad.com/product/guante-soldador-fibra-tek",
+      "sha256": "7d80099fda8a322efcf221e956b96276fd3acb32266ee4de57fd660fd5060db5"
+    },
+    {
+      "id": "mr-seguridad-sg1057",
+      "page": "https://mrseguridad.com/product/guante-anticorte-n6-palma-de-nitrilo-arenoso",
+      "sha256": "1f4b955516d78e27dfb8ecec180dad9f70ae23ada441c942ce8a6c606d15e79b"
+    },
+    {
+      "id": "mr-seguridad-sg1058",
+      "page": "https://mrseguridad.com/product/guante-anticorte-a9-palma-de-nitrilo-espumoso",
+      "sha256": "825b672430b9b8e260cd37f9d194be4330af6369819bdc8cb3d2cc7f7cd28a1a"
+    },
+    {
+      "id": "mr-seguridad-sp-1080-20mt",
+      "page": "https://mrseguridad.com/product/linea-de-vida-vertical-temporal-de-cuerda-20-m",
+      "sha256": "2d9edbd01029567a4aea84d2bf3cd6af21c5fa60dff45d252ee27742170f1b04"
+    },
+    {
+      "id": "mr-seguridad-sp-1080-30mt",
+      "page": "https://mrseguridad.com/product/linea-de-vida-vertical-temporal-de-cuerda-30-m",
+      "sha256": "f9859477ecc0c50319a32b1ce3b8db212b945cd63a2a002a4062c957f344abff"
+    },
+    {
+      "id": "mr-seguridad-sp1001",
+      "page": "https://mrseguridad.com/product/overol-master-con-cubrezapato",
+      "sha256": "b5fb24a4502e92855f51ebf8e74c2b41a213730ed7f0ce2ee99e01d44b9cf4fa"
+    },
+    {
+      "id": "mr-seguridad-sp1001a",
+      "page": "https://mrseguridad.com/product/overol-master-sin-cubrezapato",
+      "sha256": "223e6b198a65e4368f68a7f134bd07f903719d8bffe9a081a905a3b2000b8302"
+    },
+    {
+      "id": "mr-seguridad-sp1010",
+      "page": "https://mrseguridad.com/product/careta-p-soldar-c-cristal-y-arnes",
+      "sha256": "e7b8b43dbde03b6549b0794513c571e2dba916e2bf30fc3a0781fd80cc677ed6"
+    },
+    {
+      "id": "mr-seguridad-sp1014-ca",
+      "page": "https://mrseguridad.com/product/mica-protectora-con-soporte-de-alum-416",
+      "sha256": "9b2709ce3738677fd276e2f9ef994f73763a7d763f5e67235f039c5d00bba9f3"
+    },
+    {
+      "id": "mr-seguridad-sp1014-sa",
+      "page": "https://mrseguridad.com/product/mica-protectora-sin-soporte-plastico-416",
+      "sha256": "00a0e88595ab8d82059e5edc36ce98a13f564c301565d9f0c627bf3458794367"
+    },
+    {
+      "id": "mr-seguridad-sp1015-ma",
+      "page": "https://mrseguridad.com/product/protector-facial-c-mica-alum-y-cabezal",
+      "sha256": "e504a5d41006b1cef23f27f5e5c4a899cac4199e16646be0a2bee605e5187a22"
+    },
+    {
+      "id": "mr-seguridad-sp1016",
+      "page": "https://mrseguridad.com/product/adaptador-universal-para-casco",
+      "sha256": "70ccc425501e4f850ed35d07f90db23d2804d0b85e4c38feec9c829af2a1bf51"
+    },
+    {
+      "id": "mr-seguridad-sp1024",
+      "page": "https://mrseguridad.com/product/faja-elastica-ajuste-ventilado-3er-t-ch-xl-2xl",
+      "sha256": "a20947827a6cbfb5894c4f0346797cd77a6a3dc3d1bb0d25b1c82e68d5b35c50"
+    },
+    {
+      "id": "mr-seguridad-sp1025",
+      "page": "https://mrseguridad.com/product/faja-elastica-reforzada-3er-t-ch-xl-2xl",
+      "sha256": "d90af1aee64872dbc8bdd554def801a077f1d9ed693feaeb84eb753a709ca64b"
+    },
+    {
+      "id": "mr-seguridad-sp1025-hv",
+      "page": "https://mrseguridad.com/product/faja-elastica-reforzada-hv-con-broche",
+      "sha256": "5e9f98d628ce59e3d831c7b28cfa5658c3396db1839006fea7ad78dfdea20cc6"
+    },
+    {
+      "id": "mr-seguridad-sp1027",
+      "page": "https://mrseguridad.com/product/bota-industri-tipo-petrolera-c-poliamida",
+      "sha256": "960992f61c68976455c58f6bc0d60b83885540b2cf7912aa6f4db7e2c577cb8d"
+    },
+    {
+      "id": "mr-seguridad-sp1029",
+      "page": "https://mrseguridad.com/product/arnes-contra-caidas-de-un-anillo",
+      "sha256": "c97c1e5f2fef795aa4a5189a6c4181d769654f650f64842aff7ed078baafd947"
+    },
+    {
+      "id": "mr-seguridad-sp1030",
+      "page": "https://mrseguridad.com/product/talonera-antiestatica",
+      "sha256": "8083253fda37f94e80a036774674dc32d44f31c2b3221910c64cbfc60ce85c92"
+    },
+    {
+      "id": "mr-seguridad-sp1031",
+      "page": "https://mrseguridad.com/product/linea-de-posicionamiento-sencilla",
+      "sha256": "13ce69bdf55833f79cf278236f2a2824a4ee329709c73c93c2f7cd4653e63646"
+    },
+    {
+      "id": "mr-seguridad-sp1032",
+      "page": "https://mrseguridad.com/product/linea-de-vida-con-amortiguador-de-banda",
+      "sha256": "b67cf88f613f59882b7f0303f94e92c16075222c5d394188bfb09e50d5417556"
+    },
+    {
+      "id": "mr-seguridad-sp1033",
+      "page": "https://mrseguridad.com/product/amortiguador-d-caidas-c-doble-cable-hacer",
+      "sha256": "8ff547fc0cdd455c565d5e777193a7fe83c67dde20d22c409ab4b4624833591d"
+    },
+    {
+      "id": "mr-seguridad-sp1034",
+      "page": "https://mrseguridad.com/product/punto-fijo-2",
+      "sha256": "0862f96613ce1c8964e1c02df2b3b93a8f06d9efd8c492bf206a58799053b23f"
+    },
+    {
+      "id": "mr-seguridad-sp1035",
+      "page": "https://mrseguridad.com/product/pulsera-antiestatica",
+      "sha256": "1b35edeb83a4b2b39b64674d65937172c1c0af5207241622283869f6bf170deb"
+    },
+    {
+      "id": "mr-seguridad-sp1041",
+      "page": "https://mrseguridad.com/product/arnes-contra-caidas-de-3-anillos-hv",
+      "sha256": "e50dfdfb250e739ffd70694b35115a21ceca497dab47062c4a636d8c2003816e"
+    },
+    {
+      "id": "mr-seguridad-sp1043",
+      "page": "https://mrseguridad.com/product/linea-de-vida-auto-retractil-banda-7ft",
+      "sha256": "eaf0bcc9c8e7649ad6e7cf30e8c33fb425a4fdd64e766308281248207b4f8655"
+    },
+    {
+      "id": "mr-seguridad-sp1044",
+      "page": "https://mrseguridad.com/product/linea-de-vida-auto-retractil-banda-11ft",
+      "sha256": "f61edb4208fde09333cd854a8d9f9119f37cf70587a0ee2c7351b38dada5e13e"
+    },
+    {
+      "id": "mr-seguridad-sp1045",
+      "page": "https://mrseguridad.com/product/linea-de-vida-auto-retractil-cable-20-ft",
+      "sha256": "fb979ceb1a99ccf0ed68f6e164c223ed9e6493d9375cfdb7ce0e8f17fa62d2ed"
+    },
+    {
+      "id": "mr-seguridad-sp1057",
+      "page": "https://mrseguridad.com/product/amort-caida-c-dbl-banda-nylon-gancho-ch",
+      "sha256": "4411890c4a75ef985d37fef835971f376652145aaf4962cf896b169a1f70bf23"
+    },
+    {
+      "id": "mr-seguridad-sp1057g",
+      "page": "https://mrseguridad.com/product/amort-caida-c-dbl-banda-nylon-gancho-g",
+      "sha256": "4b13999b9da562995be2b21f9a8dc29fe903e89f46648b5a7d8febbe12cbe77e"
+    },
+    {
+      "id": "mr-seguridad-sp1060",
+      "page": "https://mrseguridad.com/product/borcegui-c-casco-de-polia-suela-t-terren",
+      "sha256": "5c3537cae0d5f088d32828012ff5bbc7520c4a695c240db77503f12d5caedcc0"
+    },
+    {
+      "id": "mr-seguridad-sp1064",
+      "page": "https://mrseguridad.com/product/bota-dielectrica-de-pvc-c-casquillo",
+      "sha256": "3e25a401a17bc91df072860b28465f264c3c65db09adeedac75b2afc7c103a9b"
+    },
+    {
+      "id": "mr-seguridad-sp1066",
+      "page": "https://mrseguridad.com/product/arnes-contra-caidas-en-h-c-dos-anillos",
+      "sha256": "b58cc1f7a8e12b4f9686dac2152b566bd117afbe5240919c43333e81542fc4ab"
+    },
+    {
+      "id": "mr-seguridad-sp1067",
+      "page": "https://mrseguridad.com/product/arnes-contra-caida-en-h-c-4-anillos",
+      "sha256": "e3eea0d79a5fcafa7c4728afd8ff8c93b4775cc769f490e8591c4f5f09d0eeb6"
+    },
+    {
+      "id": "mr-seguridad-sp1068",
+      "page": "https://mrseguridad.com/product/arnes-contra-caidas-en-x-c-4-anillos",
+      "sha256": "5b9604336dc02b08e33b0e8dfb5c07593f63c0d6dab5e877a80558cee74b52d7"
+    },
+    {
+      "id": "mr-seguridad-sp1069",
+      "page": "https://mrseguridad.com/product/arnes-contra-caidas-en-y-c-5-anillos",
+      "sha256": "7cef2ce49aaf10f3e68ede57ab07ef9a529db069731b436cda1e45493bdfa17d"
+    },
+    {
+      "id": "mr-seguridad-sp1070k",
+      "page": "https://mrseguridad.com/product/arnes-contra-caid-en-h-kvr-acr-4-anill",
+      "sha256": "5db0ffda1f6b14dbb56eae67178643d2983b4b193dd34c7dcbae4da9b2421992"
+    },
+    {
+      "id": "mr-seguridad-sp1071k",
+      "page": "https://mrseguridad.com/product/linea-de-vida-c-amort-de-band-kvr-g-ch",
+      "sha256": "2458b65f18bc95ccb443668bd59c98d6e657a31fbba10c020d8ee0b68e20b992"
+    },
+    {
+      "id": "mr-seguridad-sp1073k",
+      "page": "https://mrseguridad.com/product/linea-de-posicionamiento-sencilla-de-kevlar-g-chico",
+      "sha256": "f8ddac36c4b3c65f1d2bf6fb121e30d9421bbfa1745803ff1be6b839dd631f66"
+    },
+    {
+      "id": "mr-seguridad-sp1073kg",
+      "page": "https://mrseguridad.com/product/linea-de-posic-sencilla-kvr-gancho-ch-g",
+      "sha256": "0be4d8518af38a32746b494da34714eeed59dc285685c8d5a38bc6824edf199a"
+    },
+    {
+      "id": "mr-seguridad-sp1074",
+      "page": "https://mrseguridad.com/product/punto-fijo-reforzado-2-anillos",
+      "sha256": "a550fb6c8e3846ceb00affc52f39cb98dd1da2fac39ab3637064980971fd3eed"
+    },
+    {
+      "id": "mr-seguridad-sp1075k",
+      "page": "https://mrseguridad.com/product/punto-fijo-banda-kevlar-2",
+      "sha256": "36c930f560a366a8de78f142aadfb562169534cc5e40b7d0a28768959c10584a"
+    },
+    {
+      "id": "mr-seguridad-sp1076",
+      "page": "https://mrseguridad.com/product/retractil-de-banda-6ft",
+      "sha256": "8150a5c533606db6e656f489904726d42c2fc21fa1f115608ce8f0e1b50f8b05"
+    },
+    {
+      "id": "mr-seguridad-sp1077",
+      "page": "https://mrseguridad.com/product/retractil-de-banda-20ft",
+      "sha256": "de1ee862bf8286ce5cffa1986489ab052fdf4841b6e8a83e62e7907b2dafdbaf"
+    },
+    {
+      "id": "mr-seguridad-sp1078",
+      "page": "https://mrseguridad.com/product/linea-de-vida-auto-retractil-cable-30-ft",
+      "sha256": "b35e7632a4f3ac57f7d6474e766f1243400f1de16ba360db92d5b37baac5921b"
+    },
+    {
+      "id": "mr-seguridad-sp1079",
+      "page": "https://mrseguridad.com/product/linea-de-vida-auto-retractil-cable-50-ft",
+      "sha256": "36feb0f1f20ca1dc3ec4e27e82c6a1d78e7d60dc628ad8467fc91b95c2ad6dd8"
+    },
+    {
+      "id": "mr-seguridad-sp1080",
+      "page": "https://mrseguridad.com/product/linea-de-vida-vertical-de-cuerda",
+      "sha256": "87b0cba98094b4b0a01fa681680057335939b7892dd9b0ee64b538fa2dd39c88"
+    },
+    {
+      "id": "mr-seguridad-sp1081",
+      "page": "https://mrseguridad.com/product/agarra-sogas-p-linea-de-vida-5-8",
+      "sha256": "022ed6502be253f07661cea30e31a5df6f85fa5210e59a4e98da5592167737b1"
+    },
+    {
+      "id": "mr-seguridad-sp1082",
+      "page": "https://mrseguridad.com/product/cinturon-seguridad-c-2-anillos-de-posicio",
+      "sha256": "0078de4f2fe56725c1c4331f46da5ad287c4dd3d6d19f469ef72c05b7be85965"
+    },
+    {
+      "id": "mr-seguridad-sp1083",
+      "page": "https://mrseguridad.com/product/bandola-de-poliester-de-1-83m",
+      "sha256": "54ed64e8b903e8132fb0768418c20d1a58106e84a87dd068a97ac9106281143d"
+    },
+    {
+      "id": "mr-seguridad-sp1084-ra",
+      "page": "https://mrseguridad.com/product/pantalon-mezclilla-14oz-c-reflejante-textil",
+      "sha256": "384ae2340a5427ba61d97f5ff6940fde4c9a796e92bd49997193606d73bda253"
+    },
+    {
+      "id": "mr-seguridad-sp1085-ra",
+      "page": "https://mrseguridad.com/product/camisa-mezclilla-14oz-c-reflejante-textil",
+      "sha256": "82343dd7b41363f926416e211eed9285a81935a26046a75f00019b5f7611085e"
+    },
+    {
+      "id": "mr-seguridad-sp1104",
+      "page": "https://mrseguridad.com/product/chamarra-termica-de-nylon-repelente-tipo-cazadora-con-gorra",
+      "sha256": "fda51603a213bda04248ce799d5c0bc7f458916627e230e6dd6aa302c1ad77af"
+    },
+    {
+      "id": "mr-seguridad-sp1105",
+      "page": "https://mrseguridad.com/product/overol-de-nylon-impermeable-con-gorra-desmontable",
+      "sha256": "fce78ae508fd83db35c34202994cbf28bc099bcd5e95123e65be5ba1e5f4a699"
+    },
+    {
+      "id": "mr-seguridad-sp1106",
+      "page": "https://mrseguridad.com/product/arnes-contra-caidas-de-un-anillo-sencillo",
+      "sha256": "4b7de46ca165477dc4ab2301498e679afaa81a7cfec411d9faffd7a227330b74"
+    },
+    {
+      "id": "mr-seguridad-sp1107",
+      "page": "https://mrseguridad.com/product/manga-anticorte-ultraligera-a4-21g-de-22-pulgadas",
+      "sha256": "735add0c322187cef53b72fbb60c296a571008494e74758b5b356e1e15e4d44c"
+    },
+    {
+      "id": "mr-seguridad-sp1108",
+      "page": "https://mrseguridad.com/product/manga-anticorte-de-kevlar-a3-13g-de-22-pulgadas",
+      "sha256": "ec10bcb27172a273f52399d965d2290758d1e5537ef46b7fed56ad7e578ae0e6"
+    },
+    {
+      "id": "mr-seguridad-sp1109",
+      "page": "https://mrseguridad.com/product/manga-anticorte-ultraligera-a8-21g-de-22-pulgadas",
+      "sha256": "1149d63c84a675d6d5793a8ce7203608630e28636ae73c800564bbbef8eb0dfd"
+    },
+    {
+      "id": "mr-seguridad-sp1110",
+      "page": "https://mrseguridad.com/product/manga-anticorte-ultraligera-a6-21g-de-22-pulgadas",
+      "sha256": "091d251330d7ef086d48e2632d7787f8f068057d832cfe03e06f663705d0e2e1"
+    },
+    {
+      "id": "mr-seguridad-sq1001",
+      "page": "https://mrseguridad.com/product/orejera-tipo-diadema-amarilla",
+      "sha256": "a08c9edb705957fb7c45f92feb0da2d93ce02b13329fd688c05858d47eb7c951"
+    },
+    {
+      "id": "mr-seguridad-sq1003",
+      "page": "https://mrseguridad.com/product/tapon-auditivo-desechable-con-cordon",
+      "sha256": "d1b6ed436ff2375ca85392b82397dafbc8cde3865aafca7accbe3f7512a10499"
+    },
+    {
+      "id": "mr-seguridad-sq1003-hv",
+      "page": "https://mrseguridad.com/product/tapon-auditivo-desechable-alta-visibilidad",
+      "sha256": "67da289f398658556ced805acd79fcd9e7235918facff87dea8031761ebf49a2"
+    },
+    {
+      "id": "mr-seguridad-sq1005",
+      "page": "https://mrseguridad.com/product/tapon-auditivo-reusable-alta-visib-bolsi",
+      "sha256": "1ab5ebfdb35575fe8e5be2ae4f6546003c05148e909629d226b699fad48a63d9"
+    },
+    {
+      "id": "mr-seguridad-sq1006",
+      "page": "https://mrseguridad.com/product/dispensador-de-tapones-auditivos-500-pares",
+      "sha256": "9a0f8dfed7c01f4b5125d7cbb8cd2f9f46dab5beba589899a8d38069ff36a6cf"
+    },
+    {
+      "id": "mr-seguridad-sq1007",
+      "page": "https://mrseguridad.com/product/bolsa-de-repuesto-tapones-desechables-500-pares",
+      "sha256": "7bf980846f7be44768bb98d269d91e610b2e6cdc7a2c594c07621c7311874fea"
+    },
+    {
+      "id": "mr-seguridad-sq1009",
+      "page": "https://mrseguridad.com/product/orejera-adaptable-premium-2",
+      "sha256": "7c248500c3264f6e7dc0abc19f321ff01a25db4d440a0ae7ff5d51d1a9b418a1"
+    },
+    {
+      "id": "mr-seguridad-sr1001",
+      "page": "https://mrseguridad.com/product/malla-plastica-delimitadora",
+      "sha256": "69347fbbc5d52debef10e05274c1f017b30e795a1b7a835896ecb62150161f53"
+    },
+    {
+      "id": "mr-seguridad-sr1002",
+      "page": "https://mrseguridad.com/product/cinta-barricada",
+      "sha256": "c6705e21c016a9100a8f0671ca47874419e5dbf6b79366e7a1560dae9f1643cc"
+    },
+    {
+      "id": "mr-seguridad-sr1003-45",
+      "page": "https://mrseguridad.com/product/cono-de-pvc-verde-45-cm",
+      "sha256": "8a637428d84f64f4198824b070231d791c5da9c367712a60b847e24c9be4d802"
+    },
+    {
+      "id": "mr-seguridad-sr1003-70",
+      "page": "https://mrseguridad.com/product/cono-de-pvc-verde",
+      "sha256": "0a28ed21e6cc340f91d5dfffaedef722b9edbe670ac9af6f08dcad2333fff811"
+    },
+    {
+      "id": "mr-seguridad-sr1003-90",
+      "page": "https://mrseguridad.com/product/cono-de-pvc-verde-90",
+      "sha256": "068da2a296b2cda9f35bd3a6d9af160830be023bc29ab842971bcb029cbbf85f"
+    },
+    {
+      "id": "mr-seguridad-sr1003-n45",
+      "page": "https://mrseguridad.com/product/cono-de-pvc-45-cm",
+      "sha256": "77e610f6f0aa10c6098c1111d23eed12fee640b4a173ea42d5b43b6b7659f01f"
+    },
+    {
+      "id": "mr-seguridad-sr1003-n70",
+      "page": "https://mrseguridad.com/product/cono-de-pvc-71-cm",
+      "sha256": "2c3103ff78640c18b259669eda396c0c82f02ab3ad55d882b6f28f01935a41db"
+    },
+    {
+      "id": "mr-seguridad-sr1003-n90",
+      "page": "https://mrseguridad.com/product/cono-de-pvc-90-cm",
+      "sha256": "c97df5b3955f06211f8858cc70cde7d29366706f94a6c3f35311bccb0d48a336"
+    },
+    {
+      "id": "mr-seguridad-sr1005-cr",
+      "page": "https://mrseguridad.com/product/calza-de-hule-con-reflejante",
+      "sha256": "3c74c82597b7b8451584eddaa3307b3e6da792683183becf79eee767288f7e6c"
+    },
+    {
+      "id": "mr-seguridad-sr1006",
+      "page": "https://mrseguridad.com/product/cono-plegable",
+      "sha256": "e907696f48529b94296c3ea05844ccec39be6970c7cd359f1e4c63a4e6d2ffee"
+    },
+    {
+      "id": "mr-seguridad-sr1009",
+      "page": "https://mrseguridad.com/product/indicador-piso-mojado",
+      "sha256": "f9dcfaac908f6799fd816637cca8b6df899fce1e06ad716050896751f9ff7024"
+    },
+    {
+      "id": "mr-seguridad-sr1010",
+      "page": "https://mrseguridad.com/product/cadena-plastica-50-mts-amarilla-roja",
+      "sha256": "d3a8b72b96c948c6df8ab40c5f94a5995da1bf2578fc7c9ba31d3dd5674e1a9b"
+    },
+    {
+      "id": "mr-seguridad-sr1011",
+      "page": "https://mrseguridad.com/product/poste-delimitador",
+      "sha256": "ae26b6e7276853e504233f32efc6773029ce12edf287c46e0f7c3fb59006b043"
+    },
+    {
+      "id": "mr-seguridad-sr1011-o",
+      "page": "https://mrseguridad.com/product/poste-delimitador-base-negra-con-ranura",
+      "sha256": "d9bdedeb4ca2e0abb6149f75fd75e010ffe67aad0a3dbe7275e72dc51cfffdaa"
+    },
+    {
+      "id": "mr-seguridad-sr1013",
+      "page": "https://mrseguridad.com/product/chaleco-rescatista-t-xl-r-h",
+      "sha256": "af4fa1722e82a44deed0fbb5714ce99c2589a9a3c64f249032fdaaddf58a4f36"
+    },
+    {
+      "id": "mr-seguridad-sr1014",
+      "page": "https://mrseguridad.com/product/chaleco-alta-visib-eco-amnjazrojovd",
+      "sha256": "6cb8c52fa465b226a81679a930422c04af82b022f0aa112caeeba0ccad2e46d4"
+    },
+    {
+      "id": "mr-seguridad-sr1014-r",
+      "page": "https://mrseguridad.com/product/chaleco-brigadier-rosa",
+      "sha256": "3fcb859ef88eda82b2c6de5861b55a8872b1e9b798cac7cd6067f9ebb4b77859"
+    },
+    {
+      "id": "mr-seguridad-sr1019-bm",
+      "page": "https://mrseguridad.com/product/banderin-de-malla-con-baston-de-madera",
+      "sha256": "5f5f9416634f8249de965b8da4cf03e4b349214bc8daa18342fe60f455bb94d3"
+    },
+    {
+      "id": "mr-seguridad-sr1020",
+      "page": "https://mrseguridad.com/product/triangulo-de-vialidad",
+      "sha256": "1fb40f55c255249dfc99cb26ce2fb734a21105c3912c992e560418f9c0e7ca7d"
+    },
+    {
+      "id": "mr-seguridad-sr1021",
+      "page": "https://mrseguridad.com/product/cinta-reflejante-bicolor-para-trailer",
+      "sha256": "6dfdde158823165fdbfcdc7c6e590c4f669e11f6c2b8438e5e75cbdcff7a5b31"
+    },
+    {
+      "id": "mr-seguridad-sr1027",
+      "page": "https://mrseguridad.com/product/trafitambo-naranja",
+      "sha256": "54ade8eadea50af51557c6975351214f2e4a4c4c66fbf6e51f3a57acdd8cc2cc"
+    },
+    {
+      "id": "mr-seguridad-sr1028-n45",
+      "page": "https://mrseguridad.com/product/cono-naranja-100-de-pvc-de-45-cm",
+      "sha256": "5cd22cf4d0b0df38ebf6925eb3c1fd30f07199d8adfa2195b8f19ff01a53c413"
+    },
+    {
+      "id": "mr-seguridad-sr1028-n70",
+      "page": "https://mrseguridad.com/product/cono-naranja-100-de-pvc-de-71-cm",
+      "sha256": "9041ca8411bf86ae385a691b7b161a05a497badcba247e82973164e358edcc76"
+    },
+    {
+      "id": "mr-seguridad-sr1028-n90",
+      "page": "https://mrseguridad.com/product/cono-naranja-100-pvc-de-90-cm",
+      "sha256": "3e11ab631f902610d9a070fd10056f2dbe5866b253f4eaf889ca6924dc51d3e8"
+    },
+    {
+      "id": "mr-seguridad-sr1031",
+      "page": "https://mrseguridad.com/product/base-plastica-para-trafitambo-amarilla",
+      "sha256": "279d6ad42efc4534959e79d52b547fcc774870b19e3ff068b00bbb8daf595518"
+    },
+    {
+      "id": "mr-seguridad-sr1032",
+      "page": "https://mrseguridad.com/product/banderin-para-tractocamion",
+      "sha256": "a61a8e75df7b4934162798e215e1e5904043e957bb13c260c3159293ccfbffd1"
+    },
+    {
+      "id": "mr-seguridad-sr1033a-13k",
+      "page": "https://mrseguridad.com/product/barrera-vial-curva",
+      "sha256": "cac8c8636d8806b19b315e2b3dbd957228f09234f31f8b47b1d8be9869a1995f"
+    },
+    {
+      "id": "mr-seguridad-sr1034",
+      "page": "https://mrseguridad.com/product/chaleco-super-visibilidad-ajustable",
+      "sha256": "fc95639638e2cc2e4e3c275b25d198bc7b1ece39eecd35f367078b423210aef2"
+    },
+    {
+      "id": "mr-seguridad-sr1035",
+      "page": "https://mrseguridad.com/product/chaleco-super-rescatista",
+      "sha256": "5dab4a3ad0d57d514ae83f93ceb6c7fb35332bec7a34f23fa4a05aad09a77ead"
+    },
+    {
+      "id": "mr-seguridad-sr1038",
+      "page": "https://mrseguridad.com/product/sombrero-de-alta-visibilidad-am-nj",
+      "sha256": "7603791b5735089ce4de0afc45f9ec4e49accfe7b1e4e67d14ec8b91dfede84a"
+    },
+    {
+      "id": "mr-seguridad-sr1039c",
+      "page": "https://mrseguridad.com/product/gorra-d-alta-visib-c-cubre-nuca",
+      "sha256": "ccdd96311e5bf84e1b8b28c116db39bfd44448382f5dd2fb9fce6dc78a0ced22"
+    },
+    {
+      "id": "mr-seguridad-sr1040",
+      "page": "https://mrseguridad.com/product/cubre-nuca-de-alta-visibilidad-am-nj",
+      "sha256": "0f41aa062719d8c47bbaf02f706cd69f98c8420ea161b358ec092b0c5d413130"
+    },
+    {
+      "id": "mr-seguridad-sr1042",
+      "page": "https://mrseguridad.com/product/tope-estacionamiento-home-parkit",
+      "sha256": "6fc38b8dc73d5919d3280a9a78edd189702fb0406a9b70b6941989e4efca3266"
+    },
+    {
+      "id": "mr-seguridad-sr1043",
+      "page": "https://mrseguridad.com/product/tope-de-estacionamiento-largo",
+      "sha256": "645666544542331c7e6be94acfca7ef6b497d5d8af5a63911bb1c680943151c0"
+    },
+    {
+      "id": "mr-seguridad-sr1044",
+      "page": "https://mrseguridad.com/product/reductor-de-velocidad",
+      "sha256": "74dd23e299a87ed29e8895e2a34cac3d88ebbd9f21a89aaaa9e5312f687c6331"
+    },
+    {
+      "id": "mr-seguridad-sr1045",
+      "page": "https://mrseguridad.com/product/cabecero-para-reductor-de-velocidad",
+      "sha256": "66c0fd8569b8ee5aabd542a913217a3a71afe0542efa01baa9f5ff556d6855ef"
+    },
+    {
+      "id": "mr-seguridad-sr1049",
+      "page": "https://mrseguridad.com/product/chaleco-resc-gabardina-varios-colores",
+      "sha256": "11eb16081593f2c59a05b161781671113d2d7a2e639d463e94de41a878a155fa"
+    },
+    {
+      "id": "mr-seguridad-sr1050",
+      "page": "https://mrseguridad.com/product/chaleco-de-malla-hv-c-reflejante",
+      "sha256": "53fb6fdf9b3fd9553e6cc75cc70719128cfd569188ca9acee9aa3614081a65a7"
+    },
+    {
+      "id": "mr-seguridad-sr1051",
+      "page": "https://mrseguridad.com/product/chaleco-super-lux-zipper-am-nj",
+      "sha256": "38a0f070591fcfd5bba9657f982f09f93c23d8d85aa7dc67cdd1164a0f009e8a"
+    },
+    {
+      "id": "mr-seguridad-sr1052",
+      "page": "https://mrseguridad.com/product/chaleco-ciclista-alta-visib-am-az-nj-vd",
+      "sha256": "fe22befc1ca7998b924693af3d545b87d91455a9e5550d133f3820ff7c909978"
+    },
+    {
+      "id": "mr-seguridad-sr1055",
+      "page": "https://mrseguridad.com/product/esquinero-protector-de-columna",
+      "sha256": "a320aa20d1e5bba785d5f87f1e5753a02229f6af7250488a4a60be1251ad568e"
+    },
+    {
+      "id": "mr-seguridad-sr1056",
+      "page": "https://mrseguridad.com/product/lampara-led-con-celda-solar",
+      "sha256": "b510181728e511599cc3dd9c60499cf3e0f9e0e1a91277b2a094f0cfe12eff7c"
+    },
+    {
+      "id": "mr-seguridad-sr1057-am-xl",
+      "page": "https://mrseguridad.com/product/chaleco-reportero-europeo-ajustable",
+      "sha256": "0c37dea1810299866c5611d38e5b0219118ba945e82457a95fd1251f052da0d0"
+    },
+    {
+      "id": "mr-seguridad-sr1060",
+      "page": "https://mrseguridad.com/product/chaleco-super-lx-c-gafete-amarillo-2",
+      "sha256": "b2d52cad726686739f451a7fa57f01bba890916ec356c9a6d18697e94ef2137c"
+    },
+    {
+      "id": "mr-seguridad-sr1062",
+      "page": "https://mrseguridad.com/product/chaleco-gab-t-ch-m-l-xl",
+      "sha256": "b1fad04756bbf005a14daf1d9e2e6847d4890d367ee279ef7c0b12655f2126f2"
+    },
+    {
+      "id": "mr-seguridad-sr1062t",
+      "page": "https://mrseguridad.com/product/chaleco-tipo-reportero-con-reflejante-textil",
+      "sha256": "578ed7d3ff5a2bfb040a60b2c5acfc82a76be8df8bffc6e70d32b987185c2b57"
+    },
+    {
+      "id": "mr-seguridad-sr1068t",
+      "page": "https://mrseguridad.com/product/chaleco-gabardina-algodon-c-gafete",
+      "sha256": "31ce8613782a354d65751c4b61253c75949a3a9b5445924ddf29bebbc2b6fc34"
+    },
+    {
+      "id": "mr-seguridad-sr1070",
+      "page": "https://mrseguridad.com/product/chaleco-tipo-carrillero-hv-elastico-amarillo-naranja",
+      "sha256": "26d59830738ce6c4cd17d0bc14c0d2e6d1253ea28fb9d8a9905473c2df06d658"
+    },
+    {
+      "id": "mr-seguridad-sr1071",
+      "page": "https://mrseguridad.com/product/chaleco-de-malla-c-r-con-broche",
+      "sha256": "d5465d7dc15206df20b30edbff232191fbff0f9ae26932049ad528bc893fb211"
+    },
+    {
+      "id": "mr-seguridad-sr1072-80-20",
+      "page": "https://mrseguridad.com/product/chaleco-tipo-brigadista-con-mica-portagafete",
+      "sha256": "4b8b49b73d17d38fc6cfd2a8149ce533af3af67641ff668ccd068a9aa69d245c"
+    },
+    {
+      "id": "mr-seguridad-sr1075",
+      "page": "https://mrseguridad.com/product/playera-manga-corta-con-reflejante",
+      "sha256": "876e33c2e49607c4c780180feed5522f0dfd56d224d553266106c9ece4ea07bf"
+    },
+    {
+      "id": "mr-seguridad-sr1076",
+      "page": "https://mrseguridad.com/product/chaleco-tipo-brigadista-con-espalda-jersey-banda-bicolor-con-reflejante-y-cierre-tipo-zipper",
+      "sha256": "0b50c4bc5fce8ccbd8060fd54d81e9f2812a3f53e7e711ca4a17beff4330bf7e"
+    },
+    {
+      "id": "mr-seguridad-ss1001",
+      "page": "https://mrseguridad.com/product/bota-industrial-tipo-borcegui",
+      "sha256": "d7b23a1444945f85ef9bb3d9ae5bb2e97f3d4d5fd3eaaefda1f232b200b7cac5"
+    },
+    {
+      "id": "mr-seguridad-ss1002",
+      "page": "https://mrseguridad.com/product/bota-industrial-tipo-petrolera-de-inyeccion-directa",
+      "sha256": "c456db7055f3e375e6ad26f3c264d5c3ba9c37c7ec594eb1ae66c0b3280a41e9"
+    },
+    {
+      "id": "mr-seguridad-ss1004",
+      "page": "https://mrseguridad.com/product/bota-industrial-de-piel-con-casquillo-de-poliamida",
+      "sha256": "d2196f10fda0996f80033c43fc1d28f1e2364126abdce7a3866fbe4b9d5b21d2"
+    },
+    {
+      "id": "mr-seguridad-ss1005",
+      "page": "https://mrseguridad.com/product/bota-industrial-kamper-con-casquillo-de-poliamida",
+      "sha256": "7a9cd2b114e678d8f8e047feb4948c987f83d780fcd881c71af6b1799a0ef439"
+    },
+    {
+      "id": "mr-seguridad-ss1006",
+      "page": "https://mrseguridad.com/product/botin-industrial-hunter-con-casquillo-de-poliamida",
+      "sha256": "3acbd47bccdcf94524f9f1953424554125aa8c967985fa10f65d6dd13d04b6b4"
+    },
+    {
+      "id": "mr-seguridad-ss1007",
+      "page": "https://mrseguridad.com/product/bota-industrial-silver-con-casquillo-de-poliamida",
+      "sha256": "4571f391b8906d7c2b666feb36b05b970db627ad52025d4d0bfb3edebc629b5b"
+    },
+    {
+      "id": "mr-seguridad-ss1009",
+      "page": "https://mrseguridad.com/product/bota-industrial-cafe-con-casco-de-proteccion",
+      "sha256": "75af99f30940b17dedbdba02834637d59d5a29902ebc7c4671e62dc7f2350140"
+    },
+    {
+      "id": "mr-seguridad-ss1010",
+      "page": "https://mrseguridad.com/product/bota-industrial-tipo-petrolera-miel-con-casco-de-proteccion",
+      "sha256": "d36ec5bb46d4322c4bd4a5a11b64315ab75254d5cf73c5bf35ce28d89dafeaed"
+    },
+    {
+      "id": "mr-seguridad-ss1011",
+      "page": "https://mrseguridad.com/product/bota-industrial-cafe-con-suela-de-hule-de-doble-densidad",
+      "sha256": "a4d72061727bee11a75487900eb0d132193c817c5f5cb01b4b6fc79fa544ed4a"
+    },
+    {
+      "id": "mr-seguridad-ss1012",
+      "page": "https://mrseguridad.com/product/bota-industrial-negra-con-suela-de-hule-de-doble-densidad",
+      "sha256": "3d17e0f3a4b11bbc1e61083c6545927c67fbb434f9a939e153f4319c7f09735a"
+    },
+    {
+      "id": "mr-seguridad-ss1013",
+      "page": "https://mrseguridad.com/product/bota-industrial-nobuck-miel-con-casco-de-proteccion",
+      "sha256": "f295a38f60e75140582c525a1f92aa916da914c6b8329c9bd18da2c28f44668b"
+    },
+    {
+      "id": "mr-seguridad-sv1002-ccf",
+      "page": "https://mrseguridad.com/product/lente-platinum-armaz-clr-mca-clara-antie",
+      "sha256": "0cc4e49be08bdeaa3e58662339a4fefa709285116abfd5a5332c809d1bc1ef8c"
+    },
+    {
+      "id": "mr-seguridad-sv1002-ccr",
+      "page": "https://mrseguridad.com/product/lente-platinum-armazon-claro-mica-clara",
+      "sha256": "a08bb754b43bae856a85bbb16a56589fa991c45b8943028f98ae0684b405cf77"
+    },
+    {
+      "id": "mr-seguridad-sv1002-nce",
+      "page": "https://mrseguridad.com/product/lente-platinum-armaz-ngr-mca-inout",
+      "sha256": "96168c4cb9a5abd02a69d406f6fd4411ed8f538bebc6fe471c6a94728914f066"
+    },
+    {
+      "id": "mr-seguridad-sv1002-nge",
+      "page": "https://mrseguridad.com/product/lente-platinum-armaz-ngr-mca-gris-espejo",
+      "sha256": "e2bc71aae563e81477e1ad49dd6aa3758c7c6467fde581c3e48f0f7766d75e13"
+    },
+    {
+      "id": "mr-seguridad-sv1002-ngr",
+      "page": "https://mrseguridad.com/product/lente-platinum-armaz-ngr-mca-gris",
+      "sha256": "35e3d73305d8fde410a37b1c75fdea9040708737de36c9ee76c89f2569f1a4f6"
+    },
+    {
+      "id": "mr-seguridad-sv1005-nae",
+      "page": "https://mrseguridad.com/product/lente-s-rodium-arm-ngr-mca-azul-espejo",
+      "sha256": "0e23dd97c24f2c8a7e458ce3598f195dfd151022b9d36c446aae0b36a4101af3"
+    },
+    {
+      "id": "mr-seguridad-sv1005-nb",
+      "page": "https://mrseguridad.com/product/lente-s-rodium-arm-ngr-mica-cafe",
+      "sha256": "7794d9c0e8d605d49107e886e97c7fc713fa8d8307ea29f107972faca8014798"
+    },
+    {
+      "id": "mr-seguridad-sv1005-nce",
+      "page": "https://mrseguridad.com/product/lente-s-rodium-arm-ngr-mca-clara-espejo",
+      "sha256": "c01bdb67c91a0257213ee660a9ba25381f45288a1430a738fe03d19a4f2add51"
+    },
+    {
+      "id": "mr-seguridad-sv1005-ncf",
+      "page": "https://mrseguridad.com/product/lente-s-rodium-arm-ngr-mca-clara-c-anti",
+      "sha256": "cde0123ffedd9499431daa1ffc447ee0e675d45a70cc0778fb89877c7d5c08b8"
+    },
+    {
+      "id": "mr-seguridad-sv1005-ncr",
+      "page": "https://mrseguridad.com/product/lente-s-rodium-arm-ngr-brill-mca-clara",
+      "sha256": "0a02ac46ceb12155cba9aa1cfd7aefb84a33e8a1751491d84685ae560f726d8e"
+    },
+    {
+      "id": "mr-seguridad-sv1005-nge",
+      "page": "https://mrseguridad.com/product/lente-s-rodium-arm-ngr-mca-gris-espejo",
+      "sha256": "9d14239716377435ca40dbd4967df0bc64336bb7cd7834769f3ff54c40ff94e1"
+    },
+    {
+      "id": "mr-seguridad-sv1006-ncf",
+      "page": "https://mrseguridad.com/product/lente-rodium-arm-ngr-nja-mca-clara-antie",
+      "sha256": "216e28ba029da408524a91db3f4137e030fb4c1d06aad91733526fab5e114a3b"
+    },
+    {
+      "id": "mr-seguridad-sv1006-ncr",
+      "page": "https://mrseguridad.com/product/lente-rodium-arm-ngr-mate-mca-clara",
+      "sha256": "b6b125e71ca23ab9031e4db29b372e1c2b9bf3131f99ebf4fccece169dbbe7af"
+    },
+    {
+      "id": "mr-seguridad-sv1006-nge",
+      "page": "https://mrseguridad.com/product/lente-rodium-arm-ngr-mate-mca-gris-espe",
+      "sha256": "8d386c70b1cc76c153579d3556f6ce4c04a46a8d60d9a71c090fb68176fff6db"
+    },
+    {
+      "id": "mr-seguridad-sv1006-ngr",
+      "page": "https://mrseguridad.com/product/lente-rodium-arm-ngr-mate-mca-gris",
+      "sha256": "8b6c8e7dda4405114bfc24a404fe2af4d5b0fcb68abf183ba7e3c86947f3f0a7"
+    },
+    {
+      "id": "mr-seguridad-sv1007-ncf",
+      "page": "https://mrseguridad.com/product/lente-paladium-arm-ngr-br-mca-clara-anti",
+      "sha256": "eafd4a5ed466403fd6ac1ebe9f586c60395fcf6c73bf69d1e5c9a6d57c78ecb8"
+    },
+    {
+      "id": "mr-seguridad-sv1007-ncr",
+      "page": "https://mrseguridad.com/product/lente-paladium-arm-ngr-brill-mca-clara",
+      "sha256": "d31aa9faa641ec7e4d7fd10bd7b7d5c36cd16fe6fe0155157ec5b2119a2c8052"
+    },
+    {
+      "id": "mr-seguridad-sv1007-ngr",
+      "page": "https://mrseguridad.com/product/lente-paladium-arm-ngr-brill-mca-gris",
+      "sha256": "bec0f3be26d30710a9a506a43ef01072684fb50bf6f00fb9b6e28bfb43e85488"
+    },
+    {
+      "id": "mr-seguridad-sv1009",
+      "page": "https://mrseguridad.com/product/cordon-sujeta-lentes-ajuste-exacto",
+      "sha256": "38d528390970226b4681a181bfd558638f905c6974dc20951f819e4c64b43a42"
+    },
+    {
+      "id": "mr-seguridad-sv1012n",
+      "page": "https://mrseguridad.com/product/cordon-sujeta-lente-alta-visib-mega-nja",
+      "sha256": "d6870bb6c13ebc3d9dccf825c3ea36f7de16a90821e68b71b74032028b6fb53f"
+    }
+  ]
+}
