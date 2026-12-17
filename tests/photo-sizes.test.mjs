@@ -64,7 +64,7 @@ test('ninguna proporción da un ancho mayor que el marco, y una foto más ancha 
 });
 
 test('un lugar o una proporción que no son válidos se rechazan con un mensaje', () => {
-  assert.throws(() => photoSizes('lista', 1), /El lugar de la foto es «card», «card-row» o «page»; se recibió «lista»/);
+  assert.throws(() => photoSizes('lista', 1), /El lugar de la foto es «card», «card-row» o «page»; llegó «lista»/);
   for (const ratio of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, '1']) {
     assert.throws(() => photoSizes('card', ratio), /La proporción de la foto debe ser un número mayor que cero/, String(ratio));
   }
@@ -138,8 +138,8 @@ test('un ancho, un alto o un lugar que no son válidos se rechazan con un mensaj
   for (const width of [0, -320, 320.5, Number.NaN, '640']) {
     assert.throws(() => photoWidths('page', width), /El ancho del archivo debe ser un número entero mayor que cero/, String(width));
   }
-  assert.throws(() => photoWidths('ficha', 640), /El lugar de la foto es «card», «card-row» o «page»; se recibió «ficha»/);
-  assert.throws(() => photoFiles('tarjeta', 640, 480), /El lugar de la foto es «card», «card-row» o «page»; se recibió «tarjeta»/);
+  assert.throws(() => photoWidths('ficha', 640), /El lugar de la foto es «card», «card-row» o «page»; llegó «ficha»/);
+  assert.throws(() => photoFiles('tarjeta', 640, 480), /El lugar de la foto es «card», «card-row» o «page»; llegó «tarjeta»/);
   assert.throws(() => photoFiles('page', 0, 480), /El ancho del archivo debe ser un número entero mayor que cero/);
   for (const height of [0, -1, 1.5, Number.NaN, '480']) {
     assert.throws(() => photoFiles('page', 640, height), /El alto del archivo debe ser un número entero mayor que cero/, String(height));

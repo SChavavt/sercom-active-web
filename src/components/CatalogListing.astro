@@ -9,10 +9,11 @@
 // `facets` (opcional; solo el catálogo lo pasa: buildFacetGroups de catalog-filters.mjs): con él, la posición de la
 // barra lateral lleva las dos formas, con las mismas clases de columna para que la fila siga llenando doce columnas
 // se vea la que se vea: la barra de enlaces (CatalogNav, `no-js-only`) para quien no tiene JavaScript y los filtros
-// combinables (CatalogFilters, `js-only`) para quien sí; y cada tarjeta lleva sus fichas de filtro en `data-facets`
-// (CatalogGrid). Sin `facets` nada cambia: las páginas de categoría y de marca imprimen lo mismo que antes.
+// combinables (CatalogFilters, `js-only`) para quien sí. Sin `facets` nada cambia: las páginas de categoría y de marca
+// imprimen lo mismo que antes. Los filtros y la búsqueda leen el índice del catálogo, no las tarjetas.
 //
-// `pager` (opcional): con él, `products` son solo los de la página actual (pageSlice de pagination.mjs) y bajo la
+// `pager` (opcional; el catálogo, las categorías y las marcas lo pasan): con él, `products` son solo los de la página
+// actual (pageSlice de pagination.mjs) y bajo la
 // retícula, dentro del área de productos, va el paginador (Pager) con lo que necesita: la página, el número de
 // páginas, el total de productos del listado, la dirección de cada página y el nombre del listado. Pager no se
 // imprime con una sola página, así que un listado de 48 productos o menos imprime lo mismo que sin `pager` (por eso
@@ -20,7 +21,7 @@
 //
 // Uso:  <CatalogListing products={list} categories={categories} brands={brands} currentBrandId={brand.id} />
 //       <CatalogListing products={pageSlice(list, n)} … pager={{ page: n, count, total: list.length, href, name }} />
-//       <CatalogListing products={products} categories={categories} brands={brands} facets={facetGroups}>…</CatalogListing>
+//       <CatalogListing products={pageSlice(products, n)} … facets={facetGroups} pager={…}>…</CatalogListing>   (el catálogo)
 import type { FacetGroup } from '../types/catalog-filters.ts';
 import type { PublicBrand, PublicCategory, PublicProduct } from '../types/site.ts';
 import CatalogFilters from './CatalogFilters.astro';
@@ -53,7 +54,7 @@ const { products, categories, brands, currentCategoryId, currentBrandId, facets,
   )}
   <section class="catalog-body__results span-9 span-md-12" aria-labelledby="productos-title">
     <h2 class="vh" id="productos-title">Productos</h2>
-    <CatalogGrid products={products} facets={facets !== undefined} />{pager && <Pager {...pager} />}
+    <CatalogGrid products={products} />{pager && <Pager {...pager} />}
     <slot />
   </section>
 </div>

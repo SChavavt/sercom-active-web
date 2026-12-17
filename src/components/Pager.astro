@@ -19,8 +19,14 @@
 //     cuando no caben; la página nunca se desplaza a los lados.
 // Sin JavaScript: son enlaces; cada página del listado se alcanza desde las demás.
 //
+// `template` (CatalogTemplates, solo el catálogo): la plantilla del paginador de los resultados de una búsqueda
+// («Páginas de resultados»), con cada parte una vez donde el paginador la imprime: «Anterior» y su celda vacía, la frase
+// vacía, un «…», el número actual y un número, y «Siguiente» y su celda vacía. Los enlaces llevan al catálogo; el script
+// de la búsqueda los cambia, arma la lista con `pagerSequence` y `pagerItemClass` (los mismos de aquí) y quita lo que
+// sobra.
+//
 // Uso:  <Pager page={2} count={11} total={512} href={n => routes.categoryPage(id, n)} name="Protección de manos" />
-import { pagerSentence, pagerSequence } from '../lib/pagination.mjs';
+import { pagerItemClass, pagerSentence, pagerSequence } from '../lib/pagination.mjs';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -36,32 +42,35 @@ interface Props {
   name: string;
   /** Nombre accesible completo, cuando «Páginas de {name}» no sirve (el catálogo: «Páginas del catálogo»). */
   label?: string;
+  /** La plantilla del paginador de los resultados (ver arriba). */
+  template?: boolean;
 }
 
-const { page, count, total, href, name, label } = Astro.props;
-const items = pagerSequence(page, count);
-/** Lo que solo se ve en el paginador ancho (`pager__wide`) o solo en el angosto (`pager__narrow`); lo demás, en los dos. */
-const sizeClass = (item: { wide: boolean, narrow: boolean }) => (item.wide && !item.narrow ? 'pager__wide' : item.narrow && !item.wide ? 'pager__narrow' : undefined);
+const { page, count, total, href, name, label, template = false } = Astro.props;
+const items = template
+  ? [{ gap: true as const, wide: true, narrow: true }, { page: 1, wide: true as const, narrow: true }, { page: 2, wide: true as const, narrow: true }]
+  : pagerSequence(page, count);
+const status = template ? '' : pagerSentence(page, total);
 ---
-{count > 1 && (
+{(template || count > 1) && (
   <nav class="pager" aria-label={label ?? `Páginas de ${name}`}>
-    {page > 1
+    {template || page > 1
       ? <a class="pager__step pager__step--prev cell-link" href={href(page - 1)} rel="prev"><Icon name="arrow-left" /><span>Anterior</span></a>
-      : <span class="pager__fill" aria-hidden="true"></span>}
+      : <span class="pager__fill" aria-hidden="true"></span>}{template && <span class="pager__fill" aria-hidden="true"></span>}
     <div class="pager__main">
-      <p class="pager__status t-small">{pagerSentence(page, total)}</p>
+      <p class="pager__status t-small">{status}</p>
       <ol class="pager__list">
         {items.map(item => 'gap' in item ? (
-          <li class:list={['pager__gap', sizeClass(item)]} aria-hidden="true">…</li>
+          <li class:list={['pager__gap', pagerItemClass(item)]} aria-hidden="true">…</li>
         ) : item.page === page ? (
-          <li><span class="pager__number pager__number--current" aria-current="page"><span class="vh">Página </span>{item.page}</span></li>
+          <li><span class="pager__number pager__number--current" aria-current="page"><span class="vh">Página </span>{template ? '' : item.page}</span></li>
         ) : (
-          <li class={sizeClass(item)}><a class="pager__number" href={href(item.page)}><span class="vh">Página </span>{item.page}</a></li>
+          <li class={pagerItemClass(item)}><a class="pager__number" href={href(item.page)}><span class="vh">Página </span>{template ? '' : item.page}</a></li>
         ))}
       </ol>
     </div>
-    {page < count
+    {template || page < count
       ? <a class="pager__step pager__step--next cell-link" href={href(page + 1)} rel="next"><span>Siguiente</span><Icon name="arrow-right" /></a>
-      : <span class="pager__fill" aria-hidden="true"></span>}
+      : <span class="pager__fill" aria-hidden="true"></span>}{template && <span class="pager__fill" aria-hidden="true"></span>}
   </nav>
 )}

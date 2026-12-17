@@ -305,6 +305,8 @@ test('U-03: un tabindex positivo en la cabecera, o -1 en un botón o en una piez
 const LOCATIONS = {
   'index.html': { logo: 'page' },
   'catalogo/index.html': { 'nav:/catalogo/': 'page' },
+  // Página 2 del catálogo: «Catálogo» lleva a la página 1, así que marca la sección.
+  'catalogo/pagina/2/index.html': { 'nav:/catalogo/': 'true' },
   'marcas/index.html': { 'nav:/marcas/': 'page' },
   'marcas/ansell/index.html': { 'nav:/marcas/': 'true' },
   'marcas/ansell/pagina/3/index.html': { 'nav:/marcas/': 'true' },
@@ -338,6 +340,8 @@ test('U-05: una marca que falta, sobra o lleva otro valor falla', async () => {
     ['categorias/manos/index.html', { 'nav:categorias': 'true' }],
     ['categorias/manos/index.html', { 'nav:categorias': 'true', 'cat:/categorias/manos/': 'page', 'cat:/categorias/cabeza/': 'page' }],
     ['catalogo/index.html', { 'nav:/catalogo/': 'page', 'cat:todo': 'page' }],
+    ['catalogo/pagina/2/index.html', { 'nav:/catalogo/': 'page' }],
+    ['catalogo/pagina/2/index.html', {}],
     ['solicitud-especial/index.html', { 'nav:/contacto/': 'page' }],
     ['404.html', { logo: 'page' }],
     ['index.html', { logo: 'page', 'nav:/catalogo/': 'true' }],
@@ -688,6 +692,15 @@ test('A-02c: las acciones de la tarjeta y las filas con productos con su nombre 
   assert.deepEqual(await check({ 'catalogo/index.html': page({}, good) }, { ids: ['A-02c'] }), []);
 });
 
+test('A-02c: una fila con 1,000 productos o más lleva la coma de los miles en la cifra y en su nombre', async () => {
+  const row = (shown, label) => `<ul class="catalog-nav__list"><li><a class="catalog-nav__link" href="/marcas/msa/" aria-label="${label}">`
+    + `<span class="catalog-nav__name">MSA</span><span class="catalog-nav__count"><span aria-hidden="true">${shown}</span><span class="vh">, 1,996 productos</span></span></a></li></ul>`;
+  assert.deepEqual(await check({ 'catalogo/index.html': page({}, row('1,996', 'MSA, 1,996 productos')) }, { ids: ['A-02c'] }), []);
+  const wrong = await check({ 'catalogo/index.html': page({}, row('1,996', 'MSA, 1996 productos')) }, { ids: ['A-02c'] });
+  assert.equal(wrong.length, 1);
+  assert.match(wrong[0].message, /debe llamarse «MSA, 1,996 productos»/);
+});
+
 test('A-02c: una acción o una fila sin nombre, o con otro, falla', async () => {
   const bad = [
     [card(META_GOOD, { sheet: '' }), /no tiene aria-label: debe llamarse «Ver ficha: Guante de ejemplo»/],
@@ -810,7 +823,54 @@ test('R-PAGINA-01: la página de un listado sale de la ruta', () => {
   assert.equal(listingOf('/categorias/manos/pagina/3/').address(1), '/categorias/manos/');
   assert.equal(listingOf('/categorias/manos/pagina/3/').address(2), '/categorias/manos/pagina/2/');
   assert.equal(listingOf('/marcas/ansell/pagina/2/').address(5), '/marcas/ansell/pagina/5/');
-  for (const route of ['/catalogo/', '/categorias/', '/productos/guante/', '/categorias/manos/pagina/1/', '/categorias/manos/pagina/x/', '/categorias/manos/otra/']) assert.equal(listingOf(route), null, route);
+  for (const route of ['/categorias/', '/productos/guante/', '/categorias/manos/pagina/1/', '/categorias/manos/pagina/x/', '/categorias/manos/otra/']) assert.equal(listingOf(route), null, route);
+  // El catálogo es un listado sin id.
+  assert.deepEqual([listingOf('/catalogo/').page, listingOf('/catalogo/').catalog, listingOf('/catalogo/?q=guante').page], [1, true, 1]);
+  assert.equal(listingOf('/catalogo/pagina/7/').page, 7);
+  assert.equal(listingOf('/catalogo/pagina/7/').address(1), '/catalogo/');
+  assert.equal(listingOf('/catalogo/pagina/7/').address(8), '/catalogo/pagina/8/');
+  assert.equal(listingOf('/categorias/manos/').catalog, false);
+  for (const route of ['/catalogo/pagina/1/', '/catalogo/pagina/0/', '/catalogo/pagina/x/', '/catalogo/pagina/', '/catalogo/otra/', '/catalogo/pagina/2/otra/']) assert.equal(listingOf(route), null, route);
+});
+
+// El catálogo en páginas (/catalogo/ y /catalogo/pagina/{n}/): las mismas reglas que una categoría, y ninguna fila de su
+// barra lateral se marca.
+const CATALOGO = '/catalogo/';
+const catalogListing = () => ({
+  [fileOf(CATALOGO, 1)]: listingPage(48, pagerOf(CATALOGO, 1, 3)),
+  [fileOf(CATALOGO, 2)]: listingPage(48, pagerOf(CATALOGO, 2, 3)),
+  [fileOf(CATALOGO, 3)]: listingPage(1, pagerOf(CATALOGO, 3, 3)),
+});
+
+test('R-PAGINA-01: el catálogo de tres páginas con su paginador pasa; sin paginador o con una página de más o de menos falla', async () => {
+  assert.deepEqual(await pagerProblems(catalogListing()), []);
+  // Ya no hay excepción para /catalogo/: con más de 48 tarjetas y sin paginador, falla.
+  const whole = await pagerProblems({ 'catalogo/index.html': listingPage(97) });
+  assert.equal(whole.length, 1);
+  assert.match(whole[0].message, /el listado lleva 97 productos y no lleva paginador: lleva 48 por página/);
+  // Falta la página 2.
+  const { [fileOf(CATALOGO, 2)]: _second, ...withoutSecond } = catalogListing();
+  const missing = await pagerProblems(withoutSecond);
+  assert.ok(missing.some(problem => /al listado \/catalogo\/ le falta en la compilación la página 2/.test(problem.message)), missing.map(problem => problem.message).join(' | '));
+  // La página 1 sin paginador.
+  const noPager = await pagerProblems({ ...catalogListing(), [fileOf(CATALOGO, 1)]: listingPage(48) });
+  assert.equal(noPager.length, 1);
+  assert.match(noPager[0].message, /la página 1 de un listado no lleva el paginador/);
+  // Un número que lleva a otra parte.
+  const wrong = await pagerProblems({ ...catalogListing(), [fileOf(CATALOGO, 2)]: listingPage(48, pagerOf(CATALOGO, 2, 3).replace('href="/catalogo/pagina/3/"', 'href="/catalogo/?pagina=3"')) });
+  assert.ok(wrong.some(problem => /el número 3 del paginador lleva a \/catalogo\/\?pagina=3 y no a \/catalogo\/pagina\/3\//.test(problem.message)), wrong.map(problem => problem.message).join(' | '));
+});
+
+test('R-PAGINA-01: en el catálogo ninguna fila de la barra lateral se marca', async () => {
+  const side = mark => '<aside class="catalog-nav"><ul class="catalog-nav__list">'
+    + `<li><a class="catalog-nav__link" href="/categorias/manos/"${mark ? ` aria-current="${mark}"` : ''}><span class="catalog-nav__name">Protección de manos</span></a></li></ul></aside>`;
+  const withSide = (html, mark) => html.replace('<section class="catalog-body__results">', `${side(mark)}<section class="catalog-body__results">`);
+  assert.deepEqual(await pagerProblems(Object.fromEntries(Object.entries(catalogListing()).map(([file, html]) => [file, withSide(html)]))), []);
+  for (const mark of ['page', 'true']) {
+    const problems = await pagerProblems({ ...catalogListing(), [fileOf(CATALOGO, 2)]: withSide(listingPage(48, pagerOf(CATALOGO, 2, 3)), mark) });
+    assert.equal(problems.length, 1, mark);
+    assert.match(problems[0].message, /la fila de la barra lateral que lleva a \/categorias\/manos\/ lleva aria-current en una página del catálogo/);
+  }
 });
 
 test('R-PAGINA-01: un listado de tres páginas con su paginador pasa; uno de una página, sin paginador, también', async () => {
@@ -820,8 +880,8 @@ test('R-PAGINA-01: un listado de tres páginas con su paginador pasa; uno de una
     [fileOf(MANOS, 2)]: listingPage(48, pagerOf(MANOS, 2, 3)),
     [fileOf(MANOS, 3)]: listingPage(1, pagerOf(MANOS, 3, 3)),
     'marcas/ansell/index.html': listingPage(48),
-    // /catalogo/ todavía lleva el catálogo completo.
-    'catalogo/index.html': listingPage(120),
+    // El catálogo de una sola página (48 productos o menos), sin paginador.
+    'catalogo/index.html': listingPage(46),
   };
   assert.deepEqual(await pagerProblems(files), []);
   // Con más de siete páginas, con «…» (en la página 5; las demás muestran todos los números).

@@ -103,6 +103,16 @@ test('las direcciones de las páginas: la 1 es la del listado, nunca /pagina/1/'
   assert.equal(routes.categoryPage('manos', 2.7), '/categorias/manos/pagina/2/');
 });
 
+test('las direcciones de las páginas del catálogo: la 1 es /catalogo/, las demás /catalogo/pagina/{n}/', () => {
+  assert.equal(routes.catalogPage(1), routes.catalog);
+  assert.equal(routes.catalogPage(1), '/catalogo/');
+  assert.equal(routes.catalogPage(2), '/catalogo/pagina/2/');
+  assert.equal(routes.catalogPage(42), '/catalogo/pagina/42/');
+  for (const page of [0, -2, Number.NaN, 1.4, '', null, undefined, 'dos']) assert.equal(routes.catalogPage(page), '/catalogo/', String(page));
+  assert.equal(routes.catalogPage(7.9), '/catalogo/pagina/7/');
+  assert.equal(routes.catalogPage('3'), '/catalogo/pagina/3/');
+});
+
 /** Lo que se ve de una secuencia en un tamaño: los números y «…». */
 const seen = (sequence, size) => sequence.filter(item => item[size]).map(item => ('gap' in item ? '…' : item.page)).join(' ');
 

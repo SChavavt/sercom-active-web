@@ -1,15 +1,17 @@
 // @ts-check
 // Búsqueda básica sobre la forma pública de producto.
-// Apto para el navegador y para node:test: solo importa `text.mjs`; no lee datos ni usa APIs de Node o de Astro.
+// Apto para el navegador y para node:test: solo importa `pagination.mjs` (la coma de los miles) y `text.mjs`; no lee datos
+// ni usa APIs de Node o de Astro.
 //
 // Uso previsto:
-//   - al compilar: `data-search={searchText(product)}` en cada tarjeta;
-//   - en el navegador: `matchesSearchText(card.dataset.search, input.value)` para mostrar u ocultar la tarjeta.
+//   - en el navegador, al llegar el índice del catálogo (catalog-index.mjs): `searchText(entrada)` una vez por producto;
+//   - en cada búsqueda: `searchMatcher(consulta)` una vez y el resultado sobre el texto de cada producto.
 //
 // Cada palabra de la consulta se busca tal como se escribió y, además, en sus formas singulares (`singularForms`) y en
 // los sinónimos revisados (`SEARCH_SYNONYMS`): «guantes» encuentra «Guante …» y «gafas» encuentra «Lente …». Cuánto
 // debe coincidir cada una de esas otras formas depende de su largo (`matchesForm`).
 /** @import { SearchableProduct } from '../types/site.ts' */
+import { formatCount } from './pagination.mjs';
 import { cleanQuery, normalizeCode, normalizeText } from './text.mjs';
 
 /** Nombre del parámetro de la URL que lleva la consulta: `/catalogo/?q=...`. */
@@ -220,6 +222,29 @@ export function filterProducts(products, query) {
 }
 
 /**
+ * Orden de los resultados de una búsqueda: primero los productos que la consulta nombra exactamente, después los demás,
+ * cada grupo en el orden en que llegan (el del catálogo). Un producto se nombra exactamente cuando la consulta entera,
+ * como se muestra (`displayQuery`), es su código o el de una de sus variantes comparados con `normalizeCode` («11-730»,
+ * «11730» o «11 730» nombran el 11-730), o su nombre comparado con `normalizeText` (sin acentos ni mayúsculas). Una
+ * consulta que no es una búsqueda (`isActiveQuery`) deja el orden como está. Devuelve una lista nueva.
+ * @template {{ name: string, code: string, variants: readonly { code: string }[] }} T
+ * @param {readonly T[]} products
+ * @param {unknown} query
+ * @returns {T[]}
+ */
+export function orderResults(products, query) {
+  const list = [...products];
+  if (!isActiveQuery(query)) return list;
+  const shown = displayQuery(query);
+  const code = normalizeCode(shown);
+  const name = normalizeText(shown);
+  const exact = (/** @type {T} */ product) => normalizeText(product.name) === name
+    || (code !== '' && (normalizeCode(product.code) === code || product.variants.some(variant => normalizeCode(variant.code) === code)));
+  const first = list.filter(exact);
+  return first.length === 0 ? list : [...first, ...list.filter(product => !exact(product))];
+}
+
+/**
  * Consulta tal como se muestra en la página (`cleanQuery`): sin espacios al inicio o al final y con un solo
  * espacio entre palabras. Conserva mayúsculas y acentos (es lo que escribió la persona).
  * Quita sin dejar espacio los caracteres sin ancho: los de dirección (U+202E invertiría las palabras del sitio que
@@ -250,7 +275,8 @@ export function isActiveQuery(query) {
  * exactamente `resultSummary`. En el navegador el término se escribe aparte, dentro de un <bdi>, para que su
  * dirección (árabe, hebreo) no reordene las palabras del sitio: siempre con nodos de texto, nunca como HTML.
  * Con `options.filtered` (hay filtros marcados) la línea lo dice: «4 productos con filtros» sin búsqueda y
- * «2 resultados para “guante” con filtros» con ella.
+ * «2 resultados para “guante” con filtros» con ella. Desde 1,000 el número lleva la coma de los miles (`formatCount`):
+ * «1,996 productos».
  * @param {number} count Productos visibles.
  * @param {unknown} [query]
  * @param {{ filtered?: boolean }} [options]
@@ -259,13 +285,14 @@ export function isActiveQuery(query) {
 export function resultSummaryParts(count, query = '', options = {}) {
   const total = Math.max(0, Math.trunc(Number(count)) || 0);
   const filters = options?.filtered === true ? ' con filtros' : '';
-  if (!isActiveQuery(query)) return { lead: `${total} ${total === 1 ? 'producto' : 'productos'}${filters}`, term: '', end: '' };
-  return { lead: `${total} ${total === 1 ? 'resultado' : 'resultados'} para “`, term: displayQuery(query), end: `”${filters}` };
+  const number = formatCount(total);
+  if (!isActiveQuery(query)) return { lead: `${number} ${total === 1 ? 'producto' : 'productos'}${filters}`, term: '', end: '' };
+  return { lead: `${number} ${total === 1 ? 'resultado' : 'resultados'} para “`, term: displayQuery(query), end: `”${filters}` };
 }
 
 /**
  * Línea de resultados del catálogo, en español y con el plural correcto:
- *   sin búsqueda → «10 productos» (singular «1 producto»);
+ *   sin búsqueda → «10 productos» (singular «1 producto»; «1,996 productos» desde 1,000);
  *   con búsqueda → «3 resultados para “guante”» (singular «1 resultado para “guante”»);
  *   con `options.filtered` → «4 productos con filtros», «2 resultados para “guante” con filtros».
  * Devuelve texto plano: en el navegador se escribe con nodos de texto (`resultSummaryParts`), nunca como HTML.

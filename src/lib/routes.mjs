@@ -3,7 +3,7 @@
 /** @import { SiteRoutes } from '../types/site.ts' */
 import { SEARCH_PARAM } from './search.mjs';
 
-/** Carpeta de las páginas 2 en adelante de un listado: `/categorias/{id}/pagina/{n}/`. */
+/** Carpeta de las páginas 2 en adelante de un listado: `/categorias/{id}/pagina/{n}/`, `/catalogo/pagina/{n}/`. */
 const PAGE_FOLDER = 'pagina';
 
 /**
@@ -21,6 +21,7 @@ const listingPage = (first, page) => {
  * Rutas del sitio; todas terminan en diagonal, como exige `trailingSlash: 'always'` en astro.config.mjs.
  * `routes.search('guante')` → `/catalogo/?q=guante`; sin texto → `/catalogo/`.
  * `routes.categoryPage('manos', 2)` → `/categorias/manos/pagina/2/`; con 1 → `/categorias/manos/`.
+ * `routes.catalogPage(7)` → `/catalogo/pagina/7/`; con 1 → `/catalogo/`.
  */
 export const routes = Object.freeze(/** @type {SiteRoutes} */ ({
   home: '/',
@@ -34,6 +35,7 @@ export const routes = Object.freeze(/** @type {SiteRoutes} */ ({
   brand: id => `/marcas/${id}/`,
   categoryPage: (id, page) => listingPage(`/categorias/${id}/`, page),
   brandPage: (id, page) => listingPage(`/marcas/${id}/`, page),
+  catalogPage: page => listingPage('/catalogo/', page),
   product: id => `/productos/${id}/`,
   brandCatalogs: '/marcas/#catalogos',
   search: query => {
