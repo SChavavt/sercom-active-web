@@ -138,3 +138,31 @@ test('un índice dañado es una falla, nunca una lista más corta', () => {
     damaged(index => { index.products[3][5][3] = address; }, `la dirección «${address}»`);
   }
 });
+
+test('con el total de la página, un índice con otro número de productos o sin productos es una falla', () => {
+  const good = JSON.stringify(buildCatalogIndex(products));
+  const failureFor = (text, count, why) => {
+    const result = parseCatalogIndex(text, { count });
+    assert.equal(result.ok, false, `${why}: se leyó como bueno`);
+    assert.ok(!('products' in result), `${why}: una falla no trae una lista más corta`);
+    return result.reason;
+  };
+  // El mismo número que la página: se lee entero.
+  const same = parseCatalogIndex(good, { count: products.length });
+  assert.equal(same.ok, true, same.ok ? '' : same.reason);
+  assert.equal(same.products.length, products.length);
+  // Una lista recortada, una de más y una vacía (con las tablas bien formadas).
+  const cut = JSON.parse(good);
+  cut.products = cut.products.slice(0, 2);
+  assert.equal(parseCatalogIndex(JSON.stringify(cut)).ok, true, 'sin el total, una lista recortada bien formada se lee');
+  assert.match(failureFor(JSON.stringify(cut), products.length, 'recortada'), /lleva 2 productos y la página tiene 4/);
+  assert.match(failureFor(good, 3, 'de más'), /lleva 4 productos y la página tiene 3/);
+  const empty = JSON.parse(good);
+  empty.products = [];
+  assert.match(failureFor(JSON.stringify(empty), products.length, 'vacía'), /no lleva ningún producto/);
+  // Vacía es una falla aunque la página diga 0: el catálogo con búsqueda solo existe con productos.
+  assert.match(failureFor(JSON.stringify(empty), 0, 'vacía con 0'), /no lleva ningún producto/);
+  // Un total que no es un entero no compara nada: la falla es de la página, y se dice.
+  assert.match(failureFor(good, Number.NaN, 'total NaN'), /la página no dice cuántos productos/);
+  assert.match(failureFor(good, -1, 'total negativo'), /la página no dice cuántos productos/);
+});

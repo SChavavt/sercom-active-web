@@ -38,7 +38,9 @@
 //
 // `parseCatalogIndex` es estricto: un índice que no entiende entero (otra versión, una clave de más, una tabla que falta,
 // un campo de otro tipo, una posición fuera de su tabla, un id repetido o una foto cuya dirección no es una ruta de este
-// sitio que empieza con una sola «/» ni una dirección https:) es una falla, nunca una lista más corta. Lo que devuelve
+// sitio que empieza con una sola «/» ni una dirección https:) es una falla, nunca una lista más corta. Con el número de
+// productos que dice la página (`count`, de `data-catalog-total`), también uno vacío o con otro número, que estaría bien
+// formado (un archivo recortado, o el de otra compilación). Lo que devuelve
 // es la forma de la tarjeta (`CardProduct`): una marca sin página (los ejemplos de la vista previa) vuelve con el id de
 // su opción de filtro como `brandId`, que es lo que la búsqueda y los filtros leen de ella.
 /** @import { CardPhoto, CardProduct } from '../types/catalog-filters.ts' */
@@ -148,10 +150,17 @@ function photoOf(value) {
  * Lee el texto del índice. Devuelve `{ ok: true, products }` con cada producto en la forma de una tarjeta
  * (`CardProduct`, con su dirección y su id de marca) o `{ ok: false, reason }` si el índice no se entiende entero. Nunca
  * lanza.
+ * Con `count`, el número de productos públicos que la página compilada dice que tiene el catálogo
+ * (`data-catalog-total`): un índice con otro número, o sin productos, es una falla (uno recortado o vacío se leería
+ * bien formado y daría resultados de menos). Sin `count` no se compara el número (la revisión del marcado lo compara
+ * con las páginas, R-TARJETA-01).
  * @param {unknown} text
+ * @param {{ count?: number }} [options]
  * @returns {{ ok: true, products: CardProduct[] } | { ok: false, reason: string }}
  */
-export function parseCatalogIndex(text) {
+export function parseCatalogIndex(text, options = {}) {
+  const { count } = options;
+  if (count !== undefined && !(Number.isInteger(count) && count >= 0)) return { ok: false, reason: `la página no dice cuántos productos tiene el catálogo (${String(count)})` };
   /** @type {unknown} */
   let data;
   try {
@@ -204,6 +213,10 @@ export function parseCatalogIndex(text) {
       photo,
       isExample: row.length === 8,
     });
+  }
+  if (count !== undefined) {
+    if (products.length === 0) return { ok: false, reason: 'no lleva ningún producto' };
+    if (products.length !== count) return { ok: false, reason: `lleva ${products.length} productos y la página tiene ${count}` };
   }
   return { ok: true, products };
 }

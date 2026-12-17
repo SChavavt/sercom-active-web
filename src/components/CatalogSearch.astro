@@ -21,7 +21,8 @@
 //     al cargar: se pide con la primera señal de que el visitante va a buscar o filtrar (foco o escritura en el campo,
 //     puntero, teclado o foco en los filtros) o al cargar si la dirección trae un estado. Una vez por vista de la
 //     página, del mismo sitio, sin credenciales ni encabezados propios. Se lee con `parseCatalogIndex` (cualquier daño
-//     es una falla, nunca una lista más corta) y el texto de búsqueda (`searchText`) y las fichas de filtro
+//     es una falla, nunca una lista más corta; también un índice vacío o con otro número de productos que el que dice
+//     la página en `data-catalog-total`: muestra el bloque de falla con «Reintentar») y el texto de búsqueda (`searchText`) y las fichas de filtro
 //     (`facetText`) de cada producto se calculan una vez, al llegar.
 //   - Aplicar en modo resultados: `applyCatalogState` sobre todo el índice (también los números de cada opción de los
 //     filtros), los que coinciden en el orden de `orderResults` (primero los que la búsqueda nombra exactamente), la
@@ -187,6 +188,8 @@ const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
   // La plantilla (CatalogTemplates): la retícula con la tarjeta, el paginador y los pictogramas.
   const templates = document.querySelector<HTMLTemplateElement>('template[data-catalog-templates]');
   const indexUrl = templates?.dataset.catalogIndex ?? '';
+  // Los productos públicos que la página dice que tiene el catálogo: un índice con otro número, o vacío, es una falla.
+  const indexTotal = Number(templates?.dataset.catalogTotal ?? Number.NaN);
   const gridModel = templates?.content.querySelector<HTMLElement>('.catalog-grid') ?? null;
   const fillModel = gridModel?.querySelector<HTMLLIElement>('li.catalog-grid__fill') ?? null;
   const pagerModel = templates?.content.querySelector<HTMLElement>('nav.pager') ?? null;
@@ -239,7 +242,7 @@ const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
         return response.text();
       })
       .then(text => {
-        const parsed = parseCatalogIndex(text);
+        const parsed = parseCatalogIndex(text, { count: indexTotal });
         if (!parsed.ok) throw new Error(parsed.reason);
         catalog = { products: parsed.products, items: parsed.products.map(product => ({ search: searchText(product), facets: facetText(product) })) };
         indexStatus = 'ready';

@@ -2081,10 +2081,12 @@ export const CHECKS = [
   // ser iguales: los mismos elementos, en el mismo orden, con los mismos atributos y valores y los mismos textos,
   // espacios incluidos. Así falla una plantilla que se separa del componente (un atributo que solo lleva una de las dos,
   // otro «Cotizar» en la plantilla) aunque cada tarjeta compilada diga lo de su entrada (R-TARJETA-01). Sin índice que se
-  // lea no compara (R-TARJETA-01 lo dice), ni una tarjeta que no está en el lugar de su entrada.
+  // lea no compara (R-TARJETA-01 lo dice), ni una tarjeta que no está en el lugar de su entrada. La plantilla dice
+  // además cuántos productos públicos tiene el catálogo (`data-catalog-total`): la búsqueda no usa un índice con otro
+  // número ni uno vacío (`parseCatalogIndex` con `count`), así que ese número es el de productos del índice.
   {
     id: 'R-TARJETA-02',
-    title: 'En cada página del catálogo, la tarjeta que arma la búsqueda en el navegador para la entrada del índice de cada posición (la tarjeta modelo de template[data-catalog-templates] llena con fillCard de card-template.mjs y los campos de cardFields) es igual nodo por nodo a la tarjeta compilada de esa posición: los mismos elementos, atributos con sus valores y textos; la página lleva una plantilla con su tarjeta modelo',
+    title: 'En cada página del catálogo, la tarjeta que arma la búsqueda en el navegador para la entrada del índice de cada posición (la tarjeta modelo de template[data-catalog-templates] llena con fillCard de card-template.mjs y los campos de cardFields) es igual nodo por nodo a la tarjeta compilada de esa posición: los mismos elementos, atributos con sus valores y textos; la página lleva una plantilla con su tarjeta modelo y con el número de productos del índice (data-catalog-total)',
     page(page, options) {
       const listing = listingOf(page.route);
       if (!listing?.catalog) return [];
@@ -2096,6 +2098,10 @@ export const CHECKS = [
       const model = readCardTemplate(treeDom, templates[0]);
       if (!model) return ['la plantilla de los resultados no lleva la tarjeta modelo (li.catalog-grid__item): la búsqueda no podría armar ninguna tarjeta'];
       const problems = [];
+      // El total que la búsqueda compara con el índice antes de usarlo (`parseCatalogIndex` con `count`).
+      const total = templates[0].attributes.get('data-catalog-total');
+      if (total === undefined || !/^(0|[1-9]\d*)$/.test(total)) problems.push('la plantilla de los resultados no dice cuántos productos tiene el catálogo (data-catalog-total, un número entero): la búsqueda no leería el índice');
+      else if (Number(total) !== index.products.length) problems.push(`la plantilla de los resultados dice que el catálogo tiene ${total} productos (data-catalog-total="${total}") y el índice lleva ${index.products.length}: la búsqueda no leería el índice`);
       const start = (listing.page - 1) * PAGE_SIZE;
       items.forEach((item, position) => {
         const entry = index.products[start + position];

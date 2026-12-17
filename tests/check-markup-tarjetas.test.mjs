@@ -363,3 +363,18 @@ test('R-TARJETA-02: sin índice, o con uno que no se lee, no compara (R-TARJETA-
   [swapped[10], swapped[11]] = [swapped[11], swapped[10]];
   assert.deepEqual(await checkBuilt(builtTree({ list: swapped, index: buildCatalogIndex(list) })), []);
 });
+
+test('R-TARJETA-02: la plantilla dice cuántos productos tiene el catálogo (data-catalog-total), los mismos que lleva el índice; si no, falla una vez por página', async () => {
+  const fewer = await checkBuilt(builtTree({ template: { total: 48 } }));
+  assert.deepEqual(fewer, [
+    'catalogo/index.html: la plantilla de los resultados dice que el catálogo tiene 48 productos (data-catalog-total="48") y el índice lleva 49: la búsqueda no leería el índice',
+    'catalogo/pagina/2/index.html: la plantilla de los resultados dice que el catálogo tiene 48 productos (data-catalog-total="48") y el índice lleva 49: la búsqueda no leería el índice',
+  ]);
+  const files = builtTree();
+  files['catalogo/index.html'] = files['catalogo/index.html'].replace(' data-catalog-total="49"', '');
+  files['catalogo/pagina/2/index.html'] = files['catalogo/pagina/2/index.html'].replace(' data-catalog-total="49"', ' data-catalog-total="49 "');
+  assert.deepEqual(await checkBuilt(files), [
+    'catalogo/index.html: la plantilla de los resultados no dice cuántos productos tiene el catálogo (data-catalog-total, un número entero): la búsqueda no leería el índice',
+    'catalogo/pagina/2/index.html: la plantilla de los resultados no dice cuántos productos tiene el catálogo (data-catalog-total, un número entero): la búsqueda no leería el índice',
+  ]);
+});

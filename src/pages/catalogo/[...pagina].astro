@@ -111,7 +111,7 @@ const pager = { page, count, total: products.length, href: (n: number) => routes
             <Button type="button" class="empty__action" icon="rotate-ccw" data-catalog-retry>Reintentar</Button>
           </div>
         </div>
-        <CatalogTemplates categories={categories} exampleTag={products.some(product => product.isExample)} />
+        <CatalogTemplates categories={categories} total={products.length} exampleTag={products.some(product => product.isExample)} />
       </CatalogListing>
     </Fragment>
   ) : (
