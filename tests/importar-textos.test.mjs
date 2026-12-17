@@ -118,7 +118,8 @@ test('una descripción con caracteres rotos se repara y se anota; una que no se 
 
 test('las características: las líneas que pasan, de 160 caracteres como máximo, sin repetir, las primeras 8', () => {
   const { report, context } = fresh();
-  const at160 = `${words(15)} sí`.padEnd(160, '.');
+  // Empieza con mayúscula: una línea que empieza con minúscula después de una que no termina una frase la sigue.
+  const at160 = `Sintético ${words(14)} sí`.padEnd(160, '.');
   assert.equal(at160.length, 160);
   const features = ['• Línea sintética uno™', `${at160}x`, at160, 'Línea sintética uno', 'Frase sintética de la descripción.', 'Calidad garantizada', ...Array.from({ length: 8 }, (_, i) => `Línea sintética extra ${i + 1}`)];
   const result = characteristicsOf({ features }, {}, 'Frase sintética de la descripción. Otra.', context);
@@ -314,7 +315,7 @@ test('un «<» o un «>» suelto al principio o al final de un texto es código 
 
 test('un texto que rompe dos reglas se cuenta una vez, bajo la primera, y las cuentas de cada campo suman', () => {
   const { report, context } = fresh();
-  const at160 = `${words(15)} sí`.padEnd(160, '.');
+  const at160 = `Sintético ${words(14)} sí`.padEnd(160, '.');
   const features = [
     'Línea sintética certificada ANSI de prueba', 'Línea sintética uno', `${at160}x`, 'Línea sintética uno', '', ...Array.from({ length: 9 }, (_, i) => `Línea sintética extra ${i + 1}`),
   ];
@@ -337,4 +338,36 @@ test('un texto que rompe dos reglas se cuenta una vez, bajo la primera, y las cu
   standardsOf({ norms: ['NORMA-SIN 1', 'norma-sin 1', 'NORMA'] }, ['NORMA-SIN 2'], URL, norms.context);
   assert.deepEqual(dropped(norms.report), ['norma · norma repetida · 1', 'norma · no lleva una cifra · 1']);
   assert.deepEqual(norms.report.tally.get('norma'), { read: 4, written: 2 });
+});
+
+test('la descripción no parte una frase después de una abreviatura, de unos puntos suspensivos ni de una pregunta que sigue', () => {
+  // Una sola frase para el importador: no se corta en «No.», «p.», «...» ni «?».
+  assert.deepEqual(sentencesOf('Use la careta sintética modelo No. 5 en ensayo. Segunda frase sintética.').map(sentence => sentence.text),
+    ['Use la careta sintética modelo No. 5 en ensayo.', 'Segunda frase sintética.']);
+  assert.deepEqual(sentencesOf('No apto p. Soldadura sintética. Otra frase.').map(sentence => sentence.text), ['No apto p. Soldadura sintética.', 'Otra frase.']);
+  assert.deepEqual(sentencesOf('Apto para todo ensayo... Excepto la chispa. Otra frase.').map(sentence => sentence.text), ['Apto para todo ensayo... Excepto la chispa.', 'Otra frase.']);
+  // «No.» es una abreviatura de hasta tres letras: tampoco ahí termina una frase.
+  assert.deepEqual(sentencesOf('¿Apto para chispa sintética? No. Otra frase.').map(sentence => sentence.text), ['¿Apto para chispa sintética? No. Otra frase.']);
+  assert.deepEqual(sentencesOf('¿Apto para chispa sintética? Nunca. Otra frase.').map(sentence => sentence.text), ['¿Apto para chispa sintética? Nunca.', 'Otra frase.']);
+  // Una frase que la página partió en dos líneas sigue en la siguiente: con minúscula, o después de una coma o de «de».
+  assert.deepEqual(sentencesOf('Soporta una carga sintética de\n3.5 toneladas de ensayo.\nOtra frase.').map(sentence => sentence.text),
+    ['Soporta una carga sintética de 3.5 toneladas de ensayo.', 'Otra frase.']);
+  assert.equal(describe({ summary: 'Fibra sintética de ensayo con 90% de lana y\n10% de nada. Otra frase sintética.' }).description, 'Fibra sintética de ensayo con 90% de lana y 10% de nada. Otra frase sintética.');
+});
+
+test('las líneas de las características que la página partió a media frase son una sola característica, leída una vez', () => {
+  const { report, context } = fresh();
+  const features = ['Guante sintético que no es', 'apto para soldadura sintética.', 'Línea sintética aparte', 'Soporta una carga de', '3.5 toneladas sintéticas', 'Otra línea sintética'];
+  assert.deepEqual(characteristicsOf({ features }, {}, undefined, context),
+    ['Guante sintético que no es apto para soldadura sintética.', 'Línea sintética aparte', 'Soporta una carga de 3.5 toneladas sintéticas', 'Otra línea sintética']);
+  assert.deepEqual(report.tally.get('característica'), { read: 4, written: 4 });
+  // Una línea vacía o una con caracteres rotos que no se reparan corta: lo de antes y lo de después no se unen.
+  const cut = fresh();
+  assert.deepEqual(characteristicsOf({ features: ['Guante sintético de', 'Comillas â€ sueltas', 'nitrilo sintético', 'Guante sintético de', '', 'nitrilo sintético'] }, {}, undefined, cut.context),
+    ['Guante sintético de', 'nitrilo sintético']);
+  assert.deepEqual(dropped(cut.report), ['característica · caracteres rotos que no se pueden reparar · 1', 'característica · repite una frase de la descripción o una línea anterior · 2']);
+  assert.deepEqual(cut.report.tally.get('característica'), { read: 5, written: 2 });
+  // Una característica que repite la descripción se reconoce también partida en una abreviatura.
+  const repeated = fresh();
+  assert.equal(characteristicsOf({ features: ['Fibra de pvc.', 'Sin partes sintéticas.'] }, {}, 'Fibra de pvc. Sin partes sintéticas.', repeated.context), undefined);
 });

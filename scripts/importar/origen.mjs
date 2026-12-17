@@ -8,17 +8,23 @@
 // (no de la que devuelve el lector de la marca), cada texto limpio como lo limpia el importador (`readText`, texto.mjs).
 // Nunca de lo que escribió el programa de descarga (`notes`, `raw`, `url`, `fetchedAt`, `brandId`, `lang`, `status`) ni
 // de las fotos. La página son piezas: una fila de la tabla (su nombre y su valor), una norma, cada línea del resumen,
-// cada párrafo de la descripción, cada línea de las características, una etiqueta… Un texto de la ficha es una de
-// estas, y nada más:
+// cada párrafo de la descripción, cada línea de las características, una etiqueta… Una línea (o un párrafo) que sigue la
+// frase que la página partió (`continuesLine`, texto.mjs: la anterior no termina una frase y esta empieza con minúscula,
+// o la anterior termina abierta, en una coma o en «de») no es una pieza sola: va unida a la línea donde empieza su
+// frase, y la anterior tampoco es una pieza sola. Un texto de la ficha es una de estas, y nada más:
 //   - una pieza entera;
 //   - frases enteras y seguidas de una pieza: empieza donde empieza la pieza o una frase, y termina donde termina la
-//     pieza o una frase («.», «!» o «?» seguido de un espacio: nunca el punto de «3.5» ni el de una abreviatura pegada);
-//   - el campo entero de una pieza después de su «:» («Uso: No apto para…» da «No apto para…», entero);
+//     pieza o una frase (`sentenceEndsAt`, texto.mjs: «.», «!» o «?» seguido de un espacio; nunca el punto de «3.5», el
+//     de una abreviatura de hasta tres letras como «p.» o «No.», unos puntos suspensivos, ni una pregunta que sigue en
+//     la misma pieza);
+//   - el campo entero de una pieza después de su «:», si su rótulo no lleva una negación («Uso: No apto para…» da «No
+//     apto para…», entero; «No recomendado para: soldadura» no da «soldadura»);
 //   - una norma: también un elemento entero de una fila de normas de la configuración (`normSpecs`), partida en sus comas;
 //   - líneas o párrafos seguidos del resumen, de la descripción o de las características, unidos con un espacio: el
-//     texto empieza donde empieza uno y termina donde termina otro o donde la página termina una frase. Las líneas del
-//     resumen se unen siempre (son un solo texto que la página parte en líneas); dos párrafos de la descripción o dos
-//     líneas de las características, solo donde la página partió una frase (el que se cruza no termina una frase).
+//     texto empieza donde empieza uno que no sigue la frase del anterior y termina donde termina uno que no sigue en el
+//     próximo, o donde la página termina una frase. Las líneas del resumen se unen siempre (son un solo texto que la
+//     página parte en líneas); dos párrafos de la descripción o dos líneas de las características, solo donde la página
+//     partió una frase (el que se cruza no termina una frase).
 // Ningún texto se encuentra pegando dos claves, ni el final de una pieza con el principio de otra, ni cortando una
 // pieza a media frase. Una especificación se prueba como par (su nombre y su valor son el nombre y el valor enteros de
 // una misma fila de la tabla) y una variante también (su etiqueta es la etiqueta entera de la opción de su código).
@@ -37,7 +43,7 @@ import { DOCUMENT_NAME_MARK } from './ajustes.mjs';
 import { samePage } from '../../src/lib/address-match.mjs';
 import { fixAddress, listOf, pageAddress, textOf } from './entrada.mjs';
 import { byCodeOrPage } from './identidad.mjs';
-import { readLines, readText } from './texto.mjs';
+import { continuesLine, lineGroups, negates, readLines, readText, sentenceEndsAt, sentenceStartsAt } from './texto.mjs';
 
 /** La etiqueta del último documento de cada ficha: la página del producto en el sitio del fabricante. */
 export const PRODUCT_PAGE_LABEL = 'Página del producto en el sitio del fabricante';
@@ -51,8 +57,16 @@ const PIECE_FIELDS = Object.freeze({ codes: ['label', 'value'], specs: ['name', 
 
 /** Un texto de la fila, limpio; '' si no es un texto. */
 const clean = value => (typeof value === 'string' ? readText(value).text : '');
-/** Las piezas de una clave: cada línea del resumen; cada párrafo o línea de las demás, entero. */
-const entriesOf = (row, key) => (key === 'summary' ? readLines(row?.summary) : listOf(row?.[key]).map(clean).filter(Boolean));
+/**
+ * Las líneas de una clave de `JOINED_KEYS`, limpias y en orden: cada línea del resumen; cada párrafo de la descripción o
+ * línea de las características ('' la vacía o la que no se puede usar, que corta una frase partida).
+ */
+const linesOf = (row, key) => (key === 'summary' ? readLines(row?.summary) : listOf(row?.[key]).map(clean));
+/** Las líneas de una clave sin las vacías, cada una con si sigue la frase que la página partió en la anterior. */
+const entriesOf = (row, key) => {
+  const lines = linesOf(row, key);
+  return lines.flatMap((text, i) => (text ? [{ text, continues: i > 0 && continuesLine(lines[i - 1], text) }] : []));
+};
 
 /**
  * Las piezas de texto de una página bajada, cada una limpia: una por texto de cada clave de `PAGE_KEYS` (cada línea del
@@ -63,7 +77,8 @@ const entriesOf = (row, key) => (key === 'summary' ? readLines(row?.summary) : l
 export function pagePieces(row) {
   const pieces = [];
   for (const key of PAGE_KEYS) {
-    if (key === 'summary') { pieces.push(...entriesOf(row, key)); continue; }
+    // Una línea que sigue la frase que la página partió no es una pieza sola: va unida a la línea donde empieza su frase.
+    if (JOINED_KEYS.includes(key)) { pieces.push(...lineGroups(linesOf(row, key)).map(group => group.text)); continue; }
     const value = row?.[key];
     const items = Array.isArray(value) ? value : [value];
     const fields = PIECE_FIELDS[key];
@@ -112,33 +127,41 @@ const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Un párrafo que termina una frase: un punto, un signo de cierre de exclamación o de interrogación, o «…», y sus cierres. */
 const ENDS_SENTENCE = /[.!?…]["'”’»)\]]*$/u;
-/** Un texto que termina con el signo de una frase: «.», «!» o «?», y lo que la cierra. */
-const SENTENCE_MARK = /[.!?]+["'”’»)\]]*$/u;
-/** Lo de antes del principio de una frase dentro de una pieza: el signo de la frase anterior y un espacio. */
-const AFTER_SENTENCE = /[.!?]+["'”’»)\]]*\s+$/u;
 
 /**
- * ¿Termina una frase de la página en `end`? El texto de antes termina con «.», «!» o «?» (y lo que la cierra) y lo
- * sigue un espacio, o es el final del texto. El punto de «3.5» o de «No.5» no termina una frase.
- */
-const sentenceEndsAt = (text, end) => SENTENCE_MARK.test(text.slice(0, end)) && (end === text.length || /\s/u.test(text[end]));
-/** ¿Empieza una frase de la página en `start`? Es el principio del texto, o lo de antes termina una frase y un espacio. */
-const sentenceStartsAt = (text, start) => start === 0 || AFTER_SENTENCE.test(text.slice(0, start));
-
-/**
- * ¿Es `text` frases enteras y seguidas de `piece`? Empieza donde empieza la pieza o una frase, y termina donde termina la
- * pieza o una frase (`sentenceEndsAt`). Una pieza entera también lo es.
+ * ¿Es `text` frases enteras y seguidas de `piece`? Empieza donde empieza la pieza o una frase (`sentenceStartsAt`), y
+ * termina donde termina la pieza o una frase (`sentenceEndsAt`: nunca en el punto de una cifra o de una abreviatura,
+ * en unos puntos suspensivos ni en una pregunta que sigue). Una pieza entera también lo es.
  */
 export function wholeSentencesOf(piece, text) {
   if (!text) return false;
   for (let at = piece.indexOf(text); at !== -1; at = piece.indexOf(text, at + 1)) {
-    if (sentenceStartsAt(piece, at) && sentenceEndsAt(piece, at + text.length)) return true;
+    const end = at + text.length;
+    if (sentenceStartsAt(piece, at) && (end === piece.length || sentenceEndsAt(piece, end))) return true;
   }
   return false;
 }
 
-/** Los campos de una pieza después de su «:» (seguido de un espacio): «Uso: No apto para…» da «No apto para…». */
-const fieldsOf = piece => [...piece.matchAll(/:\s+/gu)].map(match => piece.slice(/** @type {number} */ (match.index) + match[0].length).trim()).filter(Boolean);
+/**
+ * Los campos de una pieza después de su «:» (seguido de un espacio): «Uso: No apto para…» da «No apto para…». Un campo
+ * es entero solo si su rótulo (lo de antes del «:», desde donde empieza su frase) no lleva una negación (`negates`): de
+ * «No recomendado para: soldadura» o «No cumple: NORMA 1», lo de después del «:» solo no dice lo que dice la página.
+ */
+const fieldsOf = piece => [...piece.matchAll(/:\s+/gu)].flatMap(match => {
+  const colon = /** @type {number} */ (match.index);
+  const label = piece.slice(lastSentenceStart(piece, colon), colon);
+  const field = piece.slice(colon + match[0].length).trim();
+  return field && !negates(label) ? [field] : [];
+});
+/** Dónde empieza la frase de `piece` que llega hasta `index`. */
+function lastSentenceStart(piece, index) {
+  let start = 0;
+  for (const space of piece.slice(0, index).matchAll(/\s+/gu)) {
+    const at = /** @type {number} */ (space.index) + space[0].length;
+    if (sentenceStartsAt(piece, at)) start = at;
+  }
+  return start;
+}
 
 /**
  * ¿Es `text` una pieza entera de la página, frases enteras de una pieza, o el campo entero de una pieza después de su
@@ -152,28 +175,32 @@ export function wholeIn(pieces, text) {
 }
 
 /**
- * Una prueba de los textos unidos de una clave de `JOINED_KEYS`: ¿`text` empieza donde empieza un párrafo (o línea),
- * cruza al siguiente y termina donde termina otro o donde la página termina una frase (`sentenceEndsAt`: nunca en el
- * punto de una cifra)? En la descripción y en las características, además, solo cruza donde la página partió una frase
- * (el párrafo que cruza no termina una frase); las líneas del resumen son un solo texto que la página parte en líneas, y
- * se cruzan siempre. Así un lector puede unir lo que la página partió, pero no pegar dos párrafos, ni el final de uno
- * con el principio del siguiente, ni cortar una frase.
- * @param {string[]} entries los párrafos (o líneas) limpios de la clave, en orden
+ * Una prueba de los textos unidos de una clave de `JOINED_KEYS`: ¿`text` empieza donde empieza un párrafo (o línea) que
+ * no sigue la frase del anterior, cruza al siguiente y termina donde termina uno que no sigue en el próximo, o donde la
+ * página termina una frase (`sentenceEndsAt`: nunca en el punto de una cifra o de una abreviatura, en unos puntos
+ * suspensivos ni en una pregunta que sigue)? En la descripción y en las características, además, solo cruza donde la
+ * página partió una frase (el párrafo que cruza no termina una frase); las líneas del resumen son un solo texto que la
+ * página parte en líneas, y se cruzan siempre. Así un lector puede unir lo que la página partió, pero no pegar dos
+ * párrafos, ni el final de uno con el principio del siguiente, ni empezar o terminar a media frase.
+ * @param {{ text: string, continues: boolean }[]} entries los párrafos (o líneas) limpios de la clave, en orden
  * @param {boolean} anyLine se cruza cualquier línea (el resumen)
  */
 function joinedSpans(entries, anyLine) {
-  const joined = entries.join(' ');
+  const texts = entries.map(entry => entry.text);
+  const joined = texts.join(' ');
   const starts = [];
   const ends = [];
   let at = 0;
-  for (const entry of entries) { starts.push(at); at += entry.length; ends.push(at); at += 1; }
+  for (const text of texts) { starts.push(at); at += text.length; ends.push(at); at += 1; }
+  // Donde termina una línea que no sigue en la próxima: ahí termina una pieza.
+  const pieceEnds = new Set(ends.filter((_, i) => !entries[i + 1]?.continues));
   return text => starts.some((start, i) => {
-    if (!joined.startsWith(text, start)) return false;
+    if (entries[i].continues || !joined.startsWith(text, start)) return false;
     const end = start + text.length;
     if (end <= ends[i]) return false;
     // Cada párrafo que el texto cruza tiene que seguir en el siguiente: no termina una frase.
-    if (!anyLine) for (let k = i; k < entries.length && ends[k] < end; k += 1) if (ENDS_SENTENCE.test(entries[k])) return false;
-    return ends.includes(end) || sentenceEndsAt(joined, end);
+    if (!anyLine) for (let k = i; k < texts.length && ends[k] < end; k += 1) if (ENDS_SENTENCE.test(texts[k])) return false;
+    return pieceEnds.has(end) || sentenceEndsAt(joined, end);
   });
 }
 

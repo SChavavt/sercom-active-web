@@ -12,7 +12,7 @@
 import { cleanQuery, normalizeText } from '../../src/lib/text.mjs';
 import { MAX_IMPORTED_CHARACTERISTICS, MAX_SPECIFICATION_NAME_LENGTH, MAX_SPECIFICATION_VALUE_LENGTH, MAX_SPECIFICATIONS, MAX_STANDARD_LENGTH, MAX_STANDARDS } from '../../src/lib/catalog-policy.mjs';
 import { listOf, pageAddress, textOf } from './entrada.mjs';
-import { cleanLines, hasPageCode, isEnglish, readText, repairText, textProblems, wordCount } from './texto.mjs';
+import { cleanLines, continuesLine, hasPageCode, isEnglish, lineGroups, readText, repairText, sentenceEndsAt, textProblems, wordCount } from './texto.mjs';
 
 /** El largo máximo de la descripción de una ficha importada: sus frases enteras hasta ese largo. */
 export const MAX_DESCRIPTION_LENGTH = 300;
@@ -116,20 +116,21 @@ export function noteRepair(report, repair) {
 
 // Una frase termina en «.», «!» o «?», con las comillas o los paréntesis que la cierran.
 const TERMINATED = /[.!?]["'”’»)\]]*$/;
-// Las abreviaturas que terminan en punto sin terminar la frase («No. 5», «Ref. A»).
-const ABBREVIATIONS = new Set(['no', 'núm', 'num', 'art', 'ref', 'mod', 'fig', 'aprox', 'máx', 'max', 'mín', 'min', 'pág', 'sr', 'sra', 'dr', 'ing', 'lic', 'ej', 'cía', 'cia']);
-// El final de una frase dentro de una línea: el signo, lo que la cierra, espacio y el principio de otra.
+// Un final de frase posible dentro de una línea: el signo, lo que la cierra, espacio y el principio de otra.
 const SENTENCE_END = /[.!?]+["'”’»)\]]*\s+(?=[\p{Lu}\p{N}¿¡"“«(])/gu;
 
-/** Las frases de una línea, partidas donde termina una frase y empieza otra (salvo después de una abreviatura). */
+/**
+ * Las frases de una línea, partidas donde termina una frase y empieza otra: solo donde la prueba de origen ve el final
+ * de una frase (`sentenceEndsAt`: no después de una abreviatura de hasta tres letras, de unos puntos suspensivos ni de
+ * una pregunta que sigue en la misma línea).
+ */
 function splitSentences(line) {
   const out = [];
   let start = 0;
   for (const match of line.matchAll(SENTENCE_END)) {
     const at = /** @type {number} */ (match.index);
     const mark = match[0].trimEnd();
-    const word = /\p{L}+$/u.exec(line.slice(start, at))?.[0];
-    if (mark === '.' && word && ABBREVIATIONS.has(word.toLowerCase())) continue;
+    if (!sentenceEndsAt(line, at + mark.length)) continue;
     out.push(line.slice(start, at + mark.length));
     start = at + match[0].length;
   }
@@ -138,8 +139,9 @@ function splitSentences(line) {
 }
 
 /**
- * Las frases de un texto del fabricante, en su orden. Una línea que no termina en «.», «!» o «?» sigue en la línea
- * siguiente solo si esa empieza con minúscula (la página partió la frase); si no, esa línea es un pedazo sin terminar.
+ * Las frases de un texto del fabricante, en su orden. Una línea sigue en la siguiente solo donde la página partió una
+ * frase (`continuesLine`: esa línea no termina una frase y la siguiente empieza con minúscula, o esta termina abierta,
+ * en una coma o en «de»); si no, la línea es un pedazo aparte, terminado o no.
  * @returns {{ text: string, terminated: boolean }[]}
  */
 export function sentencesOf(text) {
@@ -149,7 +151,7 @@ export function sentencesOf(text) {
   lines.forEach((line, i) => {
     buffer = buffer ? `${buffer} ${line}` : line;
     const next = lines[i + 1];
-    if (!TERMINATED.test(buffer) && next !== undefined && /^\p{Ll}/u.test(next)) return;
+    if (next !== undefined && continuesLine(line, next)) return;
     for (const sentence of splitSentences(buffer)) out.push({ text: sentence, terminated: TERMINATED.test(sentence) });
     buffer = '';
   });
@@ -191,12 +193,20 @@ export function descriptionOf(row, settings, context) {
   return taken.length ? taken.join(' ') : undefined;
 }
 
-/** Las frases de la descripción, para no repetirlas en las características. */
-const sentenceKeys = description => new Set(description ? sentencesOf(description).map(sentence => normalizeText(sentence.text)) : []);
+/**
+ * Los pedazos de la descripción, para no repetirlos en las características: partida en cada signo de frase seguido de un
+ * espacio y de una mayúscula o una cifra, también después de una abreviatura («100% pvc. Sin partes metálicas.» da los
+ * dos). Aquí no se corta nada que se escriba: solo se compara.
+ */
+const sentenceKeys = description => new Set(description
+  ? [description, ...description.split(/(?<=[.!?]["'”’»)\]]*)\s+(?=[\p{Lu}\p{N}¿¡"“«(])/u)].map(normalizeText)
+  : []);
 
 /**
  * Las características: las líneas de `features` que pasan, en orden, de `MAX_CHARACTERISTIC_LENGTH` caracteres como
- * máximo, sin repetir una frase de la descripción ni otra línea; las primeras `MAX_IMPORTED_CHARACTERISTICS`.
+ * máximo, sin repetir una frase de la descripción ni otra línea; las primeras `MAX_IMPORTED_CHARACTERISTICS`. Las líneas
+ * de una frase que la página partió (`lineGroups`) son una sola característica, unidas con un espacio, y se cuentan como
+ * una línea leída.
  * @returns {string[] | undefined}
  */
 export function characteristicsOf(row, settings, description, context) {
@@ -208,13 +218,18 @@ export function characteristicsOf(row, settings, description, context) {
   }
   const seen = sentenceKeys(description);
   const out = [];
-  let read = 0;
-  for (const value of listOf(row.features)) {
-    // Una línea vacía no es una línea leída; una con caracteres rotos que no se reparan sí, y se deja fuera.
-    if (!readText(value).text && !readText(value).broken) continue;
-    read += 1;
+  // Cada línea leída: reparada y limpia; '' la vacía y la que lleva caracteres rotos que no se reparan (esa se cuenta
+  // como dejada fuera y corta la frase, como en la prueba de origen).
+  let broken = 0;
+  const lines = listOf(row.features).map(value => {
+    if (!readText(value).text && !readText(value).broken) return '';
     const text = context.read(FIELD, value);
-    if (!text) continue;
+    if (!text) broken += 1;
+    return text;
+  });
+  // Las líneas de una frase que la página partió van juntas: una línea así no es una característica sola.
+  const groups = lineGroups(lines);
+  for (const { text } of groups) {
     if (!context.passes(FIELD, text)) continue;
     if (readLength(text) > MAX_CHARACTERISTIC_LENGTH) { context.drop(FIELD, `más de ${MAX_CHARACTERISTIC_LENGTH} caracteres`, text); continue; }
     const key = normalizeText(text);
@@ -222,6 +237,7 @@ export function characteristicsOf(row, settings, description, context) {
     seen.add(key);
     out.push(text);
   }
+  const read = groups.length + broken;
   for (const text of out.slice(MAX_IMPORTED_CHARACTERISTICS)) context.drop(FIELD, `más de ${MAX_IMPORTED_CHARACTERISTICS} en la ficha`, text);
   const written = out.slice(0, MAX_IMPORTED_CHARACTERISTICS);
   tallyText(context.report, FIELD, { read, written: written.length });

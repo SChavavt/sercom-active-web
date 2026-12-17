@@ -143,6 +143,79 @@ export const isPlaceholderText = text => /^\s*(?:#?N\/A|#VALUE!|#REF!|null|undef
 /** Cuántas palabras tiene un texto (tramos de letras o cifras). */
 export const wordCount = text => (String(text ?? '').match(/[\p{L}\p{N}]+/gu) ?? []).length;
 
+// Dónde termina y dónde empieza una frase dentro de un texto del fabricante. Lo usan las dos partes del importador que
+// cortan un texto en frases: la descripción (contenido.mjs) y la prueba de origen (origen.mjs). Así el importador nunca
+// escribe un corte que la prueba no acepta, y la prueba no acepta un corte que cambia lo que dice el texto.
+/** El signo con que termina una frase («.», «!» o «?», uno o más) y lo que la cierra. */
+const SENTENCE_MARK = /([.!?]+)["'”’»)\]]*$/u;
+/** Una abreviatura: una palabra de una a tres letras justo antes del punto («p.», «No.», «Ej.», «cm.»). */
+const ABBREVIATION = /(?:^|[^\p{L}\p{N}])\p{L}{1,3}$/u;
+
+/**
+ * ¿Termina una frase de `text` en `end`? Lo de antes termina con «.», «!» o «?» (y lo que la cierra) y lo sigue un
+ * espacio, o es el final del texto. No termina una frase: el punto de «3.5» (no lo sigue un espacio), el de una
+ * abreviatura de hasta tres letras («p.», «No.», «Ej.»), unos puntos suspensivos («...»; «…» no es el signo de una
+ * frase) ni una pregunta que sigue en el mismo texto («¿Apto…? No.»): un texto termina en «?» solo donde termina.
+ * @param {string} text
+ * @param {number} end
+ */
+export function sentenceEndsAt(text, end) {
+  const match = SENTENCE_MARK.exec(text.slice(0, end));
+  if (!match) return false;
+  const last = end === text.length;
+  if (!last && !/\s/u.test(text[end])) return false;
+  const mark = match[1];
+  if (mark.includes('?')) return last;
+  if (mark.includes('..')) return false;
+  if (mark === '.' && ABBREVIATION.test(text.slice(0, match.index))) return false;
+  return true;
+}
+
+/** ¿Empieza una frase de `text` en `start`? Es el principio del texto, o lo de antes es el final de una frase y un espacio. */
+export function sentenceStartsAt(text, start) {
+  if (start === 0) return true;
+  const before = text.slice(0, start);
+  return sentenceEndsAt(text, before.replace(/\s+$/u, '').length);
+}
+
+/** Las palabras que niegan («no», «ni», «sin», «nunca», «excepto», «salvo»), sin acentos y sin distinguir mayúsculas. */
+const NEGATION = /(?:^|[^a-z0-9])(?:no|ni|sin|nunca|excepto|salvo)(?![a-z0-9])/;
+const fold = text => String(text ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+/** ¿Lleva el texto una negación («No recomendado para», «Sin», «NUNCA»)? */
+export const negates = text => NEGATION.test(fold(text));
+
+/** El final de una línea que termina una frase o un rótulo: «.», «!», «?», «…» o «:», con lo que los cierra. */
+const LINE_END = /[.!?…:]["'”’»)\]]*$/u;
+/** El final de una línea que deja la frase abierta: una coma, un punto y coma, un guion o una palabra que pide otra. */
+const OPEN_END = /(?:[,;–-]|(?:^|[^\p{L}\p{N}])(?:a|al|con|de|del|e|el|en|entre|la|las|lo|los|o|para|por|que|sin|sobre|u|un|una|y))$/u;
+
+/**
+ * ¿La línea `next` sigue la frase que la página partió al final de `previous`? `previous` no termina una frase ni un
+ * rótulo, y `next` empieza con minúscula, o `previous` termina abierta (en una coma o en una palabra como «de» o «y»):
+ * «Guante de nitrilo que no es» / «apto para soldar», «Soporta una carga de» / «3.5 toneladas».
+ */
+export const continuesLine = (previous, next) => Boolean(previous) && Boolean(next) && !LINE_END.test(previous) && (/^\p{Ll}/u.test(next) || OPEN_END.test(previous));
+
+/**
+ * Las líneas o los párrafos de un texto (el resumen, la descripción, las características), juntados donde la página
+ * partió una frase (`continuesLine`): cada grupo es una pieza, sus líneas unidas con un espacio. Una línea vacía corta
+ * (no hay frase que siga del otro lado).
+ * @param {string[]} lines las líneas ya limpias, '' la vacía o la que no se puede usar
+ * @returns {{ text: string, lines: number }[]}
+ */
+export function lineGroups(lines) {
+  const groups = [];
+  lines.forEach((line, i) => {
+    if (!line) return;
+    if (groups.length && continuesLine(lines[i - 1], line)) {
+      const group = groups[groups.length - 1];
+      group.text = `${group.text} ${line}`;
+      group.lines += 1;
+    } else groups.push({ text: line, lines: 1 });
+  });
+  return groups;
+}
+
 // La voz del vendedor y las frases de venta: una regla del importador, no del escáner del sitio. El texto de una tienda
 // habla por ella («nuestros cinturones», «el más vendido», «visita nuestra tienda en línea») y en el sitio parecería que
 // habla Sercom Active. La lista sale de lo que publican las ocho marcas: la primera persona del plural (los posesivos y
