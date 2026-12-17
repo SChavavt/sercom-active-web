@@ -326,8 +326,8 @@ export function groupsFlow(a, b) {
 // habla por ella («nuestros cinturones», «el más vendido», «visita nuestra tienda en línea») y en el sitio parecería que
 // habla Sercom Active. La lista sale de lo que publican las ocho marcas: la primera persona del plural (los posesivos y
 // los verbos que usan), y las frases de venta: «más vendido», «favorito», «muy popular», «muy buscado», «tienda en
-// línea», «haz tu compra», «compra ahora», «envíos», «no te pierdas», «no busque más», «el mejor», «lo mejor», «precio
-// accesible», «calidad de primera» y los llamados a contactar a la tienda; las afirmaciones que no se pueden probar
+// línea», «adquirir en línea», «comprar en línea», «pedir en línea», «haz tu compra», «compra ahora», «envíos», «no te
+// pierdas», «no busque más», «el mejor», «lo mejor», «precio accesible», «calidad de primera» y los llamados a contactar a la tienda; las afirmaciones que no se pueden probar
 // («el más rendidor», «rendidor» como frase entera o con «muy» o «más», «único en el mercado», «el único… del mercado»,
 // «los más… del mercado», «número uno», «número 1 en ventas», «el preferido de», «líder en», «inigualable», «insuperable»,
 // «incomparable», «revolucionario», «excelente calidad», «calidad premium», «la más alta calidad», «máxima calidad»,
@@ -341,7 +341,7 @@ const SELLER_VOICE = new RegExp([
   '\\b(?:ofrecemos|tenemos|contamos|invitamos|realizamos|recomendamos|presentamos|trabajamos|estamos|hemos|cubrimos|anadimos|necesitamos|hayamos'
     + '|somos|fabricamos|vendemos|enviamos|garantizamos|distribuimos|manejamos|brindamos|queremos|podemos|creemos)\\b',
   '\\bmas vendid[oa]s?\\b', '\\bfavorit[oa]s?\\b', '\\b(?:muy|mas) popular(?:es)?\\b', '\\bmuy (?:buscad|valorad|solicitad)[oa]s?\\b',
-  '\\btiendas? en linea\\b', '\\bhaz tu (?:compra|pedido)\\b', '\\bcompras? (?:ahora|ya|en linea)\\b', '\\bcompr(?:alo|ala|alos|alas)\\b',
+  '\\btiendas? en linea\\b', '\\b(?:adquirir|comprar|pedir) en linea\\b', '\\bhaz tu (?:compra|pedido)\\b', '\\bcompras? (?:ahora|ya|en linea)\\b', '\\bcompr(?:alo|ala|alos|alas)\\b',
   '\\benvios?\\b', '\\bno (?:te )?pierdas?\\b', '\\bno busques? mas\\b', '\\b(?:el|la|los|las) mejor(?:es)?\\b',
   '\\bprecios? (?:accesibles?|bajos?|economicos?|competitivos?)\\b', '\\bcalidad de primera\\b', '\\b(?:llamanos|escribenos|contactanos|visitanos)\\b',
   '\\blo mejor\\b', '\\b(?:mas|muy|super|sumamente|altamente) rendidor(?:a|es|as)?\\b', '(?:^|[.!?…]\\s+)[¡¿"«]*rendidor(?:a|es|as)?(?=\\s*(?:[.!?…]|$))',

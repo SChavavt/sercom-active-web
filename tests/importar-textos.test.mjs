@@ -564,3 +564,11 @@ test('una línea rota (brokenTexts) después de donde se detiene la descripción
   assert.equal(at.description, undefined);
   assert.deepEqual(dropped(at.report), ['descripción · texto roto en la página del fabricante (brokenTexts) · 1']);
 });
+
+test('«adquirir en línea», «comprar en línea» y «pedir en línea» son la voz de la tienda: el texto se deja fuera', () => {
+  for (const text of ['Puedes adquirir en línea el guante sintético para ensayos.', 'Se puede comprar en linea el guante sintético.', 'Para pedir en línea el guante sintético.', 'ADQUIRIR EN LÍNEA EL GUANTE SINTÉTICO']) {
+    assert.notEqual(sellerVoice(text), '', text);
+  }
+  // Lo que no es la voz de la tienda: «en línea» con otro sentido.
+  for (const text of ['Costuras sintéticas en línea recta.', 'Adquiere rigidez en línea con el puño sintético.']) assert.equal(sellerVoice(text), '', text);
+});

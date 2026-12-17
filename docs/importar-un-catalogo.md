@@ -129,7 +129,7 @@ a la línea que la sigue, ni partida en frases, en la descripción, en las carac
 línea de lo bajado de sus productos va al informe con «ya no está en la página: revisar el ajuste».
 
 **La voz del vendedor.** Un texto en el que la tienda habla de sí misma o vende («nuestros guantes», «ofrecemos»,
-«tenemos», «el más vendido», «el favorito de…», «muy popular», «tienda en línea», «compra ahora», «envíos», «no busque
+«tenemos», «el más vendido», «el favorito de…», «muy popular», «tienda en línea», «adquirir en línea», «comprar en línea», «pedir en línea», «compra ahora», «envíos», «no busque
 más», «los mejores», «precio accesible», «llámanos»), afirma lo que no se puede probar («el más rendidor», «Rendidor.»
 como frase entera, «único en el mercado», «los más cómodos del mercado», «número uno», «número 1 en ventas», «el preferido de»,
 «líder en», «inigualable», «excelente calidad», «calidad premium», «primera calidad», «calidad superior», «alta
