@@ -1,8 +1,9 @@
 # Importar el catálogo de un fabricante
 
 El importador convierte lo que se bajó del sitio de un fabricante en las fichas de su marca: el archivo
-`src/data/importado/<brandId>.json`, las fotos en `src/assets/productos/` y un informe,
-`src/data/importado/<brandId>.informe.md`. Lo corre una persona cada vez que se vuelve a bajar una marca. Cómo se unen
+`src/data/importado/<brandId>.json`, su manifiesto, las fotos en `src/assets/productos/` y un informe,
+`src/data/importado/<brandId>.informe.md`. Lo corre una persona cada vez que se vuelve a bajar una marca, y lo que
+escribe llega al sitio solo cuando se sube al repositorio en un commit (sección «Después de importar»). Cómo se unen
 las fichas importadas a las escritas a mano y qué revisa el validador: [`catalogo-y-actualizaciones.md`](catalogo-y-actualizaciones.md),
 sección 11.
 
@@ -16,6 +17,14 @@ sección 11.
    datos parecen mal leídos.
 3. **Cada texto se prueba.** Después de armar cada ficha, el importador busca cada uno de sus textos en la página
    bajada de ese producto. Si uno no está, se detiene y no escribe nada.
+
+## De dónde sale la carpeta de una descarga
+
+Los programas que bajan el sitio de cada fabricante no están en este repositorio. Los guarda y los corre quien coordina
+el catálogo, y escriben la carpeta de una marca en el formato de la versión 3 (`v3`), el que describe la sección
+siguiente. La carpeta se guarda fuera del repositorio, o dentro de él en `private-imports/<brandId>/`, que
+`.gitignore` deja fuera: lo bajado son las páginas y las fotos de otros sitios tal como se bajaron, y **nunca se sube
+al repositorio**. Al repositorio llega solo lo que el importador escribe a partir de ella.
 
 ## Lo que lee: la carpeta de la descarga
 
@@ -51,7 +60,8 @@ node scripts/importar-catalogo.mjs <brandId> <carpeta> [--simular] [--aceptar-ba
 
 - `<brandId>` es el id de la marca en `src/data/brands.json` (`golden-eagle`), y la marca necesita su módulo,
   `scripts/importar/marcas/<brandId>.mjs`.
-- `--simular` hace todo (también convertir las fotos) y no escribe nada. Conviene correrla primero.
+- `--simular` hace todo (también convertir las fotos) y no escribe nada: ni el archivo, ni el manifiesto, ni el
+  informe, ni las fotos. Conviene correrla primero.
 - `--aceptar-baja`: si esta vez salen menos del 80 % de las fichas que tiene el archivo de la marca, el importador se
   detiene («la descarga parece incompleta»). Esta opción solo lo deja seguir: las fichas que no salen se conservan como
   estaban, no se retiran ni se borran. Para retirar un producto se agrega a `retired` de la configuración (más abajo).
@@ -66,13 +76,49 @@ Escrito: src/data/importado/golden-eagle.json, su manifiesto src/data/importado/
 Para revisar el resultado: npm run check
 ```
 
+Con `--simular`, las dos últimas líneas son una sola, «Simulación: no se escribió nada. Para escribirlo, corre la orden
+sin --simular.», y si hay retenidas lo dice así: «Cada retenida necesita una decisión: la corrida sin --simular escribe
+el informe, que dice cuál y por qué.».
+
 Cuando se detiene, dice por qué, una razón por línea, termina con código 1 y no escribe nada. Lo que lo detiene: una
 marca que no está en `brands.json`, una marca sin módulo, un módulo con errores, una carpeta sin `productos.jsonl`, una
 línea que no es JSON, un hallazgo de la revisión de lo bajado, un archivo de la marca editado a mano (más abajo), la
 descarga incompleta, un texto que la prueba de origen no encuentra, el servidor de las fotos que no está en el registro de investigación y un resultado que no pasa el
 validador del catálogo.
 
-Después de escribir: `npm run check`, y mira el informe.
+## Después de importar: hasta publicar
+
+Lo que escribe el importador está en la computadora de quien lo corrió y en ningún otro lugar. El sitio que se publica
+se compila desde el repositorio, así que **una marca llega al sitio publicado solo cuando sus archivos se suben en un
+commit**. El camino completo:
+
+1. `npm run check`: el validador revisa el catálogo unido (las fichas escritas a mano y las de todos los archivos
+   importados), cada foto y cada manifiesto.
+2. Leer el informe de la marca (`src/data/importado/<brandId>.informe.md`): las retenidas, lo que se dejó fuera, los
+   avisos de la revisión de lo bajado. Cada retenida es una decisión (más abajo).
+3. `npm run build` y `npm run preview`: mirar en el navegador el catálogo, la página de la marca y algunas fichas.
+4. Subir en un commit el archivo de la marca, su manifiesto y sus fotos:
+   `src/data/importado/<brandId>.json`, `src/data/importado/<brandId>.manifiesto.json` y
+   `src/assets/productos/<brandId>-*.webp`. El informe **no** se sube: `.gitignore` lo deja fuera
+   (`src/data/importado/*.informe.md`); se lee en la computadora de quien importó y se vuelve a escribir en cada
+   corrida.
+5. Abrir la solicitud de cambios. GitHub corre ahí las comprobaciones completas (el flujo «Verificar catálogo y
+   sitio»: `npm ci`, `check`, `test`, `build` y `verify`).
+
+**Lo que pesa.** Con las descargas de noviembre de 2026, las ocho marcas suben 1,393 archivos y 56,217,166 bytes: los 8
+archivos de las marcas (2,922,826 bytes), sus 8 manifiestos (296,950) y 1,377 fotos WebP (52,997,390). Los 8 informes,
+que no se suben, pesan 221,375 bytes. Por marca (archivo, manifiesto y fotos):
+
+| Marca | Fotos | Bytes |
+| --- | --- | --- |
+| Golden Eagle | 158 | 3,453,675 |
+| MR Seguridad | 199 | 5,774,877 |
+| Derma Care | 230 | 8,482,150 |
+| JYRSA | 280 | 16,334,214 |
+| DuPont | 6 | 70,967 |
+| UVEX | 1 | 18,856 |
+| MCR Safety | 311 | 14,474,871 |
+| MSA | 192 | 7,607,556 |
 
 ## Lo que hace con cada página
 

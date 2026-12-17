@@ -1,6 +1,6 @@
 # Carga y mantenimiento del catálogo
 
-Cómo se agrega, se aprueba, se corrige y se retira un producto real, comprobado contra el validador (`src/lib/catalog-policy.mjs`) y los tipos (`src/types/catalog.ts`) actuales. Los productos reales llegaron con el paso 3: `src/data/catalog.json` tiene hoy 46 fichas aprobadas, escritas a mano a partir de lo que publica cada fabricante, y la vista previa les agrega productos de ejemplo para revisar el diseño (ver [`datos-y-modos.md`](datos-y-modos.md)). Cargar con un programa todos los productos que publican los proveedores es la segunda entrega del paso 3 ([`plan-de-trabajo.md`](plan-de-trabajo.md), paso 3); este documento describe la carga a mano, que es también la forma de corregir una ficha.
+Cómo se agrega, se aprueba, se corrige y se retira un producto real, comprobado contra el validador (`src/lib/catalog-policy.mjs`) y los tipos (`src/types/catalog.ts`) actuales. Los productos reales llegaron con el paso 3: `src/data/catalog.json` tiene hoy 46 fichas aprobadas, escritas a mano a partir de lo que publica cada fabricante, y la vista previa les agrega productos de ejemplo para revisar el diseño (ver [`datos-y-modos.md`](datos-y-modos.md)). Los demás productos que publican los proveedores los carga el importador, marca por marca, en `src/data/importado/` ([`importar-un-catalogo.md`](importar-un-catalogo.md)); este documento describe la carga a mano, que es también la forma de corregir una ficha escrita a mano, y en la sección 11 cómo se unen las dos.
 
 ## 1. Qué está disponible
 
