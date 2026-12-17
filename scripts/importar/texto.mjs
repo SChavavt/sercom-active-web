@@ -110,13 +110,17 @@ export function readLines(value) {
 }
 
 /**
- * Código de la página que sobrevivió a la descarga: una etiqueta o una entidad de HTML, o el código corto de un
+ * Código de la página que sobrevivió a la descarga: una etiqueta o una entidad de HTML, el código corto de un
  * constructor de páginas (un corchete seguido de un nombre en minúsculas con un guion bajo: «[vc_row …]»,
- * «[/vc_column_text]»). Un corchete en la escritura de siempre («[opcionalmente en silicona]») es texto.
+ * «[/vc_column_text]»), o un «<» o un «>» suelto al principio o al final del texto, que es lo que queda de una etiqueta
+ * cortada («…del tiempo>», «<a»). Un corchete en la escritura de siempre («[opcionalmente en silicona]») es texto, y
+ * también una comparación con su cifra al principio («>40 kN», «< 1 %», «< +15 %»). El texto entero se deja fuera: no
+ * se le quita el signo.
  */
 const PAGE_CODE = /<\/?[a-z][a-z0-9]*(?:\s[^<>]*)?\/?>|<!--|&(?:[a-z][a-z0-9]{1,30}|#\d{1,7}|#x[0-9a-f]{1,6});|\[\/?[a-z][a-z0-9]*_[a-z0-9_]*(?=[\s\]=])/i;
+const LONE_ANGLE = /^\s*[<>](?!\s*[+\-±]?\s*\d)|[<>]\s*$/u;
 /** ¿El texto lleva código de la página? */
-export const hasPageCode = text => PAGE_CODE.test(String(text ?? ''));
+export const hasPageCode = text => PAGE_CODE.test(String(text ?? '')) || LONE_ANGLE.test(String(text ?? ''));
 
 // El inglés, con la prueba de la revisión de lo bajado: un texto de ocho palabras o más con más palabras comunes del
 // inglés que del español, y al menos tres.
@@ -146,9 +150,11 @@ export const wordCount = text => (String(text ?? '').match(/[\p{L}\p{N}]+/gu) ??
 // línea», «haz tu compra», «compra ahora», «envíos», «no te pierdas», «no busque más», «el mejor», «lo mejor», «precio
 // accesible», «calidad de primera» y los llamados a contactar a la tienda; las afirmaciones que no se pueden probar
 // («el más rendidor», «rendidor» como frase entera o con «muy» o «más», «único en el mercado», «el único… del mercado»,
-// «los más… del mercado», «número uno», «líder en», «inigualable», «insuperable», «incomparable», «revolucionario»,
-// «excelente calidad», «calidad premium», «la más alta calidad», «máxima calidad», «garantía de por vida» o de tantos
-// años); y lo que se pide aparte («sobre pedido», «bajo pedido»). Se busca sin acentos y sin distinguir mayúsculas.
+// «los más… del mercado», «número uno», «número 1 en ventas», «el preferido de», «líder en», «inigualable», «insuperable»,
+// «incomparable», «revolucionario», «excelente calidad», «calidad premium», «la más alta calidad», «máxima calidad»,
+// «primera calidad», «calidad superior»); cualquier garantía («garantía», «años de garantía»: la da el fabricante, no la
+// promete el catálogo); y lo que se pide aparte («sobre pedido», «bajo pedido»). Se busca sin acentos y sin distinguir
+// mayúsculas.
 const SELLER_VOICE = new RegExp([
   '\\bnuestr[oa]s?\\b',
   '\\b(?:ofrecemos|tenemos|contamos|invitamos|realizamos|recomendamos|presentamos|trabajamos|estamos|hemos|cubrimos|anadimos|necesitamos|hayamos'
@@ -159,9 +165,9 @@ const SELLER_VOICE = new RegExp([
   '\\bprecios? (?:accesibles?|bajos?|economicos?|competitivos?)\\b', '\\bcalidad de primera\\b', '\\b(?:llamanos|escribenos|contactanos|visitanos)\\b',
   '\\blo mejor\\b', '\\b(?:mas|muy|super|sumamente|altamente) rendidor(?:a|es|as)?\\b', '(?:^|[.!?…]\\s+)[¡¿"«]*rendidor(?:a|es|as)?(?=\\s*(?:[.!?…]|$))',
   '\\bunic[oa]s? (?:en|del) (?:el |su )?(?:mercado|tipo|clase)\\b', '\\b(?:el|la|los|las) unic[oa]s?\\b[^.]{0,60}\\bdel mercado\\b',
-  '\\b(?:mas|mejor(?:es)?)\\b[^.]{0,60}\\bdel mercado\\b', '\\bnumero uno\\b', '\\blider(?:es)? en\\b',
+  '\\b(?:mas|mejor(?:es)?)\\b[^.]{0,60}\\bdel mercado\\b', '\\bnumero uno\\b', '\\bnumero 1 en ventas\\b', '\\b(?:el|la|los|las) preferid[oa]s? de\\b', '\\blider(?:es)? en\\b',
   '\\b(?:inigualable|insuperable|incomparable)s?\\b', '\\brevolucionari[oa]s?\\b',
-  '\\b(?:excelente|maxima) calidad\\b', '\\bcalidad premium\\b', '\\b(?:la )?mas alta calidad\\b', '\\bgarantia (?:de por vida|de \\d+ anos?)\\b',
+  '\\b(?:excelente|maxima) calidad\\b', '\\bcalidad premium\\b', '\\b(?:la )?mas alta calidad\\b', '\\bprimera calidad\\b', '\\bcalidad superior\\b', '\\bgarantias?\\b',
   '\\b(?:sobre|bajo) pedido\\b',
 ].join('|'), 'i');
 /** El nombre de la regla del importador para la voz del vendedor, como lo cuenta el informe. */

@@ -112,16 +112,18 @@ La única limpieza: una línea, sin caracteres de control ni invisibles, sin ™
 espacio y sin la viñeta al principio de una línea. La única corrección: un texto que la tienda sirvió con su UTF-8
 leído como Windows-1252 («japonÃ©s») se devuelve a su forma, tramo roto por tramo roto, cuando cada tramo se puede
 devolver; el resto del texto no se toca («Lente – ArmazÃ³n» da «Lente – Armazón»). Si un tramo no se puede devolver,
-el texto no se usa. El informe lista cada reparación. El código de la página que sobrevivió a la descarga (una etiqueta HTML, «[vc_row …]») no es texto: se
-deja fuera.
+el texto no se usa. El informe lista cada reparación. El código de la página que sobrevivió a la descarga (una etiqueta HTML, «[vc_row …]», o un «<» o un «>» suelto al
+principio o al final del texto, lo que queda de una etiqueta cortada) no es texto: se deja fuera entero y se cuenta; no
+se le quita el signo. Una comparación con su cifra al principio («>40 kN», «< 1 %») es texto.
 
 **La voz del vendedor.** Un texto en el que la tienda habla de sí misma o vende («nuestros guantes», «ofrecemos»,
 «tenemos», «el más vendido», «el favorito de…», «muy popular», «tienda en línea», «compra ahora», «envíos», «no busque
 más», «los mejores», «precio accesible», «llámanos»), afirma lo que no se puede probar («el más rendidor», «Rendidor.»
-como frase entera, «único en el mercado», «los más cómodos del mercado», «número uno», «líder en», «inigualable»,
-«excelente calidad», «calidad premium», «garantía de por vida») o habla de lo que se pide aparte («sobre pedido», «bajo
-pedido») no describe el producto: se deja fuera entero, como cualquier texto que rompe una regla, y se cuenta bajo «voz
-del vendedor o frase de venta». Nunca se reescribe. La lista está en `SELLER_VOICE` de `scripts/importar/texto.mjs`.
+como frase entera, «único en el mercado», «los más cómodos del mercado», «número uno», «número 1 en ventas», «el preferido de»,
+«líder en», «inigualable», «excelente calidad», «calidad premium», «primera calidad», «calidad superior»), da una
+garantía («garantía», «tres años de garantía»: la garantía la da el fabricante, no la promete el catálogo) o habla de lo
+que se pide aparte («sobre pedido», «bajo pedido») no describe el producto: se deja fuera entero, como cualquier texto
+que rompe una regla, y se cuenta bajo «voz del vendedor o frase de venta». Nunca se reescribe. La lista está en `SELLER_VOICE` de `scripts/importar/texto.mjs`.
 
 **Cada texto se cuenta una vez.** Un texto que rompe varias reglas se deja fuera una sola vez, bajo la primera que
 rompe, en este orden: caracteres rotos; lo que la configuración o la forma del campo deja fuera (una fila sin valor,

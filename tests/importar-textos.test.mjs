@@ -150,11 +150,11 @@ test('las especificaciones: filas que pasan, en orden, dentro de los límites; l
     { name: 'N'.repeat(61), value: 'Nombre de 61' },
     { name: 'Valor', value: 'V'.repeat(200) },
     { name: 'Valor largo', value: 'V'.repeat(201) },
-    { name: 'Garantía', value: 'Calidad garantizada' },
+    { name: 'Resistencia', value: 'Calidad garantizada' },
   ];
   const settings = {
     normSpecs: ['Norma'], dropSpecs: ['Nombre'], variantSpecs: ['Talla', 'Color'], dropSpecValuesStartingWith: ['Elige una opción'],
-    specNames: ['Material', 'Talla', 'Color', 'Acabado', 'material', 'Peso', 'N'.repeat(60), 'N'.repeat(61), 'Valor', 'Valor largo', 'Garantía'],
+    specNames: ['Material', 'Talla', 'Color', 'Acabado', 'material', 'Peso', 'N'.repeat(60), 'N'.repeat(61), 'Valor', 'Valor largo', 'Resistencia'],
   };
   const result = specificationsOf({ specs }, settings, new Set(['talla']), context);
   const ruleDrops = dropped(report).filter(line => line.includes('R-RULE-'));
@@ -259,21 +259,57 @@ test('las afirmaciones que no se pueden probar y lo que se pide aparte también 
     'Líderes en protección sintética', 'Agarre sintético inigualable', 'Comodidad insuperable en ensayos', 'Un nivel incomparable de prueba',
     'Un diseño sintético revolucionario', 'Fibra sintética de excelente calidad', 'Calidad premium en la línea sintética', 'Lente sintético de máxima calidad',
     'Visor de la más alta calidad sintética', 'Armazón sintético con garantía de por vida', 'Garantía de 2 años en ensayos', 'Para quienes exigen lo mejor',
-    'Número uno en ensayos sintéticos',
-    // Lo que no es una frase de venta: describir el rendimiento, el mercado o una garantía de otro sentido.
+    'Número uno en ensayos sintéticos', 'Sellado sintético para garantía de hermeticidad',
+    // Lo que no es una frase de venta: describir el rendimiento o el mercado.
     'Es cómodo y rendidor en ensayos', 'Excelente agarre en seco', 'Ideal para ensayos sintéticos', 'Producto sintético para el mercado industrial',
-    'Sellado sintético para garantía de hermeticidad', 'Disponible en tallas sintéticas',
+    'Disponible en tallas sintéticas',
   ];
   const result = characteristicsOf({ features }, {}, undefined, context);
   assert.deepEqual(result, ['Es cómodo y rendidor en ensayos', 'Excelente agarre en seco', 'Ideal para ensayos sintéticos', 'Producto sintético para el mercado industrial',
-    'Sellado sintético para garantía de hermeticidad', 'Disponible en tallas sintéticas']);
-  // «Líderes en» y «Garantía de 2 años» los dejan fuera antes las reglas del sitio (R-RULE-06, R-RULE-26); las otras 20,
+    'Disponible en tallas sintéticas']);
+  // «Líderes en» y «Garantía de 2 años» los dejan fuera antes las reglas del sitio (R-RULE-06, R-RULE-26); las otras 21,
   // la voz del vendedor.
-  assert.deepEqual(dropped(report).filter(line => line.includes('voz del vendedor')), ['característica · voz del vendedor o frase de venta · 20']);
+  assert.deepEqual(dropped(report).filter(line => line.includes('voz del vendedor')), ['característica · voz del vendedor o frase de venta · 21']);
   assert.equal(dropped(report).filter(line => /R-RULE-06|R-RULE-26/.test(line)).length, 2);
   const table = fresh();
   assert.equal(specificationsOf({ specs: [{ name: 'Nota', value: 'Más longitudes sintéticas sobre pedido' }] }, {}, new Set(), table.context).specifications, undefined);
   assert.deepEqual(dropped(table.report), ['especificación · voz del vendedor o frase de venta · 1']);
+});
+
+test('la calidad que no se puede probar, el más vendido, el preferido y cualquier garantía son frases de venta', () => {
+  const { report, context } = fresh();
+  const features = [
+    'Guante sintético de primera calidad', 'Forro sintético de calidad superior', 'Número 1 en ventas sintéticas', 'Número uno de la línea sintética',
+    'El preferido de los ensayos sintéticos', 'La preferida de quienes hacen ensayos', 'Con garantía contra defectos sintéticos', 'Tres años de garantía en ensayos',
+    'Un año de garantía', 'Garantías sintéticas para ensayos', 'Cierre sintético para garantía hermética',
+    // Lo que no es una frase de venta: una calidad que se describe, un número de serie, «preferidas» sin artículo delante.
+    'Calidad de fibra sintética para ensayos', 'Número 1 de la serie sintética', 'Con las tallas preferidas de la línea sintética', 'Capa superior sintética',
+  ];
+  const result = characteristicsOf({ features }, {}, undefined, context);
+  assert.deepEqual(result, ['Calidad de fibra sintética para ensayos', 'Número 1 de la serie sintética', 'Con las tallas preferidas de la línea sintética', 'Capa superior sintética']);
+  assert.deepEqual(dropped(report), ['característica · voz del vendedor o frase de venta · 11']);
+  // Una fila de la tabla que da una garantía, por su nombre o por su valor, también se deja fuera.
+  const table = fresh();
+  const rows = [{ name: 'Garantía', value: 'Dos años sintéticos' }, { name: 'Cobertura', value: 'Garantía sintética de dos años' }, { name: 'Peso', value: '200 g' }];
+  assert.deepEqual(specificationsOf({ specs: rows }, {}, new Set(), table.context).specifications, [{ name: 'Peso', value: '200 g' }]);
+  assert.deepEqual(dropped(table.report), ['especificación · voz del vendedor o frase de venta · 2']);
+});
+
+test('un «<» o un «>» suelto al principio o al final de un texto es código de la página: el texto se deja fuera y se cuenta, sin recortarlo', () => {
+  for (const code of ['> Guante sintético para ensayos', 'Guante sintético para ensayos>', '<Guante sintético', 'Guante sintético <', '<a', '>', 'Línea sintética >']) {
+    assert.equal(hasPageCode(code), true, code);
+  }
+  // Una comparación con una cifra no es código: «>40 kN», «< 1 %», «< +15 %», «>± 2 mm»; ni un signo en medio del texto.
+  for (const text of ['>40 kN sintéticos', '< 1 % sintético', '< +15 % en ensayos', '>± 2 mm sintéticos', 'Guante sintético 3 < 5 en ensayos', 'Rango sintético > 2 m en ensayos']) {
+    assert.equal(hasPageCode(text), false, text);
+  }
+  const { report, context } = fresh();
+  const result = characteristicsOf({ features: ['Línea sintética para ensayos>', '> Otra línea sintética', 'Línea sintética buena'] }, {}, undefined, context);
+  assert.deepEqual(result, ['Línea sintética buena']);
+  assert.deepEqual(dropped(report), ['característica · código de la página · 2']);
+  const text = describe({ summary: '>Frase sintética para ensayos. Otra frase sintética para ensayos.' });
+  assert.equal(text.description, undefined);
+  assert.deepEqual(dropped(text.report), ['descripción · código de la página · 1']);
 });
 
 test('un texto que rompe dos reglas se cuenta una vez, bajo la primera, y las cuentas de cada campo suman', () => {
