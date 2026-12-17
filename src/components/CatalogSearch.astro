@@ -39,10 +39,13 @@
 //     área no muestra nada que parezca un resultado. Escribir no espera: al llegar el índice se aplica lo que hay en el
 //     campo. Al escribir se aplica 150 ms después de la última tecla (la región viva anuncia solo la frase final);
 //     enviar la búsqueda o marcar una casilla aplica en el acto.
-//   - Sin parpadeo de la lista completa: un script en línea, antes del listado, marca el documento
-//     (`data-catalog-pending` en <html>) cuando la dirección trae un estado, y la hoja oculta con esa marca las tarjetas
-//     y el paginador de la página antes de pintarlas. Si el script de módulo nunca corre, el mismo script en línea quita
-//     la marca a los 5 segundos y la lista se ve.
+//   - Sin parpadeo de la lista completa: un script en línea, después de la línea de resultados y antes del listado,
+//     marca el documento (`data-catalog-pending` en <html>) cuando la dirección trae un estado, y la hoja oculta con esa
+//     marca las tarjetas y el paginador de la página antes de pintarlas. El mismo script, antes de la primera pintura,
+//     pone «Buscando en el catálogo…» en la línea de resultados (`data-catalog-loading`; el número del listado queda en
+//     `data-catalog-summary`), la búsqueda de la dirección en los campos y, en una página fija de la 2 en adelante,
+//     oculta «Página n de m» de la ruta, su diagonal y la entrada del bloque de título. Si el script de módulo nunca
+//     corre, el mismo script en línea lo deshace todo a los 5 segundos y la lista se ve.
 //   - Si el índice no llega o no se lee: el bloque «No se pudo cargar la búsqueda» ([data-catalog-failure]) con
 //     «Reintentar», que lo vuelve a pedir sin la caché del navegador; la línea de resultados no dice ningún número y la
 //     región viva [data-catalog-live] dice el título del bloque cuando aparece.
@@ -97,17 +100,12 @@ interface Props {
 const { total } = Astro.props;
 // Los parámetros de un estado en la dirección: con alguno, el script en línea oculta la lista antes de pintarla.
 const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
+const searchParam = SEARCH_PARAM;
+// La línea de resultados del listado (sin búsqueda) y la de mientras llega el índice: el script en línea y el de
+// módulo las leen de sus atributos.
+const summary = resultSummary(total);
+const loadingLine = 'Buscando en el catálogo…';
 ---
-<script is:inline define:vars={{ stateParams }}>
-  // Antes de pintar: si la dirección trae una búsqueda o un filtro, las tarjetas y el paginador de la página no se
-  // pintan (catalogo.css, data-catalog-pending). Si el script de la búsqueda no corre en 5 segundos, se ven.
-  var params = new URLSearchParams(window.location.search);
-  if (stateParams.some(function (name) { return (params.get(name) || '').trim() !== ''; })) {
-    var root = document.documentElement;
-    root.setAttribute('data-catalog-pending', '');
-    setTimeout(function () { if (!root.hasAttribute('data-catalog-script')) root.removeAttribute('data-catalog-pending'); }, 5000);
-  }
-</script>
 <div class="catalog-search grid12">
   <form class="catalog-search__form span-9 span-md-12" role="search" aria-label="Buscar productos" action={routes.catalog} method="get" data-catalog-search>
     <div class="catalog-search__field">
@@ -118,10 +116,48 @@ const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
     <button class="catalog-search__submit" type="submit">Buscar</button>
   </form>
   <div class="catalog-search__status span-3 span-md-12">
-    <p class="catalog-search__count" aria-live="polite" data-catalog-count>{resultSummary(total)}</p>
+    <p class="catalog-search__count" aria-live="polite" data-catalog-count data-catalog-summary={summary} data-catalog-loading={loadingLine}>{summary}</p>
     <a class="catalog-search__clear" href={routes.catalog} hidden data-catalog-clear><Icon name="close" class="icon--16" /><span>Limpiar búsqueda</span></a>
   </div>
 </div>
+<script is:inline define:vars={{ stateParams, searchParam }}>
+  // Antes de pintar, si la dirección trae una búsqueda o un filtro: las tarjetas y el paginador de la página no se
+  // pintan (catalogo.css, data-catalog-pending); la línea de resultados dice «Buscando en el catálogo…» y no el número
+  // del listado; los campos de búsqueda llevan la de la dirección (data-catalog-prefill: lo que se puso, para que el
+  // script de módulo lo cambie por la consulta ya limpia si nadie lo tocó), y en una página fija de la 2 en adelante,
+  // la ruta oculta «Página n de m» y su diagonal, y el bloque de título su entrada (la frase del paginador de la
+  // página, que en modo resultados no diría dónde está el visitante). Va después de la línea de resultados y del campo
+  // (los necesita ya en el documento) y antes del listado. Si el script de la búsqueda no corre en 5 segundos, la
+  // página vuelve a ser la del listado: la lista, su número, los campos vacíos, la ruta y la entrada.
+  var params = new URLSearchParams(window.location.search);
+  if (stateParams.some(function (name) { return (params.get(name) || '').trim() !== ''; })) {
+    var root = document.documentElement;
+    root.setAttribute('data-catalog-pending', '');
+    var count = document.querySelector('[data-catalog-count]');
+    if (count) count.textContent = count.getAttribute('data-catalog-loading') || '';
+    var query = params.get(searchParam) || '';
+    var fields = document.querySelectorAll('input[name="' + searchParam + '"]');
+    for (var i = 0; i < fields.length; i++) {
+      fields[i].value = query;
+      fields[i].setAttribute('data-catalog-prefill', query);
+    }
+    var crumb = document.querySelector('[data-catalog-page-crumb]');
+    var separator = crumb && crumb.previousElementSibling ? crumb.previousElementSibling.querySelector('.crumbs__sep') : null;
+    var lead = crumb ? document.querySelector('.page-head .t-lead') : null;
+    var hiddenParts = [crumb, separator, lead].filter(function (part) { return part && !part.hidden; });
+    hiddenParts.forEach(function (part) { part.hidden = true; });
+    setTimeout(function () {
+      if (root.hasAttribute('data-catalog-script')) return;
+      root.removeAttribute('data-catalog-pending');
+      if (count) count.textContent = count.getAttribute('data-catalog-summary') || '';
+      for (var j = 0; j < fields.length; j++) {
+        if (fields[j].value === fields[j].getAttribute('data-catalog-prefill')) fields[j].value = '';
+        fields[j].removeAttribute('data-catalog-prefill');
+      }
+      hiddenParts.forEach(function (part) { part.hidden = false; });
+    }, 5000);
+  }
+</script>
 
 <script>
   import type { CardProduct, CatalogItem } from '../types/catalog-filters.ts';
@@ -179,7 +215,8 @@ const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
   const firstLead = results?.dataset.leadFirst ?? '';
   const pageCrumb = document.querySelector<HTMLElement>('[data-catalog-page-crumb]');
   const pageCrumbSeparator = pageCrumb?.previousElementSibling?.querySelector<HTMLElement>('.crumbs__sep') ?? null;
-  const compiledSummary = count?.textContent ?? '';
+  const compiledSummary = count?.dataset.catalogSummary ?? '';
+  const loadingLine = count?.dataset.catalogLoading ?? '';
   const compiledCounts = boxes.map(box => {
     const row = box.closest('label');
     return { value: row?.querySelector('[data-check-count-value]') ?? null, text: row?.querySelector('[data-check-count-text]') ?? null };
@@ -493,7 +530,10 @@ const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
 
     // El documento: en una página fija, el título y la ruta son los del catálogo mientras muestra resultados.
     if (firstTitle) document.title = resultsMode ? firstTitle : ownTitle;
-    if (firstLead && leadLine) leadLine.textContent = resultsMode ? firstLead : ownLead;
+    if (firstLead && leadLine) {
+      leadLine.textContent = resultsMode ? firstLead : ownLead;
+      leadLine.hidden = false;
+    }
     if (pageCrumb) pageCrumb.hidden = resultsMode;
     if (pageCrumbSeparator) pageCrumbSeparator.hidden = resultsMode;
     if (staticGrid) staticGrid.hidden = resultsMode;
@@ -518,7 +558,7 @@ const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
         if (failed && failure.hidden && live) live.textContent = failure.querySelector('.empty__title')?.textContent ?? '';
         failure.hidden = !failed;
       }
-      if (count) say(count, failed ? '' : 'Buscando en el catálogo…');
+      if (count) say(count, failed ? '' : loadingLine);
       root.dataset.catalogState = failed ? 'error' : 'cargando';
       address = catalogHref({ query, filters, page });
     } else {
@@ -644,6 +684,13 @@ const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
   {
     const saved = typeof history.state === 'object' && history.state !== null ? history.state[SCROLL_KEY] : undefined;
     pendingScroll = typeof saved === 'number' && Number.isFinite(saved) ? saved : null;
+    // El script en línea puso en los campos la búsqueda de la dirección tal cual: si nadie la cambió desde entonces, se
+    // vacían y readAddress escribe la consulta ya limpia (displayQuery); lo que el visitante ya escribió no se toca.
+    for (const field of [input, ...headerInputs]) {
+      if (!field) continue;
+      if (field.value === field.dataset.catalogPrefill) field.value = '';
+      field.removeAttribute('data-catalog-prefill');
+    }
     readAddress();
     apply();
   }
