@@ -242,7 +242,11 @@ export function descriptionOf(row, settings, context) {
   if (/(?:…|\.\.\.)$/.test(whole)) { context.drop(FIELD, 'texto cortado por la tienda («…» al final)', whole); return undefined; }
   if (wordCount(whole) < 3) { context.drop(FIELD, 'menos de tres palabras', whole); return undefined; }
   const taken = [];
-  for (const sentence of sentencesOf(repair.text, line => context.brokenLine?.(line) ?? false)) {
+  const sentences = sentencesOf(repair.text, line => context.brokenLine?.(line) ?? false);
+  /** La primera frase que la descripción no lee: las líneas rotas desde ahí se cuentan igual. */
+  let rest = sentences.length;
+  for (const [i, sentence] of sentences.entries()) {
+    rest = i + 1;
     if (sentence.broken) { context.drop(FIELD, BROKEN_TEXT_RULE, sentence.text); break; }
     if (!sentence.terminated) { context.drop(FIELD, 'frase sin terminar', sentence.text); break; }
     if (!context.passes(FIELD, sentence.text)) break;
@@ -255,6 +259,8 @@ export function descriptionOf(row, settings, context) {
     // El texto no sigue en el grupo siguiente (una línea vacía, o una línea que no empieza otra frase): ahí se detiene.
     if (sentence.stop) break;
   }
+  // Una línea que la configuración dice rota se cuenta aunque la descripción se haya detenido antes de llegar a ella.
+  for (const sentence of sentences.slice(rest)) if (sentence.broken) context.drop(FIELD, BROKEN_TEXT_RULE, sentence.text);
   return taken.length ? taken.join(' ') : undefined;
 }
 

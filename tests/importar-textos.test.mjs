@@ -542,3 +542,25 @@ test('con englishPages, en una página en inglés se dejan fuera también las l�
   assert.equal(without.records[0].description, undefined);
   assert.deepEqual(dropped(without.report).filter(line => line.includes('inglés')), ['descripción · en inglés · 2']);
 });
+
+test('una línea rota (brokenTexts) después de donde se detiene la descripción se cuenta igual, una vez', () => {
+  const brokenLine = 'Chaleco sintético 2/ciere pegado.';
+  const brokenTexts = new Set([createHash('sha256').update(brokenLine, 'utf8').digest('hex')]);
+  const run = summary => {
+    const report = emptyReport({ id: 'golden-eagle', name: 'Golden Eagle' });
+    const context = textContext({ report, leaks, title: 'Producto sintético', url: URL, brokenTexts });
+    return { description: descriptionOf({ summary, description: [] }, {}, context), report };
+  };
+  // La descripción se detiene en la primera línea (la siguiente no sigue su frase): la línea rota de después se cuenta.
+  const after = run(`Primera frase sintética.\n${brokenLine}\nTercera frase sintética.`);
+  assert.equal(after.description, 'Primera frase sintética.');
+  assert.deepEqual(dropped(after.report), ['descripción · texto roto en la página del fabricante (brokenTexts) · 1']);
+  // Detenida antes por otra regla: esa frase se cuenta con su regla y la línea rota, con la suya.
+  const otherRule = run(`Frase sintética sin terminar\n\n${brokenLine}`);
+  assert.equal(otherRule.description, undefined);
+  assert.deepEqual(dropped(otherRule.report), ['descripción · frase sin terminar · 1', 'descripción · texto roto en la página del fabricante (brokenTexts) · 1']);
+  // Detenida en la línea rota misma: se cuenta una sola vez.
+  const at = run(`${brokenLine}\nSegunda frase sintética.`);
+  assert.equal(at.description, undefined);
+  assert.deepEqual(dropped(at.report), ['descripción · texto roto en la página del fabricante (brokenTexts) · 1']);
+});
