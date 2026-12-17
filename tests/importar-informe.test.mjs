@@ -70,7 +70,17 @@ test('el resumen dice lo escrito, lo que necesita una decisión y cómo revisar'
     'Escrito: src/data/importado/golden-eagle.json, su manifiesto src/data/importado/golden-eagle.manifiesto.json, su informe src/data/importado/golden-eagle.informe.md y las fotos en src/assets/productos/.',
     'Para revisar el resultado: npm run check',
   ]);
-  assert.equal(renderSummary(report, { simulate: true, photos: 1 })[4], 'Simulación: no se escribió nada. Para escribirlo, corre la orden sin --simular.');
+  // La simulación no escribe el informe ni nada que revisar: no dice «el informe dice cuál» ni «npm run check».
+  assert.deepEqual(renderSummary(report, { simulate: true, photos: 1 }), [
+    'Golden Eagle (golden-eagle): 6 páginas leídas.',
+    'Fichas escritas: 3 (con foto: 1; conservadas de antes: 0; reemplazadas: 0; retiradas: 0).',
+    'Omitidas: 1 · fuera de las diez categorías del sitio: 1 · retenidas: 2 · avisos de la revisión: 1.',
+    'Cada retenida necesita una decisión: la corrida sin --simular escribe el informe, que dice cuál y por qué.',
+    'Simulación: no se escribió nada. Para escribirlo, corre la orden sin --simular.',
+  ]);
+  report.held.length = 0;
+  assert.deepEqual(renderSummary(report, { simulate: true, photos: 1 }).at(-1), 'Simulación: no se escribió nada. Para escribirlo, corre la orden sin --simular.');
+  assert.equal(renderSummary(report, { simulate: true, photos: 1 }).length, 4);
 });
 
 test('lo que se dejó fuera dice, por campo, cuántas líneas se leyeron, cuántas se escribieron y cuántas quedaron fuera', () => {

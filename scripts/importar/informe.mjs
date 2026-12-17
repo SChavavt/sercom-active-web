@@ -74,9 +74,14 @@ export function renderSummary(report, { simulate, photos }) {
     `Fichas escritas: ${formatCount(report.written)} (con foto: ${formatCount(photos)}; conservadas de antes: ${formatCount(kept)}; reemplazadas: ${formatCount((report.replaced ?? []).length)}; retiradas: ${formatCount(retired)}).`,
     `Omitidas: ${formatCount(report.omitted.length)} · fuera de las diez categorías del sitio: ${formatCount(report.out.length)} · retenidas: ${formatCount(report.held.length)} · avisos de la revisión: ${formatCount(report.notices.length)}.`,
   ];
+  // Una simulación no escribe el informe ni nada que revisar: dice cómo escribirlos.
+  if (simulate) {
+    if (report.held.length) lines.push('Cada retenida necesita una decisión: la corrida sin --simular escribe el informe, que dice cuál y por qué.');
+    lines.push('Simulación: no se escribió nada. Para escribirlo, corre la orden sin --simular.');
+    return lines;
+  }
   if (report.held.length) lines.push('Cada retenida necesita una decisión: el informe dice cuál y por qué.');
-  if (simulate) lines.push('Simulación: no se escribió nada. Para escribirlo, corre la orden sin --simular.');
-  else lines.push(`Escrito: src/data/importado/${report.brandId}.json, su manifiesto src/data/importado/${report.brandId}.manifiesto.json, su informe src/data/importado/${report.brandId}.informe.md y las fotos en src/assets/productos/.`);
+  lines.push(`Escrito: src/data/importado/${report.brandId}.json, su manifiesto src/data/importado/${report.brandId}.manifiesto.json, su informe src/data/importado/${report.brandId}.informe.md y las fotos en src/assets/productos/.`);
   lines.push('Para revisar el resultado: npm run check');
   return lines;
 }

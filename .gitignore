@@ -12,3 +12,5 @@ dist-preview/
 tmp/
 coverage/
 private-imports/
+# El informe de una importación se lee y no se sube (docs/importar-un-catalogo.md).
+src/data/importado/*.informe.md
