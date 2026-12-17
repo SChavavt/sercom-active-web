@@ -1,0 +1,57 @@
+// Derma Care: lo que publica su tienda y cómo lo lee el importador (docs/importar-un-catalogo.md).
+//
+// El código es el «SKU» y el nombre es el título, seguido del código cuando no lo lleva. La descripción son las frases
+// del principio del primer párrafo de la descripción, nunca del resumen: la tienda lo corta con «…» a media frase. No
+// publica características. La única fila de la tabla es «Talla», en cuatro productos que no tienen variantes: una sola
+// talla no dice las tallas del producto, y la fila se quita siempre. Las variantes son las tallas, con sus códigos. El
+// documento es la ficha técnica, que la tienda publica con la etiqueta de un botón («Ver ficha técnica»): la
+// configuración le da su etiqueta. Cada producto tiene una sola categoría de la tienda, y la tabla las lleva a las del
+// sitio. No necesita lector.
+export const settings = {
+  approvedOn: '2026-11-23',
+  modelLabels: ['SKU'],
+  nameFrom: 'title',
+  descriptionFrom: 'description',
+  dropSpecs: ['Talla'],
+  documentLabels: { one: 'Ficha técnica del fabricante (PDF)', several: 'Ficha técnica del fabricante: {nombre} (PDF)' },
+  categories: {
+    'Lentes de Protección': { categoryIds: ['ojos-y-cara'] },
+    Goggles: { categoryIds: ['ojos-y-cara'] },
+    'Micas y cabezales': { categoryIds: ['ojos-y-cara'] },
+    'Guantes Recubiertos': { categoryIds: ['manos'] },
+    'Guantes de Cuero': { categoryIds: ['manos'] },
+    'Guantes Anticorte': { categoryIds: ['manos'] },
+    'Guantes Textiles': { categoryIds: ['manos'] },
+    'Guantes Resistentes a Químicos': { categoryIds: ['manos'] },
+    'Guantes Desechables': { categoryIds: ['manos'] },
+    'Señales de Seguridad': { categoryIds: ['vial-y-senalizacion'] },
+    'Cintas de Seguridad': { categoryIds: ['vial-y-senalizacion'] },
+    'Señalética Industrial': { categoryIds: ['vial-y-senalizacion'] },
+    'Cofias y Mandiles': { categoryIds: ['ropa'] },
+    'Chalecos de Seguridad': { categoryIds: ['ropa'] },
+    'Impermeables y Mandiles': { categoryIds: ['ropa'] },
+    Mezclilla: { categoryIds: ['ropa'] },
+    'Ergonómicos': { categoryIds: ['ropa'] },
+    'Overoles de Trabajo': { categoryIds: ['ropa'] },
+    'Cascos de Seguridad': { categoryIds: ['cabeza'] },
+    'Zapatos Industriales': { categoryIds: ['calzado'] },
+    'Arnés de Seguridad': { categoryIds: ['alturas'] },
+    'Absorbedor de Impacto': { categoryIds: ['alturas'] },
+    'Línea de Vida': { categoryIds: ['alturas'] },
+    'Punto Fijo': { categoryIds: ['alturas'] },
+    Mascarillas: { categoryIds: ['respiratoria'] },
+    'Máscaras para soldar': { categoryIds: ['soldadura'] },
+    'Orejeras Auditivas': { categoryIds: ['auditiva'] },
+    'Tapones Auditivos': { categoryIds: ['auditiva'] },
+    // Un solo producto: una lámpara ámbar que se monta en un tambo vial.
+    'Lámparas': { categoryIds: ['vial-y-senalizacion'] },
+  },
+  acknowledged: [
+    { check: 'resumen-cortado', max: 249, reason: 'La tienda corta el resumen con «…»; la descripción sale del primer párrafo de la descripción y el resumen no se usa.' },
+    { check: 'misma-foto', max: 12, reason: 'Revisado: cada par es un lente y su versión antiempañante, que la tienda muestra con la misma foto; el par de guantes de látex ya está escrito a mano y no se importa.' },
+    { check: 'caracteres-rotos', max: 5, reason: 'Cinco títulos con letras acentuadas rotas por la tienda: la reparación general los repara y el informe los lista antes y después.' },
+    { check: 'texto-de-relleno', max: 1, reason: 'Una descripción es un texto de relleno de menos de tres palabras: no es una descripción y el producto va sin ella.' },
+    { check: 'etiquetas-como-identificador', max: 1, reason: 'Revisado: es una talla que la tienda escribe en minúscula, no un identificador interno.' },
+    { check: 'variantes-sin-parecido', max: 1, reason: 'Revisado: los códigos de las variantes son el del producto seguido de la talla, sin guion entre los dos.' },
+  ],
+};

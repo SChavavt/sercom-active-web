@@ -82,3 +82,25 @@ test('Uvex: solo sus filas, sin código, el nombre es el título, y un resumen q
   assert.equal(english.characteristics, undefined);
   assert.deepEqual(english.standards.map(standard => standard.text), ['NORMA-SIN 1']);
 });
+
+test('Derma Care: la descripción sale del primer párrafo y nunca del resumen cortado, la fila «Talla» se quita y la ficha técnica lleva la etiqueta de la configuración', async () => {
+  const page = 'https://dermacare.mx/guante-sintetico-sin-1/';
+  const row = { url: page, title: 'Guante sintÃ©tico', codes: [{ label: 'SKU', value: 'SIN-1' }], categories: ['Guantes Recubiertos'],
+    summary: 'Guante sintético para ensayos de…', description: ['Guante sintético para ensayos. Puño sintético.', 'Segundo párrafo sintético.'],
+    specs: [{ name: 'Talla', value: '25' }], documents: [{ label: 'Ver ficha técnica', url: 'https://dermacare.mx/wp-content/uploads/ficha-sintetica.pdf' }],
+    variants: [{ label: '7', code: 'SIN-1-7', attributes: { Talla: '7' } }, { label: '8', code: 'SIN-1-8', attributes: { Talla: '8' } }] };
+  const { stops, records: [record], report } = await transform('derma-care', [row]);
+  assert.deepEqual(stops, []);
+  assert.equal(record.id, 'derma-care-sin-1');
+  assert.equal(record.name, 'Guante sintético SIN-1');
+  assert.deepEqual(record.categoryIds, ['manos']);
+  assert.equal(record.description, 'Guante sintético para ensayos. Puño sintético.');
+  assert.equal(record.specifications, undefined);
+  assert.deepEqual(record.variants.map(variant => [variant.label, variant.manufacturerCode]), [['7', 'SIN-1-7'], ['8', 'SIN-1-8']]);
+  assert.deepEqual(record.documents.map(document => document.label), ['Ficha técnica del fabricante (PDF)', 'Página del producto en el sitio del fabricante']);
+  // El título con caracteres rotos se repara y el informe lo dice; un texto de relleno no es una descripción.
+  assert.deepEqual(report.repairs.map(repair => repair.after), ['Guante sintético']);
+  const lamp = (await transform('derma-care', [{ url: 'https://dermacare.mx/lampara-sintetica/', title: 'Lámpara sintética', codes: [{ label: 'SKU', value: 'SIN-2' }], categories: ['Lámparas'], description: ['#N/A'] }])).records[0];
+  assert.deepEqual(lamp.categoryIds, ['vial-y-senalizacion']);
+  assert.equal(lamp.description, undefined);
+});
