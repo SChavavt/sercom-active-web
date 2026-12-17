@@ -777,6 +777,8 @@ test('R-RULE-06: después del par puede ir el código de un producto, seguido de
     '<p>Manga sintética 100% Kevlar resistente</p>', '<p>Guante sintético 100% probado</p>', '<p>Guante sintético 100% probado SIN1</p>',
     '<p>Tela sintética 100% algodón SINX</p>', '<p>Tela sintética 100% algodón SIN1 lavable</p>', '<p>Tela sintética de PVC 100% SIN9 impermeable</p>',
     '<p>Guante sintético SIN1 100%</p>',
+    // El código termina donde termina la palabra: pegado a un guion y otra palabra, o a una letra, ya no es un código.
+    '<p>Guante sintético 100% nitrilo SIN-77B-resistente al corte</p>', '<p>Guante sintético 100% nitrilo SIN77y resistente</p>',
   ];
   for (const body of claims) {
     const production = await scan({ 'pagina/index.html': page(body) });
@@ -2667,7 +2669,9 @@ test('R-RULE-24: el final de una opción de una lista y el principio de la sigui
   // Una lista de variantes en la que una opción termina en un número y la siguiente es solo un número de parte: la lista
   // las muestra una debajo de otra, así que «25» y «40012345» no son el número «25 40012345».
   const select = (...texts) => `<h1>Repuestos</h1><select>${texts.map((text, index) => `<option value="v${index}">${text}</option>`).join('')}</select>`;
-  for (const body of [select('Mica sintética 25', '40012345'), select('Mica sintética 25', '<span>40012345</span>'), `${select('Mica sintética 25')}${select('40012345')}`]) {
+  // Los dos bordes de una opción cortan: el texto que sigue a la lista y el que la precede tampoco se unen a una opción.
+  for (const body of [select('Mica sintética 25', '40012345'), select('Mica sintética 25', '<span>40012345</span>'), `${select('Mica sintética 25')}${select('40012345')}`,
+    `${select('Mica sintética 25')}<p>40012345</p>`, `<h1>Repuestos</h1><p>Mica sintética 25</p><select><option value="v0">40012345</option></select>`]) {
     assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
   }
   // Dentro de una sola opción, o en un párrafo, el mismo texto sí da aviso, como hoy.
