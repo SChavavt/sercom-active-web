@@ -105,7 +105,9 @@ test('un producto que ya no aparece en lo bajado se conserva con su foto', async
     const data = JSON.parse(await readFile(join(root, FILE), 'utf8'));
     assert.deepEqual(data.products.map(product => product.id), [1, 2, 3, 4, 5].map(n => `golden-eagle-sin-${n}`));
     assert.ok(existsSync(join(root, PHOTOS, 'golden-eagle-sin-1.webp')));
-    assert.match(await readFile(join(root, REPORT), 'utf8'), /## Ya no aparecen en lo bajado \(se conservan\)\n\n- Guante sintético 1 SIN-1 \(golden-eagle-sin-1, /);
+    const report = await readFile(join(root, REPORT), 'utf8');
+    assert.match(report, /## Conservadas de antes\n\n.*\n\n- Guante sintético 1 SIN-1 \(golden-eagle-sin-1, .*\) — ya no aparece en lo bajado\n/);
+    assert.match(report, /\(conservadas de antes: 1; /);
     assert.deepEqual((await validateProject(root)).errors, []);
   } finally {
     await removeTree(root);
@@ -409,7 +411,7 @@ test('una página que esta vez da otro código reemplaza su ficha de antes, y el
     assert.match(report, /\(conservadas de antes: 0; reemplazadas: 1; retiradas: 0\)/);
     assert.ok(result.lines.includes('Fichas escritas: 3 (con foto: 3; conservadas de antes: 0; reemplazadas: 1; retiradas: 0).'));
     assert.ok(report.includes(`## Reemplazadas (su página dio esta vez otra ficha)\n\nUna página da un solo producto: la ficha de antes se quita y queda la de esta vez.\n\n- golden-eagle-sin-3 → golden-eagle-sin-30 (${SITE}/producto-sintetico/?p=3)`));
-    assert.doesNotMatch(report, /## Ya no aparecen/);
+    assert.doesNotMatch(report, /## Conservadas de antes/);
     const manifest = JSON.parse(await readFile(join(root, MANIFEST), 'utf8'));
     assert.deepEqual(manifest.records.map(entry => entry.id), ids);
     assert.deepEqual((await validateProject(root)).errors, []);
@@ -463,7 +465,7 @@ test('una página que no respondió 200 se dice una sola vez, con su ficha de an
     assert.match(report, /\(no respondieron 200: 1; /);
     assert.match(report, /\(conservadas de antes: 1; reemplazadas: 0; retiradas: 0\)/);
     assert.ok(report.includes(`## Páginas que no respondieron 200\n\n- Guante sintético 2 — respondió 404 (${SITE}/producto-sintetico/?p=2); se conserva su ficha de antes, golden-eagle-sin-2`));
-    assert.doesNotMatch(report, /## Ya no aparecen/);
+    assert.doesNotMatch(report, /## Conservadas de antes/);
     assert.equal(report.match(/golden-eagle-sin-2(?!\d)/g).length, 1);
   } finally {
     await removeTree(root);
@@ -602,6 +604,177 @@ test('placeholderPhotos deja fuera una foto por el sha256 de sus bytes o por el 
     assert.equal(result.ok, true, result.lines.join('\n'));
     const data = JSON.parse(await readFile(join(root, FILE), 'utf8'));
     assert.deepEqual(data.products.map(product => Boolean(product.image)), [false, false, true]);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+// Una ficha ya publicada nunca se borra porque una descarga la trae vacía. Las pruebas siguen el enunciado: una ficha
+// nueva vacía se retiene; una publicada que vuelve vacía queda byte por byte con su foto, contada entre las conservadas
+// con el motivo «la descarga no trajo datos del producto»; una publicada que vuelve con datos se actualiza.
+const EMPTY_DOWNLOAD = 'la descarga no trajo datos del producto';
+const NO_DATA = 'la página no publica datos del producto';
+/** Una fila sin descripción, características, especificaciones ni foto: solo nombre, código y categoría. */
+const emptied = ({ summary: _summary, features: _features, specs: _specs, images: _images, ...rest }) => rest;
+const recordText = (text, id) => JSON.stringify(JSON.parse(text).products.find(product => product.id === id));
+
+test('una ficha nueva que llega vacía se retiene; la ficha publicada que vuelve vacía en la misma corrida no', async () => {
+  const { root, folder, rows } = await project(4);
+  try {
+    await writeRows(folder, rows.slice(0, 3));
+    assert.equal((await run(root, folder)).ok, true);
+    // El 4 es nuevo y llega vacío; el 2, ya publicado, también.
+    await writeRows(folder, [rows[0], emptied(rows[1]), rows[2], emptied(rows[3])]);
+    const result = await run(root, folder);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    assert.deepEqual(result.report.held.map(entry => [entry.url, entry.reason]), [[rows[3].url, NO_DATA]]);
+    const ids = JSON.parse(await readFile(join(root, FILE), 'utf8')).products.map(product => product.id);
+    assert.deepEqual(ids, [1, 2, 3].map(n => `golden-eagle-sin-${n}`));
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-4.webp')), false);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('una ficha publicada que vuelve vacía de lo bajado se conserva byte por byte con su foto, contada entre las conservadas', async () => {
+  const { root, folder, rows } = await project(3);
+  try {
+    assert.equal((await run(root, folder)).ok, true);
+    const before = await snapshot(root);
+    await writeRows(folder, [rows[0], emptied(rows[1]), rows[2]]);
+    const result = await run(root, folder);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const text = await readFile(join(root, FILE), 'utf8');
+    assert.equal(recordText(text, 'golden-eagle-sin-2'), recordText(before[FILE], 'golden-eagle-sin-2'));
+    assert.equal((await readFile(join(root, PHOTOS, 'golden-eagle-sin-2.webp'))).toString('base64'), before[`${PHOTOS}/golden-eagle-sin-2.webp`]);
+    // Nada cambia en el archivo, en el manifiesto ni en las fotos: solo el informe dice qué pasó.
+    const after = await snapshot(root);
+    for (const path of Object.keys(before).filter(path => path !== REPORT)) assert.equal(after[path], before[path], path);
+    assert.deepEqual(result.report.held, []);
+    assert.deepEqual(result.report.kept.map(entry => [entry.id, entry.reason]), [['golden-eagle-sin-2', EMPTY_DOWNLOAD]]);
+    assert.ok(result.lines.includes('Fichas escritas: 3 (con foto: 3; conservadas de antes: 1; reemplazadas: 0; retiradas: 0).'), result.lines.join('\n'));
+    assert.match(after[REPORT], /\(conservadas de antes: 1; /);
+    assert.match(after[REPORT], /## Conservadas de antes\n\n.*\n\n- Guante sintético 2 SIN-2 \(golden-eagle-sin-2, .*\) — la descarga no trajo datos del producto\n/);
+    assert.deepEqual((await validateProject(root)).errors, []);
+    // La corrida siguiente, con la misma descarga vacía, no cambia nada.
+    assert.deepEqual((await run(root, folder)).written, []);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('una ficha publicada que vuelve de lo bajado con datos se actualiza, y no se cuenta como conservada', async () => {
+  const { root, folder, rows } = await project(3);
+  try {
+    assert.equal((await run(root, folder)).ok, true);
+    // El 2 vuelve sin foto ni características, con otra frase: es lo que la página publica ahora.
+    const { images: _images, features: _features, ...changed } = rows[1];
+    await writeRows(folder, [rows[0], { ...changed, summary: 'Otra frase sintética del guante 2.' }, rows[2]]);
+    const result = await run(root, folder);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const record = JSON.parse(await readFile(join(root, FILE), 'utf8')).products.find(product => product.id === 'golden-eagle-sin-2');
+    assert.equal(record.description, 'Otra frase sintética del guante 2.');
+    assert.equal(record.image, undefined);
+    assert.equal(record.characteristics, undefined);
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-2.webp')), false);
+    assert.deepEqual(result.report.kept, []);
+    assert.deepEqual(result.report.held, []);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('una ficha conservada de antes sin datos sigue conservada: el producto que ya no está en lo bajado no se retiene', async () => {
+  const { root, folder, rows } = await project(5);
+  try {
+    // El 1 publica solo su foto, y la configuración la quita: se escribe sin foto y sin ningún otro dato.
+    const reason = 'El fabricante pidió quitar la foto sintética.';
+    const takedown = { module: module({ withoutPhoto: [{ model: 'SIN-1', reason }] }) };
+    await writeRows(folder, [{ ...emptied(rows[0]), images: rows[0].images }, ...rows.slice(1)]);
+    assert.equal((await run(root, folder, takedown)).ok, true);
+    // Después el 1 ya no está en lo bajado: su ficha, que no lleva datos, se conserva como estaba.
+    await writeRows(folder, rows.slice(1));
+    const result = await run(root, folder, takedown);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    assert.deepEqual(result.report.held, []);
+    assert.deepEqual(result.report.kept.map(entry => [entry.id, entry.reason]), [['golden-eagle-sin-1', 'ya no aparece en lo bajado']]);
+    const ids = JSON.parse(await readFile(join(root, FILE), 'utf8')).products.map(product => product.id);
+    assert.deepEqual(ids, [1, 2, 3, 4, 5].map(n => `golden-eagle-sin-${n}`));
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('withoutPhoto quita la foto de una ficha cuya página solo publica su foto, y el producto queda con el pictograma', async () => {
+  const { root, folder, rows } = await project(4);
+  try {
+    // 1: solo su foto, nombrada en withoutPhoto. 2: solo su foto, sin withoutPhoto. 3: nada, nombrada en withoutPhoto.
+    const reason = 'El fabricante pidió quitar la foto sintética.';
+    await writeRows(folder, [{ ...emptied(rows[0]), images: rows[0].images }, { ...emptied(rows[1]), images: rows[1].images }, emptied(rows[2]), rows[3]]);
+    const result = await run(root, folder, { module: module({ withoutPhoto: [{ model: 'SIN-1', reason }, { model: 'SIN-3', reason }] }) });
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const products = JSON.parse(await readFile(join(root, FILE), 'utf8')).products;
+    assert.deepEqual(products.map(product => [product.id, Boolean(product.image)]), [['golden-eagle-sin-1', false], ['golden-eagle-sin-2', true], ['golden-eagle-sin-4', true]]);
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-1.webp')), false);
+    // La página del 3 no publica ningún dato: se retiene, con o sin withoutPhoto.
+    assert.deepEqual(result.report.held.map(entry => [entry.url, entry.reason]), [[rows[2].url, NO_DATA]]);
+    assert.deepEqual((await validateProject(root)).errors, []);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('withoutPhoto quita la foto también de una ficha conservada de antes, la que ya no está en lo bajado y la que vuelve vacía', async () => {
+  const { root, folder, rows } = await project(5);
+  try {
+    assert.equal((await run(root, folder)).ok, true);
+    const reason = 'El fabricante pidió quitar la foto sintética.';
+    // El 1 ya no está en lo bajado y el 2 vuelve vacío: los dos se conservan, sin foto.
+    await writeRows(folder, [emptied(rows[1]), ...rows.slice(2)]);
+    const result = await run(root, folder, { module: module({ withoutPhoto: [{ model: 'SIN-1', reason }, { model: 'SIN-2', reason }] }) });
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const products = JSON.parse(await readFile(join(root, FILE), 'utf8')).products;
+    assert.deepEqual(products.map(product => [product.id, Boolean(product.image)]), [[1, false], [2, false], [3, true], [4, true], [5, true]].map(([n, photo]) => [`golden-eagle-sin-${n}`, photo]));
+    assert.ok(!existsSync(join(root, PHOTOS, 'golden-eagle-sin-1.webp')) && !existsSync(join(root, PHOTOS, 'golden-eagle-sin-2.webp')));
+    assert.deepEqual(result.report.kept.map(entry => [entry.id, entry.reason]), [['golden-eagle-sin-1', 'ya no aparece en lo bajado'], ['golden-eagle-sin-2', EMPTY_DOWNLOAD]]);
+    assert.deepEqual((await validateProject(root)).errors, []);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('una entrada de withoutPhoto o de placeholderPhotos que no encuentra ningún producto se dice en la consola y en el informe', async () => {
+  const { root, folder } = await project(3);
+  try {
+    const reason = 'El fabricante pidió quitar la foto sintética.';
+    const bytes = createHash('sha256').update(await readFile(join(folder, 'imagenes', 'sin-2.jpg'))).digest('hex');
+    // Con la letra O en lugar del cero, una página que no existe, una foto que nadie publica y otra huella: no encuentran nada.
+    const wrong = { withoutPhoto: [{ model: 'SIN-1', reason }, { model: 'SIN-O1', reason }, { url: `${SITE}/producto-sintetico/?p=99`, reason }],
+      placeholderPhotos: [bytes, `${SITE}/fotos/sin-3.jpg`, `${SITE}/fotos/otra.jpg`, 'a'.repeat(64)] };
+    const result = await run(root, folder, { module: module(wrong) });
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const warnings = result.lines.filter(line => line.startsWith('Aviso: '));
+    assert.deepEqual(warnings, [
+      'Aviso: withoutPhoto SIN-O1 no nombra ninguna página leída ni ninguna ficha de antes, y no quitó ninguna foto; revisa el ajuste en scripts/importar/marcas/golden-eagle.mjs.',
+      `Aviso: withoutPhoto ${SITE}/producto-sintetico/?p=99 no nombra ninguna página leída ni ninguna ficha de antes, y no quitó ninguna foto; revisa el ajuste en scripts/importar/marcas/golden-eagle.mjs.`,
+      `Aviso: placeholderPhotos ${SITE}/fotos/otra.jpg no es la foto principal de ninguna página de lo bajado; revisa el ajuste en scripts/importar/marcas/golden-eagle.mjs.`,
+      `Aviso: placeholderPhotos ${'a'.repeat(64)} no es la foto principal de ninguna página de lo bajado; revisa el ajuste en scripts/importar/marcas/golden-eagle.mjs.`,
+    ]);
+    const report = await readFile(join(root, REPORT), 'utf8');
+    const section = report.split('## Fotos de la configuración que no encuentran ningún producto\n\n')[1].split('\n\n')[0].split('\n');
+    assert.deepEqual(section, [
+      '- withoutPhoto SIN-O1: no nombra ninguna página leída ni ninguna ficha de antes, y no quitó ninguna foto: revisar el ajuste',
+      `- withoutPhoto ${SITE}/producto-sintetico/?p=99: no nombra ninguna página leída ni ninguna ficha de antes, y no quitó ninguna foto: revisar el ajuste`,
+      `- placeholderPhotos ${SITE}/fotos/otra.jpg: no es la foto principal de ninguna página de lo bajado: revisar el ajuste`,
+      `- placeholderPhotos ${'a'.repeat(64)}: no es la foto principal de ninguna página de lo bajado: revisar el ajuste`,
+    ]);
+    // Las entradas bien escritas sí hicieron su trabajo.
+    const products = JSON.parse(await readFile(join(root, FILE), 'utf8')).products;
+    assert.deepEqual(products.map(product => Boolean(product.image)), [false, false, false]);
+    // Sin entradas que no encuentren nada, la sección dice «Ninguna.» y la consola no avisa.
+    const clean = await run(root, folder, { module: module({ withoutPhoto: [{ model: 'SIN-1', reason }] }) });
+    assert.equal(clean.lines.some(line => line.startsWith('Aviso: ')), false);
+    assert.match(await readFile(join(root, REPORT), 'utf8'), /## Fotos de la configuración que no encuentran ningún producto\n\nNinguna\.\n/);
   } finally {
     await removeTree(root);
   }

@@ -70,6 +70,39 @@ export function photoJobFor(row, record, settings) {
 }
 
 /**
+ * ¿La página del producto publica una foto que `withoutPhoto` quita? Lo que la página publica se mira antes de quitarla:
+ * una ficha cuyo único dato es su foto, nombrada en `withoutPhoto`, se escribe sin foto y no se retiene por no tener
+ * datos (la página del sitio muestra el pictograma de su categoría). Una foto de relleno no cuenta: no es del producto.
+ */
+export const photoTakenDown = (row, record, settings = {}) => withoutPhoto(record, settings)
+  && Boolean(photoJobFor(row, record, { ...settings, withoutPhoto: [] }).job);
+
+/**
+ * Las entradas de `withoutPhoto` que no nombran ningún producto: ni una página leída de lo bajado (por su dirección o su
+ * código) ni una ficha del archivo de la marca de antes. Una entrada mal escrita no puede quitar una foto callada: el
+ * informe y la consola la nombran.
+ * @param {Record<string, any>} settings
+ * @param {{ model?: string, url: string }[]} products las páginas leídas y las fichas de antes
+ */
+export function unusedWithoutPhoto(settings, products) {
+  return listOf(settings.withoutPhoto).filter(entry => !products.some(product => withoutPhoto({ model: product.model, source: { url: product.url } }, { withoutPhoto: [entry] })));
+}
+
+/**
+ * Las entradas de `placeholderPhotos` que no son la foto principal de ninguna fila de lo bajado: ni su dirección, ni el
+ * sha256 que la descarga dice de ella, ni el de los bytes de su archivo (`fileHashes`, que la orden calcula solo si
+ * queda alguna entrada sin encontrar por lo demás).
+ * @param {Record<string, any>} settings
+ * @param {Record<string, any>[]} rows las filas bajadas
+ * @param {Set<string>} [fileHashes] el sha256 de los bytes de la foto principal de cada fila
+ */
+export function unusedPlaceholders(settings, rows, fileHashes = new Set()) {
+  const images = rows.map(mainImage).filter(Boolean);
+  const known = new Set([...images.map(image => textOf(image.url)), ...images.map(image => textOf(image.sha256).toLowerCase()), ...fileHashes]);
+  return listOf(settings.placeholderPhotos).filter(value => !known.has(value));
+}
+
+/**
  * Antes de convertir nada: el servidor de las páginas de las fotos tiene que ser un sitio de la marca en el registro
  * de investigación (el validador lo exige, `photoSourceErrors`). Se prueba una vez por servidor con una página que no
  * está en el registro; después, cada página por sí misma, por si el registro dice que esa página no se publica.

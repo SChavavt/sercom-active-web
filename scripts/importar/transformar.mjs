@@ -17,7 +17,10 @@
 //     la orden la retiene después de convertir las fotos, cuando ya sabe cuáles tienen);
 //   - sin leer: la página no respondió 200, o es de otra marca del mismo sitio (`only`).
 // Una ficha que ya estaba en el archivo de la marca y que esta vez no sale (el producto ya no está en lo bajado, o esta
-// vez quedó retenido) se conserva tal como estaba: una descarga fallida nunca borra un producto.
+// vez quedó retenido) se conserva tal como estaba: una descarga fallida nunca borra un producto. Por lo mismo, una ficha
+// de antes cuya página esta vez no trae foto, descripción, características ni especificaciones no se retiene: la orden
+// conserva la de antes, con su foto, y el informe la cuenta entre las conservadas (`EMPTY_DOWNLOAD`). `withoutPhoto`
+// quita la foto también de una ficha conservada: nunca quita el producto.
 import { normalizeText } from '../../src/lib/text.mjs';
 import { IMPORTED_FOLDER } from '../../src/lib/catalog-merge.mjs';
 import { MAX_ID_LENGTH, validateCatalog } from '../../src/lib/catalog-policy.mjs';
@@ -25,7 +28,7 @@ import { registryLeaks } from '../scan-dist.mjs';
 import { answered, fixAddress, listOf, pageAddress, rowName, textOf } from './entrada.mjs';
 import { byCodeOrPage, categoriesOf, claimOf, idOf, modelOf, nameOf, otherBrandIn } from './identidad.mjs';
 import { COMPOSITION_RULE, brokenTextsFor, characteristicsOf, compositionClaim, descriptionOf, dropText, englishPage, englishTextsFor, noteComposition, noteRepair, otherModelsOf, specificationsOf, standardsOf, textChecksum, textContext, valuesToDrop } from './contenido.mjs';
-import { checkPhotoPages, photoJobFor } from './fotos.mjs';
+import { checkPhotoPages, photoJobFor, photoTakenDown, unusedWithoutPhoto, WITHOUT_PHOTO_REASON, withoutPhoto } from './fotos.mjs';
 import { pageLines, proveOrigin, siblingTexts } from './origen.mjs';
 import { documentsOf, variantsOf } from './variantes.mjs';
 import { modelKey, readText } from './texto.mjs';
@@ -41,10 +44,18 @@ export const RECORD_KEYS = Object.freeze(['id', 'brandId', 'model', 'name', 'cat
 
 /** Por qué se retiene una ficha nueva sin foto, sin descripción, sin características y sin especificaciones. */
 export const NO_PRODUCT_DATA = 'la página no publica datos del producto';
+/** Por qué se conserva la ficha de antes de un producto cuya página esta vez no trae ninguno de esos cuatro datos. */
+export const EMPTY_DOWNLOAD = 'la descarga no trajo datos del producto';
+/** Por qué se conserva la ficha de antes de un producto que ya no está en lo bajado. */
+export const KEPT_GONE = 'ya no aparece en lo bajado';
+/** Por qué se conserva la ficha de antes de un producto cuya página se leyó y esta vez quedó retenido. */
+export const KEPT_HELD = 'su página se leyó y esta vez quedó retenida: el motivo está entre las retenidas';
 /**
  * ¿La ficha lleva algo del producto además de su nombre: una foto, una descripción, características o especificaciones?
  * Una ficha nueva que no lleva ninguna de las cuatro se retiene (`NO_PRODUCT_DATA`): su página en el sitio diría solo un
- * nombre. Las normas, las variantes y los documentos solos no cuentan.
+ * nombre. Una que ya estaba en el archivo de la marca conserva su versión de antes (`EMPTY_DOWNLOAD`). Las normas, las
+ * variantes y los documentos solos no cuentan; la foto que la página publica y `withoutPhoto` quita, sí (la orden lo
+ * sabe por `takenDown`).
  */
 export const hasProductData = record => Boolean(record?.image || record?.description || listOf(record?.characteristics).length || listOf(record?.specifications).length);
 
@@ -95,7 +106,7 @@ function saleUnitOf(ids, saleUnits) {
  *   notices?: any[],
  *   acceptDrop?: boolean,
  * }} input
- * @returns {{ stops: string[], records: any[], photoJobs: any[], report: ReturnType<typeof emptyReport> }}
+ * @returns {{ stops: string[], records: any[], photoJobs: any[], takenDown: string[], report: ReturnType<typeof emptyReport> }}
  */
 export function transformRows({ brand, rows, module, handWritten, otherFiles = [], existing = null, registry, brands, notices = [], acceptDrop = false }) {
   const { settings } = module;
@@ -115,6 +126,8 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
   const candidates = [];
   /** Las huellas de las líneas de cada página leída, con su código: para ver si cada entrada de `brokenTexts` sigue en lo bajado. */
   const pageChecksums = [];
+  /** Las páginas leídas esta vez: una ficha de antes cuya página se leyó y no salió quedó retenida. */
+  const readPages = new Set();
   for (const raw of rows) {
     const url = fixAddress(raw.url);
     const title = readText(raw.title).text || readText(raw.title).before || textOf(raw.url);
@@ -122,6 +135,7 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     if (!answered(raw)) { report.failedPages.push({ title: rowName(raw), url, status: raw.status }); continue; }
     if (settings.only && !raw[settings.only]) { report.otherBrand.push(entry('de otra marca del mismo sitio')); deliberatelyOut.add(pageAddress(url)); continue; }
     report.pagesRead += 1;
+    readPages.add(pageAddress(url));
 
     // El lector de la marca recibe una copia: la fila bajada queda intacta para la prueba de origen. Solo el lector da
     // un nombre (`name`): esa clave de la fila bajada no se lee.
@@ -315,11 +329,22 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
       record.status = 'retired';
       delete record.image;
     }
+    // La foto que la configuración quita se quita también de una ficha conservada; la ficha queda.
+    if (record.image && withoutPhoto(record, settings)) {
+      delete record.image;
+      dropText(report, 'foto', WITHOUT_PHOTO_REASON, textOf(record.source?.url));
+    }
     records.push(record);
-    const failed = failedByPage.get(pageAddress(textOf(record.source?.url)));
+    const url = textOf(record.source?.url);
+    const failed = failedByPage.get(pageAddress(url));
     if (failed) failed.kept = record.id;
-    else report.kept.push({ id: record.id, name: record.name, url: textOf(record.source?.url) });
+    else report.kept.push({ id: record.id, name: record.name, url, reason: readPages.has(pageAddress(url)) ? KEPT_HELD : KEPT_GONE });
   }
+  // Una entrada de `withoutPhoto` que no nombra ninguna página leída ni ninguna ficha de antes: mal escrita, o el
+  // producto ya no está. El informe y la consola la nombran.
+  const unusedTakedowns = unusedWithoutPhoto(settings, [...pageChecksums.map(page => ({ model: page.model, url: page.url })),
+    ...listOf(existing?.products).filter(previous => previous && typeof previous === 'object').map(previous => ({ model: previous.model, url: textOf(previous.source?.url) }))]);
+  if (unusedTakedowns.length) report.unusedWithoutPhoto = unusedTakedowns;
   for (const entry of listOf(settings.retired)) {
     const found = records.some(record => (entry.id !== undefined ? record.id === entry.id : record.model !== undefined && modelKey(record.model) === modelKey(entry.model)));
     if (!found) report.retiredWithoutRecord.push(entry);
@@ -358,13 +383,16 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     }
   }
 
-  // La foto principal de cada ficha nueva aprobada: la orden la convierte. Antes, el servidor de sus páginas.
+  // La foto principal de cada ficha nueva aprobada: la orden la convierte. Antes, el servidor de sus páginas. Las fichas
+  // cuya página publica una foto que `withoutPhoto` quita: la orden no las retiene por no tener datos.
+  const takenDown = [];
   for (const record of accepted) {
     const raw = rawById.get(record.id);
     if (!raw || record.status !== 'approved') continue;
     const { job, reason } = photoJobFor(rowById.get(record.id), record, settings);
     if (job) photoJobs.push(job);
     else dropText(report, 'foto', /** @type {string} */ (reason), record.source.url);
+    if (photoTakenDown(rowById.get(record.id), record, settings)) takenDown.push(record.id);
   }
   const pageOf = new Map(accepted.map(record => [record.id, textOf(record.source?.url)]));
   const pages = photoJobs.map(job => ({ id: job.id, brandId, url: /** @type {string} */ (pageOf.get(job.id)) }));
@@ -378,5 +406,5 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
   const sorted = accepted.map(ordered).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   report.written = sorted.length;
   report.retired = sorted.filter(record => record.status === 'retired').map(record => record.id);
-  return { stops, records: sorted, photoJobs: jobs, report };
+  return { stops, records: sorted, photoJobs: jobs, takenDown, report };
 }

@@ -131,7 +131,9 @@ Cada página termina de una de estas formas, y el informe las cuenta:
   nadie tiene que hacer nada;
 - **retenida**: algo impide escribirla (sin código, un código o un nombre que rompe una regla, en inglés, repetido, sin
   categoría del sitio, un id demasiado largo, o su página no da nada del producto: ni foto, ni descripción, ni
-  características, ni especificaciones, y el motivo dice «la página no publica datos del producto»). Cada retenida es
+  características, ni especificaciones, y el motivo dice «la página no publica datos del producto»; esto último solo a
+  un producto nuevo: si el archivo de la marca ya tiene su ficha, se conserva la de antes, como dice «Volver a correr»,
+  y la foto que la página publica y `withoutPhoto` quita cuenta como dato). Cada retenida es
   una decisión que alguien tiene que tomar; la que no tiene categoría del sitio dice también lo que impide su nombre,
   si algo lo impide («…; y el fabricante no publica un nombre»);
 - **sin leer**: la página no respondió 200, o es de otra marca del mismo sitio (`only`).
@@ -454,7 +456,8 @@ descarga. En este orden:
 3. **las retenidas**, con su título, su página y el motivo;
 4. las omitidas, con el motivo;
 5. las que quedan fuera de las diez categorías, por categoría del fabricante;
-6. las que ya no aparecen en lo bajado (se conservan), las reemplazadas (su página dio esta vez otra ficha), las
+6. las conservadas de antes, cada una con su motivo («ya no aparece en lo bajado», «su página se leyó y esta vez quedó
+   retenida…» o «la descarga no trajo datos del producto»), las reemplazadas (su página dio esta vez otra ficha), las
    retiradas y las páginas que no respondieron 200, cada una con su ficha de antes si la tenía, si hay;
 7. lo que se dejó fuera, por campo y regla, con hasta tres ejemplos; cada campo empieza con sus cuentas, «4 leídas = 3
    escritas + 1 dejada fuera» (si alguna vez no suman, el informe lo dice: es un defecto del importador), y dice lo que
@@ -466,6 +469,10 @@ descarga. En este orden:
    lleva;
 9. las entradas de `brokenTexts` cuya huella ya no está en ninguna línea de lo bajado de sus productos: «ya no está en
    la página: revisar el ajuste», y las de `englishTexts` que esta vez no dejaron fuera ningún texto: «no dejó fuera ningún texto: revisar el ajuste»;
+   después, las de `withoutPhoto` que no nombran ninguna página leída ni ninguna ficha de antes, y las de
+   `placeholderPhotos` que no son la foto principal de ninguna página de lo bajado (por su dirección, por el sha256 que
+   la descarga declara o por el de los bytes del archivo): «revisar el ajuste». Estas dos se dicen también en la
+   consola, en una línea «Aviso: …» cada una, porque una foto que había que quitar no puede quedarse callada;
 10. los productos distintos que comparten los mismos bytes de foto o la dirección de un documento (sin contar la página
    de cada producto), como los publica el fabricante, para revisar que sean productos distintos;
 11. los caracteres rotos reparados (antes → después);
@@ -496,9 +503,13 @@ texto ya no sería el del fabricante. Si hace falta ese producto con otras palab
 
 - La misma carpeta da los mismos bytes: el archivo, su manifiesto, el informe y cada foto. Las fichas se escriben ordenadas por id, con
   sus claves en un orden fijo, y ninguna lleva la fecha de hoy.
-- Una ficha que estaba en el archivo y que esta vez no sale (el producto ya no está en lo bajado, o su página falló)
-  **se conserva como estaba**, con su foto, y el informe la lista una vez: en las que ya no aparecen, o con su página
-  en las que no respondieron 200. Una descarga fallida nunca borra un producto. Lo que esta vez se dejó fuera a
+- Una ficha que estaba en el archivo y que esta vez no sale (el producto ya no está en lo bajado, su página falló, o
+  quedó retenido) **se conserva como estaba**, con su foto, y el informe la lista una vez: en las conservadas de antes
+  con su motivo, o con su página en las que no respondieron 200. También la que vuelve vacía: si la página de un
+  producto que el archivo ya tiene esta vez no trae foto, descripción, características ni especificaciones, no se
+  retiene ni se borra; queda la ficha de antes, byte por byte y con su foto, y el informe la cuenta entre las
+  conservadas con el motivo «la descarga no trajo datos del producto». Una descarga fallida o vacía nunca borra un
+  producto publicado. Lo que esta vez se dejó fuera a
   propósito (la configuración la deja fuera, quedó fuera de las diez categorías, una ficha escrita a mano la tiene) no
   se conserva.
 - Una página da un solo producto: si su página da esta vez otra ficha (el fabricante cambió el código), la de antes se
@@ -542,7 +553,10 @@ tenga, y su foto se quita.
 
 **Quitar una foto que su fabricante pide quitar.** Se agrega el producto a `withoutPhoto` de la configuración de la
 marca, por su código o por su dirección, con su motivo, y se vuelve a correr la orden: la ficha se escribe sin `image`,
-la página muestra el pictograma de su categoría y la foto sale de `src/assets/productos/` en esa misma corrida. Nunca
+la página muestra el pictograma de su categoría y la foto sale de `src/assets/productos/` en esa misma corrida. Quita la
+foto, nunca el producto: una ficha cuya página solo publica su foto se escribe igual, sin foto (lo que la página
+publica se mira antes de quitarla), y una ficha conservada de antes también pierde su foto. Una entrada que no
+encuentra ningún producto (un código mal escrito) se dice en la consola y en el informe. Nunca
 se borra a mano del archivo importado ni de la carpeta de fotos (la siguiente corrida se detendría o la volvería a
 escribir). Si la foto que hay que quitar es la de relleno que el fabricante pone a muchos productos, va en
 `placeholderPhotos`. La foto de una ficha escrita a mano se quita en `catalog.json` ([`licencias-de-terceros.md`](licencias-de-terceros.md#fotografías-de-producto)).

@@ -65,6 +65,12 @@ export function renderStops(brand, stops) {
   return [`La importación de ${brand.name} se detiene y no escribe nada:`, ...stops.map(stop => `- ${stop}`)];
 }
 
+/** Cómo se nombra una entrada de `withoutPhoto`: su código o su página. */
+const takedownName = entry => String(entry?.model ?? entry?.url ?? '');
+/** Lo que se dice de una entrada de `withoutPhoto` o de `placeholderPhotos` que no encuentra nada. */
+const UNUSED_TAKEDOWN = 'no nombra ninguna página leída ni ninguna ficha de antes, y no quitó ninguna foto';
+const UNUSED_FILL = 'no es la foto principal de ninguna página de lo bajado';
+
 /** El resumen que imprime la orden cuando termina. */
 export function renderSummary(report, { simulate, photos }) {
   const kept = report.kept.length + report.failedPages.filter(page => page.kept).length;
@@ -74,6 +80,11 @@ export function renderSummary(report, { simulate, photos }) {
     `Fichas escritas: ${formatCount(report.written)} (con foto: ${formatCount(photos)}; conservadas de antes: ${formatCount(kept)}; reemplazadas: ${formatCount((report.replaced ?? []).length)}; retiradas: ${formatCount(retired)}).`,
     `Omitidas: ${formatCount(report.omitted.length)} · fuera de las diez categorías del sitio: ${formatCount(report.out.length)} · retenidas: ${formatCount(report.held.length)} · avisos de la revisión: ${formatCount(report.notices.length)}.`,
   ];
+  // Una entrada de la configuración que no encuentra nada se dice también aquí: una foto que había que quitar no puede
+  // quedarse callada.
+  const settingsFile = `scripts/importar/marcas/${report.brandId}.mjs`;
+  for (const entry of report.unusedWithoutPhoto ?? []) lines.push(`Aviso: withoutPhoto ${takedownName(entry)} ${UNUSED_TAKEDOWN}; revisa el ajuste en ${settingsFile}.`);
+  for (const value of report.unusedPlaceholderPhotos ?? []) lines.push(`Aviso: placeholderPhotos ${value} ${UNUSED_FILL}; revisa el ajuste en ${settingsFile}.`);
   // Una simulación no escribe el informe ni nada que revisar: dice cómo escribirlos.
   if (simulate) {
     if (report.held.length) lines.push('Cada retenida necesita una decisión: la corrida sin --simular escribe el informe, que dice cuál y por qué.');
@@ -133,8 +144,8 @@ export function renderReport(report, rows) {
   }
 
   if (report.kept.length) {
-    lines.push('', '## Ya no aparecen en lo bajado (se conservan)', '');
-    for (const entry of [...report.kept].sort(byText(item => item.id))) lines.push(`- ${md(entry.name)} (${entry.id}, ${md(entry.url)})`);
+    lines.push('', '## Conservadas de antes', '', 'Una descarga que no trae un producto, o lo trae sin datos, nunca borra su ficha: queda la de antes, como estaba.', '');
+    for (const entry of [...report.kept].sort(byText(item => item.id))) lines.push(`- ${md(entry.name)} (${entry.id}, ${md(entry.url)}) — ${md(entry.reason)}`);
   }
   if (report.replaced?.length) {
     lines.push('', '## Reemplazadas (su página dio esta vez otra ficha)', '', 'Una página da un solo producto: la ficha de antes se quita y queda la de esta vez.', '');
@@ -201,6 +212,14 @@ export function renderReport(report, rows) {
   const unusedEnglish = report.unusedEnglishTexts ?? [];
   if (!unusedEnglish.length) lines.push('Ninguno.');
   for (const entry of unusedEnglish) lines.push(`- englishTexts ${md(entry.sha256)} (${md(entry.products.length ? entry.products.join(', ') : 'todos los productos')}): no dejó fuera ningún texto: revisar el ajuste`);
+
+  // Una entrada de withoutPhoto o de placeholderPhotos que no encuentra nada: mal escrita, o la página cambió.
+  lines.push('', '## Fotos de la configuración que no encuentran ningún producto', '');
+  const unusedTakedowns = report.unusedWithoutPhoto ?? [];
+  const unusedFills = report.unusedPlaceholderPhotos ?? [];
+  if (!unusedTakedowns.length && !unusedFills.length) lines.push('Ninguna.');
+  for (const entry of unusedTakedowns) lines.push(`- withoutPhoto ${md(takedownName(entry))}: ${UNUSED_TAKEDOWN}: revisar el ajuste`);
+  for (const value of unusedFills) lines.push(`- placeholderPhotos ${md(value)}: ${UNUSED_FILL}: revisar el ajuste`);
 
   lines.push('', '## Productos distintos con la misma foto o el mismo documento', '');
   const shared = report.shared ?? { photos: [], documents: [] };

@@ -41,6 +41,7 @@ test('el informe lleva sus partes en el orden que se lee', () => {
     '## Productos que pierden un texto con «100 %», por código',
     '## Textos rotos de la configuración que ya no están en lo bajado',
     '## Textos en inglés de la configuración que no dejaron fuera nada',
+    '## Fotos de la configuración que no encuentran ningún producto',
     '## Productos distintos con la misma foto o el mismo documento',
     '## Caracteres rotos reparados',
     '## Categorías del fabricante y lo que hace la tabla de la marca',
