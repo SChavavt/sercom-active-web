@@ -21,7 +21,7 @@ import { IMPORTED_FOLDER } from '../../src/lib/catalog-merge.mjs';
 import { MAX_ID_LENGTH, validateCatalog } from '../../src/lib/catalog-policy.mjs';
 import { registryLeaks } from '../scan-dist.mjs';
 import { answered, fixAddress, listOf, pageAddress, rowName, textOf } from './entrada.mjs';
-import { categoriesOf, claimOf, idOf, modelOf, nameOf } from './identidad.mjs';
+import { categoriesOf, claimOf, idOf, modelOf, nameOf, otherBrandIn } from './identidad.mjs';
 import { COMPOSITION_RULE, brokenTextsFor, characteristicsOf, compositionClaim, descriptionOf, dropText, englishPage, noteComposition, noteRepair, otherModelsOf, specificationsOf, standardsOf, textChecksum, textContext, valuesToDrop } from './contenido.mjs';
 import { checkPhotoPages, photoJobFor } from './fotos.mjs';
 import { pageLines, proveOrigin } from './origen.mjs';
@@ -166,6 +166,8 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
       continue;
     }
     if (named.problem) { held(named.problem); continue; }
+    const otherBrand = otherBrandIn(named.name, brands, brandId);
+    if (otherBrand) { held(`el nombre «${named.name}» nombra otra marca del sitio («${otherBrand}»)`); continue; }
     if (!id) { held('el código y el nombre no dan un id'); continue; }
     if (id.length > MAX_ID_LENGTH) { held(`el id «${id}» tiene ${id.length} caracteres y el máximo es ${MAX_ID_LENGTH}`); continue; }
     const checkedOn = dateOf(raw.fetchedAt);

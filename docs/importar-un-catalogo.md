@@ -92,7 +92,9 @@ Lo que se toma de cada página:
 - `model`: el código, como dice la configuración. `id`: la marca y el código sin acentos ni signos
   (`golden-eagle-pc100k-p2pd`); sin código, la marca y el nombre.
 - `name`: el título seguido del código cuando el título no lo lleva, o el sustantivo de su categoría seguido del código.
-  Sin ™ ® ©; nunca se corta.
+  Sin ™ ® ©; nunca se corta. Un nombre que lleva, como palabra entera y escrito como lo escribe esa marca, el nombre de
+  otra marca de `src/data/brands.json` («3M» en el nombre de un producto de otra marca) retiene el producto: en el
+  sitio parecería de esa otra marca.
 - `description`: las frases del principio del resumen (o del primer párrafo), enteras y en orden, hasta 300
   caracteres; se detiene antes de la primera que no pasa una regla, no cabe o no termina, y después de la última frase
   de un grupo de líneas cuando el texto no sigue en el grupo siguiente (los separa una línea vacía, o el siguiente no

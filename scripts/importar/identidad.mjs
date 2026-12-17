@@ -127,6 +127,23 @@ export function nameOf(row, settings, model, noun, url, leaks) {
   return { name, base, fromNoun };
 }
 
+/**
+ * La otra marca del sitio que nombra un nombre: el nombre de una marca de src/data/brands.json que no es la del producto,
+ * como palabra entera y escrito como lo escribe esa marca («3M», «MSA»), o ''. Un producto así se retiene: en el sitio
+ * parecería de esa otra marca.
+ * @param {string} name
+ * @param {unknown[]} brands src/data/brands.json
+ * @param {string} brandId la marca del producto
+ */
+export function otherBrandIn(name, brands, brandId) {
+  for (const brand of listOf(brands)) {
+    if (brand?.id === brandId || typeof brand?.name !== 'string' || !brand.name) continue;
+    const escaped = brand.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'u').test(String(name ?? ''))) return brand.name;
+  }
+  return '';
+}
+
 /** El id de una ficha: la marca y el código, o la marca y el nombre si no hay código. */
 export const idOf = (brandId, model, name) => {
   const slug = slugOf(model ?? name);

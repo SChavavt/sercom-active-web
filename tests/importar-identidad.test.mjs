@@ -236,3 +236,15 @@ test('la configuración retiene un producto por código o por dirección, con su
   assert.deepEqual(again.records.map(record => record.id), ['golden-eagle-sin-100', 'golden-eagle-sin-300']);
   assert.deepEqual(again.report.kept, []);
 });
+
+test('un nombre que nombra otra marca del sitio, como palabra entera y como la escribe esa marca, retiene el producto', () => {
+  const held = title => heldReasons(run([row(1, { title })]));
+  assert.deepEqual(held('Lente sintético gris 3M SIN-100'), ['el nombre «Lente sintético gris 3M SIN-100» nombra otra marca del sitio («3M»)']);
+  assert.deepEqual(held('Visor sintético para casco MSA'), ['el nombre «Visor sintético para casco MSA SIN-100» nombra otra marca del sitio («MSA»)']);
+  assert.deepEqual(held('Guante sintético tipo Ansell'), ['el nombre «Guante sintético tipo Ansell SIN-100» nombra otra marca del sitio («Ansell»)']);
+  // Su propia marca, una palabra que solo contiene el nombre de otra, o el nombre escrito de otra forma, no.
+  for (const title of ['Guante sintético Golden Eagle', 'Guante sintético 3MX', 'Guante sintético MSAX', 'Guante sintético msa', 'Guante sintético Uvex']) {
+    assert.deepEqual(held(title), [], title);
+    assert.equal(run([row(1, { title })]).records.length, 1, title);
+  }
+});
