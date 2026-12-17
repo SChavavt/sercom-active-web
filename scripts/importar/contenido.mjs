@@ -2,13 +2,15 @@
 // la fila bajada (ya leída por el lector de la marca, si tiene uno) como los publica el fabricante, o nada. Es puro.
 //
 // Cada texto pasa, en este orden: la reparación de los caracteres rotos (si no se puede reparar entero, no se usa), la
-// limpieza permitida (texto.mjs), el código de la página (no es texto: se deja fuera), las reglas del sitio con las
+// limpieza permitida (texto.mjs), un texto que la configuración dice roto en la página del fabricante (`brokenTexts`),
+// el código de la página (no es texto: se deja fuera), las reglas del sitio con las
 // mismas funciones que usa el validador para ese campo, el inglés y los límites del contrato (importados de
 // src/lib/catalog-policy.mjs). Lo que no pasa se deja fuera y se cuenta en el informe por campo y por regla, una vez,
 // bajo la primera regla que lo detiene. De las características, las especificaciones y las normas se cuentan también
 // las líneas leídas y las escritas (`tally`): las leídas son las escritas más las que se dejaron fuera. Las leídas de
 // las normas incluyen las designaciones de las filas de normas de la tabla (`included`), y las características que la
 // configuración no lee (`features: false`) se cuentan aparte (`unread`).
+import { createHash } from 'node:crypto';
 import { cleanQuery, normalizeText } from '../../src/lib/text.mjs';
 import { MAX_IMPORTED_CHARACTERISTICS, MAX_SPECIFICATION_NAME_LENGTH, MAX_SPECIFICATION_VALUE_LENGTH, MAX_SPECIFICATIONS, MAX_STANDARD_LENGTH, MAX_STANDARDS } from '../../src/lib/catalog-policy.mjs';
 import { listOf, pageAddress, textOf } from './entrada.mjs';
@@ -58,15 +60,36 @@ export function dropText(report, field, rule, example) {
   if (text && entry.examples.length < 3 && !entry.examples.includes(text)) entry.examples.push(text);
 }
 
+/** La regla con que se cuenta un texto que la configuración dice roto en la página del fabricante (`brokenTexts`). */
+export const BROKEN_TEXT_RULE = 'texto roto en la página del fabricante (brokenTexts)';
+/** La huella de un texto limpio, como la escribe `brokenTexts` de la configuración. */
+export const textChecksum = text => createHash('sha256').update(String(text), 'utf8').digest('hex');
+
+/**
+ * Las huellas de los textos que la configuración dice rotos en la página de un producto (`brokenTexts`): las de las
+ * entradas que nombran su código o su página. Un texto roto (una palabra cortada y pegada) se deja fuera entero: no se
+ * completa ni se corrige. La configuración lo nombra por su huella para no copiar el texto.
+ * @returns {Set<string>}
+ */
+export function brokenTextsFor(settings, model, url) {
+  const out = new Set();
+  for (const entry of listOf(settings.brokenTexts)) {
+    const mine = listOf(entry?.products).some(product => (String(product).startsWith('https://') ? pageAddress(product) === pageAddress(url) : product === model));
+    if (mine && typeof entry?.sha256 === 'string') out.add(entry.sha256);
+  }
+  return out;
+}
+
 /**
  * Lo que la transformación de una ficha necesita para leer sus textos y contar lo que deja fuera.
- * @param {{ report: any, leaks: { urls: string[], notes: string[] }, title: string, url: string, dropValues?: Set<string> }} where
- *   `dropValues`: los valores que la configuración deja fuera para este producto (`valuesToDrop`)
+ * @param {{ report: any, leaks: { urls: string[], notes: string[] }, title: string, url: string, dropValues?: Set<string>, brokenTexts?: Set<string> }} where
+ *   `dropValues`: los valores que la configuración deja fuera para este producto (`valuesToDrop`); `brokenTexts`: las
+ *   huellas de los textos que dice rotos en su página (`brokenTextsFor`)
  */
-export function textContext({ report, leaks, title, url, dropValues = new Set() }) {
+export function textContext({ report, leaks, title, url, dropValues = new Set(), brokenTexts = new Set() }) {
   const drop = (field, rule, example) => dropText(report, field, rule, example);
   return {
-    report, leaks, title, url, drop, dropValues,
+    report, leaks, title, url, drop, dropValues, brokenTexts,
     /** Lee un texto: reparado (y anotado en el informe) y limpio; '' si lleva caracteres rotos que no se reparan. */
     read(field, value) {
       const result = readText(value);
@@ -76,6 +99,7 @@ export function textContext({ report, leaks, title, url, dropValues = new Set() 
     },
     /** La primera regla que detiene el texto, o '' si pasa. No cuenta nada. */
     problem(text, kind = 'text') {
+      if (brokenTexts.size && brokenTexts.has(textChecksum(text))) return BROKEN_TEXT_RULE;
       if (hasPageCode(text)) return 'código de la página';
       const [first] = textProblems(text, kind, leaks);
       if (first) return first.rule;

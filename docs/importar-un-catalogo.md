@@ -119,7 +119,10 @@ leído como Windows-1252 («japonÃ©s») se devuelve a su forma, tramo roto por
 devolver; el resto del texto no se toca («Lente – ArmazÃ³n» da «Lente – Armazón»). Si un tramo no se puede devolver,
 el texto no se usa. El informe lista cada reparación. El código de la página que sobrevivió a la descarga (una etiqueta HTML, «[vc_row …]», o un «<» o un «>» suelto al
 principio o al final del texto, lo que queda de una etiqueta cortada) no es texto: se deja fuera entero y se cuenta; no
-se le quita el signo. Una comparación con su cifra al principio («>40 kN», «< 1 %») es texto.
+se le quita el signo. Una comparación con su cifra al principio («>40 kN», «< 1 %») es texto. Un texto que la página
+del fabricante trae roto (una palabra cortada y pegada a la siguiente, una cifra que no puede ser) y que la
+configuración nombra por su huella (`brokenTexts`) se deja fuera entero y se cuenta bajo «texto roto en la página del
+fabricante»: no se completa ni se corrige.
 
 **La voz del vendedor.** Un texto en el que la tienda habla de sí misma o vende («nuestros guantes», «ofrecemos»,
 «tenemos», «el más vendido», «el favorito de…», «muy popular», «tienda en línea», «compra ahora», «envíos», «no busque
@@ -131,7 +134,7 @@ que se pide aparte («sobre pedido», «bajo pedido») no describe el producto: 
 que rompe una regla, y se cuenta bajo «voz del vendedor o frase de venta». Nunca se reescribe. La lista está en `SELLER_VOICE` de `scripts/importar/texto.mjs`.
 
 **Cada texto se cuenta una vez.** Un texto que rompe varias reglas se deja fuera una sola vez, bajo la primera que
-rompe, en este orden: caracteres rotos; lo que la configuración o la forma del campo deja fuera (una fila sin valor,
+rompe, en este orden: caracteres rotos; un texto que la configuración dice roto; lo que la configuración o la forma del campo deja fuera (una fila sin valor,
 una fila que la configuración no muestra, una norma sin cifra); las reglas del sitio, el inglés y la voz del vendedor;
 el largo; y, al final, si ya estaba (repetido) o si sobra (más de las que caben). Por eso, en cada campo, lo leído es lo escrito más lo dejado
 fuera, y el informe lo muestra.
@@ -176,6 +179,7 @@ que la prueba de origen nombra una por una.
 | `codeAsLabel` | cuando la etiqueta de una variante no se puede usar (falta, pasa de 120 caracteres o rompe una regla), su código es su etiqueta | `true` |
 | `variantsNotOffered` | las variantes que no se ofrecen, por el valor de un atributo | `[{ attribute: 'Estado', value: 'Descontinuado' }]` |
 | `dropValues` | valores publicados que no son del producto (una talla que una hoja de cálculo volvió un número de fecha), por su texto exacto y, si hace falta, solo para los productos que nombra por código o por dirección: la fila de la tabla o la variante (por su etiqueta o un atributo) con ese valor se deja fuera entera y se cuenta en su propia línea del informe; si no queda ninguna variante, el producto no tiene variantes | `[{ value: '99999', products: ['SIN-7'] }]` |
+| `brokenTexts` | textos que la página del fabricante publica rotos, por la huella sha256 del texto limpio (para no copiarlo en la configuración), los productos que lo llevan, por código o por dirección, y el motivo (20 caracteres o más): se dejan fuera enteros y se cuentan como texto roto | `[{ sha256: '<64 cifras>', products: ['SIN-9'], reason: 'La línea trae una palabra cortada y pegada.' }]` |
 | `documentLabels` | la etiqueta de la ficha técnica: `one` cuando el producto tiene un documento; `several`, con `{nombre}` (el nombre publicado del documento sin «.pdf», o el del archivo de su dirección), cuando tiene varios | `{ one: 'Ficha técnica del producto (PDF)', several: 'Ficha técnica del producto: {nombre} (PDF)' }` |
 | `documentLabelsAsPublished` | las etiquetas de los documentos se usan como las publica el fabricante (no va con `documentLabels`) | `true` |
 | `saleUnits` | categoría del sitio → unidad de venta, para los productos cuyas categorías están todas en la tabla | `{ calzado: 'par' }` |

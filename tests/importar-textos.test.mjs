@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { characteristicsOf, descriptionOf, sentencesOf, specificationsOf, standardsOf, textContext } from '../scripts/importar/contenido.mjs';
+import { createHash } from 'node:crypto';
+import { brokenTextsFor, characteristicsOf, descriptionOf, sentencesOf, specificationsOf, standardsOf, textContext } from '../scripts/importar/contenido.mjs';
 import { emptyReport } from '../scripts/importar/transformar.mjs';
 import { hasPageCode, readText, repairText } from '../scripts/importar/texto.mjs';
 import { registryLeaks } from '../scripts/scan-dist.mjs';
@@ -370,4 +371,29 @@ test('las líneas de las características que la página partió a media frase s
   // Una característica que repite la descripción se reconoce también partida en una abreviatura.
   const repeated = fresh();
   assert.equal(characteristicsOf({ features: ['Fibra de pvc.', 'Sin partes sintéticas.'] }, {}, 'Fibra de pvc. Sin partes sintéticas.', repeated.context), undefined);
+});
+
+test('un texto que la configuración dice roto en la página (brokenTexts, por su huella) se deja fuera entero y se cuenta, solo en los productos que nombra', () => {
+  const brokenLine = 'Chaleco sintético 2/ciere pegado.';
+  const sha256 = createHash('sha256').update(brokenLine, 'utf8').digest('hex');
+  const settings = { brokenTexts: [{ sha256, products: ['SIN-1', 'https://fabricante-sintetico.invalid/p/2'], reason: 'Una línea sintética con una palabra rota.' }] };
+  assert.deepEqual([...brokenTextsFor(settings, 'SIN-1', 'https://fabricante-sintetico.invalid/p/1')], [sha256]);
+  assert.deepEqual([...brokenTextsFor(settings, 'SIN-2', 'https://fabricante-sintetico.invalid/p/2')], [sha256]);
+  assert.deepEqual([...brokenTextsFor(settings, 'SIN-3', 'https://fabricante-sintetico.invalid/p/3')], []);
+  const row = { summary: `${brokenLine}\nSegunda frase sintética.`, features: [brokenLine, 'Línea sintética que sí va.'] };
+  const run = brokenTexts => {
+    const report = emptyReport({ id: 'golden-eagle', name: 'Golden Eagle' });
+    const context = textContext({ report, leaks, title: 'Producto sintético', url: URL, brokenTexts });
+    const description = descriptionOf(row, {}, context);
+    return { description, characteristics: characteristicsOf(row, {}, description, context), report };
+  };
+  // Del producto que nombra: la descripción se detiene antes (no pega la frase de después) y la línea se deja fuera.
+  const mine = run(brokenTextsFor(settings, 'SIN-1', 'https://fabricante-sintetico.invalid/p/1'));
+  assert.equal(mine.description, undefined);
+  assert.deepEqual(mine.characteristics, ['Línea sintética que sí va.']);
+  assert.deepEqual(dropped(mine.report), ['descripción · texto roto en la página del fabricante (brokenTexts) · 1', 'característica · texto roto en la página del fabricante (brokenTexts) · 1']);
+  // Otro producto con el mismo texto lo conserva.
+  const other = run(brokenTextsFor(settings, 'SIN-3', 'https://fabricante-sintetico.invalid/p/3'));
+  assert.equal(other.description, `${brokenLine} Segunda frase sintética.`);
+  assert.deepEqual(dropped(other.report), ['característica · repite una frase de la descripción o una línea anterior · 1']);
 });

@@ -6,9 +6,16 @@
 // ninguna de las diez categorías del sitio (un detector de humo, tres absorbentes industriales, dos bebidas de
 // hidratación). Unos productos van en otras categorías que las de su tabla (`productCategories`): la careta para
 // soldador en soldadura, las micas de reemplazo solo en ojos y cara, el juego de protector facial con cabezal también en
-// ojos y cara, y la visera y el cubrenuca para casco también en cabeza. Dos productos se retienen (`hold`): uno cuyas
-// variantes llevan los códigos de otro producto de la tienda, y uno cuya página dice que todavía no está listo para
-// publicarse. No necesita lector.
+// ojos y cara, y la visera y el cubrenuca para casco también en cabeza. Se retienen (`hold`): uno cuyas variantes
+// llevan los códigos de otro producto de la tienda, uno cuya página dice que todavía no está listo para publicarse, y
+// los que la tienda publica con el nombre cortado (una palabra a medias o abreviada), que el importador no completa y
+// ningún texto entero de su página da completo. Dos líneas que la página trae rotas (una palabra cortada y pegada a la
+// de al lado; una cifra que no puede ser) se dejan fuera por su huella (`brokenTexts`), sin copiarlas aquí. No necesita
+// lector.
+
+/** El motivo de los productos cuyo nombre la tienda publica cortado. */
+const CUT_NAME = 'El nombre en la página del fabricante viene cortado; el importador no lo completa, y ningún texto entero de su página lo da completo.';
+
 export const settings = {
   approvedOn: '2026-11-23',
   modelLabels: ['SKU'],
@@ -80,6 +87,12 @@ export const settings = {
   hold: [
     { model: 'SR1077', reason: 'Sus variantes llevan los códigos de SR1076, otro producto de la tienda; no se publica con los códigos de otro producto mientras la tienda no los corrija.' },
     { model: 'SS1003', reason: 'Su propia página dice que su ficha técnica todavía no está y que sus materiales, su tipo de protección y sus aplicaciones deben validarse antes de publicarlo; no se publica mientras la tienda no lo confirme.' },
+    ...['SQ1004-HV', 'SR1036A-15K', 'DZ1006N', 'SB1009N95CAV', 'SP1033G', 'SP1054-250NJ', 'SP1054-310NJ', 'SP1063', 'SP1063C', 'SP1065', 'SP1065C']
+      .map(model => ({ model, reason: CUT_NAME })),
+  ],
+  brokenTexts: [
+    { sha256: '1c2ae6cb5a9a78fa8f4362e949bc81062bb9d05f1144ca3b52f5bae6d02b249c', products: ['SR1035'], reason: 'La primera línea del resumen y de las características trae una palabra cortada y pegada a la siguiente.' },
+    { sha256: '6bcd099123486b7fad3179888dc3e552da712b9b036bc430f9618d12d994299b', products: ['SR1021'], reason: 'Una línea del resumen y de las características da una cifra de horas que no puede ser.' },
   ],
   nameFrom: 'title',
   variantSpecs: ['Color', 'Talla', 'Color / Talla', 'Sabor', 'Longitud', 'Capacidad'],

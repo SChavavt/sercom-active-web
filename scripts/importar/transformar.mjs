@@ -22,7 +22,7 @@ import { MAX_ID_LENGTH, validateCatalog } from '../../src/lib/catalog-policy.mjs
 import { registryLeaks } from '../scan-dist.mjs';
 import { answered, fixAddress, listOf, pageAddress, rowName, textOf } from './entrada.mjs';
 import { categoriesOf, claimOf, idOf, modelOf, nameOf } from './identidad.mjs';
-import { characteristicsOf, descriptionOf, dropText, noteRepair, specificationsOf, standardsOf, textContext, valuesToDrop } from './contenido.mjs';
+import { brokenTextsFor, characteristicsOf, descriptionOf, dropText, noteRepair, specificationsOf, standardsOf, textContext, valuesToDrop } from './contenido.mjs';
 import { checkPhotoPages, photoJobFor } from './fotos.mjs';
 import { proveOrigin } from './origen.mjs';
 import { documentsOf, variantsOf } from './variantes.mjs';
@@ -242,7 +242,8 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
       continue;
     }
     // El texto: lo que el fabricante publica y pasa, o nada.
-    const context = textContext({ report, leaks, title: candidate.title, url: candidate.url, dropValues: valuesToDrop(settings, record.model, candidate.url) });
+    const context = textContext({ report, leaks, title: candidate.title, url: candidate.url, dropValues: valuesToDrop(settings, record.model, candidate.url),
+      brokenTexts: brokenTextsFor(settings, record.model, candidate.url) });
     const title = readText(candidate.row.title);
     if (title.repaired && !candidate.nameBase.fromNoun) noteRepair(report, { field: 'nombre', title: candidate.title, url: candidate.url, before: title.before, after: title.text });
     const description = descriptionOf(candidate.row, settings, context);
