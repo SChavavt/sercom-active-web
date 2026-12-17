@@ -68,12 +68,13 @@ function syntheticCatalog(change = () => {}) {
 // El orden de los listados (src/lib/product-order.mjs), escrito aquí de otra forma, a propósito: lo esperado sobre los
 // datos reales no sale de la regla que se prueba. Allá se reparte por turnos; aquí, cada producto recibe su número de
 // turno dentro de su grupo (después de ordenar el grupo: foto primero, luego nombre y id) y la lista se ordena por
-// turno y, en el mismo turno, por el lugar de su grupo.
+// turno, en el mismo turno primero los que tienen foto, y después por el lugar de su grupo.
 const brandIndex = id => brandIds.indexOf(id);
 const categoryIndex = id => categoryIds.indexOf(id);
 const groupSort = (a, b) => Number(!a.image) - Number(!b.image)
   || a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' }) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-/** Ordena `list` por turnos entre los grupos que da `groupOf` (cada grupo ya en su orden), y los grupos por `place`. */
+/** Ordena `list` por turnos entre los grupos que da `groupOf` (cada grupo ya en su orden): en un turno, los que tienen
+ * foto antes que los que no, y en cada parte los grupos por `place`. */
 function byTurns(list, groupOf, place) {
   const turn = new Map();
   const seen = new Map();
@@ -82,7 +83,7 @@ function byTurns(list, groupOf, place) {
     seen.set(group, (seen.get(group) ?? -1) + 1);
     turn.set(product, seen.get(group));
   }
-  return [...list].sort((a, b) => turn.get(a) - turn.get(b) || place(groupOf(a)) - place(groupOf(b)));
+  return [...list].sort((a, b) => turn.get(a) - turn.get(b) || Number(!a.image) - Number(!b.image) || place(groupOf(a)) - place(groupOf(b)));
 }
 /** Las fichas aprobadas del catálogo real, tal como están en catalog.json. */
 const firstCategoryOf = product => product.categoryIds[0];
@@ -567,7 +568,8 @@ function featuredCatalog() {
     add('m-ansell-foto', 'ansell', 'manos', true);
     add('m-ansell', 'ansell', 'manos', false);
     add('m-3m-foto', '3m', 'manos', true);
-    // «ojos-y-cara»: Ansell con foto, Uvex sin foto, MSA con foto → listado o-ansell-foto, o-uvex, o-msa-foto.
+    // «ojos-y-cara»: Ansell con foto, Uvex sin foto, MSA con foto → listado o-ansell-foto, o-msa-foto, o-uvex (en la
+    // misma vuelta, los que tienen foto van primero).
     add('o-ansell-foto', 'ansell', 'ojos-y-cara', true);
     add('o-uvex', 'uvex', 'ojos-y-cara', false);
     add('o-msa-foto', 'msa', 'ojos-y-cara', true);
@@ -579,7 +581,7 @@ function featuredCatalog() {
 
 test('destacados: en cada turno, foto y marca nueva; si no, foto; si no, marca nueva; si no, el primero', () => {
   const site = createSiteData({ mode: 'production', catalog: featuredCatalog(), brands, exampleProducts: examples });
-  assert.deepEqual(site.productsByCategory('ojos-y-cara').map(product => product.id), ['o-ansell-foto', 'o-uvex', 'o-msa-foto']);
+  assert.deepEqual(site.productsByCategory('ojos-y-cara').map(product => product.id), ['o-ansell-foto', 'o-msa-foto', 'o-uvex']);
   const featured = limit => site.featuredProducts(limit).map(product => product.id);
   // Primera vuelta: «manos» da m-ansell-foto (foto y marca nueva); «ojos-y-cara» salta a o-msa-foto (Ansell ya salió);
   // «cabeza», sin fotos, da c-duramil (marca nueva). Segunda vuelta: m-3m-foto (foto y marca nueva), o-ansell-foto (foto,

@@ -6,13 +6,16 @@
 //
 //   - Categoría: un producto de cada marca por turnos, las marcas en el orden de brands.json; dentro de una marca,
 //     primero los que tienen foto y después los demás, cada grupo por nombre. Así la primera página muestra la variedad
-//     de marcas, sea cual sea la marca que se cargó primero.
+//     de marcas, sea cual sea la marca que se cargó primero. En cada vuelta (un producto de cada marca), los que tienen
+//     foto van antes que los que no, y entre ellos queda el orden de las marcas: una marca sin fotos no llena de
+//     pictogramas el principio de cada vuelta.
 //   - Marca: por categoría, en el orden de las categorías del catálogo (un producto con varias va con la primera de las
 //     suyas); dentro de una categoría, primero los que tienen foto y después por nombre. Todos los cascos juntos y
 //     después todos los respiradores.
 //   - Catálogo: un producto de cada marca por turnos, como en una categoría, pero dentro de una marca sus productos
 //     alternan entre sus categorías (en el orden del catálogo; dentro de una, foto primero y después nombre). La
-//     primera página muestra todas las marcas y, de cada una, distintas clases de producto.
+//     primera página muestra todas las marcas y, de cada una, distintas clases de producto. En cada vuelta, de las
+//     marcas y de las categorías de una marca, la foto va primero, como en una categoría.
 //
 // «Por nombre» es `localeCompare` con 'es', `numeric: true` y `sensitivity: 'base'`, y un empate lo decide el id: el
 // orden nunca depende del orden de los datos. Los ejemplos de la vista previa (sin marca real) van después de los
@@ -40,16 +43,23 @@ export function compareProducts(a, b) {
 /**
  * Uno de cada grupo por turnos, en el orden de los grupos; un grupo que se acaba deja su turno a los demás.
  * `roundRobin([[a1, a2, a3], [b1], [c1, c2]])` → `[a1, b1, c1, a2, c2, a3]`.
+ * Con `first`, dentro de cada vuelta van primero los elementos para los que da `true`, y cada parte conserva el orden
+ * de los grupos: `roundRobin([[a1], [b1], [c1]], x => x === 'c1')` → `[c1, a1, b1]`.
  * @template T
  * @param {readonly (readonly T[])[]} groups
+ * @param {(item: T) => boolean} [first]
  * @returns {T[]}
  */
-export function roundRobin(groups) {
+export function roundRobin(groups, first) {
   /** @type {T[]} */
   const result = [];
   const longest = Math.max(0, ...groups.map(group => group.length));
   for (let turn = 0; turn < longest; turn += 1) {
-    for (const group of groups) if (turn < group.length) result.push(group[turn]);
+    /** @type {T[]} */
+    const round = [];
+    for (const group of groups) if (turn < group.length) round.push(group[turn]);
+    if (first) result.push(...round.filter(item => first(item)), ...round.filter(item => !first(item)));
+    else result.push(...round);
   }
   return result;
 }
@@ -81,6 +91,8 @@ export function groupInOrder(list, keyOf, order) {
 /** La categoría con la que va un producto en el listado de su marca y en el catálogo: la primera de las suyas. */
 const firstCategory = (/** @type {OrderedProduct} */ product) => product.categoryIds[0] ?? '';
 const brandOf = (/** @type {OrderedProduct} */ product) => product.brandId ?? '';
+/** ¿El producto tiene foto? En cada vuelta de un listado por turnos, los que la tienen van primero. */
+const hasPhoto = (/** @type {OrderedProduct} */ product) => Boolean(product.image);
 /** @template {OrderedProduct} T @param {readonly T[]} list */
 const sorted = list => [...list].sort(compareProducts);
 /**
@@ -100,7 +112,7 @@ const realFirst = (list, order) => [...order(list.filter(product => !product.isE
  * @returns {T[]}
  */
 export function orderCategoryListing(list, brandIds) {
-  return realFirst(list, real => roundRobin(groupInOrder(real, brandOf, brandIds).map(sorted)));
+  return realFirst(list, real => roundRobin(groupInOrder(real, brandOf, brandIds).map(sorted), hasPhoto));
 }
 
 /**
@@ -124,7 +136,7 @@ export function orderBrandListing(list, categoryIds) {
  */
 export function orderCatalog(list, { brandIds, categoryIds }) {
   return realFirst(list, real => roundRobin(groupInOrder(real, brandOf, brandIds)
-    .map(brand => roundRobin(groupInOrder(brand, firstCategory, categoryIds).map(sorted)))));
+    .map(brand => roundRobin(groupInOrder(brand, firstCategory, categoryIds).map(sorted), hasPhoto)), hasPhoto));
 }
 
 /**

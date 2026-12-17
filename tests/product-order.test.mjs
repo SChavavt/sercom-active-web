@@ -71,8 +71,49 @@ test('listado de una categoría: una marca por turnos, en el orden de las marcas
   assert.deepEqual(ids(orderCategoryListing(inCategory('guantes'), BRANDS)), ['a-guante-2', 'c-guante-1', 'a-guante-1', 'c-guante-2', 'ejemplo-2', 'ejemplo-1']);
   // Una marca con un solo producto.
   assert.deepEqual(ids(orderCategoryListing(inCategory('lentes'), BRANDS)), ['b-lente']);
-  // El orden de las marcas manda, no el de los datos.
-  assert.deepEqual(ids(orderCategoryListing(inCategory('cascos'), ['marca-c', 'marca-a'])), ['c-casco', 'a-casco-1', 'a-casco-2', 'a-guante-1', 'ejemplo-1']);
+  // El orden de las marcas manda, no el de los datos, salvo la foto en cada vuelta: con la marca C primero, la primera
+  // vuelta es «c-casco» (sin foto) y «a-casco-1» (con foto), y el que tiene foto va antes.
+  assert.deepEqual(ids(orderCategoryListing(inCategory('cascos'), ['marca-c', 'marca-a'])), ['a-casco-1', 'c-casco', 'a-casco-2', 'a-guante-1', 'ejemplo-1']);
+});
+
+// Tres marcas sintéticas para la foto en cada vuelta: la A sin ninguna foto, la B con una y la C con todas.
+const ROUNDS = [
+  item('a1', 'marca-a', ['cascos'], { name: 'A 1' }),
+  item('a2', 'marca-a', ['cascos'], { name: 'A 2' }),
+  item('b1', 'marca-b', ['cascos'], { name: 'B 1', photo: true }),
+  item('b2', 'marca-b', ['cascos'], { name: 'B 2' }),
+  item('c1', 'marca-c', ['cascos'], { name: 'C 1', photo: true }),
+  item('c2', 'marca-c', ['cascos'], { name: 'C 2', photo: true }),
+];
+
+test('en cada vuelta de una marca por turnos, los productos con foto van antes que los que no tienen, en el orden de las marcas', () => {
+  // Primera vuelta: a1 (sin foto), b1 y c1 (con foto) → b1, c1, a1. Segunda: a2 y b2 (sin foto), c2 (con foto) → c2, a2, b2.
+  assert.deepEqual(ids(orderCategoryListing(ROUNDS, BRANDS)), ['b1', 'c1', 'a1', 'c2', 'a2', 'b2']);
+  // Con otro orden de las marcas, el mismo reparto en cada vuelta: primero los de foto, cada parte en el orden de las marcas.
+  assert.deepEqual(ids(orderCategoryListing(ROUNDS, ['marca-c', 'marca-b', 'marca-a'])), ['c1', 'b1', 'a1', 'c2', 'b2', 'a2']);
+  // Sin ninguna foto, o todas con foto, la vuelta queda en el orden de las marcas.
+  const none = ROUNDS.map(product => ({ ...product, image: null }));
+  assert.deepEqual(ids(orderCategoryListing(none, BRANDS)), ['a1', 'b1', 'c1', 'a2', 'b2', 'c2']);
+  const all = ROUNDS.map(product => ({ ...product, image: { file: 'foto.jpg' } }));
+  assert.deepEqual(ids(orderCategoryListing(all, BRANDS)), ['a1', 'b1', 'c1', 'a2', 'b2', 'c2']);
+  // El catálogo, con las marcas por turnos, también.
+  assert.deepEqual(ids(orderCatalog(ROUNDS, { brandIds: BRANDS, categoryIds: CATEGORIES })), ['b1', 'c1', 'a1', 'c2', 'a2', 'b2']);
+  // roundRobin, con la regla dada: cada vuelta reparte, cada parte en el orden de los grupos.
+  assert.deepEqual(roundRobin([['x1', 'x2'], ['y1'], ['z1', 'z2']], value => value.startsWith('z')), ['z1', 'x1', 'y1', 'z2', 'x2']);
+});
+
+test('en el catálogo, la foto va primero también en la vuelta de las categorías de una marca', () => {
+  // La marca X tiene un casco sin foto y un guante con foto: en su vuelta de categorías, el guante va primero, así la
+  // marca X entra al catálogo con su guante. La marca Y tiene un lente con foto.
+  const list = [
+    item('x-casco', 'marca-a', ['cascos'], { name: 'Casco X' }),
+    item('x-guante', 'marca-a', ['guantes'], { name: 'Guante X', photo: true }),
+    item('y-lente', 'marca-b', ['lentes'], { name: 'Lente Y', photo: true }),
+  ];
+  assert.deepEqual(ids(orderCatalog(list, { brandIds: BRANDS, categoryIds: CATEGORIES })), ['x-guante', 'y-lente', 'x-casco']);
+  // Una marca sin fotos que va primero en el orden de las marcas cede su lugar de la vuelta a la que tiene foto.
+  const two = [item('z-casco', 'marca-a', ['cascos'], { name: 'Casco Z' }), item('w-lente', 'marca-b', ['lentes'], { name: 'Lente W', photo: true })];
+  assert.deepEqual(ids(orderCatalog(two, { brandIds: BRANDS, categoryIds: CATEGORIES })), ['w-lente', 'z-casco']);
 });
 
 test('listado de una marca: por categoría, con la primera de cada producto; dentro de una, foto primero y por nombre', () => {
