@@ -31,7 +31,9 @@
 //     ProductCard (textos con textContent y atributos con setAttribute, nunca HTML), y la revisión del marcado arma con
 //     el mismo código la de cada producto de las páginas compiladas y la compara nodo por nodo con la compilada
 //     (R-TARJETA-02). La tarjeta se vuelve a usar mientras siga en pantalla, así una foto que ya está no se vuelve a
-//     pedir. El «Cotizar» de cada una se completa (`completePageLink`) antes de ponerla en la página.
+//     pedir; de las armadas que ya no están en pantalla se guardan como mucho `CARD_CACHE_SPARE` (96), las usadas más
+//     recientemente (`trimCards`), así muchas búsquedas seguidas no hacen crecer el documento sin límite. El «Cotizar»
+//     de cada una se completa (`completePageLink`) antes de ponerla en la página.
 //   - La dirección: en modo resultados siempre /catalogo/?… (`catalogHref`, con `pagina` al final solo de la 2 en
 //     adelante), también desde una página fija; en modo listado, la de la página. Siempre con history.replaceState: sin
 //     entradas nuevas en el historial. Cambiar la búsqueda o un filtro vuelve a la página 1.
@@ -167,7 +169,7 @@ const loadingLine = 'Buscando en el catálogo…';
     FACET_PARAMS, applyCatalogState, catalogHref, clampPage, emptyFilters, emptySituation, facetText, hasActiveFilters, parseCatalogState,
     restrictFilters, selectedLabel,
   } from '../lib/catalog-filters.mjs';
-  import { type CardDom, fillCard, readCardTemplate } from '../lib/card-template.mjs';
+  import { CARD_CACHE_SPARE, type CardDom, fillCard, readCardTemplate, trimCards } from '../lib/card-template.mjs';
   import { completePageLink } from '../lib/page-link.mjs';
   import { formatCount, pageCount, pageSlice, pagerItemClass, pagerSentence, pagerSequence } from '../lib/pagination.mjs';
   import { cardFields } from '../lib/product-card.mjs';
@@ -330,7 +332,10 @@ const loadingLine = 'Buscando en el catálogo…';
     return item;
   }
 
-  /** Las tarjetas ya armadas, por id: un producto que sigue en pantalla conserva su nodo (y su foto ya pedida). */
+  /**
+   * Las tarjetas ya armadas, por id: un producto que sigue en pantalla conserva su nodo (y su foto ya pedida). Guarda
+   * las de pantalla y, de las demás, las `CARD_CACHE_SPARE` (96) usadas más recientemente (`trimCards`, en fillGrid).
+   */
   const built = new Map<string, HTMLLIElement>();
   const cardOf = (product: CardProduct) => {
     let item = built.get(product.id);
@@ -355,6 +360,7 @@ const loadingLine = 'Buscando en el catálogo…';
       const item = cardOf(product);
       if (item) parts.push(item, ' ');
     }
+    trimCards(built, products.map(product => product.id), CARD_CACHE_SPARE);
     parts.push(resultFill, ' ');
     // Lugares vacíos de la última fila con 4, 3 y 2 tarjetas por fila (ver CatalogGrid).
     for (const perRow of [4, 3, 2]) resultFill.setAttribute(`data-fill${perRow}`, String((perRow - (products.length % perRow)) % perRow));

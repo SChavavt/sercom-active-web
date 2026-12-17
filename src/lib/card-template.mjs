@@ -11,6 +11,7 @@
 // El árbol se maneja solo con una interfaz chica (`CardDom`): leer, poner y quitar un atributo, poner un texto, quitar,
 // agregar y clonar un nodo, y juntar los textos vecinos. Nunca escribe HTML: los textos van como texto y los atributos
 // por nombre, de una lista fija.
+// También la caché de las tarjetas ya armadas (`trimCards`): las de pantalla y, como mucho, `CARD_CACHE_SPARE` más.
 // Apto para el navegador y para node:test: sin datos ni APIs de Node, de Astro o del DOM; importa `contact-core.mjs`
 // (la primera línea del mensaje de «Cotizar», leída del enlace general de la plantilla).
 /** @import { cardFields } from './product-card.mjs' */
@@ -144,4 +145,36 @@ export function fillCard(dom, template, fields) {
   }
   dom.normalize(item);
   return item;
+}
+
+/**
+ * Cuántas tarjetas armadas que no están en pantalla guarda la búsqueda: dos páginas de resultados. Volver a una
+ * búsqueda reciente no vuelve a armar ni a pedir las fotos de sus tarjetas; 50 búsquedas distintas no hacen crecer el
+ * documento sin límite.
+ */
+export const CARD_CACHE_SPARE = 96;
+
+/**
+ * Recorta la caché de tarjetas armadas (un Map por id, en orden de uso: la usada más recientemente, al final). Las de
+ * `shown` (las que están en pantalla) pasan al final y se quedan; de las demás se quitan las más viejas hasta que no
+ * queden más de `spare`. Una clave de `shown` que no está en la caché no cuenta.
+ * @template K, V
+ * @param {Map<K, V>} cache
+ * @param {readonly K[]} shown
+ * @param {number} spare
+ */
+export function trimCards(cache, shown, spare) {
+  const kept = new Set();
+  for (const key of shown) {
+    if (!cache.has(key) || kept.has(key)) continue;
+    const value = /** @type {V} */ (cache.get(key));
+    cache.delete(key);
+    cache.set(key, value);
+    kept.add(key);
+  }
+  const limit = kept.size + Math.max(0, spare);
+  for (const key of cache.keys()) {
+    if (cache.size <= limit) break;
+    if (!kept.has(key)) cache.delete(key);
+  }
 }
