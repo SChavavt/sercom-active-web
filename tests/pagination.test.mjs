@@ -82,6 +82,8 @@ test('pagerItems: con 7 páginas o menos, todas; con más, la primera, la últim
 
 test('la frase del paginador, con la coma de miles desde 1,000', () => {
   assert.deepEqual([0, 7, 999, 1000, 1854, 12000, 123456].map(formatCount), ['0', '7', '999', '1,000', '1,854', '12,000', '123,456']);
+  // Con más de un grupo de miles, una coma entre cada grupo de tres cifras.
+  assert.deepEqual([1000000, 1234567, 12345678, 123456789, 1234567890].map(formatCount), ['1,000,000', '1,234,567', '12,345,678', '123,456,789', '1,234,567,890']);
   assert.equal(pagerSentence(2, 512), 'Página 2 de 11 · productos 49 a 96 de 512');
   assert.equal(pagerSentence(1, 49), 'Página 1 de 2 · productos 1 a 48 de 49');
   assert.equal(pagerSentence(2, 49), 'Página 2 de 2 · producto 49 de 49');

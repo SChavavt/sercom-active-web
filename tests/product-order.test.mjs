@@ -316,6 +316,10 @@ test('brandsByCount: de la marca con más productos a la que menos; con el mismo
   const copy = [...brands];
   assert.deepEqual(brandsByCount(brands, brand => (brand.id === 'omega' ? Number.NaN : brand.id === 'zeta' ? 1 : 0)).map(brand => brand.id), ['zeta', 'acme', 'alfa', 'beta', 'nada', 'omega']);
   assert.deepEqual(brands, copy);
+  // Un empate lo decide el nombre, no el id: aquí los ids van al revés de los nombres.
+  const crossed = [{ id: 'a-marca', name: 'Zafiro' }, { id: 'm-marca', name: 'Mirlo' }, { id: 'z-marca', name: 'Abeto' }];
+  assert.deepEqual(brandsByCount(crossed, () => 4).map(brand => brand.name), ['Abeto', 'Mirlo', 'Zafiro']);
+  assert.deepEqual(brandsByCount(crossed, () => 0).map(brand => brand.name), ['Abeto', 'Mirlo', 'Zafiro']);
   // El mismo nombre: decide el id.
   assert.deepEqual(brandsByCount([{ id: 'b', name: 'Uno' }, { id: 'a', name: 'uno' }], () => 1).map(brand => brand.id), ['a', 'b']);
   assert.deepEqual(brandsByCount([], () => 1), []);
