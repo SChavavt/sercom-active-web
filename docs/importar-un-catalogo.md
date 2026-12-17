@@ -110,9 +110,10 @@ commit**. El camino completo:
 5. Abrir la solicitud de cambios. GitHub corre ahí las comprobaciones completas (el flujo «Verificar catálogo y
    sitio»: `npm ci`, `check`, `test`, `build` y `verify`).
 
-**Lo que pesa.** Con las descargas de noviembre de 2026, las ocho marcas suben 1,393 archivos y 56,217,166 bytes: los 8
-archivos de las marcas (2,922,826 bytes), sus 8 manifiestos (296,950) y 1,377 fotos WebP (52,997,390). Los 8 informes,
-que no se suben, pesan 191,416 bytes. Por marca (archivo, manifiesto y fotos):
+**Lo que pesa.** Con las descargas de noviembre de 2026 de las ocho primeras marcas y la de Safe-Fit, las nueve marcas
+suben 1,615 archivos y 83,006,835 bytes: los 9 archivos de las marcas (3,320,170 bytes), sus 9 manifiestos (335,829) y
+1,597 fotos WebP (79,350,836). Los 9 informes, que no se suben, pesan 210,296 bytes. Por marca (archivo, manifiesto y
+fotos):
 
 | Marca | Fotos | Bytes |
 | --- | --- | --- |
@@ -124,6 +125,7 @@ que no se suben, pesan 191,416 bytes. Por marca (archivo, manifiesto y fotos):
 | UVEX | 1 | 18,856 |
 | MCR Safety | 311 | 14,474,871 |
 | MSA | 192 | 7,607,556 |
+| Safe-Fit | 220 | 26,789,669 |
 
 ## Lo que hace con cada página
 
@@ -508,7 +510,8 @@ SX39136CL, SX9627, SX9633 y SX9633X, cuyo nombre lleva «100 %». Derma Care pie
 15-550-B y ME-9720. JYRSA pierde una característica de DB-32, DB-32DISP500PR, DB-32ORNG, DB-33YELW, DD-1058BIO,
 DD-1158V, DD-1219NVCR, DD-2021V, ECO-1155BIO, EKHO-27AM, EKHO-27AZBDET, EKHO-32CJ, EKHO-32PINK, EKHO-32RDETCJ,
 EKHO-33CJ, JYR-CAM100 y JYR-PAN100. DuPont y Uvex no pierden ninguno. MSA, que no publica códigos, pierde un texto con
-«100 %» en siete productos; su informe los nombra por su título y su página.
+«100 %» en siete productos; su informe los nombra por su título y su página. Safe-Fit pierde 24 textos con «100 %» de
+21 productos; su informe los nombra por código.
 
 **Qué hacer con una retenida.** O se corrige el módulo de la marca (una categoría que falta en la tabla, un código por
 dirección, una etiqueta del diccionario) y se vuelve a correr la orden, o se acepta que ese producto no entra. Nunca se

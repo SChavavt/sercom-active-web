@@ -271,3 +271,47 @@ test('JYRSA: «Accesorios» está en su tabla de categorías y no decide; no que
   const unknown = await transform('jyrsa', [{ ...row, categories: ['Categoría sintética nueva', 'Protección para la cabeza'] }]);
   assert.deepEqual([...unknown.report.unlistedCategories.keys()], ['Categoría sintética nueva']);
 });
+
+test('Safe-Fit: el código es el título de la pestaña, el encabezado con nombre se publica como está, el que es solo el código lleva el sustantivo de su página, «DESECHABLES» y «ropa seguridad» no deciden y cada copia de una página se deja fuera', async () => {
+  const { settings } = await moduleOf('safe-fit');
+  const site = 'https://www.safe-fit.com/';
+  const row = {
+    url: `${site}sintetico-1`, title: 'SINTÉTICO® SIN-1', codes: [{ label: 'SKU', value: 'OTRO-9' }, { label: 'Título de la página', value: 'SIN-1' }], categories: ['LENTES'],
+    description: ['Lentes sintéticos para ensayos.'], documents: [{ label: 'Ficha técnica', url: `${site}s/sintetico-1.pdf` }],
+  };
+  const { stops, records: [record], report } = await transform('safe-fit', [row]);
+  assert.deepEqual(stops, []);
+  assert.equal(record.id, 'safe-fit-sin-1');
+  assert.equal(record.model, 'SIN-1');
+  assert.equal(record.name, 'SINTÉTICO SIN-1');
+  assert.deepEqual(record.categoryIds, ['ojos-y-cara']);
+  assert.equal(record.description, 'Lentes sintéticos para ensayos.');
+  assert.equal(record.variants, undefined);
+  assert.deepEqual(record.documents.map(document => document.label), ['Ficha técnica del fabricante (PDF)', 'Página del producto en el sitio del fabricante']);
+  assert.deepEqual(report.held, []);
+
+  // Un encabezado que es solo el código: el sustantivo de la configuración, que su página dice, va antes del código.
+  const glove = Object.keys(settings.nouns).find(code => settings.nouns[code] === 'Guante');
+  const plain = { url: `${site}sintetico-2`, title: glove, codes: [{ label: 'Título de la página', value: glove }], categories: ['USOS GENERALES'], description: ['Guante sintético para ensayos.'] };
+  const named = await transform('safe-fit', [plain]);
+  assert.deepEqual(named.stops, []);
+  assert.equal(named.records[0].name, `Guante ${glove}`);
+  assert.deepEqual(named.records[0].categoryIds, ['manos']);
+
+  // Solo en «DESECHABLES» o en «ropa seguridad», sin una decisión por producto, no hay categoría del sitio: se retiene.
+  for (const category of ['DESECHABLES', 'ropa seguridad']) {
+    const alone = await transform('safe-fit', [{ ...row, url: `${site}sintetico-3`, title: 'Bata sintética SIN-3', codes: [{ label: 'Título de la página', value: 'SIN-3' }], categories: [category] }]);
+    assert.deepEqual(alone.records, [], category);
+    assert.equal(alone.report.held.length, 1, category);
+  }
+
+  // Cada copia de una página se deja fuera con el mismo motivo, que nombra la página que da la ficha (otra dirección).
+  assert.ok(settings.skip.length > 0);
+  for (const { url } of settings.skip) {
+    const copy = await transform('safe-fit', [{ ...row, url }]);
+    assert.deepEqual(copy.records, []);
+    assert.equal(copy.report.omitted.length, 1);
+    const [, page] = copy.report.omitted[0].reason.match(/^la configuración la deja fuera: la misma página del fabricante con otra dirección \((https:\/\/www\.safe-fit\.com\/[a-z0-9-]+)\)$/) ?? [];
+    assert.ok(page && page !== url, url);
+  }
+});
