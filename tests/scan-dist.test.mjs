@@ -2663,6 +2663,19 @@ test('R-RULE-24: dos atributos seguidos no se leen como un solo número; uno con
   }
 });
 
+test('R-RULE-24: el final de una opción de una lista y el principio de la siguiente no son un número; una opción con forma de teléfono sí da aviso', async () => {
+  // Una lista de variantes en la que una opción termina en un número y la siguiente es solo un número de parte: la lista
+  // las muestra una debajo de otra, así que «25» y «40012345» no son el número «25 40012345».
+  const select = (...texts) => `<h1>Repuestos</h1><select>${texts.map((text, index) => `<option value="v${index}">${text}</option>`).join('')}</select>`;
+  for (const body of [select('Mica sintética 25', '40012345'), select('Mica sintética 25', '<span>40012345</span>'), `${select('Mica sintética 25')}${select('40012345')}`]) {
+    assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+  }
+  // Dentro de una sola opción, o en un párrafo, el mismo texto sí da aviso, como hoy.
+  for (const body of [select('Mica sintética 25 40012345'), select('Mica', '55 1122 3344'), '<h1>Repuestos</h1><p>Mica sintética 25</p><p>40012345</p>']) {
+    assert.deepEqual(warnedIds(await scan({ 'pagina/index.html': page(body) })), ['R-RULE-24'], body);
+  }
+});
+
 // R-PUB-05: cuántos archivos tiene la salida. El alojamiento propuesto para el lanzamiento admite un número de archivos
 // por despliegue (MAX_OUTPUT_FILES): más, falla; desde el 90 %, avisa. Se cuentan todos los archivos de la carpeta.
 
