@@ -71,6 +71,12 @@ const takedownName = entry => String(entry?.model ?? entry?.url ?? '');
 const UNUSED_TAKEDOWN = 'no nombra ninguna página leída ni ninguna ficha de antes, y no quitó ninguna foto';
 const UNUSED_FILL = 'no es la foto principal de ninguna página de lo bajado';
 
+/**
+ * Lo que dice el informe antes de las conservadas de antes: ninguna descarga borra una ficha publicada, y qué foto
+ * conserva cada una. La foto de relleno se quita solo de la que vuelve porque su página no trajo datos.
+ */
+export const KEPT_INTRO = 'Una descarga que no trae un producto, lo trae sin datos (también con otro código en su misma página) o lo trae en una versión que el validador del catálogo rechaza nunca borra su ficha: queda la de antes, como estaba y con su foto, salvo que la configuración la retire o le quite la foto (withoutPhoto). Solo la que se conserva porque su página volvió sin datos queda además sin foto cuando la que su página publica esta vez es de relleno (placeholderPhotos); la que se conserva por otro motivo guarda su foto hasta que su página vuelva con datos o withoutPhoto se la quite.';
+
 /** El resumen que imprime la orden cuando termina. */
 export function renderSummary(report, { simulate, photos }) {
   const kept = report.kept.length + report.failedPages.filter(page => page.kept).length;
@@ -144,7 +150,7 @@ export function renderReport(report, rows) {
   }
 
   if (report.kept.length) {
-    lines.push('', '## Conservadas de antes', '', 'Una descarga que no trae un producto, lo trae sin datos o lo trae en una versión que el validador del catálogo rechaza nunca borra su ficha: queda la de antes, como estaba, salvo la foto que la configuración quita o que es de relleno.', '');
+    lines.push('', '## Conservadas de antes', '', KEPT_INTRO, '');
     for (const entry of [...report.kept].sort(byText(item => item.id))) lines.push(`- ${md(entry.name)} (${entry.id}, ${md(entry.url)}) — ${md(entry.reason)}`);
   }
   if (report.replaced?.length) {

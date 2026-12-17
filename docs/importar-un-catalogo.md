@@ -277,7 +277,7 @@ que la prueba de origen nombra una por una.
 | `documentLabels` | la etiqueta de la ficha técnica: `one` cuando el producto tiene un documento; `several`, con `{nombre}` (el nombre publicado del documento sin «.pdf», o el del archivo de su dirección), cuando tiene varios | `{ one: 'Ficha técnica del producto (PDF)', several: 'Ficha técnica del producto: {nombre} (PDF)' }` |
 | `documentLabelsAsPublished` | las etiquetas de los documentos se usan como las publica el fabricante (no va con `documentLabels`) | `true` |
 | `saleUnits` | categoría del sitio → unidad de venta, para los productos cuyas categorías están todas en la tabla | `{ calzado: 'par' }` |
-| `placeholderPhotos` | fotos de relleno que no se usan, por su dirección o por un sha256: vale el sha256 de los bytes del archivo bajado y también el campo `images[].sha256` que la descarga declara (casi nunca son el mismo: la descarga calcula el suyo de otra forma, así que cualquiera de los dos sirve). Una foto de relleno no vuelve de la ficha de antes: la que se conserva porque la descarga no trajo datos queda sin foto | `['https://fabricante.mx/sin-foto.png']` |
+| `placeholderPhotos` | fotos de relleno que no se usan, por su dirección o por un sha256: vale el sha256 de los bytes del archivo bajado y también el campo `images[].sha256` que la descarga declara (casi nunca son el mismo: la descarga calcula el suyo de otra forma, así que cualquiera de los dos sirve). Una ficha de antes que se conserva porque su página volvió sin datos (también con otro código) queda sin foto si la que su página publica esta vez es de relleno; la que se conserva por otro motivo (ya no está en lo bajado, su página quedó retenida o no respondió, el validador rechaza su versión de esta vez) guarda su foto hasta que su página vuelva con datos o `withoutPhoto` se la quite | `['https://fabricante.mx/sin-foto.png']` |
 | `withoutPhoto` | productos que se escriben sin foto (su fabricante pidió quitarla), por código o por dirección, cada uno con su motivo: la ficha se escribe sin `image` y su foto se quita de `src/assets/productos/` | `[{ model: 'SIN-3', reason: 'El fabricante pidió quitar la foto.' }]` |
 | `retired` | productos que el negocio dejó de ofrecer, por código o por id, con su motivo | `[{ model: 'SIN-5', reason: 'Se dejó de ofrecer.' }]` |
 | `acknowledged` | hallazgos de la revisión de lo bajado que alguien revisó y están bien: la revisión, los productos que cubre (`products`, por dirección o por código, sin distinguir mayúsculas, acentos, espacios ni guiones, como el catálogo compara modelos) o cuántas filas como máximo (`max`), y el motivo (20 caracteres o más, no solo signos) | `[{ check: 'paginas-sin-200', max: 3, reason: 'Productos que el fabricante retiró y todavía lista.' }]` |
@@ -518,7 +518,9 @@ texto ya no sería el del fabricante. Si hace falta ese producto con otras palab
   y el informe la cuenta entre las conservadas con el motivo «la descarga no trajo datos del producto». La foto es la
   excepción cuando la que su página publica esta vez es de relleno (`placeholderPhotos`, por su dirección, por el
   sha256 declarado o por el de sus bytes): una foto de relleno no es un dato del producto, así que la ficha de antes se
-  conserva sin foto y su archivo se quita, como hace `withoutPhoto`. Lo mismo si la página vuelve vacía y con otro código: la ficha nueva se retiene («la página no publica datos del
+  conserva sin foto y su archivo se quita, como hace `withoutPhoto`. Esa excepción es solo de la ficha que vuelve vacía:
+  la que se conserva por otro motivo guarda su foto hasta que su página vuelva con datos o `withoutPhoto` se la quite.
+  Lo mismo si la página vuelve vacía y con otro código: la ficha nueva se retiene («la página no publica datos del
   producto») y la de antes se conserva, con el motivo «la descarga no trajo datos del producto» y sin la foto de
   relleno, y no se cuenta entre las reemplazadas. Una descarga fallida, vacía o rechazada nunca borra un producto
   publicado. Lo que esta vez se dejó fuera a propósito no se conserva: la configuración la deja fuera (`skip`) o la
@@ -573,7 +575,9 @@ publica se mira antes de quitarla), y una ficha conservada de antes también pie
 encuentra ningún producto (un código mal escrito) se dice en la consola y en el informe. Nunca
 se borra a mano del archivo importado ni de la carpeta de fotos (la siguiente corrida se detendría o la volvería a
 escribir). Si la foto que hay que quitar es la de relleno que el fabricante pone a muchos productos, va en
-`placeholderPhotos`. La foto de una ficha escrita a mano se quita en `catalog.json` ([`licencias-de-terceros.md`](licencias-de-terceros.md#fotografías-de-producto)).
+`placeholderPhotos`: la deja fuera de cada ficha que se escribe esta vez y de la ficha de antes que se conserva porque
+su página volvió sin datos. Una ficha conservada por otro motivo guarda la foto que tenía hasta que su página vuelva con
+datos; para quitársela antes, va también en `withoutPhoto`. La foto de una ficha escrita a mano se quita en `catalog.json` ([`licencias-de-terceros.md`](licencias-de-terceros.md#fotografías-de-producto)).
 
 ## Lo que el importador nunca hace
 

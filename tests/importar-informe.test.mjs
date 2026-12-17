@@ -61,6 +61,18 @@ test('el informe lleva sus partes en el orden que se lee', () => {
   assert.equal(renderReport(sample(), []), renderReport(sample(), []));
 });
 
+test('las conservadas de antes empiezan diciendo qué foto conserva cada una: la de relleno se quita solo de la que volvió sin datos', () => {
+  const report = sample();
+  report.kept.push({ id: 'golden-eagle-sin-6', name: 'Guante sintético F SIN-6', url: `${URL}6`, reason: 'ya no aparece en lo bajado' });
+  const text = renderReport(report, []);
+  assert.ok(text.includes('## Conservadas de antes\n\n'
+    + 'Una descarga que no trae un producto, lo trae sin datos (también con otro código en su misma página) o lo trae en una versión que el validador del catálogo rechaza nunca borra su ficha: '
+    + 'queda la de antes, como estaba y con su foto, salvo que la configuración la retire o le quite la foto (withoutPhoto). '
+    + 'Solo la que se conserva porque su página volvió sin datos queda además sin foto cuando la que su página publica esta vez es de relleno (placeholderPhotos); '
+    + 'la que se conserva por otro motivo guarda su foto hasta que su página vuelva con datos o withoutPhoto se la quite.\n\n'
+    + `- Guante sintético F SIN-6 (golden-eagle-sin-6, ${URL}6) — ya no aparece en lo bajado\n`), text);
+});
+
 test('el resumen dice lo escrito, lo que necesita una decisión y cómo revisar', () => {
   const report = sample();
   assert.deepEqual(renderSummary(report, { simulate: false, photos: 1 }), [
