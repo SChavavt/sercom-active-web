@@ -95,13 +95,27 @@ export function noteComposition(report, note) {
   if (!report.composition.some(item => item.url === note.url && item.field === note.field && item.text === note.text)) report.composition.push(note);
 }
 
+/** La regla con que se cuenta un texto de una página en inglés (`englishPages`). */
+export const ENGLISH_PAGE_RULE = 'en inglés (la página está en inglés)';
+/**
+ * ¿Está en inglés la página bajada? Lo dicen su resumen o el primer párrafo de su descripción: los dos textos largos de
+ * la página, donde `isEnglish` puede decirlo. Solo cuenta con `englishPages: true` en la configuración.
+ * @param {any} raw la fila como se bajó
+ */
+export function englishPage(raw) {
+  const [first] = Array.isArray(raw?.description) ? raw.description : [raw?.description];
+  return isEnglish(String(raw?.summary ?? '')) || isEnglish(String(first ?? ''));
+}
+
 /**
  * Lo que la transformación de una ficha necesita para leer sus textos y contar lo que deja fuera.
- * @param {{ report: any, leaks: { urls: string[], notes: string[] }, title: string, url: string, code?: string, dropValues?: Set<string>, brokenTexts?: Set<string> }} where
+ * @param {{ report: any, leaks: { urls: string[], notes: string[] }, title: string, url: string, code?: string, dropValues?: Set<string>, brokenTexts?: Set<string>, english?: boolean }} where
  *   `code`: el código del producto, para el informe; `dropValues`: los valores que la configuración deja fuera para este
- *   producto (`valuesToDrop`); `brokenTexts`: las huellas de las líneas que dice rotas en su página (`brokenTextsFor`)
+ *   producto (`valuesToDrop`); `brokenTexts`: las huellas de las líneas que dice rotas en su página (`brokenTextsFor`);
+ *   `english`: la página está en inglés y la configuración dice `englishPages` (`englishPage`): todo texto se deja fuera,
+ *   menos las normas
  */
-export function textContext({ report, leaks, title, url, code, dropValues = new Set(), brokenTexts = new Set() }) {
+export function textContext({ report, leaks, title, url, code, dropValues = new Set(), brokenTexts = new Set(), english = false }) {
   const drop = (field, rule, example) => {
     dropText(report, field, rule, example);
     if (rule === COMPOSITION_RULE && compositionClaim(example)) noteComposition(report, { code, title, url, field, text: String(example) });
@@ -123,6 +137,7 @@ export function textContext({ report, leaks, title, url, code, dropValues = new 
       if (hasPageCode(text)) return 'código de la página';
       const [first] = textProblems(text, kind, leaks);
       if (first) return first.rule;
+      if (english && kind === 'text') return ENGLISH_PAGE_RULE;
       return isEnglish(text) ? 'en inglés' : '';
     },
     /** ¿Pasa el texto? Si no, se cuenta una vez, bajo la primera regla que lo detiene. */

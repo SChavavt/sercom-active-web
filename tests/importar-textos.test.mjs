@@ -497,3 +497,48 @@ test('las abreviaturas se leen como las escribe la página; una pregunta sigue s
     [['Guante sintético de nitrilo sintético roto', true], ['Otra línea sintética', false]]);
   assert.deepEqual(lineGroups(['Guante sintético partido', 'en la línea sintética rota'], line => line === 'en la línea sintética rota').map(group => group.broken), [true]);
 });
+
+test('con englishPages, en una página en inglés se dejan fuera también las líneas cortas; la norma y el nombre quedan', async () => {
+  const { transformRows } = await import('../scripts/importar/transformar.mjs');
+  const catalog = await readJson('src/data/catalog.json');
+  // Dos páginas sintéticas con las mismas líneas cortas: una con el resumen en inglés y otra con el resumen en español.
+  const shortLines = { features: ['Large synthetic frame', 'Synthetic side shields'], specs: [{ name: 'Frame Color', value: 'Gray' }], norms: ['NORMA-SIN 1'] };
+  const row = (n, summary, description = []) => ({
+    url: `https://www.goldeneagle.com.mx/producto-sintetico/?p=${n}`, fetchedAt: '2026-11-20T10:00:00Z', status: 200, title: `Lente sintético ${n}`,
+    codes: [{ label: 'Código', value: `SIN-${n}` }], categories: ['Lentes sintéticos'], summary, description, ...shortLines,
+  });
+  const run = englishPages => transformRows({
+    brand: { id: 'golden-eagle', name: 'Golden Eagle' }, registry, brands,
+    rows: [
+      row(1, 'A synthetic lens that is made for the lab and is worn with the frame on.'),
+      row(2, 'Lente sintético para ensayos de laboratorio.'),
+      // Sin resumen: lo dice el primer párrafo de la descripción.
+      row(3, '', ['A synthetic lens that is made for the lab and is worn with the frame on.']),
+    ],
+    module: { settings: { approvedOn: '2026-11-23', modelLabels: ['Código'], categories: { 'Lentes sintéticos': { categoryIds: ['ojos-y-cara'] } }, ...(englishPages !== undefined && { englishPages }) } },
+    handWritten: { schemaVersion: 1, categories: catalog.categories, products: [] },
+  });
+  const withSetting = run(true);
+  assert.deepEqual(withSetting.stops, []);
+  const [english, spanish, fromParagraph] = withSetting.records;
+  assert.equal(fromParagraph.characteristics, undefined);
+  assert.equal(english.name, 'Lente sintético 1 SIN-1');
+  assert.equal(english.description, undefined);
+  assert.equal(english.characteristics, undefined);
+  assert.equal(english.specifications, undefined);
+  assert.deepEqual(english.standards, [{ text: 'NORMA-SIN 1', sourceUrl: 'https://www.goldeneagle.com.mx/producto-sintetico/?p=1' }]);
+  // En la página en español, las mismas líneas cortas quedan.
+  assert.equal(spanish.description, 'Lente sintético para ensayos de laboratorio.');
+  assert.deepEqual(spanish.characteristics, ['Large synthetic frame', 'Synthetic side shields']);
+  assert.deepEqual(spanish.specifications, [{ name: 'Frame Color', value: 'Gray' }]);
+  assert.deepEqual(dropped(withSetting.report).filter(line => line.includes('inglés')), [
+    'descripción · en inglés (la página está en inglés) · 2',
+    'característica · en inglés (la página está en inglés) · 4',
+    'especificación · en inglés (la página está en inglés) · 2',
+  ]);
+  // Sin la clave, una línea corta no se puede decir en inglés y queda; el resumen largo se deja fuera como siempre.
+  const without = run(undefined);
+  assert.deepEqual(without.records[0].characteristics, ['Large synthetic frame', 'Synthetic side shields']);
+  assert.equal(without.records[0].description, undefined);
+  assert.deepEqual(dropped(without.report).filter(line => line.includes('inglés')), ['descripción · en inglés · 2']);
+});

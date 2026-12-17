@@ -37,6 +37,7 @@ export const SETTINGS_KEYS = Object.freeze({
   nouns: 'el sustantivo con que empieza el nombre de un producto, por código o por dirección, seguido de su código: un texto que está en su página',
   descriptionFrom: '«summary» o «description»: de dónde salen las frases de la descripción (sin la clave, del resumen y si no hay, del primer párrafo de la descripción)',
   features: 'false: las líneas de features no se usan como características',
+  englishPages: 'true: en una página en inglés (su resumen o el primer párrafo de su descripción lo están) se deja fuera todo su texto, también las líneas cortas; quedan el nombre y las normas',
   normSpecs: 'las filas de la tabla cuyo valor es una lista de normas',
   dropSpecs: 'las filas de la tabla que nunca se muestran',
   variantSpecs: 'las filas de la tabla que no se muestran cuando el producto tiene variantes con ese atributo: su nombre, o { name, attribute } cuando el atributo de las variantes se llama de otra forma',
@@ -110,7 +111,7 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
   for (const key of Object.keys(settings)) if (!(key in SETTINGS_KEYS)) say(key, 'clave desconocida; las claves de la configuración están en docs/importar-un-catalogo.md.');
 
   if (!validDate(settings.approvedOn)) say('approvedOn', 'falta o no es una fecha AAAA-MM-DD; escribe el día en que se aprobó la primera importación de la marca.');
-  for (const key of ['titleIsModel', 'noModel', 'features', 'codeAsLabel', 'documentLabelsAsPublished']) {
+  for (const key of ['titleIsModel', 'noModel', 'features', 'englishPages', 'codeAsLabel', 'documentLabelsAsPublished']) {
     if (key in settings && typeof settings[key] !== 'boolean') say(key, 'debe ser true o false.');
   }
   for (const key of ['modelLabels', 'normSpecs', 'dropSpecs', 'specNames', 'dropSpecValuesStartingWith']) {

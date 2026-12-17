@@ -105,3 +105,9 @@ test('el módulo exporta solo settings, reader y pageKey, y las dos últimas son
   assert.match(validateModule({ settings: base, reader: 'fila' }, context).join('\n'), /reader debe ser una función/);
   assert.match(validateModule({}, context).join('\n'), /falta settings/);
 });
+
+test('englishPages se admite como true o false, y otro valor es un error con la clave', () => {
+  assert.deepEqual(errorsOf({ ...base, englishPages: true }), []);
+  assert.deepEqual(errorsOf({ ...base, englishPages: false }), []);
+  assert.match(errorsOf({ ...base, englishPages: 'sí' }).join('\n'), /settings\.englishPages: debe ser true o false/);
+});
