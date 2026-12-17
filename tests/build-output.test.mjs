@@ -726,7 +726,8 @@ const variantLineOf = href => {
 
 test('el mensaje directo de una ficha con una sola variante la nombra; con ninguna o con varias, la línea va vacía', () => {
   const { files } = builds.real;
-  const catalogPage = files.get('catalogo/index.html');
+  // El catálogo va en páginas de 48: con las fichas importadas, la tarjeta de una ficha puede estar en /catalogo/pagina/{n}/.
+  const catalogPage = [...files.keys()].filter(path => /^catalogo\/(?:pagina\/\d+\/)?index\.html$/.test(path)).map(path => files.get(path)).join('\n');
   const counts = { one: 0, other: 0 };
   for (const product of real.approvedProducts) {
     const page = files.get(`productos/${product.id}/index.html`);
