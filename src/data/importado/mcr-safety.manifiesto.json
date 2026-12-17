@@ -1,0 +1,1566 @@
+{
+  "schemaVersion": 1,
+  "brandId": "mcr-safety",
+  "records": [
+    {
+      "id": "mcr-safety-101",
+      "page": "https://www.mcrsafety.com.mx/101",
+      "sha256": "3bdf5331cf974258703cea2133c70a4aa4bf0f46c0fe117963bac966e8133b4d"
+    },
+    {
+      "id": "mcr-safety-101640",
+      "page": "https://www.mcrsafety.com.mx/101640",
+      "sha256": "1635d66759a428ee6ac23067e7bef122b89440fea8b3e4958449a8268c9a0484"
+    },
+    {
+      "id": "mcr-safety-102",
+      "page": "https://www.mcrsafety.com.mx/102",
+      "sha256": "ea495e135780dce0e6143698b4b8f62a607b1d07e386daade4f4019bfeb26592"
+    },
+    {
+      "id": "mcr-safety-103",
+      "page": "https://www.mcrsafety.com.mx/103",
+      "sha256": "bbea17c5c70265767311e5062a7601c230c695adb70d2b89026427c7ae58b2df"
+    },
+    {
+      "id": "mcr-safety-103540",
+      "page": "https://www.mcrsafety.com.mx/103540",
+      "sha256": "7c86fef941a9536ab880c5b1aaab43df7c472d11b7a294963c2a6f1f3a4670f2"
+    },
+    {
+      "id": "mcr-safety-1040",
+      "page": "https://www.mcrsafety.com.mx/1040",
+      "sha256": "3b848c6621128915da7f6c86dbedffbcf610e04702135bff72bcba805fb0e386"
+    },
+    {
+      "id": "mcr-safety-1211j",
+      "page": "https://www.mcrsafety.com.mx/1211j",
+      "sha256": "e61e9f0489724ead21f53e2c49e993153d80220e81fd67c362d55d8f5a10eccb"
+    },
+    {
+      "id": "mcr-safety-181540",
+      "page": "https://www.mcrsafety.com.mx/181540",
+      "sha256": "1fae56645c19011a531af7a0bf97bb22039d4fe70c9a9060435b8809cb0355e0"
+    },
+    {
+      "id": "mcr-safety-181541",
+      "page": "https://www.mcrsafety.com.mx/181541",
+      "sha256": "b5d79758493bbf160b9fc5b274976a35b86010e45b09a3774d05eed102413b55"
+    },
+    {
+      "id": "mcr-safety-181542",
+      "page": "https://www.mcrsafety.com.mx/181542",
+      "sha256": "e9b971f19bc87e9f76dcf68a9e0d650337422e4ec23809c37c86538873380386"
+    },
+    {
+      "id": "mcr-safety-181560",
+      "page": "https://www.mcrsafety.com.mx/181560",
+      "sha256": "a6a9ea650732e99ca750a07f2f3f04cc368b30e4749f6bdafe17e88cdd3a8695"
+    },
+    {
+      "id": "mcr-safety-181640",
+      "page": "https://www.mcrsafety.com.mx/181640",
+      "sha256": "9daf0d5044a23d4691048978f87757eceb80550470e4b9777ea1ff6418dc74b2"
+    },
+    {
+      "id": "mcr-safety-2003",
+      "page": "https://www.mcrsafety.com.mx/2003",
+      "sha256": "055c06f821fd1be6c14fc5311540721746b8d598cf785d85ed634ec7736a4da0"
+    },
+    {
+      "id": "mcr-safety-200c",
+      "page": "https://www.mcrsafety.com.mx/200c",
+      "sha256": "b344f061b801ceb400c4d0a4f0cce40a06230c8982dedd0267b954628c2d4632"
+    },
+    {
+      "id": "mcr-safety-2013r",
+      "page": "https://www.mcrsafety.com.mx/2013r",
+      "sha256": "6a57e8268d356c4d6464778306396de8d46551eb1a9897e820b95801e79976ad"
+    },
+    {
+      "id": "mcr-safety-22",
+      "page": "https://www.mcrsafety.com.mx/22",
+      "sha256": "55f56e09eee2cf30bab597abf45be3a508f2d9a0c88583071e9aad4a93fdd72a"
+    },
+    {
+      "id": "mcr-safety-23",
+      "page": "https://www.mcrsafety.com.mx/23",
+      "sha256": "71e3916c0588165d30f415aca51daf385509fcdedc71e55b9899403c53f8b0ba"
+    },
+    {
+      "id": "mcr-safety-2303",
+      "page": "https://www.mcrsafety.com.mx/2303",
+      "sha256": "cbba3a4b3ee49fa2311b889992d0aca611ffd4afd83f83d872f9be38dc0d84b4"
+    },
+    {
+      "id": "mcr-safety-230c",
+      "page": "https://www.mcrsafety.com.mx/230c",
+      "sha256": "d3fbbda40f5c2463d88d4491bc0b3d4d4e50e80285a17f1811b48b890080c7fb"
+    },
+    {
+      "id": "mcr-safety-24",
+      "page": "https://www.mcrsafety.com.mx/24",
+      "sha256": "950f93d2f67ba189262f52122236241286e6216e53487523f551d2ad479f3a42"
+    },
+    {
+      "id": "mcr-safety-2403",
+      "page": "https://www.mcrsafety.com.mx/2403",
+      "sha256": "d4946140ded6643fbf1edfb75ac6db03f9196be2cf1008c7202c516e36522336"
+    },
+    {
+      "id": "mcr-safety-2403r",
+      "page": "https://www.mcrsafety.com.mx/2403r",
+      "sha256": "6625f1e94cfa018c1e467565ffd27f7c7bcd5a8b8f3b1e44acbe8e12ae1bb090"
+    },
+    {
+      "id": "mcr-safety-240c",
+      "page": "https://www.mcrsafety.com.mx/240c",
+      "sha256": "9a146ebb079c84b5cde580257d2195e3e73c87c96155a25d456b0d1cbe232ebd"
+    },
+    {
+      "id": "mcr-safety-260c",
+      "page": "https://www.mcrsafety.com.mx/260c",
+      "sha256": "dabdc41f199f1fd524cf01421ead76fae27693094bd90ae97a61f5be0a06f667"
+    },
+    {
+      "id": "mcr-safety-3202",
+      "page": "https://www.mcrsafety.com.mx/3202",
+      "sha256": "32984e216e2c2992219ecb56928e143d9a071879858b14428097f6017ecc598b"
+    },
+    {
+      "id": "mcr-safety-3601skhv",
+      "page": "https://www.mcrsafety.com.mx/3601skhv",
+      "sha256": "319e121679de5b2c5419857b5dfe93e9b43a42a82cfa4206323e17a89158559e"
+    },
+    {
+      "id": "mcr-safety-3611",
+      "page": "https://www.mcrsafety.com.mx/3611",
+      "sha256": "3b59c4838867cef8fc8df583ff8d834b56d5f3ad18617432845c21c85c910ea6"
+    },
+    {
+      "id": "mcr-safety-36136kdp",
+      "page": "https://www.mcrsafety.com.mx/36136kdp",
+      "sha256": "13cc81d353fbaeb70ae1fe2f53ba0c5df3f21860bb8741d25a87e064d269fabc"
+    },
+    {
+      "id": "mcr-safety-38423mw",
+      "page": "https://www.mcrsafety.com.mx/38423mw",
+      "sha256": "2043f16222fd84be67261edceadc0fe51329d7448c9a6b80b8c4e64827d792f2"
+    },
+    {
+      "id": "mcr-safety-385r5",
+      "page": "https://www.mcrsafety.com.mx/385r5",
+      "sha256": "9b43c87b1d55d983cf8fe25303f5f328dd16b67edcfc9594bca121a458c1e7e6"
+    },
+    {
+      "id": "mcr-safety-3881",
+      "page": "https://www.mcrsafety.com.mx/3881",
+      "sha256": "8b993d6fb36bfc070c9a038f8af815ec01ba456375c84e92f8f5c243c700a2cd"
+    },
+    {
+      "id": "mcr-safety-3882",
+      "page": "https://www.mcrsafety.com.mx/3882",
+      "sha256": "cbc86e851286d333b7277912e5bc270d26a7bd30a4002bc3b0fd5bf96cba3429"
+    },
+    {
+      "id": "mcr-safety-388bf",
+      "page": "https://www.mcrsafety.com.mx/388bf",
+      "sha256": "4f399fcfc0a17470b765ff41bca5caed1831d83a3c05f661a0f0a9df69c14698"
+    },
+    {
+      "id": "mcr-safety-388jh",
+      "page": "https://www.mcrsafety.com.mx/388jh",
+      "sha256": "6803d2fefda81097a428067128bad86eccc798ed23c4998705960dec884862dc"
+    },
+    {
+      "id": "mcr-safety-39030",
+      "page": "https://www.mcrsafety.com.mx/39030",
+      "sha256": "d46bfc24eacd416539c8c3389fa514193c77f56531cc1a72cef398b987c5fcdc"
+    },
+    {
+      "id": "mcr-safety-39100",
+      "page": "https://www.mcrsafety.com.mx/39100",
+      "sha256": "ba5e43b32e0a95f1a789f8f125b7dcba509f965fa6827db2f1bf407da1e90111"
+    },
+    {
+      "id": "mcr-safety-39120",
+      "page": "https://www.mcrsafety.com.mx/39120",
+      "sha256": "a98807bdba12d83ec4395916606d01de2c9e2bb3b7c79a406eee8ebd1a2a73b4"
+    },
+    {
+      "id": "mcr-safety-39136",
+      "page": "https://www.mcrsafety.com.mx/welding-clothing/39136",
+      "sha256": "0ff85dc8958628005fc99e50badc578a190b121511e37ad1a957089439c29ed3"
+    },
+    {
+      "id": "mcr-safety-39142",
+      "page": "https://www.mcrsafety.com.mx/39142",
+      "sha256": "7f20448b426f34882026e239b662ef0b304543e06eac97704386918fc6eae44e"
+    },
+    {
+      "id": "mcr-safety-39418",
+      "page": "https://www.mcrsafety.com.mx/39418",
+      "sha256": "732d8d7e9e0aafd95471247e176ca541a18e102dc26e9824e2b61a82f6332861"
+    },
+    {
+      "id": "mcr-safety-39423",
+      "page": "https://www.mcrsafety.com.mx/39423",
+      "sha256": "e4c0b21d2aabdbd0a933bcd7465bc8e52293cbb12cd66d31018b5b29b1163c03"
+    },
+    {
+      "id": "mcr-safety-39818",
+      "page": "https://www.mcrsafety.com.mx/39818",
+      "sha256": "d29770ac9cdb4fd004c207da209d8c55911340a4f06153570546a77b47e41a5b"
+    },
+    {
+      "id": "mcr-safety-39836",
+      "page": "https://www.mcrsafety.com.mx/39836",
+      "sha256": "363c3a74387ddcf9ccfdf03fb9373c051c001ed608006d1da41487c55c95e73f"
+    },
+    {
+      "id": "mcr-safety-432016",
+      "page": "https://www.mcrsafety.com.mx/432016",
+      "sha256": "e08942d46723223e4e82a0c5ade8b8601a75d94263690276e0f3aec1ea86f051"
+    },
+    {
+      "id": "mcr-safety-4500",
+      "page": "https://www.mcrsafety.com.mx/4500",
+      "sha256": "10056dc9ce313a82496b843ede848db4d4268b761b0f60510937c46779089e3e"
+    },
+    {
+      "id": "mcr-safety-4501",
+      "page": "https://www.mcrsafety.com.mx/4501",
+      "sha256": "a6934b7ffc6c11bb05e42ec37fd8ad0257ec0a6a79721802bf8270d1f6f711f0"
+    },
+    {
+      "id": "mcr-safety-4600",
+      "page": "https://www.mcrsafety.com.mx/4600",
+      "sha256": "3f9323502a6ab9378ef1a439f722f089814aabd1e8b3ab9ad4eb780652e93a50"
+    },
+    {
+      "id": "mcr-safety-483000",
+      "page": "https://www.mcrsafety.com.mx/483000",
+      "sha256": "e1d2eeabd99baee3b1217c2c0765ddf6dc2c0393467971ad3d0e5b4a64411c67"
+    },
+    {
+      "id": "mcr-safety-4850",
+      "page": "https://www.mcrsafety.com.mx/4850",
+      "sha256": "cc3c7a4ac12d5831ad2b0d58f76a002bf2127aa36281062dbcdaa8b449980094"
+    },
+    {
+      "id": "mcr-safety-494700",
+      "page": "https://www.mcrsafety.com.mx/494700",
+      "sha256": "e458c0288601cc3f2458a070e837e94c6904407331f2e5d64dad03c77800ea75"
+    },
+    {
+      "id": "mcr-safety-5010",
+      "page": "https://www.mcrsafety.com.mx/5010",
+      "sha256": "873f1ca875b7ff7a3988ac22d2442bf591ba28009960d3d57d8bcff6d6daba62"
+    },
+    {
+      "id": "mcr-safety-5015",
+      "page": "https://www.mcrsafety.com.mx/5015",
+      "sha256": "d9c4493f4abcf22a28af88d38d19dfb6ad3d4b397833ff4b50854f4988a1fb2e"
+    },
+    {
+      "id": "mcr-safety-5025",
+      "page": "https://www.mcrsafety.com.mx/5025",
+      "sha256": "66c535fa23df50ea7004ab4ccbca163459ee9ac629a461f3a247496863797004"
+    },
+    {
+      "id": "mcr-safety-5290",
+      "page": "https://www.mcrsafety.com.mx/5290",
+      "sha256": "8f08babdbcf879d3b9cc5c4bda9ae6ae985076c9a086f6b85230ac9628673f79"
+    },
+    {
+      "id": "mcr-safety-5309",
+      "page": "https://www.mcrsafety.com.mx/5309",
+      "sha256": "1ae8fd1b4c92bc41b4bc32332c0060e858760d97fa4b4552d0f5b0a048394b2d"
+    },
+    {
+      "id": "mcr-safety-5319",
+      "page": "https://www.mcrsafety.com.mx/5319",
+      "sha256": "524004874ca9f71e223ad8050b6fc36aa7e8ece98ff5cb1b8127f74b7c323cbf"
+    },
+    {
+      "id": "mcr-safety-5319em",
+      "page": "https://www.mcrsafety.com.mx/5319em",
+      "sha256": "b13fe520d33a08a6a95d8a831397bdb66a3d57c57dfc30f8acea334268c7ce1c"
+    },
+    {
+      "id": "mcr-safety-5350e",
+      "page": "https://www.mcrsafety.com.mx/5350e",
+      "sha256": "180d69117b07442d43e164e10a76d7bfe1938f4811fab4a718729a943cac850a"
+    },
+    {
+      "id": "mcr-safety-6001",
+      "page": "https://www.mcrsafety.com.mx/6001",
+      "sha256": "fdca377a7d2cdf47911b9015d11b0dfbdb01c03f38ba9f35420c028f0b97a326"
+    },
+    {
+      "id": "mcr-safety-6008",
+      "page": "https://www.mcrsafety.com.mx/6008",
+      "sha256": "0dc7f6e88d5ed8f4f2cd7e3ec32d64fe0147df7a3d8cf6bb2a410fbc15894d62"
+    },
+    {
+      "id": "mcr-safety-6011",
+      "page": "https://www.mcrsafety.com.mx/6011",
+      "sha256": "ac5696459e6e59dae6139a10ef752d8d180c116ab78df006cd8783dbffe50376"
+    },
+    {
+      "id": "mcr-safety-6012",
+      "page": "https://www.mcrsafety.com.mx/6012",
+      "sha256": "cb30a6e80b2dbd2df135f01f48f09c2347a1e74d76d269849a5bd273faa41fd2"
+    },
+    {
+      "id": "mcr-safety-6218",
+      "page": "https://www.mcrsafety.com.mx/6218",
+      "sha256": "ba72d93ec84268c5ca77c31d2ea1e5218a5cdf95ae121a976360d1f1469e3770"
+    },
+    {
+      "id": "mcr-safety-6414",
+      "page": "https://www.mcrsafety.com.mx/6414",
+      "sha256": "75d9073d9772ba4773c4e99fbed868d8ff520a6a8ba7cb8182405370cd56e3a1"
+    },
+    {
+      "id": "mcr-safety-6418",
+      "page": "https://www.mcrsafety.com.mx/6418",
+      "sha256": "8969b51fced2d06c835dd21ce51071472671066f2fbefbe05abe4b639a9d3040"
+    },
+    {
+      "id": "mcr-safety-6454s",
+      "page": "https://www.mcrsafety.com.mx/6454s",
+      "sha256": "aa400006d3702efab67d6cbe54dd69f8355da9fdd57a27fcde8518bf74e4d873"
+    },
+    {
+      "id": "mcr-safety-6528s",
+      "page": "https://www.mcrsafety.com.mx/6528s",
+      "sha256": "f0e20d75b2b5cb4ba386c0bd19c7894acbb38ce9524bc7cbc209af8dd400beb7"
+    },
+    {
+      "id": "mcr-safety-6632",
+      "page": "https://www.mcrsafety.com.mx/6632",
+      "sha256": "6a1f8cf21666c5dc12aa20fc342a48ffc29c535f4350a802c3ee7b0fa5fe91d4"
+    },
+    {
+      "id": "mcr-safety-6845",
+      "page": "https://www.mcrsafety.com.mx/6845",
+      "sha256": "2e468e7e85743a0f2f4c7c3922eda0e9c147c255060056f0ccbda4704c2d2961"
+    },
+    {
+      "id": "mcr-safety-6852",
+      "page": "https://www.mcrsafety.com.mx/6852",
+      "sha256": "9e5c08c225510e2a5f9e23bf5818ef12987fbfdffb9c29ff9e462fdc20e0f04d"
+    },
+    {
+      "id": "mcr-safety-6944",
+      "page": "https://www.mcrsafety.com.mx/6944",
+      "sha256": "a12cb88bbcdae3b8f82b747a9dc1856617d926ecbddfd3df14f2ecb031df5505"
+    },
+    {
+      "id": "mcr-safety-6948",
+      "page": "https://www.mcrsafety.com.mx/6948",
+      "sha256": "df6499c1c3f372ba1b9936d2455f5fd2af2d640bb02071a3fe4b57e64fd6c0be"
+    },
+    {
+      "id": "mcr-safety-6950",
+      "page": "https://www.mcrsafety.com.mx/6950",
+      "sha256": "a29341985f52ef439df4eb1c9c71e1fe39b33b38adb6f05d46a0fb99559d0a61"
+    },
+    {
+      "id": "mcr-safety-800bf",
+      "page": "https://www.mcrsafety.com.mx/800bf",
+      "sha256": "63d6efa3093859a84a7681f0d3443eac348c2a02aa24304ff9473ca2f6c97ef5"
+    },
+    {
+      "id": "mcr-safety-800jh",
+      "page": "https://www.mcrsafety.com.mx/800jh",
+      "sha256": "714f5ac6a99fbd8d0a1e7d6a93bb23568bae18d44ea143aa8a46cc43f2a6e486"
+    },
+    {
+      "id": "mcr-safety-800jn",
+      "page": "https://www.mcrsafety.com.mx/800jn",
+      "sha256": "b5f463d10a393805f73fbdfb407cc3669a5305d7d2eb4f029606328b852262a3"
+    },
+    {
+      "id": "mcr-safety-8600c",
+      "page": "https://www.mcrsafety.com.mx/8600c",
+      "sha256": "ebb15f89062555bf9724db9f2012ede57e7a804405ed1e7bb8ba9c4d871d6ad5"
+    },
+    {
+      "id": "mcr-safety-8700",
+      "page": "https://www.mcrsafety.com.mx/8700",
+      "sha256": "645a22337cc8bad8da4c7e3cb4fbf358e3b0d384ede559a0049f413c8499d430"
+    },
+    {
+      "id": "mcr-safety-900",
+      "page": "https://www.mcrsafety.com.mx/900",
+      "sha256": "911a1bfc2c8ae6632d839dcf809ed09da830b4307adf40651c9a5c917c48f22a"
+    },
+    {
+      "id": "mcr-safety-901",
+      "page": "https://www.mcrsafety.com.mx/901",
+      "sha256": "975af860e86a52ea21294a7ee52bf9681df22850a3b026e2fa9aaed1e1577454"
+    },
+    {
+      "id": "mcr-safety-9018",
+      "page": "https://www.mcrsafety.com.mx/9018",
+      "sha256": "2c7399fbb059074add870bc00d8b7f7de1d43642fcc63a2c74914b72e448ea7e"
+    },
+    {
+      "id": "mcr-safety-903",
+      "page": "https://www.mcrsafety.com.mx/903",
+      "sha256": "b6db53564f633821c1dd5be147a89d459f8a4707d1d60e376e29d22c96e7a2be"
+    },
+    {
+      "id": "mcr-safety-9178nf",
+      "page": "https://www.mcrsafety.com.mx/9178nf",
+      "sha256": "997392b37b6694a26aa40ae3ded988baeacf1c59126454b338294e625848abc0"
+    },
+    {
+      "id": "mcr-safety-9178nfo",
+      "page": "https://www.mcrsafety.com.mx/9178nfo",
+      "sha256": "461d988de751c21208b9f9b73447160c42cde9dabe043d23fb00b1f267b8b514"
+    },
+    {
+      "id": "mcr-safety-9218h10",
+      "page": "https://www.mcrsafety.com.mx/9218h10",
+      "sha256": "83698aae833da2613208fec35caa348b6211caf79a5213ad777190ba4dbd2f26"
+    },
+    {
+      "id": "mcr-safety-92718pu",
+      "page": "https://www.mcrsafety.com.mx/92718pu",
+      "sha256": "3cde48c2e3560dabfec480dd52e51d1dd190321faa0fb05e5360990aaacf4bf1"
+    },
+    {
+      "id": "mcr-safety-9273hv",
+      "page": "https://www.mcrsafety.com.mx/9273hv",
+      "sha256": "3c7919661bedc40aaf1aea26fb1c1f7540ad7054506659cb691ff0de3a1f37d7"
+    },
+    {
+      "id": "mcr-safety-92743bp",
+      "page": "https://www.mcrsafety.com.mx/92743bp",
+      "sha256": "5b4d34d9732c4b66f8aafe9cf527e532e4bf38fd4ac3edb455d818cc7536fd6d"
+    },
+    {
+      "id": "mcr-safety-92743lt",
+      "page": "https://www.mcrsafety.com.mx/92743lt",
+      "sha256": "be27aa06476fd32d7422e1b7ae8aaae7db8e3ef8829a8ea935d87c004ff0f41a"
+    },
+    {
+      "id": "mcr-safety-92743pu",
+      "page": "https://www.mcrsafety.com.mx/92743pu",
+      "sha256": "1dfe9653445e5f0c67168e58b5a2f58273b20fcab13e5a7bfaec05f4090cd3cc"
+    },
+    {
+      "id": "mcr-safety-92752nf",
+      "page": "https://www.mcrsafety.com.mx/92752nf",
+      "sha256": "f5f340af29486fbcce1197412bcef375603d34be74842b5eb19c05cafe99cc71"
+    },
+    {
+      "id": "mcr-safety-92754",
+      "page": "https://www.mcrsafety.com.mx/92754",
+      "sha256": "066c70cdb351bc85a887a2457fc6171bb20475f4176e923d7afd9047dc3ef738"
+    },
+    {
+      "id": "mcr-safety-92754bp",
+      "page": "https://www.mcrsafety.com.mx/92754bp",
+      "sha256": "7b0884db6b3bd147f91c7c2a37437714b4bcb67dcdd269a80b6544859e3aa41e"
+    },
+    {
+      "id": "mcr-safety-92755pu",
+      "page": "https://www.mcrsafety.com.mx/92755pu",
+      "sha256": "e4a115118082153951cd188a6bc44163282c16f0cec91b41641eabfe492337fd"
+    },
+    {
+      "id": "mcr-safety-92783",
+      "page": "https://www.mcrsafety.com.mx/92783",
+      "sha256": "749c963bcf78aa2f5cb18637e20e528dc58f30a670290beb598d015dc0527bbd"
+    },
+    {
+      "id": "mcr-safety-92852pu",
+      "page": "https://www.mcrsafety.com.mx/92852pu",
+      "sha256": "7ce23b0ed30da7e5d551f2719f2156c8c915cd7b65bd53b3b2dc618b0f0904f0"
+    },
+    {
+      "id": "mcr-safety-9307",
+      "page": "https://www.mcrsafety.com.mx/9307",
+      "sha256": "5187e5b214328fc10d26c6b720414673378d4c6534e5c480d9a7c623c644e68d"
+    },
+    {
+      "id": "mcr-safety-9318",
+      "page": "https://www.mcrsafety.com.mx/9318",
+      "sha256": "1d1a524e9a8976defd4422d91227f4e946299d766f0ad0f2d9a635811422d3b7"
+    },
+    {
+      "id": "mcr-safety-9318d7mt",
+      "page": "https://www.mcrsafety.com.mx/9318d7mt",
+      "sha256": "e7602cec73923c591ae2c6f567713fa28743b957431255dbd3b0c179c65c5821"
+    },
+    {
+      "id": "mcr-safety-9318d7t",
+      "page": "https://www.mcrsafety.com.mx/9318d7t",
+      "sha256": "89a9ccae3e1e46ceb986719f7c8b444b31b0f7aeea913a2cb1a53ad22d515148"
+    },
+    {
+      "id": "mcr-safety-9318k7",
+      "page": "https://www.mcrsafety.com.mx/9318k7",
+      "sha256": "306fa28b2fefe04028bff7fff2b6f535f51d774df74f464e5bd45ac16afa486e"
+    },
+    {
+      "id": "mcr-safety-9350",
+      "page": "https://www.mcrsafety.com.mx/9350",
+      "sha256": "080dda78e2965826a359cd53e39cfbd96f61108673cb502c47e485ace45a15cd"
+    },
+    {
+      "id": "mcr-safety-935ch",
+      "page": "https://www.mcrsafety.com.mx/935ch",
+      "sha256": "8559d67938b13e4c59e54a7eef95ba2ea91871b780e4b4d134af27d27777de0f"
+    },
+    {
+      "id": "mcr-safety-9362",
+      "page": "https://www.mcrsafety.com.mx/9362",
+      "sha256": "11f658877b7819de2657f09d2ccc484965ec67a5e8614791831765ab07ba1077"
+    },
+    {
+      "id": "mcr-safety-9363",
+      "page": "https://www.mcrsafety.com.mx/9363",
+      "sha256": "5fe26b49173e1fc1f8eda8a4931bcfa0a1cf5a65a4da4af03ca9c9313c238508"
+    },
+    {
+      "id": "mcr-safety-9366",
+      "page": "https://www.mcrsafety.com.mx/9366",
+      "sha256": "4783f73fc10194e9eea09460cb5b9fe5da13a7caeba72b13154c1aacc5b4aa4e"
+    },
+    {
+      "id": "mcr-safety-9370",
+      "page": "https://www.mcrsafety.com.mx/9370",
+      "sha256": "1cc7091bfaa22286d0556da5189faf5d68d3f215963b00c92078a8d47c56904c"
+    },
+    {
+      "id": "mcr-safety-9370-sleeve",
+      "page": "https://www.mcrsafety.com.mx/9370-sleeve",
+      "sha256": "d59d46a28450fe6b85b17f04e5e878235150a11536fd714fa49400ebe7b2a2f0"
+    },
+    {
+      "id": "mcr-safety-9370kf",
+      "page": "https://www.mcrsafety.com.mx/9370kf",
+      "sha256": "f4b11bdda6f7bcbebcf4282d8046d1604e74274d39f1c99f8f8830b2aba11e5e"
+    },
+    {
+      "id": "mcr-safety-9371",
+      "page": "https://www.mcrsafety.com.mx/9371",
+      "sha256": "b1085755a5ea190ab4718c0422b094e6e2a36c0283eb697873dff2d05b2a4492"
+    },
+    {
+      "id": "mcr-safety-9371te",
+      "page": "https://www.mcrsafety.com.mx/9371te",
+      "sha256": "50e32a71919747a6eca4fde022d239e9be51bde813b7dd7c519b37811765910e"
+    },
+    {
+      "id": "mcr-safety-9372",
+      "page": "https://www.mcrsafety.com.mx/9372",
+      "sha256": "cf3d454beb1c1bf24c9ff32348898829d00b62ad3edf43cb02e7282f1e388214"
+    },
+    {
+      "id": "mcr-safety-93724t",
+      "page": "https://www.mcrsafety.com.mx/93724t",
+      "sha256": "6dd68c98174ff579f991f83845985d1ccb2322c64e148568424492708bc9c719"
+    },
+    {
+      "id": "mcr-safety-9374",
+      "page": "https://www.mcrsafety.com.mx/9374",
+      "sha256": "c886b5d6e0007147872e98e1512d3e60c444aecd9d6c574a803db5696c8ceeac"
+    },
+    {
+      "id": "mcr-safety-9374tl",
+      "page": "https://www.mcrsafety.com.mx/9374tl",
+      "sha256": "a066b200bbe6121b137eb859a77072c176abfdaa19e47d0e9f5b3cb8910ca189"
+    },
+    {
+      "id": "mcr-safety-9375",
+      "page": "https://www.mcrsafety.com.mx/9375",
+      "sha256": "d00aa7c07e6cb9d7b1b4e0e8473be27418fc98c7a6cbff8d8806aa23a89022d8"
+    },
+    {
+      "id": "mcr-safety-9378",
+      "page": "https://www.mcrsafety.com.mx/9378",
+      "sha256": "e32333ca42804e34a5e4f368ca46dfcf99dc49eaee2d1b7bd1b0a905c85f0495"
+    },
+    {
+      "id": "mcr-safety-9378e",
+      "page": "https://www.mcrsafety.com.mx/9378e",
+      "sha256": "bbbd8b24e4b7e84293a3077fb1dab6d6082d6cfcb9c3677de5e182790aa82472"
+    },
+    {
+      "id": "mcr-safety-9378kct",
+      "page": "https://www.mcrsafety.com.mx/9378kct",
+      "sha256": "1147d751b4ce780281a450b37b01baabaa086b746bb96aec00827b80b0d55786"
+    },
+    {
+      "id": "mcr-safety-9378kf",
+      "page": "https://www.mcrsafety.com.mx/9378kf",
+      "sha256": "ffc365118dcfb2441576623bc19b8eec1fc8166d957907035144122b666aab8d"
+    },
+    {
+      "id": "mcr-safety-9378kft",
+      "page": "https://www.mcrsafety.com.mx/9378kft",
+      "sha256": "f14968337dae7c8e07c84e7c859d07a4d1a0717e2444995a6ebd6acf0575f33b"
+    },
+    {
+      "id": "mcr-safety-9378t",
+      "page": "https://www.mcrsafety.com.mx/9378t",
+      "sha256": "8e0d47a8ef50b778ebc724e2ab2af28398b7af96d6bd2fefba53a4a5e3218434"
+    },
+    {
+      "id": "mcr-safety-9378te",
+      "page": "https://www.mcrsafety.com.mx/9378te",
+      "sha256": "0a446ba63e342a7aa367fe214093ea63d3513dabd8f666fb56695968850dd2f8"
+    },
+    {
+      "id": "mcr-safety-9378tes",
+      "page": "https://www.mcrsafety.com.mx/9378tes",
+      "sha256": "3ea31307783bafb398722711c1065c83f9ea4d464953ee6ababc973148aad770"
+    },
+    {
+      "id": "mcr-safety-9379",
+      "page": "https://www.mcrsafety.com.mx/9379",
+      "sha256": "0b84384976d840334484299069d32b315fe0c3195ffe9223bbf293718ce2e2e0"
+    },
+    {
+      "id": "mcr-safety-9379bp",
+      "page": "https://www.mcrsafety.com.mx/9379bp",
+      "sha256": "9dd20b3d798e72d59358bce33452a2110f67250584520b645225f30e648f8264"
+    },
+    {
+      "id": "mcr-safety-9379kct",
+      "page": "https://www.mcrsafety.com.mx/9379kct",
+      "sha256": "7afdd27988b400ceff169ec08686c4b645e5311045a671351fb33b2d72e91ebf"
+    },
+    {
+      "id": "mcr-safety-9380",
+      "page": "https://www.mcrsafety.com.mx/9380",
+      "sha256": "619c3687f1b3ee0249f316f0a3af266b345066dc551d51b449dcb81bd13fe99d"
+    },
+    {
+      "id": "mcr-safety-9381",
+      "page": "https://www.mcrsafety.com.mx/9381",
+      "sha256": "6f9956a94b0282c9f1a8470a30ccad2896f7182bdc360e243bff40ef81fb0626"
+    },
+    {
+      "id": "mcr-safety-93840",
+      "page": "https://www.mcrsafety.com.mx/93840",
+      "sha256": "73c108439dd7795adfb0f4a2b6f75d96bb6003e5a5c7951b0509096c7debce1a"
+    },
+    {
+      "id": "mcr-safety-93860",
+      "page": "https://www.mcrsafety.com.mx/93860",
+      "sha256": "00b3de59a9c3389fc57fd0cd46dc3651e27f66da38a7ddac3dab25136980c167"
+    },
+    {
+      "id": "mcr-safety-93861",
+      "page": "https://www.mcrsafety.com.mx/93861",
+      "sha256": "dbd16bd061aa4a84c8bdbbf6bb88e309faec3d535082a04c79a2a26ce87d6a69"
+    },
+    {
+      "id": "mcr-safety-93867",
+      "page": "https://www.mcrsafety.com.mx/93867",
+      "sha256": "6edf00255d86f075dcb3602b8ff9fae70b5726aa4317c14ce0d5dd3bd33da64f"
+    },
+    {
+      "id": "mcr-safety-9400km",
+      "page": "https://www.mcrsafety.com.mx/9400km",
+      "sha256": "b2d2b338943cf8c1c7a72e579228499d736250e4d6b32bd1fa877c2f2622bc58"
+    },
+    {
+      "id": "mcr-safety-9460k",
+      "page": "https://www.mcrsafety.com.mx/9460k",
+      "sha256": "cf71b2547cb0086f80c935ac7bfe77a6436c0fb596a53a1ab18cbb7965a0bb04"
+    },
+    {
+      "id": "mcr-safety-9462k",
+      "page": "https://www.mcrsafety.com.mx/9462k",
+      "sha256": "44630c2fd6fb48f3317fa301ed64234041db8077bf6c2a1e92793884e0ddbc7d"
+    },
+    {
+      "id": "mcr-safety-9475m",
+      "page": "https://www.mcrsafety.com.mx/9475m",
+      "sha256": "390b54d7e8c57a3cbd06452d0294d5e37f86c97c1febad5a4bf612cad9d93b66"
+    },
+    {
+      "id": "mcr-safety-9500",
+      "page": "https://www.mcrsafety.com.mx/9500",
+      "sha256": "e2580e73c40783531c9c6d477ca9501972c28aaef37f97926b32aa98f2e6dac3"
+    },
+    {
+      "id": "mcr-safety-9500b",
+      "page": "https://www.mcrsafety.com.mx/9500b",
+      "sha256": "f18e75d2379adf0f1d53022716f7f20e75dc64c967c1ad113f81152dc3eddc90"
+    },
+    {
+      "id": "mcr-safety-9506",
+      "page": "https://www.mcrsafety.com.mx/9506",
+      "sha256": "3d93fcc232bffb9b72888c057e0453685c08640d4f64d95a13b7e4c586f1ccaf"
+    },
+    {
+      "id": "mcr-safety-9507",
+      "page": "https://www.mcrsafety.com.mx/9507",
+      "sha256": "a25398763657818cb42e713798acf7ee6e679bb790b9b36a297a9ee0c140f139"
+    },
+    {
+      "id": "mcr-safety-9507mh",
+      "page": "https://www.mcrsafety.com.mx/9507mh",
+      "sha256": "f955b31ce21b9ce00605e6443a891ec1276ce58c178568563f34ba3939799119"
+    },
+    {
+      "id": "mcr-safety-9510m",
+      "page": "https://www.mcrsafety.com.mx/9510m",
+      "sha256": "c0288eed8d750630f9d491d534fed914ed548ae840089f87a7ab41bd6df5613a"
+    },
+    {
+      "id": "mcr-safety-9620",
+      "page": "https://www.mcrsafety.com.mx/9620",
+      "sha256": "4aa26fb7c671bafbd8c31fdae790de149a7856f1decf4b64e60fe0419e65ecfd"
+    },
+    {
+      "id": "mcr-safety-9635",
+      "page": "https://www.mcrsafety.com.mx/9635",
+      "sha256": "83585ad29ccafb5d35ad4554af7293e65981b0027713dfe76f8fbba39fa70987"
+    },
+    {
+      "id": "mcr-safety-9636",
+      "page": "https://www.mcrsafety.com.mx/9636",
+      "sha256": "991c6b52fd8cb46be493e7a915297a5fad5ddf928727a90cd1b2cfefb7d721ff"
+    },
+    {
+      "id": "mcr-safety-9637",
+      "page": "https://www.mcrsafety.com.mx/9637",
+      "sha256": "27f46657fdfcd12020bd171724a877facecc290a0ca21e023b51829b50c86fdf"
+    },
+    {
+      "id": "mcr-safety-9638",
+      "page": "https://www.mcrsafety.com.mx/9638",
+      "sha256": "6a6e556986523abe7f44bf9dfbfab411d6fba2feffeeffc60f42e25b79bd5720"
+    },
+    {
+      "id": "mcr-safety-9642",
+      "page": "https://www.mcrsafety.com.mx/9642",
+      "sha256": "55e30f096b092caf95bb240eaa7b6d3403f0f1cb1d363d4e2b8398410e820b46"
+    },
+    {
+      "id": "mcr-safety-9650",
+      "page": "https://www.mcrsafety.com.mx/9650",
+      "sha256": "c060eb65a08fc03b1676f079ce0a9324c0177811d786d0b6c4a13ae0f914b6f7"
+    },
+    {
+      "id": "mcr-safety-9660",
+      "page": "https://www.mcrsafety.com.mx/9660",
+      "sha256": "c2951153e92aa78e07bfc2fe4951f2ef41915da7b759af0d25d35615ff0f468a"
+    },
+    {
+      "id": "mcr-safety-9665",
+      "page": "https://www.mcrsafety.com.mx/9665",
+      "sha256": "80bb5cf9c356ea7a9c3d342a4692452f28de65a6956f8205c0ad4f1946791701"
+    },
+    {
+      "id": "mcr-safety-96655",
+      "page": "https://www.mcrsafety.com.mx/96655",
+      "sha256": "30eab78da5f973a2ff5cb835f844b85ee951f3cf873ecc96c9de07c7d865a5ed"
+    },
+    {
+      "id": "mcr-safety-96655f",
+      "page": "https://www.mcrsafety.com.mx/96655f",
+      "sha256": "51bc130d947abab04bddddd36f347558fc182607f1c2f6ca20eb1314aab7f674"
+    },
+    {
+      "id": "mcr-safety-9666",
+      "page": "https://www.mcrsafety.com.mx/9666",
+      "sha256": "f0ba0d93f357b406b20c91b09b757144bfb708938ae28061dc9a259340e7ebef"
+    },
+    {
+      "id": "mcr-safety-96669",
+      "page": "https://www.mcrsafety.com.mx/96669",
+      "sha256": "15ebbb0b501bad08e64d0b439ccb6e326f20ba47082d9cf103ec8e8629664dfb"
+    },
+    {
+      "id": "mcr-safety-9667",
+      "page": "https://www.mcrsafety.com.mx/9667",
+      "sha256": "49fff108b74a6aab9ab1393c80dbb834b0ac395336a6e3dfa48484ed50e4efdb"
+    },
+    {
+      "id": "mcr-safety-9669",
+      "page": "https://www.mcrsafety.com.mx/9669",
+      "sha256": "817176540a0b8cae70b75e179f8c3c8b98d9ebc1b6c20832745e84e2d10f86ac"
+    },
+    {
+      "id": "mcr-safety-96699",
+      "page": "https://www.mcrsafety.com.mx/96699",
+      "sha256": "ee779bd889ad0931808695238bfb728211694b16f71357d8d74f6a5844cc8242"
+    },
+    {
+      "id": "mcr-safety-96715",
+      "page": "https://www.mcrsafety.com.mx/96715",
+      "sha256": "8a1786ac985055295be401811faee9a67e282136edd26c738f888ff3ccf8072f"
+    },
+    {
+      "id": "mcr-safety-9672",
+      "page": "https://www.mcrsafety.com.mx/9672",
+      "sha256": "ac86aca675f386a86939166cf35fe6e4d1fb1de6b733c7e0dc8bfcfa64ab0a16"
+    },
+    {
+      "id": "mcr-safety-9672dt5pu",
+      "page": "https://www.mcrsafety.com.mx/9672dt5pu",
+      "sha256": "02613f7413df2e3eac98702f825e97755052e9dfd12caf26aaa23119ad354150"
+    },
+    {
+      "id": "mcr-safety-9673",
+      "page": "https://www.mcrsafety.com.mx/9673",
+      "sha256": "6cceee19ebbd1f3cf88367cebddbaf549df92c8644aa6c022acdcc538e15fd45"
+    },
+    {
+      "id": "mcr-safety-967315",
+      "page": "https://www.mcrsafety.com.mx/general-purpose-coated/967315",
+      "sha256": "03d52ce88d335cccba589b3f2d01c11ae80e80e7b74baaff4f9f5c1f2600ebb4"
+    },
+    {
+      "id": "mcr-safety-96731hv",
+      "page": "https://www.mcrsafety.com.mx/96731hv",
+      "sha256": "8144d99982d64af7d99ac8694ba15a8b362596490c5c86ddb0f8b69738ccd719"
+    },
+    {
+      "id": "mcr-safety-9673sf",
+      "page": "https://www.mcrsafety.com.mx/9673sf",
+      "sha256": "2c3e10c0593524baf6970a5ff3fbea85edaf980415be7bda8dad7a54fe87d90a"
+    },
+    {
+      "id": "mcr-safety-96781",
+      "page": "https://www.mcrsafety.com.mx/96781",
+      "sha256": "d7dc73e199de47a7eea20fb9d44bf7b1ce07d77a9ad7549c05c9b7aba183ea66"
+    },
+    {
+      "id": "mcr-safety-96782",
+      "page": "https://www.mcrsafety.com.mx/96782",
+      "sha256": "d7dcb14d333bfbd5f2b0600f87807105631f24b5093c607c55030c854ff9404c"
+    },
+    {
+      "id": "mcr-safety-96785l",
+      "page": "https://www.mcrsafety.com.mx/96785",
+      "sha256": "9f30cd8b20cac37d373ac641b83e74b21a84604e980e0e6d9b1f4d7f3a0054e7"
+    },
+    {
+      "id": "mcr-safety-9679",
+      "page": "https://www.mcrsafety.com.mx/9679",
+      "sha256": "d764e05ad1dfdcd8b93dcd92a088898acb582795e95bfc38ffcad54d4f354232"
+    },
+    {
+      "id": "mcr-safety-96799",
+      "page": "https://www.mcrsafety.com.mx/96799",
+      "sha256": "243b71345e27e4e6373f1026da5d73c092db88bc7103c68f35394dd3a5c9906b"
+    },
+    {
+      "id": "mcr-safety-96799b",
+      "page": "https://www.mcrsafety.com.mx/96799b",
+      "sha256": "1e596e1c9182aa29361e09b9424c68798149d4c34b2d6c2f7877aa8e1333a35f"
+    },
+    {
+      "id": "mcr-safety-9680",
+      "page": "https://www.mcrsafety.com.mx/9680",
+      "sha256": "6c41a089d90545029a76efd6483474dd6181d3677551926d66f8f27a477221e3"
+    },
+    {
+      "id": "mcr-safety-9683",
+      "page": "https://www.mcrsafety.com.mx/9683",
+      "sha256": "201424756341daa578f600fc6f8434e72610056daf58b454a0fe3950a8c6de34"
+    },
+    {
+      "id": "mcr-safety-9683fc",
+      "page": "https://www.mcrsafety.com.mx/9683fc",
+      "sha256": "29de09d82a0507e1913f12d306ef4bfe875f68f1454607a64eedeb3747cfc6a4"
+    },
+    {
+      "id": "mcr-safety-9687",
+      "page": "https://www.mcrsafety.com.mx/9687",
+      "sha256": "e3b626062b7c3e96bf4e501cafef0af7395948bb5836f1392c2362c6491fe884"
+    },
+    {
+      "id": "mcr-safety-9688",
+      "page": "https://www.mcrsafety.com.mx/9688",
+      "sha256": "92cf79196ed6b9bdb52ac38cf48e82e0ac93d89f23b9b9d47d8fd83f3dc66f43"
+    },
+    {
+      "id": "mcr-safety-9690",
+      "page": "https://www.mcrsafety.com.mx/9690",
+      "sha256": "4298fd37ee68796a01dd3dea44c40bf4a8b4b1c100c3004473a76037f6623128"
+    },
+    {
+      "id": "mcr-safety-9696",
+      "page": "https://www.mcrsafety.com.mx/9696",
+      "sha256": "6dcc2bc4a37630ec6bd57c0d0bd433fe9e4e9c36b9b908b3adc5ea7a9d2874cd"
+    },
+    {
+      "id": "mcr-safety-9699",
+      "page": "https://www.mcrsafety.com.mx/9699",
+      "sha256": "9bb55b72cc54449208ab515bb434b31e855130a310212b1694dc135b5e012f23"
+    },
+    {
+      "id": "mcr-safety-9740",
+      "page": "https://www.mcrsafety.com.mx/9740",
+      "sha256": "a4547d8e2457d89756813592bf30389436bc122e0edcd669cf79fb97188b0bf5"
+    },
+    {
+      "id": "mcr-safety-9751",
+      "page": "https://www.mcrsafety.com.mx/9751",
+      "sha256": "973ace304401dedb41f635ccb3824a287d06b5e0b6bf1f8933e1d54303596349"
+    },
+    {
+      "id": "mcr-safety-9761",
+      "page": "https://www.mcrsafety.com.mx/9761",
+      "sha256": "1c9389816af254b3053c7841521a3462481e7af3e7ae6fd1ab2bf6613af8303c"
+    },
+    {
+      "id": "mcr-safety-9781",
+      "page": "https://www.mcrsafety.com.mx/9781",
+      "sha256": "a5efb7a500c0c3cd880c28e643ed5f571ce1766c5e6bcaa9cf44bad8d3e89ddc"
+    },
+    {
+      "id": "mcr-safety-9818nf",
+      "page": "https://www.mcrsafety.com.mx/9818nf",
+      "sha256": "ce405eb0cfd675ae54d836df4ba57fbbe2ff7db7736ffc238aab99f02860be32"
+    },
+    {
+      "id": "mcr-safety-b100",
+      "page": "https://www.mcrsafety.com.mx/b100",
+      "sha256": "540279193719cbe38ef6e602fc5d1902d289c4710d7b4763fff33ef5b2130d07"
+    },
+    {
+      "id": "mcr-safety-bd1",
+      "page": "https://www.mcrsafety.com.mx/bd1",
+      "sha256": "723ecdce19df6f8ab0cda1f9ee0511f15db85162bdd06a7cfe2d698bce5cfdac"
+    },
+    {
+      "id": "mcr-safety-bj238pw",
+      "page": "https://www.mcrsafety.com.mx/bj238pw",
+      "sha256": "37ccf0dc48cc4c0974ddd315012fdf495cc823bd50f0345239c15ddec8c3cdc3"
+    },
+    {
+      "id": "mcr-safety-bk1",
+      "page": "https://www.mcrsafety.com.mx/bk1",
+      "sha256": "6fe1468423038579b69b7784b3b7cf7abba818d18497073b170359a6161cf4df"
+    },
+    {
+      "id": "mcr-safety-bk2",
+      "page": "https://www.mcrsafety.com.mx/bk2",
+      "sha256": "33e7332c96f0176d3a309660d8c126ffabd73740114eb9a25806e5381ad56f1a"
+    },
+    {
+      "id": "mcr-safety-bk3",
+      "page": "https://www.mcrsafety.com.mx/bk3",
+      "sha256": "3337929724550e5a81ff0348d1cbfd4f0bd3ba1242f819b139d9539587e053ca"
+    },
+    {
+      "id": "mcr-safety-ccmn",
+      "page": "https://www.mcrsafety.com.mx/ccmn",
+      "sha256": "208998fd746203da2ac8b3df17da6723d4c61853b1cbb8be308e32acc174104d"
+    },
+    {
+      "id": "mcr-safety-cl1",
+      "page": "https://www.mcrsafety.com.mx/cl1",
+      "sha256": "2c6d39c7f5c137c860c07d9ae0ee97dd7fcaf6d256642883ee605e973f03a594"
+    },
+    {
+      "id": "mcr-safety-cl4",
+      "page": "https://www.mcrsafety.com.mx/cl4",
+      "sha256": "f5e35ad60d0fd1d07aeb7cab6b7ebe0745d3fe95b4a94405e7c13a7888d4d548"
+    },
+    {
+      "id": "mcr-safety-cl5",
+      "page": "https://www.mcrsafety.com.mx/cl5",
+      "sha256": "4039b5d36ad992ff4a2762716402db2abfd841cec806af8f2d934edad21af410"
+    },
+    {
+      "id": "mcr-safety-ex3",
+      "page": "https://www.mcrsafety.com.mx/ex3",
+      "sha256": "91a920beaf5fadaefaa63d88b2e7785f6d46e36ea18b6baec49e595ec7603286"
+    },
+    {
+      "id": "mcr-safety-ex4",
+      "page": "https://www.mcrsafety.com.mx/ex4",
+      "sha256": "56e03da2a1db63b54cf1ac83624c4e338a7150e37b6adac3f1a88e3ea6cf9f14"
+    },
+    {
+      "id": "mcr-safety-ex5",
+      "page": "https://www.mcrsafety.com.mx/ex5",
+      "sha256": "9770f2c86ba9b6798f707ec65dd6cc408eef155f831dda3ba9b66449b5abac85"
+    },
+    {
+      "id": "mcr-safety-ex5nf",
+      "page": "https://www.mcrsafety.com.mx/ex5nf",
+      "sha256": "f3e3927dfd3632ce62682ba42af136f98ab01a176541a0256a0780bf6be081cd"
+    },
+    {
+      "id": "mcr-safety-ex5nff",
+      "page": "https://www.mcrsafety.com.mx/ex5nff",
+      "sha256": "4349eb748a4edf2ca5bb5ac613a3b4a3a377210acbf109f7d290add1fa5adfae"
+    },
+    {
+      "id": "mcr-safety-hb3",
+      "page": "https://www.mcrsafety.com.mx/hb3",
+      "sha256": "21d5fd9636c3299f888b9c89fae2cddf33c703f804bc79b180bba3584917c2a0"
+    },
+    {
+      "id": "mcr-safety-hb4",
+      "page": "https://www.mcrsafety.com.mx/hb4",
+      "sha256": "de446f077b8fe042c60b8efe9125879262e39f976f58a78332c1eb02e9fb851a"
+    },
+    {
+      "id": "mcr-safety-hk4",
+      "page": "https://www.mcrsafety.com.mx/hk4",
+      "sha256": "c30eb61ce4143749efa4bf2f108a95f8b798b513857b7313667aa08d25b836e1"
+    },
+    {
+      "id": "mcr-safety-ig7",
+      "page": "https://www.mcrsafety.com.mx/ig7",
+      "sha256": "20cf1863077b823110e9115b2d33d198dc1e76c7cd047a82e0efa8b73ee4ea1a"
+    },
+    {
+      "id": "mcr-safety-kd1",
+      "page": "https://www.mcrsafety.com.mx/kd1",
+      "sha256": "aacbb627e1cf9d60170261fed0d2699af7ec47f5f7dd219db62504890c737cc7"
+    },
+    {
+      "id": "mcr-safety-kd3",
+      "page": "https://www.mcrsafety.com.mx/kd3",
+      "sha256": "be717b0981b64ea11ce689efbd8798be3889f92156be3728f8993757ce172067"
+    },
+    {
+      "id": "mcr-safety-kw18",
+      "page": "https://www.mcrsafety.com.mx/sxkw18",
+      "sha256": "d8d03a689afa511a7ce870a5d9cfe14c2f880baeb773e79dd71282058e8feef2"
+    },
+    {
+      "id": "mcr-safety-lcs1",
+      "page": "https://www.mcrsafety.com.mx/lcs1",
+      "sha256": "99a6f2e08bb8b3c7830cab56da1a95742cfcdbdaf1bf9663b31f7c0bdbcd484e"
+    },
+    {
+      "id": "mcr-safety-lcs2",
+      "page": "https://www.mcrsafety.com.mx/lcs2",
+      "sha256": "0bcfb05ff059fe63d8f9fef2054ebd29937e8294c4690c54780204e324770b78"
+    },
+    {
+      "id": "mcr-safety-lct",
+      "page": "https://www.mcrsafety.com.mx/lct",
+      "sha256": "58953c45e72a325e5bbcb1d5afb8c2b56edb2f43c669e3103980f49247ec0543"
+    },
+    {
+      "id": "mcr-safety-lw2",
+      "page": "https://www.mcrsafety.com.mx/lw2",
+      "sha256": "1b683494bfdc0fc2b143a8880090dd698cb21a960ed7cbf4d7f0e5b18f414409"
+    },
+    {
+      "id": "mcr-safety-lw3",
+      "page": "https://www.mcrsafety.com.mx/lw3",
+      "sha256": "3f61e13176a45b936d6cd3eef4ce61b1ac22b0243fce95f3c688c32d9df4135f"
+    },
+    {
+      "id": "mcr-safety-mg9648",
+      "page": "https://www.mcrsafety.com.mx/mg9648",
+      "sha256": "e9609808106e5dc4650cef67039d0d1881887fe57dcb5ab6d5f5077677ccd3b0"
+    },
+    {
+      "id": "mcr-safety-mg9694",
+      "page": "https://www.mcrsafety.com.mx/mg9694",
+      "sha256": "2dd417c8fd82e1b8d38c97e45fe35aab8a761c4b86e3e1c58127a93624aa7168"
+    },
+    {
+      "id": "mcr-safety-mg9796",
+      "page": "https://www.mcrsafety.com.mx/mg9796",
+      "sha256": "ca12fadd1fabfda6ece2fbb88eec21069e25905cbf04d745e37cadd92c9d49fc"
+    },
+    {
+      "id": "mcr-safety-mp1",
+      "page": "https://www.mcrsafety.com.mx/mp1",
+      "sha256": "4176ab53a83329ca5b6ad2fea3cdc38bd78bcbd0f36ab94b4a757d4983be52d6"
+    },
+    {
+      "id": "mcr-safety-mu3624k",
+      "page": "https://www.mcrsafety.com.mx/mu3624k",
+      "sha256": "77a2b5db102332db42b9c4e7ea3a706fb6896bfa715b5acf2e336c096005f644"
+    },
+    {
+      "id": "mcr-safety-n9674",
+      "page": "https://www.mcrsafety.com.mx/n9674",
+      "sha256": "ea5d5ff3ebcfec5889b48643c1acfe9567e044b3c7ff072cd6aa27a8cc931cdc"
+    },
+    {
+      "id": "mcr-safety-n9676g",
+      "page": "https://www.mcrsafety.com.mx/n9676g",
+      "sha256": "18681cfa156e90d5da6fa638f6a58d119bf702c19eeaa1ed9534f42747309d41"
+    },
+    {
+      "id": "mcr-safety-n9677",
+      "page": "https://www.mcrsafety.com.mx/n9677",
+      "sha256": "f668cd861f9a0aaa12ff7703890667ef8de91d4f1633a066eb41c770d5b701e4"
+    },
+    {
+      "id": "mcr-safety-n96780",
+      "page": "https://www.mcrsafety.com.mx/n96780",
+      "sha256": "1da6474d398ea86bbf6694a362c893c832eaaecadf7a83c272c120803cbb3f03"
+    },
+    {
+      "id": "mcr-safety-n96785",
+      "page": "https://www.mcrsafety.com.mx/n96785",
+      "sha256": "8bd19f697d6a45fba7561eca225105f8fe681964b9e8a587936d7fe88682658e"
+    },
+    {
+      "id": "mcr-safety-n9690",
+      "page": "https://www.mcrsafety.com.mx/n9690",
+      "sha256": "1bb5f8057a1f83400abdbae50adda2f0bb62d76465641227d76fe25a8c64b760"
+    },
+    {
+      "id": "mcr-safety-n9690fc",
+      "page": "https://www.mcrsafety.com.mx/n9690fc",
+      "sha256": "ca60cab77a5fcce1c08b486b5fe01c66f4890bbfc678e6f89ee62663c9054464"
+    },
+    {
+      "id": "mcr-safety-n9690tc",
+      "page": "https://www.mcrsafety.com.mx/n9690tc",
+      "sha256": "5d9b4425a3705d49ce9e8536343095f1c02311a0967c357c7194147bcfa358a1"
+    },
+    {
+      "id": "mcr-safety-n9696",
+      "page": "https://www.mcrsafety.com.mx/n9696",
+      "sha256": "1db8e46ef407b27761bd96f6b81a339198ad7596f78bce350fd03648c20b4e3e"
+    },
+    {
+      "id": "mcr-safety-n9699",
+      "page": "https://www.mcrsafety.com.mx/n9699",
+      "sha256": "fb3eaf870bae1ef0de83c40da1a57989ad7600113a1920e7b5dd875a79a1e9fc"
+    },
+    {
+      "id": "mcr-safety-o40",
+      "page": "https://www.mcrsafety.com.mx/o40",
+      "sha256": "d8a6cee713494b6dc7036b2e840ba99bf1ef94acb3586455c343c3cfeb747399"
+    },
+    {
+      "id": "mcr-safety-og1",
+      "page": "https://www.mcrsafety.com.mx/og1",
+      "sha256": "38378067b2576b93fcef45ff187bf6857d804d9e051301ee631f82d908dc52aa"
+    },
+    {
+      "id": "mcr-safety-p2d",
+      "page": "https://www.mcrsafety.com.mx/p2d",
+      "sha256": "85488a98c9e01f8cfa02b8e618477143c3095d958d52f222205aff8024995c3e"
+    },
+    {
+      "id": "mcr-safety-pd2903",
+      "page": "https://www.mcrsafety.com.mx/pd2903",
+      "sha256": "d4b9b86af9486706241d3540f9d5ada6ea93d233ed9886d1a6ddb8fa1f17ac9c"
+    },
+    {
+      "id": "mcr-safety-pd3430",
+      "page": "https://www.mcrsafety.com.mx/pd3430",
+      "sha256": "0ca7056919828844c18dc02ce202f125c18b3cb84ddeeabee7c41708f8283263"
+    },
+    {
+      "id": "mcr-safety-pd4903",
+      "page": "https://www.mcrsafety.com.mx/pd4903",
+      "sha256": "f7274a48a1e77824ca8f4b73f9fe337d19fc354b1dbc8ab018b1b1a64e6575d4"
+    },
+    {
+      "id": "mcr-safety-pd5931",
+      "page": "https://www.mcrsafety.com.mx/pd5931",
+      "sha256": "2d35c7c4d65ca72afd72cf9408b0a4b74e1f7573ab228ef6075fc66dbd4f3275"
+    },
+    {
+      "id": "mcr-safety-pn1",
+      "page": "https://www.mcrsafety.com.mx/pn1",
+      "sha256": "28cf208a53429e7b6306ad77110ee18b01028a5d4dd3d3c8ecb2b7ba9e82135e"
+    },
+    {
+      "id": "mcr-safety-rp1",
+      "page": "https://www.mcrsafety.com.mx/rp1",
+      "sha256": "67f8de4fdd831457c8f170ad3a3ff0f0a7c814a7f3078d6ea8a72f2ad75b9eca"
+    },
+    {
+      "id": "mcr-safety-rp3",
+      "page": "https://www.mcrsafety.com.mx/rp3",
+      "sha256": "09134f401b296453a9b82ceae424bc7685e00956e0ba170d01cbf6d37dbf944c"
+    },
+    {
+      "id": "mcr-safety-rt1",
+      "page": "https://www.mcrsafety.com.mx/rt1",
+      "sha256": "b5f6237dcf11b1af566d735c6a5769690b371fb4f512bda6341cea37025baadb"
+    },
+    {
+      "id": "mcr-safety-sbc1012",
+      "page": "https://www.mcrsafety.com.mx/sbc1012",
+      "sha256": "9fb3f73b88ac22e466534fe7465e182bb7e9807a3e61fefc5f61f665c981de2d"
+    },
+    {
+      "id": "mcr-safety-sbs1002",
+      "page": "https://www.mcrsafety.com.mx/sbs1002",
+      "sha256": "d48e6a2026a0362be75c075f929898803f296f8df6fe93124957e3cf80f56cc7"
+    },
+    {
+      "id": "mcr-safety-sr1",
+      "page": "https://www.mcrsafety.com.mx/sr1",
+      "sha256": "abbaca3d160bc2eff67545f180b62479cc59cbc9e0d29fe95f95d6a0532680e9"
+    },
+    {
+      "id": "mcr-safety-sr2",
+      "page": "https://www.mcrsafety.com.mx/sr2",
+      "sha256": "8f31afb81e6574fb9e93609a783555b28f1eb4ad240635c3bb1eb6b95dc352b6"
+    },
+    {
+      "id": "mcr-safety-ss1",
+      "page": "https://www.mcrsafety.com.mx/ss1",
+      "sha256": "05cc476e3e08a6e6ad898ed1ac513cb0f95620e86d526581276d16f8272a435d"
+    },
+    {
+      "id": "mcr-safety-st1",
+      "page": "https://www.mcrsafety.com.mx/st1",
+      "sha256": "c34e88177e3c6db9148f6701bdf96001d7644786d842259ced9a14483c7b1532"
+    },
+    {
+      "id": "mcr-safety-survcl2l",
+      "page": "https://www.mcrsafety.com.mx/survcl2l",
+      "sha256": "4bb00dd9a4285a1b902ee8a1228bc387d8a45cd25d36126c29a71ffaca5eaf1d"
+    },
+    {
+      "id": "mcr-safety-survcl2o",
+      "page": "https://www.mcrsafety.com.mx/survcl2o",
+      "sha256": "148a4b7e10d10a25f176acf815289929e6ddc6812908b5b54b33d9b50005440f"
+    },
+    {
+      "id": "mcr-safety-sx101hlh",
+      "page": "https://www.mcrsafety.com.mx/sx101hl",
+      "sha256": "55d3574e0b0ac693fe3faa7f6af0b3f039d969be69b13f4cd8e1c57e446e9950"
+    },
+    {
+      "id": "mcr-safety-sx101hlvf",
+      "page": "https://www.mcrsafety.com.mx/sx101hlvf",
+      "sha256": "3e9cf0e28ef0fb0404dc62b5b4c1ef36e328a337329294c65a2e0cb05880ef28"
+    },
+    {
+      "id": "mcr-safety-sx104",
+      "page": "https://www.mcrsafety.com.mx/104",
+      "sha256": "dc9b0ac3e6c141ccde0dbca66fd5b6b3fe62ba7d1a092f4cdeebedf08883e00e"
+    },
+    {
+      "id": "mcr-safety-sx190ld2",
+      "page": "https://www.mcrsafety.com.mx/sx190ld2",
+      "sha256": "0b09b26ec1eceee92664e316111fb12ceb12149ee0704ecc92f8897eea051086"
+    },
+    {
+      "id": "mcr-safety-sx190ln",
+      "page": "https://www.mcrsafety.com.mx/sx190ln",
+      "sha256": "40191e43786f04fe32e5d4d1459f35b990400d37896f9990af7e8cd280356993"
+    },
+    {
+      "id": "mcr-safety-sx200lh",
+      "page": "https://www.mcrsafety.com.mx/sx200lh",
+      "sha256": "07665d794bb29d755998b0ea5db8e25ccb66369883a26af3ba5aca181fa2fcd1"
+    },
+    {
+      "id": "mcr-safety-sx200lnx",
+      "page": "https://www.mcrsafety.com.mx/sx200lnx",
+      "sha256": "6bfdb0b276cf6ec433862c8d312aa72934d4a82e1642d3456dd2f1b7f480d5ff"
+    },
+    {
+      "id": "mcr-safety-sx39030sl",
+      "page": "https://www.mcrsafety.com.mx/sx39030sl",
+      "sha256": "9c0678f036fb34e04a22644aee6ed0e70ba525166798a1c908269e5d70bc60e2"
+    },
+    {
+      "id": "mcr-safety-sx39264",
+      "page": "https://www.mcrsafety.com.mx/sx39264",
+      "sha256": "ea625254399a0ac4dc0555a481450bf7c434d1181aef23984171d890be7164b8"
+    },
+    {
+      "id": "mcr-safety-sx39818",
+      "page": "https://www.mcrsafety.com.mx/sx39818",
+      "sha256": "f8737dde700f49e56b718ee617da20f948c31752751623eb1e3aeaf6d8670d46"
+    },
+    {
+      "id": "mcr-safety-sx39900",
+      "page": "https://www.mcrsafety.com.mx/sx39900",
+      "sha256": "d8efec7ca7ae0a5da7418fc833c565dd27aa2de47d5e5d64cd2b38f1f1eef7a5"
+    },
+    {
+      "id": "mcr-safety-sx9212",
+      "page": "https://www.mcrsafety.com.mx/sx9212",
+      "sha256": "83e8cbe308da753d10c265f8287823459feb459585858293bc61743c91e73c9c"
+    },
+    {
+      "id": "mcr-safety-sx9218",
+      "page": "https://www.mcrsafety.com.mx/sx9218",
+      "sha256": "b39a14d931d6b4c1bd3fdcf31fb77bbbfa0d8c7aa8bcee9c140ec2a2501fc34a"
+    },
+    {
+      "id": "mcr-safety-sx9222",
+      "page": "https://www.mcrsafety.com.mx/sx9222",
+      "sha256": "26ccba0a233c5ab1ff8a0ab1a031f35ede7b226a62a2976de8f2f59a0dacbf0d"
+    },
+    {
+      "id": "mcr-safety-sx9318k7v",
+      "page": "https://www.mcrsafety.com.mx/sx9318k7v",
+      "sha256": "677bced903e6f08df0fff0cf1d4a86cf6b8a7299772badf82a4b38a6ec461c68"
+    },
+    {
+      "id": "mcr-safety-sx9322k7vt",
+      "page": "https://www.mcrsafety.com.mx/sx9322k7vt",
+      "sha256": "3d979fd7a3d80e15cc767b77d751e0e2bad3e01b88af6d5027c9c16d918b6047"
+    },
+    {
+      "id": "mcr-safety-sx93706",
+      "page": "https://www.mcrsafety.com.mx/sx93706",
+      "sha256": "5221c47c40c52f22c522758d408b441f80a3975de26a0e719c22555e58b8577a"
+    },
+    {
+      "id": "mcr-safety-sx93722tsm",
+      "page": "https://www.mcrsafety.com.mx/sx93722tsm",
+      "sha256": "b43c44a0f8d15a4c8ceca5afff48bca9d9a8f8b4a3114548d32017f56d2f47f9"
+    },
+    {
+      "id": "mcr-safety-sx9376tsm",
+      "page": "https://www.mcrsafety.com.mx/sx9376tsm",
+      "sha256": "968ace724c6abab4af530d8f04a262208fc247cde31013413bdcda9ddbd178b9"
+    },
+    {
+      "id": "mcr-safety-sx9378e",
+      "page": "https://www.mcrsafety.com.mx/sx9378e",
+      "sha256": "ecb140b8b90c727134492ecc2fbeba29cd5ada6eae8c7856c5b23640d6e8f996"
+    },
+    {
+      "id": "mcr-safety-sx9378kct",
+      "page": "https://www.mcrsafety.com.mx/sx9378kct",
+      "sha256": "47fc6f1ee6c3a32d937802e7e7ccfeb1b5472442682940faf927903fd8063c92"
+    },
+    {
+      "id": "mcr-safety-sx9378te",
+      "page": "https://www.mcrsafety.com.mx/sx9378tesl",
+      "sha256": "c594327cc2668dc957759d4c47656a8c96d34e62ba4dbd7a71a138d056c4646f"
+    },
+    {
+      "id": "mcr-safety-sx9379tl",
+      "page": "https://www.mcrsafety.com.mx/sx9379tl",
+      "sha256": "6cbb2ddce62c09e8c40643adf3f8acd7bd396a99c2a4cf584e07818db71567e5"
+    },
+    {
+      "id": "mcr-safety-sx93869",
+      "page": "https://www.mcrsafety.com.mx/sx93869",
+      "sha256": "6fe0808d0c0f364a02dfa5ce1a20ad774ca9a0d22f3edc3274c66941f7293366"
+    },
+    {
+      "id": "mcr-safety-sx9400kmdg",
+      "page": "https://www.mcrsafety.com.mx/sx9400kmdg",
+      "sha256": "c057149ce2d584666d6c74b10c141872a5302bf1b3b639b00a2c615aea02f368"
+    },
+    {
+      "id": "mcr-safety-sx9401k",
+      "page": "https://www.mcrsafety.com.mx/sx9401k",
+      "sha256": "d93cfb772293aa10d9c81def9296080463c6823f458ad11b4f46973b9c29a26d"
+    },
+    {
+      "id": "mcr-safety-sx9402k",
+      "page": "https://www.mcrsafety.com.mx/sx9402k",
+      "sha256": "876aafe34c2d46c6cb6cfeb5102f9573c3a7164191e1e5a563d53a6f1a1f84cd"
+    },
+    {
+      "id": "mcr-safety-sx9420kn",
+      "page": "https://www.mcrsafety.com.mx/sx9420kn",
+      "sha256": "fe9dc7d1df8349d73be4c47419fea4550af5027d5a4dfa6a72d8e32fa010a3b5"
+    },
+    {
+      "id": "mcr-safety-sx9430kmlg",
+      "page": "https://www.mcrsafety.com.mx/sx9430kmlg",
+      "sha256": "500b61e6d685a75347602ceb30f904d48f144a8966117ba1875f0272f941717c"
+    },
+    {
+      "id": "mcr-safety-sx9486ill",
+      "page": "https://www.mcrsafety.com.mx/sx9486ill",
+      "sha256": "8f37eadd9cc9a12d85ffbcac58fa187431d4928c38cd708e7c2c9bc49461d8f4"
+    },
+    {
+      "id": "mcr-safety-sx9505lm",
+      "page": "https://www.mcrsafety.com.mx/sx9505lm",
+      "sha256": "73518b5b270d4254478b8cffa1863b460f498e6a7a3bdfbcd270c25c4323f92c"
+    },
+    {
+      "id": "mcr-safety-sx9506mhc",
+      "page": "https://www.mcrsafety.com.mx/sx9506mhc",
+      "sha256": "7d224d1feb5f300b8c5415b29d5f3208cb4512cc5ddec9191e2311978ed50bf2"
+    },
+    {
+      "id": "mcr-safety-sx9507hg",
+      "page": "https://www.mcrsafety.com.mx/sx9507hg",
+      "sha256": "d80022d2beef6997d3117398ac90bff58629fe872364fe1c36d02295d6bae7b4"
+    },
+    {
+      "id": "mcr-safety-sx9507lac",
+      "page": "https://www.mcrsafety.com.mx/sx9507lac",
+      "sha256": "1b370d1188f840a0a14aa5ee5fe3164e941dd24b0bfd30fda076f0f693b51f33"
+    },
+    {
+      "id": "mcr-safety-sx9507mhab",
+      "page": "https://www.mcrsafety.com.mx/sx9507mhab",
+      "sha256": "b76eb200628e68f8ca90e1454ec102da9080cd587a0138e55d922b73d6b78d0d"
+    },
+    {
+      "id": "mcr-safety-sx9507mhc",
+      "page": "https://www.mcrsafety.com.mx/sx9507mhc",
+      "sha256": "51c97911355a34318392e1ee6e78dd7f3e774c27bb5feff1116f4605b47197cb"
+    },
+    {
+      "id": "mcr-safety-sx9507sh",
+      "page": "https://www.mcrsafety.com.mx/sx9507sh",
+      "sha256": "ebbda52bad447f77d13c3e0494e08a91e8e81ec4f0070ff880110be6798fbfe0"
+    },
+    {
+      "id": "mcr-safety-sx9517ne",
+      "page": "https://www.mcrsafety.com.mx/sx9517ne",
+      "sha256": "b592a3bfbbe8f528c499878272a3878fcca7061c084c3b1ac8ff4a2bdc106dd5"
+    },
+    {
+      "id": "mcr-safety-sx9629",
+      "page": "https://www.mcrsafety.com.mx/sx9629",
+      "sha256": "f138e0c54c8ad1d5078cde7859789cf224860a4cccd5fdf2bc8ccdd76a173cbd"
+    },
+    {
+      "id": "mcr-safety-sx9630",
+      "page": "https://www.mcrsafety.com.mx/sx9630",
+      "sha256": "aecd76dbd716c4fae71c0078ba2cff6795dcf0b1ac7ff434a29f9a2bc4e7abd7"
+    },
+    {
+      "id": "mcr-safety-sx9636lh",
+      "page": "https://www.mcrsafety.com.mx/sx9636lh",
+      "sha256": "2f21e123a6903beab3e8f64acee2217ea9a048fd75923c0c226b97f4a0221883"
+    },
+    {
+      "id": "mcr-safety-sx9636ln",
+      "page": "https://www.mcrsafety.com.mx/sx9636ln",
+      "sha256": "2ec5add9d8c2817dfec8173dcbac790174e2f5a2e33736809c1d264ebd44a610"
+    },
+    {
+      "id": "mcr-safety-sx9637",
+      "page": "https://www.mcrsafety.com.mx/sx9637sh",
+      "sha256": "f408f76ef443144bbfbf7302532283de0d557bee862aaa624cadb72b94506e63"
+    },
+    {
+      "id": "mcr-safety-sx9637lhc",
+      "page": "https://www.mcrsafety.com.mx/sx9637lhc",
+      "sha256": "e71d76fd513c281c67f21a4f354c36b337b1d1c89ea072e358409454d7f83c4a"
+    },
+    {
+      "id": "mcr-safety-sx9639",
+      "page": "https://www.mcrsafety.com.mx/sx9639",
+      "sha256": "3ce1e58ccfde9d398b0f75de1fd367c7c634c2363bcf3389b0d20be94bc517b1"
+    },
+    {
+      "id": "mcr-safety-sx9643",
+      "page": "https://www.mcrsafety.com.mx/sx9643",
+      "sha256": "e065b8b6e0d3b689e42a476ded406115ff1a5947fd49ea3bc0d95288ed1c4db3"
+    },
+    {
+      "id": "mcr-safety-sx9644spc",
+      "page": "https://www.mcrsafety.com.mx/sx9644spc",
+      "sha256": "0feaaed916321a240f39d660f2ac15bc1ecf0ea6f4008f80940f16eab8d2e213"
+    },
+    {
+      "id": "mcr-safety-sx9657lh",
+      "page": "https://www.mcrsafety.com.mx/sx9657lh",
+      "sha256": "1287d0470f1b7b0b9f26cf6b914cbd84078f50f9dfb81113bdd6fe9ccb16c2a9"
+    },
+    {
+      "id": "mcr-safety-sx9660sh",
+      "page": "https://www.mcrsafety.com.mx/sx9660sh",
+      "sha256": "3c647cda86d12ebf1b6f3f0775cddf5f05835b0a369c92cb284ed2b6d48aa718"
+    },
+    {
+      "id": "mcr-safety-sx9661",
+      "page": "https://www.mcrsafety.com.mx/sx9661",
+      "sha256": "b0666f25cc4b3bf161fe1f7f805f5f7abc31335976786a9160ffe5bc236ac4af"
+    },
+    {
+      "id": "mcr-safety-sx9664",
+      "page": "https://www.mcrsafety.com.mx/sx9664",
+      "sha256": "694f6c0ef6ef9019d0a3ecc7e30a4cacaef6cc8e8171f84a71549500df36420c"
+    },
+    {
+      "id": "mcr-safety-sx9668lh",
+      "page": "https://www.mcrsafety.com.mx/sx9668h",
+      "sha256": "e7a8d4fcb7935373e9fd9b306bc955fc7ada41a2e88de28509efc188754b930a"
+    },
+    {
+      "id": "mcr-safety-sxa9370",
+      "page": "https://www.mcrsafety.com.mx/sxa9370",
+      "sha256": "c8ec3bb24fe69e3bd13b4dad3de4301fe95831bbb5e738b7dede61e5652d6ce7"
+    },
+    {
+      "id": "mcr-safety-sxa9378e",
+      "page": "https://www.mcrsafety.com.mx/sxa9378e",
+      "sha256": "766a7f22bf7b7861a5563780b77d7ae7f9974963bb962e6df5d08241ee7cf9c6"
+    },
+    {
+      "id": "mcr-safety-sxa9378kct",
+      "page": "https://www.mcrsafety.com.mx/sxa9378kct",
+      "sha256": "dfc2e63042fe275be88fb74a9cf2a984f1a706f502b0c5a8be598c02d8305496"
+    },
+    {
+      "id": "mcr-safety-sxa9378t",
+      "page": "https://www.mcrsafety.com.mx/sxa9378t",
+      "sha256": "6f16e484c12f276067ed5f7f05bf605757a9a30452f843389d9b4e6ed1272a97"
+    },
+    {
+      "id": "mcr-safety-sxa9378te",
+      "page": "https://www.mcrsafety.com.mx/sxa9378te",
+      "sha256": "ca1b95fdadfc7bcac81d2a22454ee6013e0f587e1fd83dc4613675dabcbeb0d4"
+    },
+    {
+      "id": "mcr-safety-sxkw18v",
+      "page": "https://www.mcrsafety.com.mx/sxkw18v",
+      "sha256": "bc9fcc170fbab4b43aee558dee6a62390ed0fb7895d66cebab8bcb0e1be9ce52"
+    },
+    {
+      "id": "mcr-safety-t4",
+      "page": "https://www.mcrsafety.com.mx/t4",
+      "sha256": "a9162aa6a4260143f1fd08adeec518048db58e169a757fe308bd6ac472a468a0"
+    },
+    {
+      "id": "mcr-safety-tc1",
+      "page": "https://www.mcrsafety.com.mx/tc1",
+      "sha256": "18b742147c08089647efc0b475be8690274c4d69cbe86ff7e3b876052996c47c"
+    },
+    {
+      "id": "mcr-safety-tk1",
+      "page": "https://www.mcrsafety.com.mx/tk1",
+      "sha256": "c182e3dd9c371f68bd04f406a7ec3d7bcbfb2354883eeae8a2f2f4dcaf507d39"
+    },
+    {
+      "id": "mcr-safety-ucdo",
+      "page": "https://www.mcrsafety.com.mx/ucdo",
+      "sha256": "683363f6c7181fe7e41df65fea70ad026d2526a2feae14ad6072a0b5f428ae04"
+    },
+    {
+      "id": "mcr-safety-ut1950",
+      "page": "https://www.mcrsafety.com.mx/ut1950",
+      "sha256": "281e0ec7990f5766824c3e3579d6e3752e05d82f0d887a45353d932611a01f8a"
+    },
+    {
+      "id": "mcr-safety-ut1952",
+      "page": "https://www.mcrsafety.com.mx/ut1952",
+      "sha256": "d4b3d7e127c2870a06956df7dbdea7771115575a505db4a04c2b7f332530e1f6"
+    },
+    {
+      "id": "mcr-safety-ut1956",
+      "page": "https://www.mcrsafety.com.mx/ut1956",
+      "sha256": "098e0a42c33a292c394f40b2b57ea5da56616dfd687466a0a3482e704dc84707"
+    },
+    {
+      "id": "mcr-safety-wccl2l",
+      "page": "https://www.mcrsafety.com.mx/wccl2l",
+      "sha256": "10cc53075b526e13e0ce7405356d77136e17580ea3e309a9da6775677c4770cc"
+    }
+  ]
+}
