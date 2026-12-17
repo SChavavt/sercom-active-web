@@ -25,6 +25,7 @@ export const SETTINGS_KEYS = Object.freeze({
   noModel: 'el fabricante no publica un código para un producto: las fichas no llevan model',
   modelByUrl: 'el código de una página, por su dirección (dos páginas de una tienda comparten un código)',
   titleCodeLabel: 'la etiqueta de codes que se compara con el título: el informe avisa cuando es distinta',
+  titleSeparator: 'el texto con que el fabricante separa las piezas del título («código - nombre - rasgo»): para la prueba de origen, cada pieza es una pieza de la página, y también lo que sigue al código al principio del título',
   only: 'una clave de la fila que debe tener un valor para que la fila se lea (las demás son de otra marca del mismo sitio)',
   skip: 'páginas que no son productos, por código o por dirección, cada una con su motivo',
   hold: 'productos que no se importan hasta que alguien decida (sus datos bajados están mal, o su página dice que no está listo), por código o por dirección, cada uno con su motivo: el informe los lista entre los retenidos, su ficha de antes no se conserva y la revisión de lo bajado no los cuenta, aunque sus códigos siguen contando para revisar a los demás',
@@ -47,6 +48,7 @@ export const SETTINGS_KEYS = Object.freeze({
   dropSpecValuesStartingWith: 'el principio de un valor que no es un valor (el texto de un control del formulario)',
   variantLabels: 'etiqueta del fabricante → etiqueta que se muestra, para las etiquetas que la revisión señala',
   codeAsLabel: 'cuando la etiqueta de una variante no se puede usar, su código es su etiqueta',
+  oneSelector: 'true: las opciones bajadas son las de cada selector, no sus combinaciones; un producto con opciones de dos selectores o más no lleva variantes',
   variantsNotOffered: 'las variantes que no se ofrecen, por el valor de un atributo ({ attribute, value })',
   dropValues: 'valores publicados que no son del producto (una talla que una hoja de cálculo volvió fecha): { value, products? }; la fila o la variante que lleva ese valor exacto se deja fuera',
   brokenTexts: 'textos que la página del fabricante publica rotos (una palabra cortada y pegada, una cifra que no puede ser), por la huella sha256 del texto limpio y los productos que lo llevan: { sha256, products, reason }; ese texto se deja fuera y se cuenta como texto roto, sin copiarlo en la configuración',
@@ -113,8 +115,11 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
   for (const key of Object.keys(settings)) if (!(key in SETTINGS_KEYS)) say(key, 'clave desconocida; las claves de la configuración están en docs/importar-un-catalogo.md.');
 
   if (!validDate(settings.approvedOn)) say('approvedOn', 'falta o no es una fecha AAAA-MM-DD; escribe el día en que se aprobó la primera importación de la marca.');
-  for (const key of ['titleIsModel', 'noModel', 'features', 'englishPages', 'bulletItems', 'descriptionLines', 'codeAsLabel', 'documentLabelsAsPublished']) {
+  for (const key of ['titleIsModel', 'noModel', 'features', 'englishPages', 'bulletItems', 'descriptionLines', 'codeAsLabel', 'oneSelector', 'documentLabelsAsPublished']) {
     if (key in settings && typeof settings[key] !== 'boolean') say(key, 'debe ser true o false.');
+  }
+  if ('titleSeparator' in settings && (typeof settings.titleSeparator !== 'string' || settings.titleSeparator.trim() === '')) {
+    say('titleSeparator', 'debe ser un texto que no sea solo espacios: el separador de las piezas del título, como lo escribe el fabricante.');
   }
   for (const key of ['modelLabels', 'normSpecs', 'dropSpecs', 'specNames', 'dropSpecValuesStartingWith']) {
     if (key in settings && !isTextList(settings[key])) say(key, 'debe ser una lista de textos.');

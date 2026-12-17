@@ -8,7 +8,8 @@
 // (no de la que devuelve el lector de la marca), cada texto limpio como lo limpia el importador (`readText`, texto.mjs).
 // Nunca de lo que escribió el programa de descarga (`notes`, `raw`, `url`, `fetchedAt`, `brandId`, `lang`, `status`) ni
 // de las fotos. La página son piezas: una fila de la tabla (su nombre y su valor), una norma, cada línea del resumen,
-// cada línea de un párrafo de la descripción, cada línea de las características, una etiqueta… Una línea que sigue la
+// cada línea de un párrafo de la descripción, cada línea de las características, una etiqueta… y, con `titleSeparator`,
+// cada pieza del título que el fabricante escribe en piezas (`titlePieces`). Una línea que sigue la
 // frase que la página partió (`continuesLine`, texto.mjs: la anterior no termina una frase y termina en una coma, en
 // «:», en un artículo, una preposición, una conjunción o una negación, o las dos están en mayúsculas) no es una pieza
 // sola: va unida a la línea donde empieza su frase (`lineGroups`), y la anterior tampoco es una pieza sola. Una línea
@@ -135,6 +136,33 @@ export function pagePieces(row, isBroken = () => false, settings = {}) {
 }
 
 /**
+ * Las piezas del título de una página cuyo fabricante lo escribe en piezas separadas por un mismo texto
+ * (`titleSeparator` de la configuración, como « - » en «código - nombre - rasgo»): cada pieza del título partido en el
+ * separador; y, si el título empieza con el código del producto seguido de un espacio o del separador (también sin uno
+ * de sus espacios, nunca sin los dos: «SIN-1 -Nombre», «SIN-1- Nombre», «SIN-1 Nombre»), lo que sigue después, partido
+ * igual. Sin la clave, ninguna: el título entero ya es una pieza. Así un lector puede partir el título en los
+ * separadores del fabricante, y nada más: dos piezas pegadas o una pieza cortada no están en la página.
+ * @param {Record<string, unknown>} row la fila tal como se bajó
+ * @param {Record<string, any>} settings
+ * @param {string | undefined} model el código de la ficha
+ * @returns {string[]}
+ */
+export function titlePieces(row, settings, model) {
+  const separator = settings?.titleSeparator;
+  if (typeof separator !== 'string' || separator.trim() === '') return [];
+  const title = clean(row?.title);
+  const parts = text => text.split(separator).map(part => part.trim()).filter(Boolean);
+  const out = parts(title);
+  if (typeof model === 'string' && model !== '' && title.startsWith(model)) {
+    const rest = title.slice(model.length);
+    const mark = escape(separator.trim());
+    const after = new RegExp(`^(?:\\s+(?:${mark}\\s*)?|${mark}\\s+)`, 'u').exec(rest);
+    if (after) out.push(...parts(rest.slice(after[0].length)));
+  }
+  return [...new Set(out)];
+}
+
+/**
  * Cada línea de una página bajada, limpia, para buscar en ella las huellas de `brokenTexts`: las líneas del resumen, de
  * la descripción y de las características (`linesOf`) y los textos de las demás claves.
  * @param {Record<string, unknown>} row la fila tal como se bajó
@@ -236,7 +264,7 @@ export function proveOrigin(record, row, settings) {
   // Una línea que la configuración dice rota en esta página no prueba nada: ni sola ni unida a otra.
   const broken = brokenTextsFor(settings, record.model, record.source?.url);
   const isBroken = line => broken.size > 0 && broken.has(textChecksum(line));
-  const pieces = pagePieces(row, isBroken, settings);
+  const pieces = [...pagePieces(row, isBroken, settings), ...titlePieces(row, settings, record.model).filter(piece => !isBroken(piece))];
   const page = pieces.join('\n');
   const { runs } = joinedPieces(row, isBroken, settings);
   const found = text => wholeIn(pieces, text) || (typeof text === 'string' && text !== '' && runs.some(run => wholeSentencesOf(run, text)));

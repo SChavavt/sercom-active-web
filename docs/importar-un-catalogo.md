@@ -108,7 +108,8 @@ Lo que se toma de cada página:
 - `specifications`: las filas de la tabla que pasan, dentro de los límites del contrato y sin repetir un nombre.
 - `standards`: cada norma de `norms` y de las filas de normas, con una cifra y de 80 caracteres como máximo; las
   primeras 12. Nada se saca de un texto corrido.
-- `variants`: la etiqueta publicada (o la del diccionario de la configuración), el código y un id del código.
+- `variants`: la etiqueta publicada (o la del diccionario de la configuración), el código y un id del código. Con
+  `oneSelector`, ninguna si las opciones son de dos selectores o más.
 - `documents`: cada documento con una dirección `https` que el validador acepta, con la etiqueta de la configuración, y
   al final la página del producto, «Página del producto en el sitio del fabricante».
 - `image`: la foto principal, si se lee entera y mide 400 px o más por su lado más largo, convertida a WebP (sRGB, de
@@ -165,6 +166,7 @@ que la prueba de origen nombra una por una.
 | `noModel` | el fabricante no publica un código por producto: las fichas no llevan `model` y su id sale del nombre (no va con `modelLabels`) | `true` |
 | `modelByUrl` | el código de una página, por su dirección (dos páginas de una tienda comparten un código) | `{ 'https://fabricante.mx/p/sin-1-plus': 'SIN-1+' }` |
 | `titleCodeLabel` | la etiqueta de `codes` que la revisión compara con el título, para avisar cuando difieren | `'SKU'` |
+| `titleSeparator` | el texto con que el fabricante separa las piezas del título («código - nombre - rasgo - rasgo»): para la prueba de origen, cada pieza del título partido en ese texto es una pieza de la página, y también lo que sigue al código del producto al principio del título, cuando lo sigue un espacio o el separador (también sin uno de sus espacios: «SIN-1 -Nombre», «SIN-1 Nombre»; nunca «SIN-1-Nombre»). Así el lector puede tomar el nombre y las características de las piezas del título | `' - '` |
 | `only` | una clave de la fila que debe tener valor para que la fila se lea; las demás son «de otra marca del mismo sitio» | `'uvexInName'` |
 | `skip` | páginas que la configuración deja fuera, por código o por dirección, cada una con su motivo | `[{ model: 'SIN-0', reason: 'Es una página de relleno.' }]` |
 | `hold` | productos que no se importan hasta que alguien decida (sus datos bajados están mal, o su página dice que no está listo), por código o por dirección, cada uno con su motivo: el informe los lista entre los retenidos, su ficha de antes no se conserva y la revisión de lo bajado no los cuenta, aunque sus códigos siguen contando para revisar a los demás productos | `[{ model: 'SIN-8', reason: 'Sus variantes llevan los códigos de otro producto.' }]` |
@@ -187,6 +189,7 @@ que la prueba de origen nombra una por una.
 | `dropSpecValuesStartingWith` | el principio de un valor que no es un valor sino el texto de un control del formulario | `['Elige una opción']` |
 | `variantLabels` | etiqueta del fabricante → etiqueta que se muestra, para las etiquetas que la revisión señala como identificadores | `{ njhv: 'Naranja' }` |
 | `codeAsLabel` | cuando la etiqueta de una variante no se puede usar (falta, pasa de 120 caracteres o rompe una regla), su código es su etiqueta | `true` |
+| `oneSelector` | `true`: lo bajado son las opciones de cada selector de la página, no sus combinaciones. Un producto cuyas opciones llevan dos nombres de atributo o más (dos selectores, como la talla y el color) no lleva variantes: cada opción se cuenta bajo «opciones de dos selectores o más: sus combinaciones no se publican». Las de un solo selector son variantes como siempre | `true` |
 | `variantsNotOffered` | las variantes que no se ofrecen, por el valor de un atributo | `[{ attribute: 'Estado', value: 'Descontinuado' }]` |
 | `dropValues` | valores publicados que no son del producto (una talla que una hoja de cálculo volvió un número de fecha), por su texto exacto y, si hace falta, solo para los productos que nombra por código o por dirección: la fila de la tabla o la variante (por su etiqueta o un atributo) con ese valor se deja fuera entera y se cuenta en su propia línea del informe; si no queda ninguna variante, el producto no tiene variantes | `[{ value: '99999', products: ['SIN-7'] }]` |
 | `brokenTexts` | líneas que la página del fabricante publica rotas, por la huella sha256 de la línea limpia (para no copiarla en la configuración), los productos que la llevan, por código o por dirección, y el motivo (20 caracteres o más): esa línea no se publica en ninguna parte (ni unida a la siguiente ni partida en frases) y se cuenta como texto roto, también cuando la descripción se detiene antes de llegar a ella; una huella que no está en ninguna línea de lo bajado de sus productos se dice en el informe | `[{ sha256: '<64 cifras>', products: ['SIN-9'], reason: 'La línea trae una palabra cortada y pegada.' }]` |
@@ -220,7 +223,9 @@ etiquetas y sus valores), `breadcrumbs`, `categories`, `summary`, `description`,
 valores), `variants` (sus etiquetas y sus códigos), `norms`, `packaging` y las etiquetas de `documents`. Nunca lo que
 escribió el programa de descarga (`notes`, `raw`, `url`, `fetchedAt`, `brandId`, `lang`, `status`) ni las fotos. La
 página son piezas: una fila de la tabla, una norma, cada línea del resumen, cada línea de un párrafo de la
-descripción, cada línea de las características, una etiqueta.
+descripción, cada línea de las características, una etiqueta. Con `titleSeparator`, también cada pieza del título
+partido en el separador del fabricante, y lo que sigue al código al principio del título, partido igual: dos piezas
+pegadas o una pieza cortada no están en la página.
 
 Una línea sigue en la siguiente (y la siguiente nunca es una pieza sola) cuando no termina una frase y termina en una
 coma, en «:», en un artículo («el», «la», «los», «las», «lo», «un», «una», «unos», «unas», «al», «del»), en una

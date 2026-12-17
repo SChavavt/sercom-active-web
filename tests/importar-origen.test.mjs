@@ -605,3 +605,37 @@ test('con descriptionLines, las líneas de la descripción son un texto partido 
   const after = page => ({ ...page, summary: '', description: ['Soldadura sintética para ensayos.'] });
   assert.match(run([row({ summary: '', description: negated })], after, settingsOf({ descriptionLines: true })).stops.join('\n'), /la descripción de golden-eagle-sin-100/);
 });
+
+test('con titleSeparator, cada pieza del título partido en el separador del fabricante es una pieza; y lo que sigue al código al principio del título, también sin el espacio del separador', () => {
+  const title = 'SIN-100 - Guante sintético para ensayos - Puño sintético tejido - Palma sintética de nitrilo';
+  // El lector toma el nombre y las características de las piezas del título; las separa con una línea vacía.
+  const pieces = page => {
+    const [, name = '', ...rest] = page.title.split(' - ');
+    return { ...page, name, features: rest.flatMap(text => ['', text]) };
+  };
+  const split = run([row({ title, features: [] })], pieces, { titleSeparator: ' - ' });
+  assert.deepEqual(split.stops, []);
+  assert.equal(split.records[0].name, 'Guante sintético para ensayos SIN-100');
+  assert.deepEqual(split.records[0].characteristics, ['Puño sintético tejido', 'Palma sintética de nitrilo']);
+  // Sin la clave, una pieza del título no es una pieza de la página.
+  assert.match(run([row({ title, features: [] })], pieces).stops.join('\n'), /el nombre de golden-eagle-sin-100/);
+  // Dos piezas pegadas, o una pieza cortada, no están en la página.
+  const glued = page => ({ ...page, name: 'Guante sintético para ensayos - Puño sintético tejido' });
+  assert.match(run([row({ title, features: [] })], glued, { titleSeparator: ' - ' }).stops.join('\n'), /el nombre de golden-eagle-sin-100/);
+  const cut = page => ({ ...page, name: 'Guante sintético' });
+  assert.match(run([row({ title, features: [] })], cut, { titleSeparator: ' - ' }).stops.join('\n'), /el nombre de golden-eagle-sin-100/);
+  // Lo que sigue al código al principio del título: con el separador sin uno de sus espacios, o con solo un espacio.
+  const afterCode = page => ({ ...page, name: 'Guante sintético para ensayos' });
+  for (const written of ['SIN-100 -Guante sintético para ensayos', 'SIN-100 Guante sintético para ensayos', 'SIN-100- Guante sintético para ensayos - Puño sintético tejido']) {
+    assert.deepEqual(run([row({ title: written, features: [] })], afterCode, { titleSeparator: ' - ' }).stops, [], written);
+  }
+  // Solo después del código del producto, y solo si lo sigue un espacio o el separador con uno de sus espacios: no
+  // después de otro texto, ni del separador pegado a las dos palabras.
+  for (const written of ['OTRO-1 Guante sintético para ensayos', 'OTRO-10 Guante sintético para ensayos', 'SIN-100X Guante sintético para ensayos', 'SIN-100-Guante sintético para ensayos', 'Serie SIN-100 Guante sintético para ensayos']) {
+    assert.match(run([row({ title: written, features: [] })], afterCode, { titleSeparator: ' - ' }).stops.join('\n'), /el nombre de golden-eagle-sin-100/, written);
+  }
+  // Una pieza del título que la configuración dice rota no prueba nada.
+  const sha256 = createHash('sha256').update('Guante sintético para ensayos', 'utf8').digest('hex');
+  const brokenTexts = [{ sha256, products: ['SIN-100'], reason: 'Una pieza sintética del título que se dice rota.' }];
+  assert.match(run([row({ title, features: [] })], pieces, { titleSeparator: ' - ', brokenTexts }).stops.join('\n'), /el nombre de golden-eagle-sin-100/);
+});

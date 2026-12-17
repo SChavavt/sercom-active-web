@@ -200,3 +200,25 @@ test('una fila con otro nombre que el atributo de las variantes (variantSpecs { 
   const other = run([{ label: 'Rojo', attributes: { Color: 'Rojo' } }]);
   assert.deepEqual(other.records[0].specifications.map(spec => spec.name), ['Tallas', 'Talla', 'Material']);
 });
+
+test('con oneSelector, las opciones de dos selectores o más no son variantes: se cuentan y el producto queda sin variantes', () => {
+  const two = [
+    { label: 'Chica', attributes: { Talla: 'Chica' } }, { label: 'Grande', attributes: { Talla: 'Grande' } },
+    { label: 'Azul sintético', attributes: { Color: 'Azul sintético' } },
+  ];
+  const dropped2 = variantsFrom(two, { oneSelector: true });
+  assert.equal(dropped2.variants, undefined);
+  assert.deepEqual([...dropped2.attributes], []);
+  assert.deepEqual(dropped(dropped2.report), ['variante · opciones de dos selectores o más: sus combinaciones no se publican · 3']);
+  // Las leídas son las escritas más las dejadas fuera.
+  assert.deepEqual(dropped2.report.tally.get('variante'), { read: 3, written: 0 });
+  // Las de un solo selector, también sin atributos, son variantes.
+  const one = variantsFrom(two.slice(0, 2), { oneSelector: true });
+  assert.deepEqual(one.variants.map(variant => variant.label), ['Chica', 'Grande']);
+  assert.deepEqual(dropped(one.report), []);
+  assert.deepEqual(variantsFrom([{ label: 'Chica' }, { label: 'Grande' }], { oneSelector: true }).variants.map(variant => variant.label), ['Chica', 'Grande']);
+  // Una opción con dos atributos es de dos selectores.
+  assert.equal(variantsFrom([{ label: 'Chica azul', attributes: { Talla: 'Chica', Color: 'Azul' } }], { oneSelector: true }).variants, undefined);
+  // Sin la clave, cada opción es una variante.
+  assert.deepEqual(variantsFrom(two).variants.map(variant => variant.label), ['Chica', 'Grande', 'Azul sintético']);
+});

@@ -14,13 +14,16 @@ import { readText, slugOf, textProblems } from './texto.mjs';
 
 const isRecord = value => typeof value === 'object' && value !== null && !Array.isArray(value);
 const BROKEN = 'caracteres rotos que no se pueden reparar';
+/** La regla con que se cuentan las opciones de un producto con dos selectores o más (`oneSelector`). */
+export const ONE_SELECTOR_RULE = 'opciones de dos selectores o más: sus combinaciones no se publican';
 
 /**
  * Las variantes: cada una con su etiqueta como la publica el fabricante (o la del diccionario de la configuración), su
  * código cuando lo tiene y un id que sale del código (o de la etiqueta). Se dejan fuera: sin etiqueta y sin código; las
  * que la configuración marca como no ofrecidas; las de etiqueta que no se puede usar (más larga que el límite del
  * contrato o que no pasa una regla), salvo que la configuración diga que su código es su etiqueta; una etiqueta
- * repetida, salvo que quepa con su código entre paréntesis; un id repetido o más largo que el límite.
+ * repetida, salvo que quepa con su código entre paréntesis; un id repetido o más largo que el límite. Con `oneSelector`,
+ * todas, si sus opciones son de dos selectores o más.
  * @returns {{ variants?: { id: string, label: string, manufacturerCode?: string }[], attributes: Set<string> }}
  *   `attributes`: los atributos que llevan las variantes escritas (con `normalizeText`)
  */
@@ -34,6 +37,17 @@ export function variantsOf(row, settings, context) {
   const dictionary = settings.variantLabels ?? {};
   const usable = label => label !== '' && readLength(label) <= MAX_VARIANT_LABEL_LENGTH;
   let read = 0;
+  // Con `oneSelector`, lo bajado son las opciones de cada selector de la página, no sus combinaciones: si hay dos
+  // selectores o más (dos nombres de atributo), ninguna opción es una variante que se pueda ofrecer. Se cuentan todas.
+  if (settings.oneSelector === true) {
+    const options = listOf(row.variants).filter(isRecord);
+    const selectors = new Set(options.flatMap(variant => Object.keys(isRecord(variant.attributes) ? variant.attributes : {}).map(name => normalizeText(readText(name).text)).filter(Boolean)));
+    if (selectors.size > 1) {
+      for (const variant of options) context.drop(FIELD, ONE_SELECTOR_RULE, readText(variant.label).text || readText(variant.code).text || JSON.stringify(variant.attributes ?? {}));
+      tallyText(context.report, FIELD, { read: options.length, written: 0 });
+      return { attributes };
+    }
+  }
   for (const variant of listOf(row.variants)) {
     if (!isRecord(variant)) continue;
     read += 1;

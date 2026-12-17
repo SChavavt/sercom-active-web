@@ -117,3 +117,9 @@ test('bulletItems y descriptionLines se admiten como true o false, y otro valor 
   assert.match(errorsOf({ ...base, bulletItems: 'sí' }).join('\n'), /settings\.bulletItems: debe ser true o false/);
   assert.match(errorsOf({ ...base, descriptionLines: 1 }).join('\n'), /settings\.descriptionLines: debe ser true o false/);
 });
+
+test('titleSeparator es un texto que no es solo espacios, y oneSelector es true o false; otro valor es un error con la clave', () => {
+  assert.deepEqual(errorsOf({ ...base, titleSeparator: ' - ', oneSelector: true }), []);
+  for (const wrong of ['', '   ', 3, [' - ']]) assert.match(errorsOf({ ...base, titleSeparator: wrong }).join('\n'), /settings\.titleSeparator: debe ser/);
+  assert.match(errorsOf({ ...base, oneSelector: 'sí' }).join('\n'), /settings\.oneSelector: debe ser true o false/);
+});
