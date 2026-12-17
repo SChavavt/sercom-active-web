@@ -22,7 +22,7 @@ import { MAX_ID_LENGTH, validateCatalog } from '../../src/lib/catalog-policy.mjs
 import { registryLeaks } from '../scan-dist.mjs';
 import { answered, fixAddress, listOf, pageAddress, rowName, textOf } from './entrada.mjs';
 import { categoriesOf, claimOf, idOf, modelOf, nameOf } from './identidad.mjs';
-import { COMPOSITION_RULE, brokenTextsFor, characteristicsOf, compositionClaim, descriptionOf, dropText, englishPage, noteComposition, noteRepair, specificationsOf, standardsOf, textChecksum, textContext, valuesToDrop } from './contenido.mjs';
+import { COMPOSITION_RULE, brokenTextsFor, characteristicsOf, compositionClaim, descriptionOf, dropText, englishPage, noteComposition, noteRepair, otherModelsOf, specificationsOf, standardsOf, textChecksum, textContext, valuesToDrop } from './contenido.mjs';
 import { checkPhotoPages, photoJobFor } from './fotos.mjs';
 import { pageLines, proveOrigin } from './origen.mjs';
 import { documentsOf, variantsOf } from './variantes.mjs';
@@ -95,6 +95,8 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
   const retiredModels = new Set(listOf(settings.retired).filter(entry => entry.model !== undefined).map(entry => modelKey(entry.model)));
   const retiredIds = new Set(listOf(settings.retired).filter(entry => entry.id !== undefined).map(entry => entry.id));
   const isRetired = record => retiredIds.has(record.id) || (record.model !== undefined && retiredModels.has(modelKey(record.model)));
+  /** Los códigos de lo bajado de la marca: una descripción o una característica que nombra otro deja de usarse. */
+  const otherModels = otherModelsOf(rows, settings);
   /** Las páginas que esta vez se dejaron fuera a propósito: lo que había de ellas no se conserva. */
   const deliberatelyOut = new Set();
 
@@ -262,7 +264,8 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     }
     // El texto: lo que el fabricante publica y pasa, o nada.
     const context = textContext({ report, leaks, title: candidate.title, url: candidate.url, code: record.model, dropValues: valuesToDrop(settings, record.model, candidate.url),
-      brokenTexts: brokenTextsFor(settings, record.model, candidate.url), english: settings.englishPages === true && englishPage(candidate.raw) });
+      brokenTexts: brokenTextsFor(settings, record.model, candidate.url), english: settings.englishPages === true && englishPage(candidate.raw),
+      otherModel: otherModels(candidate.raw, record.model) });
     const title = readText(candidate.row.name ?? candidate.row.title);
     if (title.repaired && !candidate.nameBase.fromNoun) noteRepair(report, { field: 'nombre', title: candidate.title, url: candidate.url, before: title.before, after: title.text });
     const description = descriptionOf(candidate.row, settings, context);

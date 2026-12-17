@@ -80,6 +80,15 @@ test('un texto se encuentra solo con palabras enteras', () => {
   assert.equal(foundIn(page, ''), false);
 });
 
+test('los códigos de lo bajado de la marca son los de todas sus filas: la descripción que nombra el de otra fila no se escribe', () => {
+  const other = { url: `${SITE}/producto-sintetico/?p=2`, codes: [{ label: 'Código', value: 'SIN-200' }], title: 'Manga sintética para ensayos', summary: 'Manga sintética de taller. Otra frase sintética.' };
+  const result = run([row({ summary: 'Guante sintético de taller, igual al SIN-200. Otra frase sintética.' }), row(other)]);
+  assert.deepEqual(result.stops, []);
+  const [first, second] = result.records.sort((a, b) => a.model.localeCompare(b.model));
+  assert.equal(first.description, undefined);
+  assert.equal(second.description, 'Manga sintética de taller. Otra frase sintética.');
+});
+
 test('una marca registrada entre dos letras es un espacio también en la prueba de origen', () => {
   const result = run([row({ summary: 'Guante Ensayo®Sintético para pruebas de taller.', features: ['Puño Prueba™Tejido', 'Línea sintética dos'] })]);
   assert.deepEqual(result.stops, []);

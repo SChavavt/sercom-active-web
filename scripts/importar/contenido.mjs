@@ -107,21 +107,71 @@ export function englishPage(raw) {
   return isEnglish(String(raw?.summary ?? '')) || isEnglish(String(first ?? ''));
 }
 
+/** La regla con que se cuenta una descripción o una característica que nombra el código de otro producto de la marca. */
+export const OTHER_MODEL_RULE = 'nombra otro modelo';
+/**
+ * Un código que se puede buscar como palabra entera: sin espacios, con una cifra, de tres caracteres o más; sus tramos,
+ * de letras y cifras, unidos con «-», «/», «.» o «+» («44-118», «AL026GR/BK», «4500»).
+ */
+const CODE_WORD = /^(?=[^]*\p{N})(?=[^]{3})[\p{L}\p{N}]+(?:[-/.+][\p{L}\p{N}]+)*$/u;
+/** Un código sin cifras, que solo se lee detrás de una palabra de `modelWords`: mayúsculas en tramos unidos con «-» («SIN-AB»). */
+const CAPITALS_CODE = /^[\p{Lu}\p{N}]+(?:-[\p{Lu}\p{N}]+)+$/u;
+/** Las palabras de un texto que pueden ser un código: el tramo entero y, en uno con «/», cada lado. */
+const WORD = /[\p{L}\p{N}]+(?:[-/.+][\p{L}\p{N}]+)*/gu;
+/** Los códigos que publica una fila bajada en sus campos de código: los de `codes` y los de sus variantes. */
+export const rowCodes = row => [...listOf(row?.codes).map(code => code?.value), ...listOf(row?.variants).map(variant => variant?.code)]
+  .map(value => readText(value).text).filter(Boolean);
+
+/**
+ * ¿Nombra un texto otro producto de la marca? Los códigos salen de los campos de código de lo bajado de la marca (nunca
+ * del texto libre): una descripción copiada de otro producto lleva el código de ese otro («modelo SIN-118» en la página
+ * de SIN-414). Devuelve, para la fila de un producto y su código, la función que da el primer código de otro producto
+ * que el texto lleva como palabra entera (sin distinguir mayúsculas ni acentos), o '': los del producto mismo y los de
+ * sus variantes no cuentan.
+ * Con `modelWords` («modelo»), también un código que el texto presenta con una de esas palabras («modelo SIN-10» en la
+ * página de SIN-100, «modelo SIN-AB» en la de SIN-A-B), aunque no esté en lo bajado. El principio del código del producto antes de un guion («SIN-30» en la
+ * de «SIN-30-G») es el suyo.
+ * @param {Record<string, unknown>[]} rows las filas bajadas de la marca, como se bajaron
+ * @param {Record<string, any>} [settings] la configuración de la marca
+ * @returns {(row: Record<string, unknown>, model?: string) => (text: string) => string}
+ */
+export function otherModelsOf(rows, settings = {}) {
+  const codes = new Map();
+  for (const row of rows) for (const code of rowCodes(row)) if (CODE_WORD.test(code) && !codes.has(modelKey(code))) codes.set(modelKey(code), code);
+  const words = listOf(settings.modelWords).map(word => modelKey(word)).filter(Boolean);
+  return (row, model) => {
+    const own = [...rowCodes(row), ...(model === undefined ? [] : [model])].map(modelKey);
+    const mine = key => own.some(code => code === key || code.startsWith(`${key}-`));
+    return text => {
+      const found = [...String(text ?? '').matchAll(WORD)].map(([word]) => word);
+      for (const [i, word] of found.entries()) {
+        for (const piece of word.includes('/') ? [word, ...word.split('/')] : [word]) {
+          const key = modelKey(piece);
+          if (mine(key)) continue;
+          if (codes.has(key)) return codes.get(key);
+          if (i > 0 && words.includes(modelKey(found[i - 1])) && (CODE_WORD.test(piece) || CAPITALS_CODE.test(piece))) return piece;
+        }
+      }
+      return '';
+    };
+  };
+}
+
 /**
  * Lo que la transformación de una ficha necesita para leer sus textos y contar lo que deja fuera.
- * @param {{ report: any, leaks: { urls: string[], notes: string[] }, title: string, url: string, code?: string, dropValues?: Set<string>, brokenTexts?: Set<string>, english?: boolean }} where
+ * @param {{ report: any, leaks: { urls: string[], notes: string[] }, title: string, url: string, code?: string, dropValues?: Set<string>, brokenTexts?: Set<string>, english?: boolean, otherModel?: (text: string) => string }} where
  *   `code`: el código del producto, para el informe; `dropValues`: los valores que la configuración deja fuera para este
  *   producto (`valuesToDrop`); `brokenTexts`: las huellas de las líneas que dice rotas en su página (`brokenTextsFor`);
  *   `english`: la página está en inglés y la configuración dice `englishPages` (`englishPage`): todo texto se deja fuera,
- *   menos las normas
+ *   menos las normas; `otherModel`: el código de otro producto de la marca que lleva un texto, o '' (`otherModelsOf`)
  */
-export function textContext({ report, leaks, title, url, code, dropValues = new Set(), brokenTexts = new Set(), english = false }) {
+export function textContext({ report, leaks, title, url, code, dropValues = new Set(), brokenTexts = new Set(), english = false, otherModel = () => '' }) {
   const drop = (field, rule, example) => {
     dropText(report, field, rule, example);
     if (rule === COMPOSITION_RULE && compositionClaim(example)) noteComposition(report, { code, title, url, field, text: String(example) });
   };
   return {
-    report, leaks, title, url, drop, dropValues, brokenTexts,
+    report, leaks, title, url, drop, dropValues, brokenTexts, otherModel,
     /** ¿Es una línea (limpia) de la página una de las que la configuración dice rotas? */
     brokenLine: line => brokenTexts.size > 0 && brokenTexts.has(textChecksum(line)),
     /** Lee un texto: reparado (y anotado en el informe) y limpio; '' si lleva caracteres rotos que no se reparan. */
@@ -262,7 +312,11 @@ export function descriptionOf(row, settings, context) {
   }
   // Una línea que la configuración dice rota se cuenta aunque la descripción se haya detenido antes de llegar a ella.
   for (const sentence of sentences.slice(rest)) if (sentence.broken) context.drop(FIELD, BROKEN_TEXT_RULE, sentence.text);
-  return taken.length ? taken.join(' ') : undefined;
+  if (!taken.length) return undefined;
+  // Una descripción que nombra otro producto de la marca es la de ese otro: se deja fuera entera.
+  const description = taken.join(' ');
+  if (context.otherModel(description)) { context.drop(FIELD, OTHER_MODEL_RULE, description); return undefined; }
+  return description;
 }
 
 /**
@@ -307,6 +361,7 @@ export function characteristicsOf(row, settings, description, context) {
     // Una línea que la configuración dice rota no se publica, ni unida a la línea que la sigue.
     if (isBroken) { context.drop(FIELD, BROKEN_TEXT_RULE, text); continue; }
     if (!context.passes(FIELD, text)) continue;
+    if (context.otherModel(text)) { context.drop(FIELD, OTHER_MODEL_RULE, text); continue; }
     if (readLength(text) > MAX_CHARACTERISTIC_LENGTH) { context.drop(FIELD, `más de ${MAX_CHARACTERISTIC_LENGTH} caracteres`, text); continue; }
     const key = normalizeText(text);
     if (seen.has(key)) { context.drop(FIELD, 'repite una frase de la descripción o una línea anterior', text); continue; }

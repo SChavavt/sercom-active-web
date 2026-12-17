@@ -142,10 +142,20 @@ y sus formas se cuentan antes bajo R-RULE-06, que el escáner ya busca) o habla 
 que se pide aparte («sobre pedido», «bajo pedido») no describe el producto: se deja fuera entero, como cualquier texto
 que rompe una regla, y se cuenta bajo «voz del vendedor o frase de venta». Nunca se reescribe. La lista está en `SELLER_VOICE` de `scripts/importar/texto.mjs`.
 
+**Otro modelo.** Una descripción o una característica que lleva, como palabra entera, el código de otro producto de la
+misma marca es la de ese otro producto (una tienda que copia la descripción de un modelo en la página de otro): se deja
+fuera entera y se cuenta bajo «nombra otro modelo». Los códigos salen de los campos de código de lo bajado de la marca
+(los de `codes` y los de las variantes de todas sus filas, sin espacios, con una cifra y de tres caracteres o más),
+nunca del texto libre; no cuentan los del producto mismo, los de sus variantes ni el principio del suyo antes de un
+guion («SIN-30» en la página de «SIN-30-G»). Sin distinguir mayúsculas ni acentos, y a cada lado de una «/». Con
+`modelWords`, también el código que el texto presenta con una de esas palabras («modelo SIN-10» en la página de
+SIN-100), aunque no esté en lo bajado. Un kit cuya descripción lista los códigos de sus piezas pierde así su
+descripción.
+
 **Cada texto se cuenta una vez.** Un texto que rompe varias reglas se deja fuera una sola vez, bajo la primera que
 rompe, en este orden: caracteres rotos; un texto que la configuración dice roto; lo que la configuración o la forma del campo deja fuera (una fila sin valor,
 una fila que la configuración no muestra, una norma sin cifra); las reglas del sitio, el inglés y la voz del vendedor;
-el largo; y, al final, si ya estaba (repetido) o si sobra (más de las que caben). Por eso, en cada campo, lo leído es lo escrito más lo dejado
+otro modelo; el largo; y, al final, si ya estaba (repetido) o si sobra (más de las que caben). Por eso, en cada campo, lo leído es lo escrito más lo dejado
 fuera, y el informe lo muestra.
 
 ## El módulo de una marca
@@ -164,6 +174,7 @@ que la prueba de origen nombra una por una.
 | `approvedOn` | la fecha en que se aprobó la primera importación de la marca (obligatoria): es `approval.on` de cada ficha, así que una segunda corrida no cambia nada | `'2026-11-23'` |
 | `modelLabels` | las etiquetas de `codes` que dan el código, en orden de preferencia | `['SKU']` |
 | `titleIsModel` | el título de la página es el código | `true` |
+| `modelWords` | las palabras con que la marca presenta el código de un producto en sus textos: una descripción o una característica que presenta así un código que no es el del producto, ni el de una de sus variantes, ni el principio del suyo antes de un guion, nombra otro modelo y se deja fuera entera (vale también para un código que no está en lo bajado, como el de un modelo mal escrito) | `['modelo']` |
 | `noModel` | el fabricante no publica un código por producto: las fichas no llevan `model` y su id sale del nombre (no va con `modelLabels`) | `true` |
 | `modelByUrl` | el código de una página, por su dirección (dos páginas de una tienda comparten un código) | `{ 'https://fabricante.mx/p/sin-1-plus': 'SIN-1+' }` |
 | `titleCodeLabel` | la etiqueta de `codes` que la revisión compara con el título, para avisar cuando difieren | `'SKU'` |

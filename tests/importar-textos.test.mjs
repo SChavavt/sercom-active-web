@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { brokenTextsFor, characteristicsOf, descriptionOf, sentencesOf, specificationsOf, standardsOf, textContext } from '../scripts/importar/contenido.mjs';
+import { brokenTextsFor, characteristicsOf, descriptionOf, otherModelsOf, sentencesOf, specificationsOf, standardsOf, textContext } from '../scripts/importar/contenido.mjs';
 import { emptyReport } from '../scripts/importar/transformar.mjs';
 import { continuesLine, hasPageCode, lineGroups, readText, repairText, sellerVoice } from '../scripts/importar/texto.mjs';
 import { registryLeaks } from '../scripts/scan-dist.mjs';
@@ -586,4 +586,40 @@ test('«adquirir en línea», «comprar en línea» y «pedir en línea» son la
   }
   // Lo que no es la voz de la tienda: «en línea» con otro sentido.
   for (const text of ['Costuras sintéticas en línea recta.', 'Adquiere rigidez en línea con el puño sintético.']) assert.equal(sellerVoice(text), '', text);
+});
+
+test('una descripción o una característica que nombra otro código de lo bajado de la marca se deja fuera entera', () => {
+  const rows = [
+    { codes: [{ label: 'Código', value: 'SIN-100' }], variants: [{ code: 'SIN-100-CH' }, { code: 'SIN-100-GR' }] },
+    { codes: [{ label: 'Código', value: 'SIN-200' }] },
+    { codes: [{ label: 'Código', value: 'AB12/CD' }, { label: 'Otro', value: '7788' }, { label: 'Nombre', value: 'Línea Sintética 4' }, { label: 'Corto', value: 'Z9' }] },
+  ];
+  const finder = otherModelsOf(rows);
+  const mine = finder(rows[0], 'SIN-100');
+  // El suyo y el de sus variantes no cuentan; el principio del suyo antes de un guion, tampoco.
+  for (const text of ['Guante sintético SIN-100 para ensayos.', 'Talla chica: sin-100-ch.', 'Familia SIN de ensayo.', 'Guante sintético para ensayos.']) assert.equal(mine(text), '', text);
+  assert.equal(finder({ codes: [{ value: 'SIN-200-XL' }] })('Familia SIN-200 de ensayo.'), '');
+  // El de otro producto, como palabra entera, sin distinguir mayúsculas, también a un lado de «/».
+  assert.equal(mine('Guante sintético, modelo SIN-200, para ensayos.'), 'SIN-200');
+  assert.equal(mine('Repuesto sin-200 de ensayo'), 'SIN-200');
+  assert.equal(mine('Lente sintético AB12/CD de ensayo'), 'AB12/CD');
+  assert.equal(mine('Caja sintética de 7788 piezas'), '7788');
+  // Lo que no es palabra entera, lo que no es un código que se pueda buscar (con espacios, sin cifra o de menos de tres
+  // caracteres) y lo que no está en lo bajado no cuenta.
+  for (const text of ['Guante SIN-2000 de ensayo', 'Guante XSIN-200 de ensayo', 'Guante SIN-200-B de ensayo', 'Línea Sintética 4 de ensayo', 'Talla Z9 de ensayo', 'Caja de 778 piezas', 'modelo SIN-300']) assert.equal(mine(text), '', text);
+  // Con modelWords, el código que el texto presenta con esa palabra, aunque no esté en lo bajado.
+  const words = otherModelsOf(rows, { modelWords: ['modelo'] })(rows[0], 'SIN-100');
+  assert.equal(words('Guante sintético, modelo SIN-300, para ensayos.'), 'SIN-300');
+  assert.equal(words('Guante sintético Modelo SIN-AB de ensayo.'), 'SIN-AB');
+  for (const text of ['Guante sintético modelo SIN-100 de ensayo.', 'Guante sintético, modelo SIN, de ensayo.', 'Un modelo de ensayo sintético.', 'Un modelo Guante sintético.', 'Guante sintético SIN-300 de ensayo.']) assert.equal(words(text), '', text);
+
+  // En la ficha: la descripción entera se deja fuera; de las características, solo la que lo nombra.
+  const { report, context } = fresh();
+  const withFinder = textContext({ report, leaks, title: 'Producto sintético', url: URL, otherModel: mine });
+  const description = 'Guante sintético para ensayos de taller. Es como el modelo SIN-200 de la misma línea.';
+  assert.equal(descriptionOf({ summary: description, description: [] }, {}, withFinder), undefined);
+  assert.deepEqual(characteristicsOf({ features: ['Puño sintético tejido', 'Igual que SIN-200', 'Palma sintética lisa'] }, {}, undefined, withFinder), ['Puño sintético tejido', 'Palma sintética lisa']);
+  assert.deepEqual(dropped(report), ['descripción · nombra otro modelo · 1', 'característica · nombra otro modelo · 1']);
+  // Sin la función, el mismo texto pasa.
+  assert.equal(descriptionOf({ summary: description, description: [] }, {}, context), description);
 });

@@ -10,6 +10,8 @@
 export const settings = {
   approvedOn: '2026-11-23',
   modelLabels: ['SKU'],
+  // Sus descripciones presentan el código con «modelo»: una que presenta otro es la de otro producto.
+  modelWords: ['modelo'],
   nameFrom: 'title',
   descriptionFrom: 'description',
   dropSpecs: ['Talla'],

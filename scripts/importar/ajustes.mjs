@@ -22,6 +22,7 @@ export const SETTINGS_KEYS = Object.freeze({
   approvedOn: 'la fecha (AAAA-MM-DD) en que se aprobó la primera importación de la marca: la de approval.on de cada ficha',
   modelLabels: 'las etiquetas de codes que dan el código del producto, en orden de preferencia',
   titleIsModel: 'el título de la página es el código del producto',
+  modelWords: 'las palabras con que la marca presenta el código de un producto en sus textos («modelo»): una descripción o una característica que presenta así un código que no es del producto (ni el de una de sus variantes, ni el principio del suyo antes de un guion) nombra otro modelo',
   noModel: 'el fabricante no publica un código para un producto: las fichas no llevan model',
   modelByUrl: 'el código de una página, por su dirección (dos páginas de una tienda comparten un código)',
   titleCodeLabel: 'la etiqueta de codes que se compara con el título: el informe avisa cuando es distinta',
@@ -122,7 +123,7 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
   if ('titleSeparator' in settings && (typeof settings.titleSeparator !== 'string' || settings.titleSeparator.trim() === '')) {
     say('titleSeparator', 'debe ser un texto que no sea solo espacios: el separador de las piezas del título, como lo escribe el fabricante.');
   }
-  for (const key of ['modelLabels', 'normSpecs', 'dropSpecs', 'specNames', 'dropSpecValuesStartingWith']) {
+  for (const key of ['modelLabels', 'modelWords', 'normSpecs', 'dropSpecs', 'specNames', 'dropSpecValuesStartingWith']) {
     if (key in settings && !isTextList(settings[key])) say(key, 'debe ser una lista de textos.');
   }
   // Una fila que dicen las variantes: su nombre, que es el del atributo de las variantes, o { name, attribute } cuando la
