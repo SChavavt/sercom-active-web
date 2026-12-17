@@ -95,9 +95,14 @@ Lo que se toma de cada página:
   Sin ™ ® ©; nunca se corta.
 - `description`: las frases del principio del resumen (o del primer párrafo), enteras y en orden, hasta 300
   caracteres; se detiene antes de la primera que no pasa una regla o no cabe. Un texto que la tienda cortó («…») o de
-  menos de tres palabras no es una descripción.
+  menos de tres palabras no es una descripción. Una frase termina donde la prueba de origen ve el final de una frase
+  (abajo): no después de una palabra de una a tres letras («No.», «cm.», «etc.», también «uso.»), de unos puntos
+  suspensivos ni de una pregunta que sigue; así, una frase que sigue a «1.83 m.» va con ella, y si las dos juntas no pasan o no caben, la
+  descripción se detiene antes.
 - `characteristics`: las líneas de `features` que pasan, de 160 caracteres como máximo, sin repetir una frase de la
-  descripción; las primeras 8.
+  descripción; las primeras 8. Las líneas de una frase que la página partió (la de arriba no termina una frase y la de
+  abajo empieza con minúscula, o la de arriba termina en una coma o en una palabra como «de» o «y») son una sola
+  característica, unidas con un espacio.
 - `specifications`: las filas de la tabla que pasan, dentro de los límites del contrato y sin repetir un nombre.
 - `standards`: cada norma de `norms` y de las filas de normas, con una cifra y de 80 caracteres como máximo; las
   primeras 12. Nada se saca de un texto corrido.
@@ -198,24 +203,37 @@ etiquetas y sus valores), `breadcrumbs`, `categories`, `summary`, `description`,
 valores), `variants` (sus etiquetas y sus códigos), `norms`, `packaging` y las etiquetas de `documents`. Nunca lo que
 escribió el programa de descarga (`notes`, `raw`, `url`, `fetchedAt`, `brandId`, `lang`, `status`) ni las fotos. La
 página son piezas: una fila de la tabla, una norma, cada línea del resumen, cada párrafo de la descripción, cada línea
-de las características, una etiqueta. Un texto de una ficha es, y nada más:
+de las características, una etiqueta. Una línea (o un párrafo) que sigue una frase que la página partió no es una
+pieza sola: la de arriba no termina una frase (no acaba en «.», «!», «?», «…» ni «:») y la de abajo empieza con
+minúscula, o la de arriba termina en una coma, un punto y coma, un guion o una palabra como «de», «con» o «y»
+(«Guante que no es» / «apto para soldar»). Esas líneas son una sola pieza, unidas con un espacio, y ninguna de las dos
+es una pieza sola. Una frase termina en «.», «!» o «?» seguido de un espacio, o donde termina la pieza; no termina una
+frase el punto de «3.5», el que sigue a una palabra de una a tres letras (una abreviatura como «p.», «No.», «Ej.» o
+«cm.»; la prueba no la distingue de una palabra corta como «uso.» o «uno.», que tampoco terminan una frase), unos puntos
+suspensivos («...» o «…») ni una pregunta que sigue en la misma pieza («¿Apto para chispa? No.»: un texto termina en
+«?» solo donde termina su pieza). Un texto de una ficha es, y nada más:
 
 - una pieza entera;
 - frases enteras y seguidas de una pieza: empieza donde empieza la pieza o una frase y termina donde termina la pieza o
-  una frase. Una frase termina en «.», «!» o «?» seguido de un espacio: el punto de «3.5» o el de «No.5» no termina
-  nada;
-- el campo entero de una pieza después de su «:» («Uso: No apto para soldar» da «No apto para soldar», entero);
+  una frase;
+- el campo entero de una pieza después de un «:» seguido de un espacio, si su rótulo (lo de antes del «:», desde donde
+  empieza su frase) no lleva una negación: «no», «ni», «sin», «nunca», «excepto» o «salvo», en mayúsculas o
+  minúsculas, con acento o sin él. «Uso: No apto para soldar» da «No apto para soldar», entero; «No recomendado para:
+  soldar» no da «soldar», ni «No cumple: NORMA 1» da «NORMA 1»;
 - una norma: también un elemento entero de una fila de normas de la configuración (`normSpecs`), partida en sus comas;
 - líneas o párrafos seguidos de `summary`, `description` o `features`, unidos con un espacio: el texto empieza donde
-  empieza uno y termina donde termina otro o donde la página termina una frase (nunca en el punto de una cifra). Las
-  líneas del resumen son un solo texto que la página parte en líneas y se unen siempre; dos párrafos de la descripción o
-  dos líneas de las características, solo donde la página partió una frase (el que se cruza no termina en un punto, un
-  signo de cierre de exclamación o de interrogación).
+  empieza uno que no sigue la frase del anterior y termina donde termina uno que no sigue en el próximo, o donde la
+  página termina una frase. Las líneas del resumen son un solo texto que la página parte en líneas y se unen siempre
+  (una línea entera del resumen, o varias seguidas); dos párrafos de la descripción o dos líneas de las características,
+  solo donde la página partió una frase (el que se cruza no termina en un punto, un signo de cierre de exclamación o de
+  interrogación, o «…»).
 
 Cualquier otro corte detiene la importación: el final de una línea con el principio de la siguiente, un texto que
-empieza a media frase o que termina a media frase («apto para soldar» de «No apto para soldar»), dos párrafos que
-terminan su frase pegados, o dos claves (el final del resumen y el principio de la descripción, el título y la etiqueta
-del código, una característica y el nombre de una fila). Dos textos se prueban como par: una especificación (su nombre
+empieza a media frase o que termina a media frase («apto para soldar» de «No apto para soldar»; una frase que empieza
+después de «p.» o termina en «No.»; una pregunta sin su respuesta), una línea que sigue una frase partida, sola, o la
+línea donde esa frase empieza, sola; el campo de un rótulo con negación; dos párrafos que terminan su frase pegados; o
+dos claves (el final del resumen y el principio de la descripción, el título y la etiqueta del código, una
+característica y el nombre de una fila). Dos textos se prueban como par: una especificación (su nombre
 y su valor son el nombre y el valor enteros de una misma fila de la tabla, no el nombre de una y el valor de otra, ni un
 pedazo de la celda) y una variante con código (su código es el código entero de una opción, y su etiqueta es la
 etiqueta entera de esa misma opción, la que el diccionario da para esa etiqueta, o el código mismo: «Grande» no es la

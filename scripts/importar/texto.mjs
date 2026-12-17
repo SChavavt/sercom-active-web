@@ -148,7 +148,10 @@ export const wordCount = text => (String(text ?? '').match(/[\p{L}\p{N}]+/gu) ??
 // escribe un corte que la prueba no acepta, y la prueba no acepta un corte que cambia lo que dice el texto.
 /** El signo con que termina una frase («.», «!» o «?», uno o más) y lo que la cierra. */
 const SENTENCE_MARK = /([.!?]+)["'”’»)\]]*$/u;
-/** Una abreviatura: una palabra de una a tres letras justo antes del punto («p.», «No.», «Ej.», «cm.»). */
+/**
+ * Una abreviatura: una palabra de una a tres letras justo antes del punto («p.», «No.», «Ej.», «cm.»). No se distingue
+ * de una palabra corta («uso.», «uno.»): tampoco ahí termina una frase, que es lo que no cambia lo que dice el texto.
+ */
 const ABBREVIATION = /(?:^|[^\p{L}\p{N}])\p{L}{1,3}$/u;
 
 /**
