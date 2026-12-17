@@ -25,7 +25,8 @@
 //     la página en `data-catalog-total`: muestra el bloque de falla con «Reintentar») y el texto de búsqueda (`searchText`) y las fichas de filtro
 //     (`facetText`) de cada producto se calculan una vez, al llegar.
 //   - Aplicar en modo resultados: `applyCatalogState` sobre todo el índice (también los números de cada opción de los
-//     filtros), los que coinciden en el orden de `orderResults` (primero los que la búsqueda nombra exactamente), la
+//     filtros), los que coinciden en el orden de `orderResults` (primero los que la búsqueda nombra exactamente, después
+//     aquellos donde cada palabra empieza una palabra, con el texto de búsqueda calculado al llegar el índice), la
 //     página `clampPage` de `pageCount` páginas y sus tarjetas (`pageSlice`). Cada tarjeta se arma una vez por producto
 //     con la plantilla: `fillCard` (card-template.mjs) llena la tarjeta modelo con `cardFields`, la misma función de
 //     ProductCard (textos con textContent y atributos con setAttribute, nunca HTML), y la revisión del marcado arma con
@@ -284,7 +285,7 @@ const loadingLine = 'Buscando en el catálogo…';
   // El índice
   // ---------------------------------------------------------------------------------------------------------------
 
-  type Catalog = { products: CardProduct[], items: CatalogItem[] };
+  type Catalog = { products: CardProduct[], items: CatalogItem[], search: Map<CardProduct, string> };
   let catalog: Catalog | null = null;
   let indexStatus: 'none' | 'loading' | 'ready' | 'error' = 'none';
   /** «Reintentar» se pulsó: al llegar el índice, o al fallar de nuevo, el foco va a un lugar que se ve. */
@@ -305,7 +306,8 @@ const loadingLine = 'Buscando en el catálogo…';
       .then(text => {
         const parsed = parseCatalogIndex(text, { count: indexTotal });
         if (!parsed.ok) throw new Error(parsed.reason);
-        catalog = { products: parsed.products, items: parsed.products.map(product => ({ search: searchText(product), facets: facetText(product) })) };
+        const items = parsed.products.map(product => ({ search: searchText(product), facets: facetText(product) }));
+        catalog = { products: parsed.products, items, search: new Map(parsed.products.map((product, index) => [product, items[index].search])) };
         indexStatus = 'ready';
       })
       .catch(() => {
@@ -619,7 +621,8 @@ const loadingLine = 'Buscando en el catálogo…';
       address = catalogHref({ query, filters, page });
     } else {
       const result = applyCatalogState(catalog.items, { query, filters }, groups);
-      const matched = orderResults(catalog.products.filter((_, index) => result.visible[index]), query);
+      const { search } = catalog;
+      const matched = orderResults(catalog.products.filter((_, index) => result.visible[index]), query, product => search.get(product) ?? '');
       const pages = pageCount(matched.length);
       page = clampPage(page, pages);
       if (failure) failure.hidden = true;

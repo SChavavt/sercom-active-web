@@ -7,7 +7,7 @@ import {
   applyCatalogState, catalogHref, catalogReturnHref, clampPage, emptyFilters, facetText, PAGE_PARAM, pageParam, parseCatalogState,
 } from '../src/lib/catalog-filters.mjs';
 import { pagerItemClass, pagerSequence } from '../src/lib/pagination.mjs';
-import { orderResults, searchText } from '../src/lib/search.mjs';
+import { orderResults, searchText, wordStartMatcher } from '../src/lib/search.mjs';
 
 const filters = (categoria = [], marca = []) => ({ categoria, marca });
 
@@ -112,9 +112,10 @@ test('el orden de los resultados: primero los que la búsqueda nombra exactament
   // Un nombre de varias palabras, sin acentos ni mayúsculas: dos productos que se llaman igual, en su orden.
   assert.deepEqual(ids(orderResults(list, 'GUANTE ANTICORTE')), ['c', 'e', 'a', 'b', 'd', 'f']);
   assert.deepEqual(ids(orderResults(list, 'casco de seguridad')), ['b', 'a', 'c', 'd', 'e', 'f']);
-  // Ninguno nombrado exactamente: el orden del catálogo.
-  assert.deepEqual(ids(orderResults(list, 'guante')), ['a', 'b', 'c', 'd', 'e', 'f']);
-  assert.deepEqual(ids(orderResults(list, 'anticorte guante')), ['a', 'b', 'c', 'd', 'e', 'f']);
+  // Ninguno nombrado exactamente: primero aquellos donde cada palabra empieza una palabra, en el orden del catálogo; los
+  // que no tienen la palabra (aquí llegan todos, también los que no coinciden) van después, en su orden.
+  assert.deepEqual(ids(orderResults(list, 'guante')), ['a', 'c', 'd', 'e', 'b', 'f']);
+  assert.deepEqual(ids(orderResults(list, 'anticorte guante')), ['c', 'e', 'a', 'b', 'd', 'f']);
   // Sin búsqueda, o con una que no lo es: el orden del catálogo.
   assert.deepEqual(ids(orderResults(list, '')), ['a', 'b', 'c', 'd', 'e', 'f']);
   assert.deepEqual(ids(orderResults(list, '%%')), ['a', 'b', 'c', 'd', 'e', 'f']);
@@ -134,6 +135,48 @@ test('el orden con la búsqueda y los filtros, como lo muestra el catálogo', ()
   assert.deepEqual(shown('guante', filters([], ['marca-alfa'])), ['a', 'c', 'd']);
   // Solo filtros: el orden del catálogo.
   assert.deepEqual(shown('', filters(['manos'])), ['a', 'c', 'd', 'e', 'f']);
+});
+
+// Productos sintéticos para el principio de palabra: la consulta puede estar al principio de una palabra o solo dentro
+// de una.
+const words = [
+  product('w1', 'Orejera Ecónomica sintética', 'W-1', { categoryIds: ['auditiva'], categoryNames: ['Protección auditiva'] }),
+  product('w2', 'Cono sintético naranja', 'W-2', { categoryIds: ['vial'], categoryNames: ['Vial'] }),
+  product('w3', 'Guante de carnaza económica', 'W-3'),
+  product('w4', 'Base para cono sintético', 'W-4', { categoryIds: ['vial'], categoryNames: ['Vial'] }),
+  product('w5', 'Soporte multicono', 'W-5', { categoryIds: ['vial'], categoryNames: ['Vial'] }),
+  product('w6', 'Cono', 'CONO-6', { categoryIds: ['vial'], categoryNames: ['Vial'] }),
+  product('w7', 'Malla de seguridad', 'W-7', { variants: [{ code: 'W-7-NAR', label: 'Naranja cono' }], categoryIds: ['vial'], categoryNames: ['Vial'] }),
+];
+const wordOrder = query => {
+  const items = words.map(item => ({ search: searchText(item), facets: facetText(item) }));
+  const { visible } = applyCatalogState(items, { query, filters: filters() }, [{ param: 'categoria', label: '', options: [] }, { param: 'marca', label: '', options: [] }]);
+  return ids(orderResults(words.filter((_, index) => visible[index]), query));
+};
+
+test('después de los nombrados exactamente, los productos donde cada palabra empieza una palabra; después, los que la tienen solo dentro de una', () => {
+  // «cono»: w6 se llama así (exacto); w2, w4 y w7 (su variante «Naranja cono») la tienen al principio de una palabra; w1
+  // («Ecónomica»), w3 («económica») y w5 («multicono») solo dentro de una. Cada grupo en el orden del catálogo.
+  assert.deepEqual(wordOrder('cono'), ['w6', 'w2', 'w4', 'w7', 'w1', 'w3', 'w5']);
+  // Al revés: «econom» empieza «Ecónomica» y «económica»; ninguno la tiene solo dentro.
+  assert.deepEqual(wordOrder('econom'), ['w1', 'w3']);
+  // Varias palabras: cada una debe empezar una palabra. «cono sint»: w2 y w4 tienen las dos al principio; w1 tiene
+  // «sint» al principio pero «cono» solo dentro, y va después. w5 no tiene «sint» y no coincide.
+  assert.deepEqual(wordOrder('cono sint'), ['w2', 'w4', 'w1']);
+  // El plural: «conos» busca también «cono» (4 letras: al principio de una palabra); sin la palabra exacta, los que la
+  // tienen al principio.
+  assert.deepEqual(wordOrder('conos'), ['w2', 'w4', 'w6', 'w7']);
+  // Un código sin separadores empieza su forma compacta: «cono6» nombra exactamente el CONO-6.
+  assert.deepEqual(wordOrder('cono6'), ['w6']);
+  // La función con su texto: el navegador pasa el texto que ya calculó, y da lo mismo.
+  const texts = new Map(words.map(item => [item, searchText(item)]));
+  assert.deepEqual(ids(orderResults(words, 'cono', item => texts.get(item) ?? '')), ids(orderResults(words, 'cono')));
+  // wordStartMatcher, solo: al principio del texto, después de un espacio o de un signo, y no dentro de una palabra.
+  assert.equal(wordStartMatcher('cono')('cono de prueba'), true);
+  assert.equal(wordStartMatcher('cono')('base-cono'), true);
+  assert.equal(wordStartMatcher('cono')('economuff'), false);
+  assert.equal(wordStartMatcher('cono guante')('cono economuff'), false);
+  assert.equal(wordStartMatcher('')('lo que sea'), true);
 });
 
 test('pagerItemClass: lo que solo se ve en el paginador ancho, solo en el angosto, o en los dos', () => {
