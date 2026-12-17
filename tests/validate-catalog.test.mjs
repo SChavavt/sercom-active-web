@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { brandSummary, photoSummary, registrySummary, validateProject, DATA_FILES } from '../scripts/validate-catalog.mjs';
 import { photoSourceErrors } from '../src/lib/catalog-policy.mjs';
-import { emptiedCatalog, loadProjectData, makeTree, png, readText, removeTree, ROOT } from './helpers.mjs';
+import { emptiedCatalog, importedManifest, loadProjectData, makeTree, png, readText, removeTree, ROOT } from './helpers.mjs';
 
 // El validador (`npm run validate:catalog`) corrido sobre una carpeta temporal con los datos del repositorio y un
 // catálogo y unas fotos sintéticas. Datos exclusivamente de prueba.
@@ -357,10 +356,8 @@ const imported = (index, change = {}) => ({
   source: SOURCE, approval: APPROVAL, ...change,
 });
 const importedFile = (brandId, products) => JSON.stringify({ schemaVersion: 1, brandId, products });
-/** El manifiesto de un archivo importado con estas fichas, como lo escribe el importador: id, página y sha256 del JSON de cada una. */
-const manifestOf = (brandId, products) => JSON.stringify({ schemaVersion: 1, brandId, records: products.map(record => ({
-  id: record?.id, page: record?.source?.url, sha256: createHash('sha256').update(JSON.stringify(record)).digest('hex'),
-})) });
+/** El manifiesto de un archivo importado con estas fichas, escrito por la función del importador (`importedManifest`). */
+const manifestOf = importedManifest;
 /** Corre el validador con el catálogo dado y estos archivos en src/data/importado/ (nombre → contenido). */
 async function validateImported(files, catalogData = catalogOf(product(1))) {
   const tree = {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { CHECKS, loadProjectData as loadScannerData, RULES, SOON_EXPRESSIONS, decodeEntities, scanDist } from '../scripts/scan-dist.mjs';
 import { DEVELOPMENT_NOTICE, EXAMPLE_TAG, PREVIEW_NOTICE } from '../src/lib/site-data-core.mjs';
-import { emptiedCatalog, loadProjectData, makeTree, readText, removeTree, ROOT } from './helpers.mjs';
+import { emptiedCatalog, importedManifest, loadProjectData, makeTree, readText, removeTree, ROOT } from './helpers.mjs';
 
 const data = await loadProjectData();
 const ROBOTS = 'User-agent: *\nDisallow: /\n';
@@ -2584,9 +2584,11 @@ test('R-RULE-14: el escáner lee el catálogo unido con los archivos importados:
   // Una carpeta de proyecto sintética: los datos del repositorio, un catálogo con una ficha escrita a mano y un archivo
   // importado con otra. Solo lo que lee R-RULE-14 (id y estado). Datos exclusivamente de prueba.
   const handWritten = { ...emptiedCatalog(data.catalog), products: [{ id: 'guante-escrito-a-mano', brandId: 'ansell', status: 'approved' }] };
+  const importedProducts = [{ id: 'ansell-importado-1', brandId: 'ansell', status: 'approved' }];
   const files = {
     'src/data/catalog.json': JSON.stringify(handWritten),
-    'src/data/importado/ansell.json': JSON.stringify({ schemaVersion: 1, brandId: 'ansell', products: [{ id: 'ansell-importado-1', brandId: 'ansell', status: 'approved' }] }),
+    'src/data/importado/ansell.json': JSON.stringify({ schemaVersion: 1, brandId: 'ansell', products: importedProducts }),
+    'src/data/importado/ansell.manifiesto.json': importedManifest('ansell', importedProducts),
   };
   for (const path of ['src/data/business.json', 'src/data/brands.json', 'src/data/preview/example-products.json', 'research/Sercom_Active_Fuentes_Catalogos.json']) files[path] = await readText(path);
   const root = await makeTree(files);

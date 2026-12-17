@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { importedFileLabel, IMPORTED_FOLDER, MANIFEST_SUFFIX, mergeCatalog } from '../src/lib/catalog-merge.mjs';
+import { pageAddress } from './importar/entrada.mjs';
 
 /** El catálogo escrito a mano, relativo a la carpeta del proyecto. */
 export const CATALOG_FILE = 'src/data/catalog.json';
@@ -25,6 +26,17 @@ export const brandFile = brandId => `${IMPORTED_DIRECTORY}/${brandId}.json`;
 export const manifestFile = brandId => `${IMPORTED_DIRECTORY}/${brandId}${MANIFEST_SUFFIX}`;
 /** La huella de una ficha tal como se escribe: sha256 de su JSON. */
 export const recordChecksum = record => createHash('sha256').update(JSON.stringify(record)).digest('hex');
+/** Una entrada del manifiesto: el id de la ficha, su página y su huella. */
+export const manifestEntry = record => ({ id: record.id, page: pageAddress(record?.source?.url), sha256: recordChecksum(record) });
+/**
+ * El texto del manifiesto de una marca, con sus entradas ordenadas por id y por huella: el que escribe el importador
+ * (scripts/importar/orden.mjs). Las pruebas y los escenarios que escriben un archivo importado escriben su manifiesto con
+ * `manifestOf`, que usa esta misma función.
+ */
+export const manifestText = (brandId, entries) => `${JSON.stringify({ schemaVersion: 1, brandId, records: [...entries]
+  .sort((a, b) => (a.id !== b.id ? (a.id < b.id ? -1 : 1) : a.sha256 < b.sha256 ? -1 : a.sha256 > b.sha256 ? 1 : 0)) }, null, 2)}\n`;
+/** El manifiesto que el importador escribe para estas fichas de una marca. */
+export const manifestOf = (brandId, products) => manifestText(brandId, products.map(manifestEntry));
 
 /**
  * Las fichas del archivo de una marca que el importador no escribió así: las que no están en su manifiesto y las que

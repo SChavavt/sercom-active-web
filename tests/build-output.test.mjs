@@ -28,13 +28,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { allElements, hasClass, parseHtml, textOf } from '../scripts/check-markup.mjs';
-import { CATALOG_FILE, IMPORTED_DIRECTORY, manifestFile, recordChecksum } from '../scripts/catalog-files.mjs';
+import { CATALOG_FILE, IMPORTED_DIRECTORY, manifestFile } from '../scripts/catalog-files.mjs';
 import { scanDist } from '../scripts/scan-dist.mjs';
 import { PHOTO_FOLDER } from '../scripts/product-photos.mjs';
 import { IMPORTED_FILE_KEYS, IMPORTED_SCHEMA_VERSION, mergeCatalog } from '../src/lib/catalog-merge.mjs';
 import { validateCatalog } from '../src/lib/catalog-policy.mjs';
 import { matchesSearchText, SEARCH_PARAM } from '../src/lib/search.mjs';
-import { listFiles, loadProjectData, publicCatalog, ROOT } from './helpers.mjs';
+import { importedManifest, listFiles, loadProjectData, publicCatalog, ROOT } from './helpers.mjs';
 
 const PROBE = join(ROOT, 'tests', 'build-probe');
 // --root es relativo a la carpeta del proyecto y --config es relativo a --root.
@@ -219,9 +219,9 @@ async function copyProject(site) {
   await writeFile(join(site, CATALOG_FILE), JSON.stringify(HAND_WRITTEN));
   await mkdir(join(site, IMPORTED_DIRECTORY), { recursive: true });
   await writeFile(join(site, IMPORTED_FILE), JSON.stringify(IMPORTED_DATA));
-  // Con su manifiesto, como lo escribe el importador: el validador compara el archivo con él antes de compilar.
+  // Con su manifiesto, escrito por la función del importador: el validador compara el archivo con él antes de compilar.
   const written = JSON.parse(JSON.stringify(IMPORTED_DATA)).products;
-  await writeFile(join(site, manifestFile(BRAND.id)), JSON.stringify({ schemaVersion: 1, brandId: BRAND.id, records: written.map(record => ({ id: record.id, page: record.source?.url, sha256: recordChecksum(record) })) }));
+  await writeFile(join(site, manifestFile(BRAND.id)), importedManifest(BRAND.id, written));
   await mkdir(join(site, PHOTO_FOLDER), { recursive: true });
   for (const file of new Set(HAND_WRITTEN.products.map(product => product.image?.file).filter(Boolean))) await cp(join(photos, file), join(site, PHOTO_FOLDER, file));
 }

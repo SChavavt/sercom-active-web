@@ -22,7 +22,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mergeCatalog } from '../../src/lib/catalog-merge.mjs';
 import { photoSourceErrors, validateCatalog } from '../../src/lib/catalog-policy.mjs';
-import { brandFile, CATALOG_FILE, handEdits, handEditsWayOut, IMPORTED_DIRECTORY, manifestFile, manifestProblem, readImportedFiles, readManifest, recordChecksum } from '../catalog-files.mjs';
+import { brandFile, CATALOG_FILE, handEdits, handEditsWayOut, IMPORTED_DIRECTORY, manifestEntry, manifestFile, manifestProblem, manifestText, readImportedFiles, readManifest, recordChecksum } from '../catalog-files.mjs';
 import { reviewCatalogText } from '../catalog-text.mjs';
 import { checkProductPhotos, PHOTO_FOLDER } from '../product-photos.mjs';
 import { validateModule } from './ajustes.mjs';
@@ -42,17 +42,13 @@ const EXAMPLES_FILE = 'src/data/preview/example-products.json';
 /** Cuántas fotos se convierten a la vez. */
 const PHOTO_WORKERS = 4;
 
-/** El informe de una marca, relativo a la carpeta del proyecto. El archivo de la marca, su manifiesto, la huella de una
- * ficha y la comparación del archivo con su manifiesto están en scripts/catalog-files.mjs: el validador los usa también. */
-export { brandFile, manifestFile, recordChecksum, handEdits };
+/** El informe de una marca, relativo a la carpeta del proyecto. El archivo de la marca, su manifiesto (cómo se escribe y
+ * cómo se compara con el archivo) y la huella de una ficha están en scripts/catalog-files.mjs: el validador y las
+ * pruebas los usan también. */
+export { brandFile, manifestFile, manifestEntry, manifestText, recordChecksum, handEdits };
 export const reportFile = brandId => `${IMPORTED_DIRECTORY}/${brandId}.informe.md`;
 /** El texto del archivo de una marca: JSON con dos espacios y un salto de línea al final. */
 export const fileText = (brandId, products) => `${JSON.stringify({ schemaVersion: 1, brandId, products }, null, 2)}\n`;
-/** Una entrada del manifiesto: el id de la ficha, su página y su huella. */
-const manifestEntry = record => ({ id: record.id, page: pageAddress(record?.source?.url), sha256: recordChecksum(record) });
-/** El texto del manifiesto de una marca, con sus entradas ordenadas por id y por huella. */
-export const manifestText = (brandId, entries) => `${JSON.stringify({ schemaVersion: 1, brandId, records: [...entries]
-  .sort((a, b) => (a.id !== b.id ? (a.id < b.id ? -1 : 1) : a.sha256 < b.sha256 ? -1 : a.sha256 > b.sha256 ? 1 : 0)) }, null, 2)}\n`;
 
 /** El principio del nombre de la carpeta temporal de una corrida: la marca y la carpeta del proyecto. */
 const workPrefix = (root, brandId) => `importar-${brandId}-${createHash('sha256').update(resolve(root)).digest('hex').slice(0, 12)}-`;
