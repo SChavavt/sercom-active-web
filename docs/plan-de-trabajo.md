@@ -57,7 +57,6 @@ La lista al día, con quién responde y lo que bloquea cada punto, está en [`ES
 
 - La aprobación de todos los textos del sitio por el contacto comercial, incluidos los del paso 2, los de las 46 fichas del paso 3 y el aviso de privacidad, que la empresa revisa.
 - La prueba del número de WhatsApp en un teléfono real.
-- Si se muestran los productos de los proveedores que no son equipo de protección personal (186: 180 de MSA, entre detectores de gas, analizadores y otros equipos, y 6 de MR Seguridad) y, si se muestran, en qué categoría. Mientras no haya respuesta quedan fuera.
 - El material de las seis marcas que no dejan bajar sus productos con un programa (Ansell, 3M, Lakeland, Moldex, Herhild y Duramil): una lista de modelos o sus catálogos en archivo, y qué hacer con las fotos de sus 22 fichas.
 - «Derma Care» o «Safety Guardian» en la lista de marcas.
 - La dirección y los teléfonos de Puebla, y si se recibe a clientes en persona.
