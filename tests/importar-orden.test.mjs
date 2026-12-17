@@ -1112,3 +1112,54 @@ test('una ficha publicada que vuelve por su nombre guarda su foto aunque la que 
     await removeTree(root);
   }
 });
+
+// Retirar es un acto de quien dirige el proyecto: `retired` decide sobre una página o un nombre, y es lo único que puede
+// quitar del archivo una ficha publicada cuya página vuelve vacía o cuyo nombre lleva una ficha retirada.
+const RETIRE_REASON = 'El negocio dejó de ofrecer el guante sintético.';
+
+test('una página publicada que vuelve vacía con un código nuevo que la configuración retira reemplaza su ficha de antes por la retirada', async () => {
+  const { root, folder, rows } = await project(3);
+  try {
+    assert.equal((await run(root, folder)).ok, true);
+    await writeRows(folder, [rows[0], rows[1], { ...emptied(rows[2]), codes: [{ label: 'Código', value: 'SIN-3X' }] }]);
+    const result = await run(root, folder, { module: module({ retired: [{ model: 'SIN-3X', reason: RETIRE_REASON }] }) });
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const products = JSON.parse(await readFile(join(root, FILE), 'utf8')).products;
+    assert.deepEqual(products.map(product => [product.id, product.status, Boolean(product.image)]),
+      [['golden-eagle-sin-1', 'approved', true], ['golden-eagle-sin-2', 'approved', true], ['golden-eagle-sin-3x', 'retired', false]]);
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-3.webp')), false);
+    assert.deepEqual(result.report.replaced.map(entry => [entry.id, entry.by]), [['golden-eagle-sin-3', 'golden-eagle-sin-3x']]);
+    assert.deepEqual(result.report.kept, []);
+    assert.deepEqual(result.report.held, []);
+    assert.deepEqual(result.report.retired, ['golden-eagle-sin-3x']);
+    assert.ok(result.lines.includes('Fichas escritas: 3 (con foto: 2; conservadas de antes: 0; reemplazadas: 1; retiradas: 1).'), result.lines.join('\n'));
+    assert.deepEqual((await validateProject(root)).errors, []);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('una ficha retirada de otra página que lleva el nombre de una ficha publicada la quita del archivo', async () => {
+  const { root, folder, rows } = await project(4);
+  try {
+    const shared = 'Guante sintético SIN-2 SIN-9';
+    await writeRows(folder, [rows[0], { ...rows[1], title: shared }, rows[2], rows[3]]);
+    assert.equal((await run(root, folder)).ok, true);
+    // La página de 2 ya no está; el producto 9, de otra página, lleva su nombre y la configuración lo retira.
+    await writeRows(folder, [rows[0], rows[2], rows[3], { ...row(9), title: shared, images: rows[3].images }]);
+    const result = await run(root, folder, { module: module({ retired: [{ model: 'SIN-9', reason: RETIRE_REASON }] }) });
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const products = JSON.parse(await readFile(join(root, FILE), 'utf8')).products;
+    assert.deepEqual(products.map(product => [product.id, product.status, product.name]), [
+      ['golden-eagle-sin-1', 'approved', 'Guante sintético 1 SIN-1'], ['golden-eagle-sin-3', 'approved', 'Guante sintético 3 SIN-3'],
+      ['golden-eagle-sin-4', 'approved', 'Guante sintético 4 SIN-4'], ['golden-eagle-sin-9', 'retired', shared]]);
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-2.webp')), false);
+    assert.deepEqual(result.report.held.map(entry => entry.reason), ['la ficha de antes (golden-eagle-sin-2) tiene el nombre de un producto de esta vez; se quita la de antes']);
+    assert.deepEqual(result.report.kept, []);
+    assert.deepEqual(result.report.retired, ['golden-eagle-sin-9']);
+    assert.ok(result.lines.includes('Fichas escritas: 4 (con foto: 3; conservadas de antes: 0; reemplazadas: 0; retiradas: 1).'), result.lines.join('\n'));
+    assert.deepEqual((await validateProject(root)).errors, []);
+  } finally {
+    await removeTree(root);
+  }
+});

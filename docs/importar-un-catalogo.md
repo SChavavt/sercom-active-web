@@ -528,6 +528,12 @@ texto ya no sería el del fabricante. Si hace falta ese producto con otras palab
   mano la tiene, o un producto de esta vez de otra página que sí se escribe lleva su nombre (el informe lo dice entre
   las retenidas: «se quita la de antes»). Si ese producto no se escribe (su página no trae datos o el validador lo
   rechaza), la de antes se conserva con su propio motivo.
+- **La única excepción es la configuración: retirar es un acto de quien dirige el proyecto.** `retired` es su decisión
+  explícita sobre una página o un nombre, y por eso puede quitar del archivo una ficha publicada cuando la descarga no
+  podría: si una página publicada vuelve vacía con un código nuevo que está en `retired`, la ficha retirada de esta vez
+  reemplaza a la de antes (el informe la cuenta entre las reemplazadas y entre las retiradas, y la foto de la de antes
+  se quita); y una ficha retirada de otra página que lleva el nombre de una publicada la quita, como cualquier ficha de
+  esta vez que se escribe (una ficha retirada también tiene su página y su nombre).
 - Una página da un solo producto: si su página da esta vez otra ficha (el fabricante cambió el código) y esa ficha se
   escribe, la de antes se quita, no queda al lado, y el informe la lista en las reemplazadas.
 - Y una ficha es de una sola página: si una ficha de esta vez tiene el id de una de antes que venía de otra página (dos
