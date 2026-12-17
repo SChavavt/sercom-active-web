@@ -733,16 +733,19 @@ test('«nombra otro modelo»: los códigos salen solo de los campos de código d
   assert.equal(mine('Talla sintética SIN-200-CH de ensayo.'), 'SIN-200-CH');
 });
 
-test('el dinero en la voz del vendedor: «precio», «costo», «presupuesto», «gastar dinero» y «ahorrar dinero» dejan fuera el texto entero', () => {
+test('el dinero en la voz del vendedor: «precio», «costo», «presupuesto», «dinero» y «asequible» dejan fuera el texto entero', () => {
   for (const text of ['Guante sintético con un precio que se adapta al ensayo.', 'Bajo COSTO de propiedad en la prueba sintética.', 'Menor costo de servicio sintético',
     'Los precios del ensayo sintético', 'Ideal para cualquier presupuesto sintético.', 'Sin presupuestos de prueba', 'No necesita gastar dinero en baterías sintéticas.',
-    'Para ahorrar dinero en el ensayo sintético', 'Costos sintéticos bajos', 'Un PRECIO sintético']) {
+    'Para ahorrar dinero en el ensayo sintético', 'Costos sintéticos bajos', 'Un PRECIO sintético',
+    'Dinero sintético de utilería', 'Vale su DINERO en la prueba sintética', 'Una opción asequible para el ensayo sintético', 'Guantes sintéticos asequibles', 'Equipo sintético ASEQUIBLE']) {
     assert.notEqual(sellerVoice(text), '', text);
     const { report, context } = fresh();
     assert.equal(characteristicsOf({ features: [text] }, {}, undefined, context), undefined, text);
     assert.equal(dropped(report).length, 1, text);
   }
-  // Como palabras: una palabra que solo empieza igual, o «dinero» sin gastar ni ahorrar, no cuenta.
+  // Como palabras: una palabra que solo empieza igual no cuenta. «Económico» tampoco: en estos catálogos nombra un peso o
+  // un grado del producto. Ni lo que habla de ahorrar otra cosa que dinero.
   for (const text of ['Restricciones presupuestarias del ensayo sintético', 'Preciosa costura sintética', 'Costosa prueba sintética', 'Costeño sintético',
-    'Dinero sintético de utilería', 'Gastar energía sintética', 'Preciso ajuste sintético']) assert.equal(sellerVoice(text), '', text);
+    'Gastar energía sintética', 'Preciso ajuste sintético', 'Dinerario sintético', 'Inasequibles pruebas sintéticas',
+    'Peso económico del guante sintético', 'Grado ECONÓMICO sintético', 'Ahorra tiempo en el ensayo sintético']) assert.equal(sellerVoice(text), '', text);
 });

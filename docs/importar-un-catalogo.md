@@ -197,8 +197,9 @@ garantía («garantía», «tres años de garantía», «garantiza», «garantiz
 «garantizados», «garantizadas», «garantizar»: la garantía la da el fabricante, no la promete el catálogo; «garantizado»
 y sus formas se cuentan antes bajo R-RULE-06, que el escáner ya busca) o habla de lo
 que se pide aparte («sobre pedido», «bajo pedido») o del dinero («precio» o «precios», «costo» o «costos»,
-«presupuesto» o «presupuestos», como palabras, y «gastar dinero» o «ahorrar dinero»: el sitio no muestra precios y dice
-que los productos se muestran sin precio; «presupuestarias» no cuenta) no describe el producto: se deja fuera entero, como cualquier texto
+«presupuesto» o «presupuestos», «asequible» o «asequibles» y «dinero», como palabras: el sitio no muestra precios y dice
+que los productos se muestran sin precio; «presupuestarias» no cuenta, ni «económico», que en estos catálogos nombra un
+peso o un grado del producto, ni «ahorra tiempo») no describe el producto: se deja fuera entero, como cualquier texto
 que rompe una regla, y se cuenta bajo «voz del vendedor o frase de venta». Nunca se reescribe. La lista está en `SELLER_VOICE` de `scripts/importar/texto.mjs`.
 
 **Otro modelo.** Una descripción o una característica que lleva, como palabra entera, el código de otro producto de la
