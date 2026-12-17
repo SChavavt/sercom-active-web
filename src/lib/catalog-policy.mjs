@@ -3,7 +3,7 @@
 // ninguno de ellos puede importar este. De `catalog-merge.mjs` (también solo de compilación) toma la procedencia de cada
 // ficha: escrita a mano (catalog.json) o importada (src/data/importado/). Las reglas son las mismas para las dos, salvo
 // lo que una ficha importada puede no llevar (`validateCatalog`).
-import { cleanQuery, normalizeText } from './text.mjs';
+import { cleanQuery, normalizeCode, normalizeText } from './text.mjs';
 import { samePage } from './address-match.mjs';
 import { isUnitWord, MAX_ID_LENGTH, MAX_UNIT_LENGTH, singularUnit, unitKey } from './quote-list.mjs';
 import { isImported, recordLabel } from './catalog-merge.mjs';
@@ -463,7 +463,8 @@ export function validateCatalog(catalog, registry) {
     else if (!brand) errors.push(`${path}: la marca no está en el alcance permitido; un proveedor no es una marca.`);
     if ([p.id, p.brandId, p.model, p.name, brand?.name].some(excluded)) errors.push(`${path}: marca excluida.`);
     if (reservedForExamples(p)) errors.push(`${path}: identificador, código o nombre reservado para los ejemplos de vista previa.`);
-    const modelKey = `${normalize(p.brandId)}:${normalize(p.model)}`;
+    // El modelo se compara como el sitio compara códigos (normalizeCode): «SG-1049», «sg 1049» y «SG1049» son el mismo.
+    const modelKey = `${normalize(p.brandId)}:${normalizeCode(String(p.model ?? ''))}`;
     if (!imported) {
       if (!isText(p.model) || models.has(modelKey)) errors.push(`${path}: modelo vacío o duplicado en la misma marca.`);
       if (!models.has(modelKey)) models.set(modelKey, path);

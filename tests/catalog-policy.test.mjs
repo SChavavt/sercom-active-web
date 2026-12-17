@@ -51,6 +51,21 @@ test('rechaza marcas excluidas, proveedores como marcas y modelos duplicados', (
   assert.throws(() => getPublishedProducts(duplicates, registry), /modelo vacío o duplicado/);
 });
 
+test('el modelo se compara en su marca como el sitio compara códigos: sin mayúsculas, acentos, espacios, guiones ni signos', () => {
+  // Escritas a mano: el mismo código escrito de otra forma es el mismo modelo.
+  for (const other of ['SG-1049', 'sg 1049', 'SG.1049', 'Sg1049', 'SG–1049']) {
+    const catalog = fixture();
+    catalog.products[0].model = 'SG1049';
+    catalog.products.push({ ...catalog.products[0], id: 'test-002', name: 'Producto sintético de prueba dos', model: other });
+    assert.ok(validateCatalog(catalog, registry).includes('products[1]: modelo vacío o duplicado en la misma marca.'), other);
+  }
+  // Un código que cambia en una letra o una cifra es otro modelo.
+  const different = fixture();
+  different.products[0].model = 'SG1049';
+  different.products.push({ ...different.products[0], id: 'test-002', name: 'Producto sintético de prueba dos', model: 'SG-1049B' });
+  assert.ok(!validateCatalog(different, registry).some(error => error.includes('modelo vacío o duplicado')));
+});
+
 // --- Reglas de forma: valen en cualquier estado, porque los candidatos se cargan como borradores -------------------
 const STATUSES = ['draft', 'in_review', 'approved', 'retired'];
 /** Un catálogo con varias fichas sintéticas completas, cada una con su id, modelo y nombre propios y los cambios dados. */
@@ -741,6 +756,9 @@ test('el modelo de una ficha importada es opcional; si está, no va vacío ni re
   assert.deepEqual(importedErrors([identity(0, { model: 5 })]), [`${AT}.model: debe ser un texto.`]);
   assert.deepEqual(importedErrors([identity(0, { model: 'IMP 1 ' })]), [`${AT}.model: tiene espacios de más, un salto de línea o un carácter invisible; escríbelo en una sola línea.`]);
   assert.deepEqual(importedErrors([identity(0, { model: 'IMP-1' }), identity(1, { model: 'imp-1' })]),
+    ['importado/test-brand.json: products[1].model: repite el modelo de importado/test-brand.json: products[0] en la misma marca; cada producto lleva su propio código.']);
+  // Sin separadores también: «IMP-1» e «IMP1» son el mismo código para el sitio.
+  assert.deepEqual(importedErrors([identity(0, { model: 'IMP-1' }), identity(1, { model: 'IMP1' })]),
     ['importado/test-brand.json: products[1].model: repite el modelo de importado/test-brand.json: products[0] en la misma marca; cada producto lleva su propio código.']);
   // Contra una escrita a mano: el mensaje nombra las dos fichas.
   const [hand] = catalogWith({ model: 'TEST-001' }).products;

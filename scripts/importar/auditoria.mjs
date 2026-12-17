@@ -116,7 +116,7 @@ export function isHeld(row, settings = {}) {
 }
 
 /** Lo que identifica a una fila para reconocer un hallazgo: su dirección y su código principal (como el catálogo compara
- * modelos: sin distinguir mayúsculas ni acentos). */
+ * modelos: sin distinguir mayúsculas, acentos ni signos). */
 const rowKeys = (row, settings) => [pageAddress(row.url), modelKey(mainCode(row, settings))].filter(Boolean);
 const short = (text, length = 120) => ([...text].length > length ? `${[...text].slice(0, length).join('')}…` : text);
 const describe = row => `${short(rowName(row), 80)} (${fixAddress(row.url)})`;

@@ -15,7 +15,7 @@ import { cleanQuery, normalizeText } from '../../src/lib/text.mjs';
 import { MAX_IMPORTED_CHARACTERISTICS, MAX_SPECIFICATION_NAME_LENGTH, MAX_SPECIFICATION_VALUE_LENGTH, MAX_SPECIFICATIONS, MAX_STANDARD_LENGTH, MAX_STANDARDS } from '../../src/lib/catalog-policy.mjs';
 import { listOf, pageAddress, textOf } from './entrada.mjs';
 import { textFindings } from '../scan-dist.mjs';
-import { bulletJoins, cleanLines, groupsFlow, hasPageCode, isEnglish, joinOptions, lineGroups, modelKey, readText, repairText, sentenceEndsAt, textLines, textProblems, wordCount } from './texto.mjs';
+import { bulletJoins, cleanLines, codeWordKey, groupsFlow, hasPageCode, isEnglish, joinOptions, lineGroups, modelKey, readText, repairText, sentenceEndsAt, textLines, textProblems, wordCount } from './texto.mjs';
 
 /** El largo máximo de la descripción de una ficha importada: sus frases enteras hasta ese largo. */
 export const MAX_DESCRIPTION_LENGTH = 300;
@@ -157,19 +157,19 @@ export const rowCodes = row => [...listOf(row?.codes).map(code => code?.value), 
  */
 export function otherModelsOf(rows, settings = {}) {
   const codes = new Map();
-  for (const row of rows) for (const code of rowCodes(row)) if (CODE_WORD.test(code) && !codes.has(modelKey(code))) codes.set(modelKey(code), code);
-  const words = listOf(settings.modelWords).map(word => modelKey(word)).filter(Boolean);
+  for (const row of rows) for (const code of rowCodes(row)) if (CODE_WORD.test(code) && !codes.has(codeWordKey(code))) codes.set(codeWordKey(code), code);
+  const words = listOf(settings.modelWords).map(word => codeWordKey(word)).filter(Boolean);
   return (row, model) => {
-    const own = [...rowCodes(row), ...(model === undefined ? [] : [model])].map(modelKey);
+    const own = [...rowCodes(row), ...(model === undefined ? [] : [model])].map(codeWordKey);
     const mine = key => own.some(code => code === key || code.startsWith(`${key}-`));
     return text => {
       const found = [...String(text ?? '').matchAll(WORD)].map(([word]) => word);
       for (const [i, word] of found.entries()) {
         for (const piece of word.includes('/') ? [word, ...word.split('/')] : [word]) {
-          const key = modelKey(piece);
+          const key = codeWordKey(piece);
           if (mine(key)) continue;
           if (codes.has(key)) return codes.get(key);
-          if (i > 0 && words.includes(modelKey(found[i - 1])) && (CODE_WORD.test(piece) || CAPITALS_CODE.test(piece))) return piece;
+          if (i > 0 && words.includes(codeWordKey(found[i - 1])) && (CODE_WORD.test(piece) || CAPITALS_CODE.test(piece))) return piece;
         }
       }
       return '';

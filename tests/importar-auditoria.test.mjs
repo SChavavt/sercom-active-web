@@ -227,8 +227,13 @@ test('se detiene cuando dos productos tienen el mismo código principal, compara
   const rows = many(3);
   rows[1].codes = [{ label: 'Código', value: ' sin-100' }];
   assert.deepEqual(stopChecks(rows), ['codigo-principal-repetido']);
-  // Con otro signo no es el mismo modelo para el catálogo.
-  rows[1].codes = [{ label: 'Código', value: 'SIN100' }];
+  // Sin el guion, o con otro signo, es el mismo modelo para el catálogo, que compara los códigos como el sitio.
+  for (const value of ['SIN100', 'SIN 100', 'SIN.100']) {
+    rows[1].codes = [{ label: 'Código', value }];
+    assert.deepEqual(stopChecks(rows), ['codigo-principal-repetido'], value);
+  }
+  // Una cifra más es otro código.
+  rows[1].codes = [{ label: 'Código', value: 'SIN-1000' }];
   assert.deepEqual(stopChecks(rows), []);
   // El código principal es el de la etiqueta de la configuración, o el título.
   const titled = many(2, () => ({ title: 'SIN-1', codes: [] }));
@@ -313,13 +318,13 @@ test('solo se revisan las filas que se leen: las de otra marca del mismo sitio n
   assert.deepEqual(checks(auditRows(rows, { modelLabels: ['Código'], only: 'uvexInName' }).stops), ['codigo-principal-repetido']);
 });
 
-test('un reconocimiento nombra un código sin distinguir mayúsculas ni acentos, como el catálogo compara modelos', () => {
+test('un reconocimiento nombra un código sin distinguir mayúsculas, acentos ni signos, como el catálogo compara modelos', () => {
   const rows = many(4);
   rows[1].codes = [{ label: 'Código', value: 'SIN-100' }];
   const acknowledge = products => auditRows(rows, { modelLabels: ['Código'], acknowledged: [{ check: 'codigo-principal-repetido', products, reason: 'Dos páginas sintéticas comparten el código; cada una lleva el suyo por su dirección.' }] });
-  for (const code of ['sin-100', 'Sin-100', ' SÍN-100 ']) assert.deepEqual(checks(acknowledge([code]).stops), [], code);
-  // Con otro signo es otro código, y no lo cubre.
-  assert.deepEqual(checks(acknowledge(['SIN100']).stops), ['codigo-principal-repetido']);
+  for (const code of ['sin-100', 'Sin-100', ' SÍN-100 ', 'SIN100', 'sin 100']) assert.deepEqual(checks(acknowledge([code]).stops), [], code);
+  // Otro código no lo cubre.
+  assert.deepEqual(checks(acknowledge(['SIN-1000']).stops), ['codigo-principal-repetido']);
 });
 
 test('un producto que la configuración retiene (hold) no cuenta en la revisión: ni como hallazgo ni entre los que se cuentan', () => {

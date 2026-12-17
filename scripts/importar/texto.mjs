@@ -8,7 +8,7 @@
 // caracteres de control ni invisibles), quitar ™ ® ©, cambiar un espacio de no separación por un espacio, quitar una
 // viñeta al principio de una línea y reparar los caracteres rotos cuando cada tramo roto se puede devolver a su forma
 // (`repairText`, tramo por tramo). Ningún cambio de mayúsculas, de ortografía, de puntuación, ni una traducción.
-import { cleanQuery, normalizeText } from '../../src/lib/text.mjs';
+import { cleanQuery, normalizeCode, normalizeText } from '../../src/lib/text.mjs';
 import { invisibleAt } from '../../src/lib/catalog-policy.mjs';
 import { emailAddresses, phoneShapedNumbers, registryFindings, textFindings } from '../scan-dist.mjs';
 
@@ -411,12 +411,19 @@ export function textProblems(text, kind, leaks) {
 }
 
 /**
- * Cómo compara el catálogo dos modelos de una marca (`validateCatalog`, src/lib/catalog-policy.mjs): sin acentos, sin
- * los espacios de los extremos y en minúsculas; los guiones y los demás signos cuentan («AB-1» y «ab-1» son el mismo
- * modelo; «AB-1» y «AB1», no). tests/importar-identidad.test.mjs comprueba que da lo mismo que el validador.
+ * Cómo compara el catálogo dos modelos de una marca (`validateCatalog`, src/lib/catalog-policy.mjs): como el sitio
+ * compara códigos (`normalizeCode`): sin acentos, en minúsculas y sin espacios, guiones ni otros signos («AB-1», «ab-1»,
+ * «AB 1» y «AB1» son el mismo modelo). tests/importar-identidad.test.mjs comprueba que da lo mismo que el validador.
  * @param {unknown} value
  */
-export const modelKey = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
+export const modelKey = value => normalizeCode(String(value ?? ''));
+
+/**
+ * Un código como palabra del texto, para buscarlo en una descripción (`otherModelsOf`): sin acentos, sin los espacios de
+ * los extremos y en minúsculas, con sus guiones («SIN-30» es el principio de «SIN-30-G», y «SIN-3» no).
+ * @param {unknown} value
+ */
+export const codeWordKey = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
 
 /** Cómo compara el sitio dos textos (nombres, etiquetas): `normalizeText`. */
 export const sameText = (a, b) => normalizeText(a) === normalizeText(b);
