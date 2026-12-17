@@ -675,7 +675,7 @@ test('R-RULE-06: «100 %» junto a un material de la lista cerrada es la composi
   const compositions = [
     '<p>Manga sintética 100% algodón</p>', '<p>Tela 100 % poliéster</p>', '<p>Tela 100% poliester</p>', '<p>Cono sintético 100% de PVC</p>',
     '<p>Reflejante de PVC 100%</p>', '<p>Mica fabricada 100% en policarbonato</p>', '<p>Lentes 100% de policarbonato</p>',
-    '<p>Hilo 100% nylon y 100% nailon</p>', '<p>Manga 100% Kevlar® tejida</p>', '<p>Cinta de Kevlar 100%</p>', '<p>Tela 100% polipropileno</p>',
+    '<p>Hilo 100% nylon y 100% nailon</p>', '<p>Manga 100% Kevlar® y nylon</p>', '<p>Cinta de Kevlar 100%</p>', '<p>Tela 100% polipropileno</p>',
     '<p>Forro 100% aramida</p>', '<p>Bota 100% hule</p>', '<p>Guante 100% látex</p>', '<p>Guante 100% nitrilo</p>', '<p>Mandil 100% neopreno</p>',
     '<p>Mandil 100% vinilo</p>', '<p>Guante 100% piel</p>', '<p>Guante 100% cuero</p>', '<p>Gorro 100% lana</p>', '<p>Gorro 100% acrílico</p>',
     '<p>Faja 100% spandex</p>', '<p>Faja 100% elastano</p>', '<p>Cable 100% acero</p>', '<p>Paño 100% microfibra</p>', '<p>Funda 100% poliuretano</p>',
@@ -708,8 +708,8 @@ test('R-RULE-06: «100 %» pasa solo como composición: con el material pegado y
     '<p>Lente de policarbonato 100% contra impacto</p>', '<p>Cuero 100% garantía sintética de por vida</p>', '<p>Látex 100% natural</p>',
     '<p>Anclaje sintético 100% de conexión</p>', '<p>Plástico 100% reciclable</p>', '<p>Guante de nitrilo al 100% resistente</p>',
     '<p>Bota de PVC 100% <strong>impermeable</strong></p>',
-    // Límite: un adjetivo entre el material y «100 %» ya no es la composición pegada.
-    '<p>Tela de algodón natural 100%</p>',
+    // Con el material después de «100 %» tampoco se afirma otra cosa después del par.
+    '<p>Manga 100% Kevlar™ tejida</p>', '<p>Manga 100% Kevlar® tejida</p>',
     // Un bloque no se pega al siguiente: «100 %» al final de uno y el material al principio del otro no son un par.
     '<ul><li>Tela sintética 100%</li><li>algodón de prueba</li></ul>',
   ];
@@ -721,13 +721,42 @@ test('R-RULE-06: «100 %» pasa solo como composición: con el material pegado y
   const guaranteed = await scan({ 'pagina/index.html': page('<p>Guante sintético 100% garantizado</p>') });
   assert.ok(guaranteed.findings.some(finding => finding.id === 'R-RULE-06' && finding.level === 'WARN' && /100 ?%/.test(finding.message)), JSON.stringify(guaranteed.findings));
   const compositions = [
-    '<p>Manga 100% Kevlar™ tejida</p>', '<p>Manga de Kevlar™ 100%</p>', '<p>Fabricado en 100% poliamida</p>', '<p>Suela 100% caucho</p>',
+    '<p>Manga 100% Kevlar™ y nylon</p>', '<p>Manga de Kevlar™ 100%</p>', '<p>Tela de algodón natural 100%</p>', '<p>Fabricado en 100% poliamida</p>', '<p>Suela 100% caucho</p>',
     '<p>Pantalón 100% mezclilla</p>', '<p>Fibra 100% HPPE</p>', '<p>Tela 100% Lycra</p>', '<p>Hilo 100% fibra de vidrio</p>', '<p>Suela 100% PU</p>',
     '<p>Lente 100% CR39</p>', '<p>Lente 100% CR-39</p>', '<p>Tela de algodón al 100%</p>', '<p>Tela compuesta 100 % por algodón</p>',
     '<p>Tela de algodón 100%, lavable</p>', '<p>Tela de algodón 100%. Lavable</p>', '<p>Hilo de nylon 100% y poliéster</p>',
     '<p>Tela de algodón 100% 12 oz</p>', '<p>Tela de algodón 100% de 12 oz</p>', '<p>Tela de algodón 100% poliéster</p>', '<p>Tela de poliéster 100% (sintética)</p>',
     '<ul><li>Manga de Kevlar 100%</li><li>Talla sintética única</li></ul>', '<p>Hecha de PVC 100%</p>',
     '<ul><li>Manga de Kevlar 100%</li><li>resistente al corte sintético</li></ul>', '<p>Manga de Kevlar 100%</p><p>tejida en prueba</p>',
+  ];
+  for (const body of compositions) assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+});
+
+test('R-RULE-06: con el material después de «100 %», después del par tampoco se afirma otra cosa; entre el material y «100 %» caben hasta dos palabras de color o de calidad del material', async () => {
+  const claims = [
+    // El material después de «100 %» y otra afirmación después del par.
+    '<p>Bota sintética 100% PVC impermeable</p>', '<p>Tapón sintético 100% algodón hipoalergénico</p>',
+    '<p>Overol sintético 100% poliéster resistente al fuego</p>', '<p>Manga sintética 100% Kevlar® resistente al corte</p>',
+    '<p>Tela sintética 100 % de algodón para siempre</p>', '<p>Guante sintético 100% Kevlar Marca TM tejido</p>',
+    '<p>Guante sintético 100% KevlarTM tejido</p>', '<p>Tela sintética 100% poliéster tipo prueba</p>',
+    // Más de dos palabras, o una palabra que no es de la lista, entre el material y «100 %».
+    '<p>Hilo de nylon azul marino claro 100%</p>', '<p>Hilo de nylon pesado 100%</p>',
+    // Una afirmación después del par aunque el par tenga sus palabras de color.
+    '<p>Hilo de fibra acrílica azul rey 100% de alta visibilidad</p>', '<p>Tela de algodón puro 100% hipoalergénico</p>',
+    // «natural», «puro» y «pura» justo después de «100 %» son la afirmación «100 % natural»; «al 100% con» sigue contando.
+    '<p>Mandil de PVC 100% puro</p>', '<p>Lona de nylon al 100% con un peso sintético</p>', '<p>Guante de nitrilo 100% de galga</p>',
+  ];
+  for (const body of claims) {
+    const production = await scan({ 'pagina/index.html': page(body) });
+    assert.deepEqual([failedIds(production), warnedIds(production)], [[], ['R-RULE-06']], body);
+    assert.deepEqual(failedIds(await scan({ 'index.html': previewPage('<h1>Inicio</h1>'), 'pagina/index.html': previewPage(body) }, { preview: true })), ['R-RULE-06'], body);
+  }
+  const compositions = [
+    '<p>Forro de algodón natural 100% de galga 10</p>', '<p>Cubierta de PVC 100% virgen.</p>', '<p>Hilo de nylon azul marino 100%</p>',
+    '<p>Hilo de nylon azul marino 100%, lavable</p>', '<p>Tela sintética 100% poliéster reciclado.</p>', '<p>Guante sintético 100% nitrilo verde lima</p>',
+    '<p>Tela sintética 100% algodón azul marino y nylon</p>', '<p>Guante sintético 100% Kevlar® y nylon</p>', '<p>Guante sintético 100% Kevlar TM.</p>',
+    '<p>Guante sintético 100% Kevlar® de 12 oz</p>', '<p>Guante de nitrilo 100% de calibre 13 sintético</p>', '<p>Mandil sintético 100% PVC puro.</p>',
+    '<p>Hilo de fibra acrílica gris 100%</p>', '<p>Tela sintética 100% algodón natural</p>',
   ];
   for (const body of compositions) assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
 });

@@ -608,24 +608,46 @@ const rule = (id, level, scope, pattern, title, doc) => ({ id, level, scope, pat
 // texto.
 const COMPOSITION_MATERIALS = Object.freeze([
   'algodón', 'poliéster', 'nylon', 'nailon', 'PVC', 'policarbonato', 'polipropileno', 'poliuretano', 'polietileno', 'Kevlar', 'aramida',
-  'hule', 'látex', 'nitrilo', 'neopreno', 'vinilo', 'piel', 'cuero', 'lana', 'acrílico', 'spandex', 'elastano', 'acero', 'microfibra', 'plástico',
+  'hule', 'látex', 'nitrilo', 'neopreno', 'vinilo', 'piel', 'cuero', 'lana', 'acrílico', 'acrílica', 'spandex', 'elastano', 'acero', 'microfibra', 'plástico',
   'poliamida', 'caucho', 'mezclilla', 'HPPE', 'Lycra', 'fibra de vidrio', 'PU', 'CR39', 'CR-39',
 ]);
-const COMPOSITION_MATERIAL = `(?:${COMPOSITION_MATERIALS.map(material => material.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[-\s]/g, match => (match === '-' ? '-' : '\\s'))).join('|')})`;
-// Un material con su marca registrada: «Kevlar®», o «Kevlar™», que se lee «KevlarTM».
-const MARKED_MATERIAL = `${COMPOSITION_MATERIAL}(?:®|tm)?`;
-// Las unidades que pueden seguir a «material 100 %» con su cifra («Algodón 100% 12 oz»).
-const COMPOSITION_UNITS = '(?:g|gr|grs|kg|oz|mm|cm|m|mts?|ml|l|lts?|cal|pulg|in|denier)';
-// «100 %» es la composición cuando el material lo sigue (con «de», «en» o «por» en medio, o sin nada: «100% algodón»,
-// «100 % por algodón») o cuando el material va justo antes (con «al» en medio o sin nada: «PVC 100%», «algodón al 100%»)
-// y después no se afirma otra cosa: el final del texto o del bloque, un signo, una conjunción, una cifra (también con
-// «de» delante: «algodón 100% de 12 oz»), una unidad u otro material. Los espacios no cruzan un salto de línea: en una
-// página, la regla lee cada bloque en su línea (`byBlock`), y lo que sigue en el bloque de abajo no es parte del par.
+// Las palabras que pueden ir junto al par sin afirmar otra cosa, hasta dos: los colores con que los fabricantes nombran
+// el color de sus productos (lista cerrada, sacada de los valores de color de los catálogos) y cuatro calidades del
+// material. Entre el material y «100 %» («algodón natural 100%», «nylon azul marino 100%») o después del par («100%
+// algodón natural», «PVC 100% virgen.»). Justo después de «100 %», «natural», «puro» y «pura» no se leen como del
+// material sino como «100 % natural», que es una afirmación.
+const COMPOSITION_COLOURS = Object.freeze([
+  'amarillo', 'amarilla', 'naranja', 'azul', 'negro', 'verde', 'rojo', 'roja', 'marino', 'blanco', 'rey', 'gris', 'rosa', 'menta', 'celeste',
+  'traslúcido', 'beige', 'morado', 'guindo', 'café', 'caki', 'caqui', 'manzana', 'mango', 'lima', 'plata', 'plateado', 'bicolor', 'vino', 'claro',
+  'oscuro', 'canario', 'turquesa', 'perla', 'militar', 'marrón', 'crudo', 'multicolor',
+]);
+const COMPOSITION_QUALITIES = Object.freeze(['natural', 'virgen', 'puro', 'pura', 'reciclado', 'reciclada']);
+const CLAIMED_RIGHT_AFTER = Object.freeze(['natural', 'puro', 'pura']);
+const comparableWords = words => `(?:${words.map(word => word.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[-\s]/g, match => (match === '-' ? '-' : '\\s'))).join('|')})`;
+const COMPOSITION_MATERIAL = comparableWords(COMPOSITION_MATERIALS);
 const SAME_LINE_SPACE = '[^\\S\\n]';
-const MATERIAL_AFTER = `(?=${SAME_LINE_SPACE}*(?:(?:de|en|por)${SAME_LINE_SPACE}+)?${MARKED_MATERIAL}\\b)`;
-const MATERIAL_BEFORE = `\\b${MARKED_MATERIAL}${SAME_LINE_SPACE}?(?:al${SAME_LINE_SPACE})?`;
-const NOTHING_CLAIMED = `${SAME_LINE_SPACE}*(?:$|\\n|[.,;:!?()\\[\\]{}/…«»"'“”‘’–—-]|(?:y|o|e|u|ni)\\b|(?:de${SAME_LINE_SPACE}+)?\\d|${COMPOSITION_UNITS}\\b|${MARKED_MATERIAL}\\b)`;
-const NOT_A_COMPOSITION = `(?<!${MATERIAL_BEFORE})\\b100${SAME_LINE_SPACE}?%(?!${MATERIAL_AFTER})|(?<=${MATERIAL_BEFORE})\\b100${SAME_LINE_SPACE}?%(?!${MATERIAL_AFTER})(?!${NOTHING_CLAIMED})`;
+// Un material entero, con su marca registrada si la lleva justo detrás: «Kevlar®», «Kevlar ®» o «Kevlar™», que se lee
+// «KevlarTM» (también «Kevlar TM»). Una marca más lejos («Kevlar Marca TM») ya no es parte del material.
+const MARKED_MATERIAL = `${COMPOSITION_MATERIAL}(?:${SAME_LINE_SPACE}?®|${SAME_LINE_SPACE}?tm\\b|\\b)`;
+const DESCRIBING_WORD = `${comparableWords([...COMPOSITION_COLOURS, ...COMPOSITION_QUALITIES])}\\b`;
+const DESCRIBING_WORDS = `(?:${SAME_LINE_SPACE}+${DESCRIBING_WORD}){0,2}`;
+// Las unidades que pueden seguir a «material 100 %» con su cifra («Algodón 100% 12 oz»), y la galga o el calibre de un
+// tejido con su número («algodón 100% de galga 7»).
+const COMPOSITION_UNITS = '(?:g|gr|grs|kg|oz|mm|cm|m|mts?|ml|l|lts?|cal|pulg|in|denier)';
+const GAUGE = `(?:galga|calibre)${SAME_LINE_SPACE}+\\d`;
+// «100 %» es la composición cuando el material lo sigue (con «de», «en» o «por» en medio, o sin nada: «100% algodón»,
+// «100 % por algodón») o cuando el material va antes (con «al» en medio o sin nada: «PVC 100%», «algodón al 100%»; con
+// hasta dos palabras de color o de calidad entre los dos: «algodón natural 100%»), y, en los dos órdenes, después del par
+// (y de sus hasta dos palabras de color o de calidad) no se afirma otra cosa: el final del texto o del bloque, un signo,
+// una conjunción, una cifra (también con «de» delante: «algodón 100% de 12 oz»), la galga o el calibre con su número,
+// una unidad u otro material. Los espacios no cruzan un salto de línea: en una página, la regla lee cada bloque en su
+// línea (`byBlock`), y lo que sigue en el bloque de abajo no es parte del par.
+const NOTHING_CLAIMED = `${SAME_LINE_SPACE}*(?:$|\\n|[.,;:!?()\\[\\]{}/…«»"'“”‘’–—-]|(?:y|o|e|u|ni)\\b|(?:de${SAME_LINE_SPACE}+)?(?:\\d|${GAUGE})|${COMPOSITION_UNITS}\\b|${MARKED_MATERIAL})`;
+const MATERIAL_AFTER = `(?=${SAME_LINE_SPACE}*(?:(?:de|en|por)${SAME_LINE_SPACE}+)?${MARKED_MATERIAL}${DESCRIBING_WORDS}${NOTHING_CLAIMED})`;
+const MATERIAL_BEFORE = `\\b${MARKED_MATERIAL}${DESCRIBING_WORDS}${SAME_LINE_SPACE}?(?:al${SAME_LINE_SPACE})?`;
+const CLAIMED_AFTER_PERCENT = `${SAME_LINE_SPACE}*${comparableWords(CLAIMED_RIGHT_AFTER)}\\b`;
+const NOTHING_CLAIMED_AFTER_PAIR = `(?!${CLAIMED_AFTER_PERCENT})${DESCRIBING_WORDS}${NOTHING_CLAIMED}`;
+const NOT_A_COMPOSITION = `(?<!${MATERIAL_BEFORE})\\b100${SAME_LINE_SPACE}?%(?!${MATERIAL_AFTER})|(?<=${MATERIAL_BEFORE})\\b100${SAME_LINE_SPACE}?%(?!${MATERIAL_AFTER})(?!${NOTHING_CLAIMED_AFTER_PAIR})`;
 // Lo que dicen de las direcciones publicadas las reglas que leen `words` y `prose`.
 const PUBLISHED_ADDRESS_DOC = 'Un atributo cuyo valor es entero una dirección que publican los datos (los enlaces del fabricante de una marca de brands.json y, de una ficha aprobada, cada documento, la foto por dirección y la página de donde viene la foto) no se lee aquí: es una dirección del fabricante, no una frase del sitio. Se compara el valor entero, con sus entidades decodificadas, tal cual o con su %XX decodificado; una dirección que solo empieza como esa, que la contiene o que lleva algo más, la misma dirección en el texto, en un script, en un JSON o junto a otro texto en un atributo, y cualquier dirección del sitio se leen como siempre. Las reglas que leen el archivo tal cual o decodificado (la marca excluida, las marcas de los ejemplos, la dirección del negocio, los metadatos internos, las confirmaciones) leen también esas direcciones; el validador revisa antes las de cada ficha.';
 
@@ -964,7 +986,7 @@ export const RULES = [
     'Toda mención de certificación debe poder rastrearse a una evidencia. Producción: WARN. Vista previa: FAIL.'),
   { ...rule('R-RULE-06', strictInPreview, 'text', new RegExp(NOT_A_COMPOSITION, 'i'),
     'certificación o distintivo',
-    `«100 %» es una afirmación que debe poder rastrearse a una evidencia, salvo junto a un material de una lista cerrada, donde es la composición del producto y no cuenta. Producción: WARN. Vista previa: FAIL. Es la composición antes del material, con «de», «en» o «por» en medio o sin ellos («100% algodón», «100 % de PVC», «100 % por algodón»), o justo después de él, con «al» en medio o sin nada, si después no se afirma otra cosa: el final del texto o del bloque, un signo, una conjunción, una cifra, una unidad u otro material («PVC 100%.», «algodón al 100%, lavable», «algodón 100% de 12 oz»). Los materiales: ${COMPOSITION_MATERIALS.join(', ')}. Cualquier otro «100 %» sí cuenta («100% probado», «conexión al 100%», «100% hipoalergénico», «algodón 100% hipoalergénico», «PVC 100% impermeable», «100% Dupont Kevlar»).`), byBlock: true },
+    `«100 %» es una afirmación que debe poder rastrearse a una evidencia, salvo junto a un material de una lista cerrada, donde es la composición del producto y no cuenta. Producción: WARN. Vista previa: FAIL. Es la composición antes del material, con «de», «en» o «por» en medio o sin ellos («100% algodón», «100 % de PVC», «100 % por algodón»), o después de él, con «al» en medio o sin nada y con hasta dos palabras de color o de calidad entre los dos («PVC 100%», «algodón al 100%», «algodón natural 100%»), si en los dos órdenes después del par, y de hasta dos palabras de color o de calidad, no se afirma otra cosa: el final del texto o del bloque, un signo, una conjunción, una cifra, la galga o el calibre con su número, una unidad u otro material («PVC 100%.», «algodón al 100%, lavable», «algodón 100% de 12 oz», «100% algodón azul marino», «PVC 100% virgen.»). Una marca registrada justo detrás del material («Kevlar®», «Kevlar™») es parte del material. Los materiales: ${COMPOSITION_MATERIALS.join(', ')}. Los colores: ${COMPOSITION_COLOURS.join(', ')}. Las calidades: ${COMPOSITION_QUALITIES.join(', ')}; ${CLAIMED_RIGHT_AFTER.join(', ')} justo después de «100 %» son una afirmación («PVC 100% puro»). Cualquier otro «100 %» sí cuenta («100% probado», «conexión al 100%», «100% hipoalergénico», «algodón 100% hipoalergénico», «PVC 100% impermeable», «100% PVC impermeable», «100% Kevlar® resistente al corte», «100% Dupont Kevlar», «algodón al 100% con un peso»).`), byBlock: true },
   rule('R-RULE-07', 'FAIL', 'words',
     /\boficial(?:es|mente)?\b|\bautorizad[oa]s?\b|\bdistribuidor(?:a|es|as)?\b|\bsucursal(?:es)?\b|\brepresentante(?:s)?\b/i,
     '«oficial», «autorizado», distribuidor, sucursal o representante',
