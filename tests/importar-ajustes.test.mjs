@@ -21,7 +21,7 @@ test('una configuración completa y correcta no da errores', () => {
     productCategories: { 'SIN-6': ['ropa'], 'https://fabricante-sintetico.invalid/p/6': ['manos'] }, nouns: { 'SIN-6': 'Manga sintética' },
     dropValues: [{ value: '99999', products: ['SIN-7'] }, { value: 'Valor sintético de relleno' }],
     brokenTexts: [{ sha256: 'b'.repeat(64), products: ['SIN-7', 'https://fabricante-sintetico.invalid/p/7'], reason: 'Una línea sintética con una palabra rota.' }],
-    descriptionFrom: 'description', features: false, normSpecs: ['Norma'], dropSpecs: ['Nombre'], variantSpecs: ['Talla'], specNames: ['Material'],
+    descriptionFrom: 'description', features: false, normSpecs: ['Norma'], dropSpecs: ['Nombre'], variantSpecs: ['Talla', { name: 'Tallas', attribute: 'Talla' }], specNames: ['Material'],
     dropSpecValuesStartingWith: ['Elige una opción'], variantLabels: { njhv: 'Naranja' }, codeAsLabel: true,
     variantsNotOffered: [{ attribute: 'Estado', value: 'Descontinuado' }], documentLabels: { one: 'Ficha técnica (PDF)', several: 'Ficha técnica: {nombre} (PDF)' },
     saleUnits: { calzado: 'par' }, placeholderPhotos: ['a'.repeat(64), 'https://fabricante-sintetico.invalid/sin-foto.png'],
@@ -78,6 +78,9 @@ test('un tipo equivocado es un error con la clave', () => {
     [{ brokenTexts: [{ sha256: 'b'.repeat(64), products: ['SIN-1'], reason: 'Una línea sintética con una palabra rota.', texto: 'x' }] }, /settings\.brokenTexts\[0\]\.texto: clave desconocida/],
     [{ nouns: { 'SIN-1': 'Manga' }, names: { 'SIN-1': 'Manga sintética' } }, /settings\.nouns\["SIN-1"\]: el producto también está en names/],
     [{ modelLabels: [] }, /settings\.modelLabels: falta: di qué etiqueta/],
+    [{ variantSpecs: [{ name: 'Tallas' }] }, /settings\.variantSpecs\[0\]: debe ser el nombre de una fila o \{ name, attribute \}/],
+    [{ variantSpecs: [{ name: 'Tallas', attribute: 'Talla', fila: 'x' }] }, /settings\.variantSpecs\[0\]: debe ser el nombre de una fila o \{ name, attribute \}/],
+    [{ variantSpecs: 'Talla' }, /settings\.variantSpecs: debe ser una lista/],
     [{ nameFrom: 'noun' }, /settings\.nameFrom: «noun» necesita el sustantivo/],
   ];
   for (const [change, pattern] of cases) assert.match(errorsOf({ ...base, ...change }).join('\n'), pattern, JSON.stringify(change));

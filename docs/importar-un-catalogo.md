@@ -179,7 +179,7 @@ que la prueba de origen nombra una por una.
 | `features` | `false`: las líneas de `features` no se usan (por ejemplo, cuando son las mismas en todos los productos) | `false` |
 | `normSpecs` | las filas de la tabla cuyo valor es una lista de normas: van a `standards`, partidas en sus comas | `['Norma']` |
 | `dropSpecs` | las filas de la tabla que nunca se muestran | `['Nombre']` |
-| `variantSpecs` | las filas que se quitan solo cuando las variantes escritas del producto llevan ese atributo | `['Color', 'Talla']` |
+| `variantSpecs` | las filas que se quitan solo cuando las variantes escritas del producto llevan ese atributo: su nombre, que es también el del atributo, o `{ name, attribute }` cuando la tabla nombra la fila de otra forma que el atributo de las variantes | `['Color', { name: 'Tallas', attribute: 'Talla' }]` |
 | `specNames` | los únicos nombres de fila que se admiten | `['Material', 'Peso']` |
 | `dropSpecValuesStartingWith` | el principio de un valor que no es un valor sino el texto de un control del formulario | `['Elige una opción']` |
 | `variantLabels` | etiqueta del fabricante → etiqueta que se muestra, para las etiquetas que la revisión señala como identificadores | `{ njhv: 'Naranja' }` |

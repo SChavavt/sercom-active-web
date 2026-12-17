@@ -297,11 +297,24 @@ export function characteristicsOf(row, settings, description, context) {
 }
 
 /**
+ * ¿Es la fila `name` una de las que dicen las variantes (`variantSpecs`) y las variantes escritas llevan su atributo? Una
+ * entrada es el nombre de la fila, que es también el del atributo, o `{ name, attribute }` cuando la tabla la nombra de otra
+ * forma («Tallas», y las variantes llevan «Talla»).
+ * @param {Set<string>} variantAttributes los atributos que llevan las variantes escritas (con `normalizeText`)
+ */
+function carriedByVariants(settings, name, variantAttributes) {
+  return listOf(settings.variantSpecs).some(entry => (typeof entry === 'string'
+    ? entry === name && variantAttributes.has(normalizeText(name))
+    : entry?.name === name && typeof entry.attribute === 'string' && variantAttributes.has(normalizeText(entry.attribute))));
+}
+
+/**
  * Las especificaciones: las filas de `specs` que pasan (nombre y valor), en orden, dentro de los límites del contrato y
  * sin repetir un nombre. Las filas que la configuración nombra: las de normas (`normSpecs`) van a las normas, partidas
  * en sus comas; las de `dropSpecs` nunca se muestran; las de `variantSpecs`, solo cuando las variantes escritas del
- * producto llevan ese atributo (`variantAttributes`); con `specNames`, solo esos nombres; un valor que empieza como
- * dice `dropSpecValuesStartingWith` es el texto de un control del formulario.
+ * producto llevan ese atributo (`variantAttributes`; el de la entrada, si la fila se llama de otra forma); con
+ * `specNames`, solo esos nombres; un valor que empieza como dice `dropSpecValuesStartingWith` es el texto de un control
+ * del formulario.
  * @param {Set<string>} variantAttributes los atributos que llevan las variantes escritas (con `normalizeText`)
  * @returns {{ specifications?: { name: string, value: string }[], norms: string[] }}
  */
@@ -328,7 +341,7 @@ export function specificationsOf(row, settings, variantAttributes, context) {
       continue;
     }
     if (listOf(settings.dropSpecs).includes(name)) { context.drop(FIELD, 'fila que la configuración no muestra', shown); continue; }
-    if (listOf(settings.variantSpecs).includes(name) && variantAttributes.has(normalizeText(name))) { context.drop(FIELD, 'la dicen las variantes', shown); continue; }
+    if (carriedByVariants(settings, name, variantAttributes)) { context.drop(FIELD, 'la dicen las variantes', shown); continue; }
     if (settings.specNames && !listOf(settings.specNames).includes(name)) { context.drop(FIELD, 'nombre de fila fuera de la lista de la marca', shown); continue; }
     if (listOf(settings.dropSpecValuesStartingWith).some(start => value.startsWith(start))) { context.drop(FIELD, 'texto de un control del formulario', shown); continue; }
     if (!context.passes(FIELD, name) || !context.passes(FIELD, value)) continue;

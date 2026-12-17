@@ -178,3 +178,25 @@ test('un valor que la configuración deja fuera (dropValues) quita la fila o la 
   assert.equal(result.variants, undefined);
   assert.deepEqual(dropped(variants.report), ['variante · valor que la configuración deja fuera (dropValues) · 2']);
 });
+
+test('una fila con otro nombre que el atributo de las variantes (variantSpecs { name, attribute }) se quita solo si las variantes escritas llevan ese atributo', () => {
+  const run = variants => transformRows({
+    brand: { id: 'golden-eagle', name: 'Golden Eagle' }, registry, brands,
+    rows: [{
+      url: PAGE, fetchedAt: '2026-11-20T10:00:00Z', status: 200, title: 'Overol sintético', codes: [{ label: 'Código', value: 'SIN-1' }],
+      categories: ['Guantes sintéticos'], specs: [{ name: 'Tallas', value: 'CH, GDE' }, { name: 'Talla', value: 'Única sintética' }, { name: 'Material', value: 'Fibra' }], variants,
+    }],
+    module: { settings: { approvedOn: '2026-11-23', modelLabels: ['Código'], categories: { 'Guantes sintéticos': { categoryIds: ['manos'] } }, variantSpecs: [{ name: 'Tallas', attribute: 'Talla' }] } },
+    handWritten: { schemaVersion: 1, categories: catalog.categories, products: [] },
+  });
+  // Las variantes llevan «Talla»: la fila «Tallas» se va y se cuenta; la fila «Talla» no está en variantSpecs y se queda.
+  const carried = run([{ label: 'CH', attributes: { Talla: 'CH' } }, { label: 'GDE', attributes: { Talla: 'GDE' } }]);
+  assert.deepEqual(carried.stops, []);
+  assert.deepEqual(carried.records[0].specifications, [{ name: 'Talla', value: 'Única sintética' }, { name: 'Material', value: 'Fibra' }]);
+  assert.deepEqual(dropped(carried.report).filter(line => line.startsWith('especificación')), ['especificación · la dicen las variantes · 1']);
+  // Sin variantes que la lleven, la fila se queda.
+  const none = run([]);
+  assert.deepEqual(none.records[0].specifications.map(spec => spec.name), ['Tallas', 'Talla', 'Material']);
+  const other = run([{ label: 'Rojo', attributes: { Color: 'Rojo' } }]);
+  assert.deepEqual(other.records[0].specifications.map(spec => spec.name), ['Tallas', 'Talla', 'Material']);
+});

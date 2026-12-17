@@ -39,7 +39,7 @@ export const SETTINGS_KEYS = Object.freeze({
   features: 'false: las líneas de features no se usan como características',
   normSpecs: 'las filas de la tabla cuyo valor es una lista de normas',
   dropSpecs: 'las filas de la tabla que nunca se muestran',
-  variantSpecs: 'las filas de la tabla que no se muestran cuando el producto tiene variantes con ese atributo',
+  variantSpecs: 'las filas de la tabla que no se muestran cuando el producto tiene variantes con ese atributo: su nombre, o { name, attribute } cuando el atributo de las variantes se llama de otra forma',
   specNames: 'los únicos nombres de fila que se admiten',
   dropSpecValuesStartingWith: 'el principio de un valor que no es un valor (el texto de un control del formulario)',
   variantLabels: 'etiqueta del fabricante → etiqueta que se muestra, para las etiquetas que la revisión señala',
@@ -113,8 +113,19 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
   for (const key of ['titleIsModel', 'noModel', 'features', 'codeAsLabel', 'documentLabelsAsPublished']) {
     if (key in settings && typeof settings[key] !== 'boolean') say(key, 'debe ser true o false.');
   }
-  for (const key of ['modelLabels', 'normSpecs', 'dropSpecs', 'variantSpecs', 'specNames', 'dropSpecValuesStartingWith']) {
+  for (const key of ['modelLabels', 'normSpecs', 'dropSpecs', 'specNames', 'dropSpecValuesStartingWith']) {
     if (key in settings && !isTextList(settings[key])) say(key, 'debe ser una lista de textos.');
+  }
+  // Una fila que dicen las variantes: su nombre, que es el del atributo de las variantes, o { name, attribute } cuando la
+  // tabla la nombra de otra forma («Tallas» y el atributo «Talla»).
+  if ('variantSpecs' in settings) {
+    if (!Array.isArray(settings.variantSpecs)) say('variantSpecs', 'debe ser una lista de nombres de fila o de { name, attribute }.');
+    else settings.variantSpecs.forEach((entry, i) => {
+      if (isText(entry)) return;
+      if (!isRecord(entry) || Object.keys(entry).some(name => !['name', 'attribute'].includes(name)) || !isText(entry.name) || !isText(entry.attribute)) {
+        say(`variantSpecs[${i}]`, 'debe ser el nombre de una fila o { name, attribute }: el nombre de la fila y el del atributo de las variantes, dos textos.');
+      }
+    });
   }
   if (settings.noModel === true && (settings.modelLabels?.length || settings.titleIsModel || settings.modelByUrl || settings.titleCodeLabel)) {
     say('noModel', 'una marca sin códigos no lleva modelLabels, titleIsModel, modelByUrl ni titleCodeLabel.');
