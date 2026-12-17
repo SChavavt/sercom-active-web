@@ -83,7 +83,8 @@ el informe, que dice cuál y por qué.».
 Cuando se detiene, dice por qué, una razón por línea, termina con código 1 y no escribe nada. Lo que lo detiene: una
 marca que no está en `brands.json`, una marca sin módulo, un módulo con errores, una carpeta sin `productos.jsonl`, una
 línea que no es JSON, un hallazgo de la revisión de lo bajado, un archivo de la marca editado a mano (más abajo), la
-descarga incompleta, un texto que la prueba de origen no encuentra, el servidor de las fotos que no está en el registro de investigación y un resultado que no pasa el
+descarga incompleta, un texto que la prueba de origen no encuentra, el servidor de las fotos que no está en el registro de investigación, dos fichas que
+llevarían el mismo nombre (una de antes que vuelve y una de esta vez de otra página, «Volver a correr») y un resultado que no pasa el
 validador del catálogo.
 
 ## Después de importar: hasta publicar
@@ -139,7 +140,8 @@ Cada página termina de una de estas formas, y el informe las cuenta:
   una decisión que alguien tiene que tomar; la que no tiene categoría del sitio dice también lo que impide su nombre,
   si algo lo impide («…; y el fabricante no publica un nombre»). Si el archivo de la marca ya tenía ese producto, su
   ficha de antes se conserva mientras tanto, salvo cuando lo retiene la configuración (`hold`) o un producto de esta
-  vez de otra página que sí se escribe lleva su nombre, como dice «Volver a correr»;
+  vez de otra página que sí se escribe lleva su nombre: entonces la de antes se quita, o, si su página volvió sin datos
+  o con una versión que el validador rechaza, la orden se detiene, como dice «Volver a correr»;
 - **sin leer**: la página no respondió 200, o es de otra marca del mismo sitio (`only`).
 
 Lo que se toma de cada página:
@@ -525,15 +527,26 @@ texto ya no sería el del fabricante. Si hace falta ese producto con otras palab
   relleno, y no se cuenta entre las reemplazadas. Una descarga fallida, vacía o rechazada nunca borra un producto
   publicado. Lo que esta vez se dejó fuera a propósito no se conserva: la configuración la deja fuera (`skip`) o la
   retiene (`hold`), es de otra marca del mismo sitio (`only`), quedó fuera de las diez categorías, una ficha escrita a
-  mano la tiene, o un producto de esta vez de otra página que sí se escribe lleva su nombre (el informe lo dice entre
-  las retenidas: «se quita la de antes»). Si ese producto no se escribe (su página no trae datos o el validador lo
-  rechaza), la de antes se conserva con su propio motivo.
+  mano la tiene, o un producto de esta vez de otra página que sí se escribe lleva su nombre y la página de la de antes
+  no volvió sin datos ni con una versión que el validador rechaza (el informe lo dice entre las retenidas: «se quita la
+  de antes»). Si ese producto no se escribe (su página no trae datos o el validador lo rechaza), la de antes se conserva
+  con su propio motivo.
 - **La única excepción es la configuración: retirar es un acto de quien dirige el proyecto.** `retired` es su decisión
   explícita sobre una página o un nombre, y por eso puede quitar del archivo una ficha publicada cuando la descarga no
   podría: si una página publicada vuelve vacía con un código nuevo que está en `retired`, la ficha retirada de esta vez
   reemplaza a la de antes (el informe la cuenta entre las reemplazadas y entre las retiradas, y la foto de la de antes
   se quita); y una ficha retirada de otra página que lleva el nombre de una publicada la quita, como cualquier ficha de
   esta vez que se escribe (una ficha retirada también tiene su página y su nombre).
+- **Dos fichas con el mismo nombre detienen la orden.** Si la ficha de antes que se conserva porque su página volvió sin
+  datos, o con una versión que el validador rechaza, tiene el nombre que esta vez lleva un producto de otra página que
+  sí se escribe, ninguna de las dos se quita sola y el sitio no publica dos productos con el mismo nombre: la orden se
+  detiene, no escribe nada y no borra nada. El mensaje nombra las dos fichas con su id y su página («Dos fichas de
+  Golden Eagle llevarían el mismo nombre, «…»: golden-eagle-… (https://…) y golden-eagle-… (https://…).») y dice qué
+  hacer: mirar las dos páginas en lo bajado y, si la página volvió sin datos y el producto que da esta vez ya no se
+  ofrece, retirar ese código con `retired` (el mensaje escribe la entrada): la ficha de antes se quita y la otra se
+  escribe con ese nombre; si no, esperar a la siguiente descarga, y cuando esa página vuelva con datos su ficha nueva
+  reemplaza a la de antes. Si el validador rechazó la versión de esta vez, el mensaje dice el rechazo, y retirar una de
+  las dos no basta (una ficha retirada también lleva su nombre): se espera a la siguiente descarga.
 - Una página da un solo producto: si su página da esta vez otra ficha (el fabricante cambió el código) y esa ficha se
   escribe, la de antes se quita, no queda al lado, y el informe la lista en las reemplazadas.
 - Y una ficha es de una sola página: si una ficha de esta vez tiene el id de una de antes que venía de otra página (dos

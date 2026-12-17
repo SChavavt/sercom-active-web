@@ -54,6 +54,8 @@ export const EMPTY_DOWNLOAD = 'la descarga no trajo datos del producto';
 export const KEPT_GONE = 'ya no aparece en lo bajado';
 /** Por qué se conserva la ficha de antes de un producto cuya página se leyó y esta vez quedó retenido. */
 export const KEPT_HELD = 'su página se leyó y esta vez quedó retenida: el motivo está entre las retenidas';
+/** Cómo empieza el motivo de una ficha de esta vez que el validador del catálogo rechaza (le sigue su mensaje). */
+export const REJECTED = 'el validador del catálogo la rechaza';
 /** Por qué se conserva la ficha de antes de un producto cuya versión de esta vez rechaza el validador del catálogo. */
 export const KEPT_REJECTED = 'el validador del catálogo rechaza su versión de esta vez: el motivo está entre las retenidas';
 /**
@@ -431,7 +433,7 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
       .filter(error => !error.includes('categoría pendiente de aprobación'));
     if (errors.length) {
       const candidate = produced.find(item => item.record.id === record.id);
-      report.held.push({ title: candidate?.title ?? record.name, url: textOf(record.source?.url), reason: `el validador del catálogo la rechaza: ${errors.join(' ')}` });
+      report.held.push({ title: candidate?.title ?? record.name, url: textOf(record.source?.url), reason: `${REJECTED}: ${errors.join(' ')}` });
       // La ficha de antes no es de esta descarga: no pasa por la prueba de origen ni lleva una foto convertida.
       rawById.delete(record.id);
       const previous = previousById.get(record.id);

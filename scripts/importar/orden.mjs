@@ -20,7 +20,7 @@ import { copyFile, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } fr
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { mergeCatalog } from '../../src/lib/catalog-merge.mjs';
+import { importedFileLabel, mergeCatalog } from '../../src/lib/catalog-merge.mjs';
 import { photoSourceErrors, validateCatalog } from '../../src/lib/catalog-policy.mjs';
 import { brandFile, CATALOG_FILE, handEdits, handEditsWayOut, IMPORTED_DIRECTORY, manifestEntry, manifestFile, manifestProblem, manifestText, readImportedFiles, readManifest, recordChecksum } from '../catalog-files.mjs';
 import { reviewCatalogText } from '../catalog-text.mjs';
@@ -31,7 +31,8 @@ import { dropText } from './contenido.mjs';
 import { listOf, mainImage, pageAddress, parseRows, ROWS_FILE, textOf } from './entrada.mjs';
 import { convertPhoto, imageFor, photoFile, PLACEHOLDER_REASON, sha256Of, unusedPlaceholders } from './fotos.mjs';
 import { countBlocks, renderFinding, renderReport, renderStops, renderSummary, sharedGroups } from './informe.mjs';
-import { EMPTY_DOWNLOAD, hasProductData, keptVersion, NO_PRODUCT_DATA, ordered, restoreDisplaced, retiredBy, transformRows } from './transformar.mjs';
+import { normalizeText } from '../../src/lib/text.mjs';
+import { EMPTY_DOWNLOAD, hasProductData, KEPT_REJECTED, keptVersion, NO_PRODUCT_DATA, ordered, REJECTED, restoreDisplaced, retiredBy, transformRows } from './transformar.mjs';
 
 /** La carpeta de los módulos de las marcas. */
 export const MODULES_DIRECTORY = fileURLToPath(new URL('./marcas/', import.meta.url));
@@ -113,6 +114,56 @@ async function pool(items, workers, work) {
 }
 
 const fail = (stops, brand) => ({ ok: false, stops, lines: renderStops(brand, stops) });
+
+/**
+ * Dos fichas de la marca que llevarían el mismo nombre: una ficha publicada que vuelve porque la versión de esta vez de
+ * su página no se escribe (la página no trajo datos del producto, o el validador del catálogo la rechaza) y un producto
+ * de otra página que esta vez lleva su nombre. El sitio no publica dos productos con el mismo nombre, y ninguna de las
+ * dos se quita sola: la orden se detiene sin escribir ni borrar nada, y dice cuáles son, de qué páginas y qué hacer.
+ * @param {{ brand: { id: string, name: string }, records: any[], report: any, emptyVersion: Map<string, any> }} input
+ *   `records`: las fichas que se escribirían, en su orden; `emptyVersion`: por cada ficha de antes que vuelve porque su
+ *   página no trajo datos, la ficha de esta vez de esa página
+ * @returns {{ stops: string[], replaces: string[] }} los mensajes, y el principio de la línea del validador que cada uno
+ *   reemplaza (la que nombra las dos fichas por su posición en el archivo)
+ */
+function sameNameStops({ brand, records, report, emptyVersion }) {
+  const reasons = new Map(report.kept.map(entry => [entry.id, entry.reason]));
+  const position = index => `${importedFileLabel(brandFile(brand.id))}: products[${index}]`;
+  const settingsFile = `scripts/importar/marcas/${brand.id}.mjs`;
+  const urlOf = record => textOf(record.source?.url);
+  const first = new Map();
+  const stops = [];
+  const replaces = [];
+  for (const [index, record] of records.entries()) {
+    const key = normalizeText(record.name);
+    if (!first.has(key)) {
+      first.set(key, index);
+      continue;
+    }
+    const pair = [records[first.get(key)], record];
+    const back = pair.find(item => [EMPTY_DOWNLOAD, KEPT_REJECTED].includes(reasons.get(item.id)));
+    if (!back) continue;
+    const other = pair.find(item => item !== back);
+    const parts = [`Dos fichas de ${brand.name} llevarían el mismo nombre, «${back.name}»: ${back.id} (${urlOf(back)}) y ${other.id} (${urlOf(other)}).`];
+    if (reasons.get(back.id) === EMPTY_DOWNLOAD) {
+      const version = /** @type {any} */ (emptyVersion.get(back.id));
+      const entry = version.model !== undefined ? `{ model: '${version.model}' }` : `{ id: '${version.id}' }`;
+      parts.push(`${back.id} es la ficha publicada de su página y se conserva porque esta vez su página no trajo datos del producto; ${other.id}, de otra página, lleva esta vez ese nombre.`,
+        'El sitio no publica dos productos con el mismo nombre: no se escribe nada y no se borra nada. Mira las dos páginas en lo bajado.',
+        `Si el producto que la página de ${back.id} da esta vez ya no se ofrece, retíralo con retired en ${settingsFile} (${entry}) y vuelve a correr la orden: la ficha de antes se quita y ${other.id} se escribe con ese nombre.`,
+        'Si no, espera a la siguiente descarga: cuando esa página vuelva con datos, su ficha de esta vez reemplaza a la de antes.');
+    } else {
+      const rejection = report.held.find(entry => pageAddress(entry.url) === pageAddress(urlOf(back)) && String(entry.reason).startsWith(REJECTED));
+      parts.push(`${back.id} es la ficha publicada de su página y se conserva porque el validador del catálogo rechaza la versión que su página da esta vez${rejection ? ` («${rejection.reason}»)` : ''}; ${other.id}, de otra página, lleva esta vez ese nombre.`,
+        'El sitio no publica dos productos con el mismo nombre: no se escribe nada y no se borra nada.',
+        'Mira las dos páginas en lo bajado y espera a la siguiente descarga: cuando esa página vuelva con una versión que el validador acepte, su ficha de esta vez reemplaza a la de antes.',
+        'Retirar una de las dos con retired no basta: una ficha retirada también lleva su nombre.');
+    }
+    stops.push(parts.join(' '));
+    replaces.push(`${position(index)}.name: repite el nombre de ${position(first.get(key))};`);
+  }
+  return { stops, replaces };
+}
 
 /**
  * Importa una marca.
@@ -233,10 +284,14 @@ export async function importBrand({ root, brandId, folder, simulate = false, acc
     const held = new Set();
     const restored = new Map();
     const displacedBack = [];
+    /** Por cada ficha de antes que vuelve porque su página no trajo datos, la ficha de esta vez de esa página. */
+    const emptyVersion = new Map();
     for (const record of records) {
       if (record.status !== 'approved' || keptIds.has(record.id) || takenDown.has(record.id) || hasProductData(record)) continue;
       const filler = fillers.has(record.id);
-      displacedBack.push(...restoreDisplaced(result.displaced, record.id, { report, settings, reason: EMPTY_DOWNLOAD, filler }));
+      const back = restoreDisplaced(result.displaced, record.id, { report, settings, reason: EMPTY_DOWNLOAD, filler });
+      for (const item of back) emptyVersion.set(item.id, record);
+      displacedBack.push(...back);
       const previous = previousById.get(record.id);
       if (!previous) {
         held.add(record.id);
@@ -247,6 +302,7 @@ export async function importBrand({ root, brandId, folder, simulate = false, acc
       // La foto de relleno de su página ya se contó entre lo dejado fuera.
       if (kept.image && filler) delete kept.image;
       restored.set(record.id, kept);
+      emptyVersion.set(record.id, record);
       report.kept.push({ id: previous.id, name: previous.name, url: textOf(previous.source?.url), reason: EMPTY_DOWNLOAD });
     }
     const final = [...records.filter(record => !held.has(record.id)).map(record => restored.get(record.id) ?? record), ...displacedBack]
@@ -277,14 +333,19 @@ export async function importBrand({ root, brandId, folder, simulate = false, acc
       if (existsSync(current)) await copyFile(current, join(photosDir, file));
     }
 
-    // El resultado entero frente al validador: si algo no pasa, no se escribe nada.
+    // El resultado entero frente al validador: si algo no pasa, no se escribe nada. Dos fichas con el mismo nombre, una
+    // de antes que vuelve y una de esta vez, se dicen por su id y su página, con qué hacer (`sameNameStops`), en lugar
+    // de la línea del validador que las nombra por su posición en el archivo.
+    const twins = sameNameStops({ brand, records: final, report, emptyVersion });
     const merged = mergeCatalog(handWritten, [...otherFiles, { file: own, data: { schemaVersion: 1, brandId, products: final } }]);
     const errors = [
       ...merged.errors, ...validateCatalog(merged.catalog, registry),
       ...reviewCatalogText(merged.catalog, { registry, brands, examples }), ...photoSourceErrors(merged.catalog, registry),
       ...await checkProductPhotos({ products: final }, photosDir, PHOTO_FOLDER),
-    ];
-    if (errors.length) return stop(['El resultado no pasa el validador del catálogo; es un defecto del importador o de la configuración de la marca:', ...errors], brand);
+    ].filter(error => !twins.replaces.some(start => error.startsWith(start)));
+    if (twins.stops.length || errors.length) {
+      return stop([...twins.stops, ...(errors.length ? ['El resultado no pasa el validador del catálogo; es un defecto del importador o de la configuración de la marca:', ...errors] : [])], brand);
+    }
 
     // Los productos distintos con la misma foto o el mismo documento, para que el informe los liste.
     const photoHashes = new Map();

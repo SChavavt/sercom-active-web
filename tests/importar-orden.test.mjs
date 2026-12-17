@@ -1163,3 +1163,69 @@ test('una ficha retirada de otra página que lleva el nombre de una ficha public
     await removeTree(root);
   }
 });
+
+// Dos fichas que llevarían el mismo nombre: la publicada que vuelve porque la versión de esta vez de su página no se
+// escribe, y el producto de otra página que esta vez lleva su nombre. La orden se detiene, no escribe ni borra nada, y
+// dice cuáles son, de qué páginas y qué hacer.
+const TWINS = 'Guante sintético SIN-2 SIN-4';
+const twinsRun = async (root, folder, rows, second, extra = {}) => {
+  await writeRows(folder, [rows[0], second, rows[2], { ...rows[3], title: TWINS }]);
+  return run(root, folder, extra);
+};
+const page = n => `${SITE}/producto-sintetico/?p=${n}`;
+
+test('dos fichas que llevarían el mismo nombre detienen la orden sin escribir ni borrar nada, y el mensaje dice cuáles, de qué páginas y qué hacer', async () => {
+  const { root, folder, rows } = await project(4);
+  try {
+    await writeRows(folder, [rows[0], { ...rows[1], title: TWINS }, rows[2], rows[3]]);
+    assert.equal((await run(root, folder)).ok, true);
+    const before = await snapshot(root);
+    // La página de 2 vuelve sin datos y con otro código; el producto 4, de otra página, lleva esta vez el nombre de 2.
+    const empty = { ...emptied(rows[1]), title: 'Guante sintético SIN-2X SIN-4', codes: [{ label: 'Código', value: 'SIN-2X' }] };
+    const result = await twinsRun(root, folder, rows, empty);
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.lines, [
+      'La importación de Golden Eagle se detiene y no escribe nada:',
+      `- Dos fichas de Golden Eagle llevarían el mismo nombre, «Guante sintético SIN-2 SIN-4»: golden-eagle-sin-2 (${page(2)}) y golden-eagle-sin-4 (${page(4)}). golden-eagle-sin-2 es la ficha publicada de su página y se conserva porque esta vez su página no trajo datos del producto; golden-eagle-sin-4, de otra página, lleva esta vez ese nombre. El sitio no publica dos productos con el mismo nombre: no se escribe nada y no se borra nada. Mira las dos páginas en lo bajado. Si el producto que la página de golden-eagle-sin-2 da esta vez ya no se ofrece, retíralo con retired en scripts/importar/marcas/golden-eagle.mjs ({ model: 'SIN-2X' }) y vuelve a correr la orden: la ficha de antes se quita y golden-eagle-sin-4 se escribe con ese nombre. Si no, espera a la siguiente descarga: cuando esa página vuelva con datos, su ficha de esta vez reemplaza a la de antes.`,
+    ]);
+    assert.deepEqual(await snapshot(root), before);
+    // Lo que el mensaje dice que hacer resuelve la detención: la siguiente descarga con datos en esa página…
+    const nextDownload = await twinsRun(root, folder, rows, { ...rows[1], title: 'Guante sintético SIN-2X SIN-4', codes: [{ label: 'Código', value: 'SIN-2X' }] }, { simulate: true });
+    assert.equal(nextDownload.ok, true, nextDownload.lines.join('\n'));
+    // …o retirar el código que esa página da esta vez.
+    const retire = await twinsRun(root, folder, rows, empty, { module: module({ retired: [{ model: 'SIN-2X', reason: RETIRE_REASON }] }) });
+    assert.equal(retire.ok, true, retire.lines.join('\n'));
+    const products = JSON.parse(await readFile(join(root, FILE), 'utf8')).products;
+    assert.deepEqual(products.map(product => [product.id, product.status, product.name]), [
+      ['golden-eagle-sin-1', 'approved', 'Guante sintético 1 SIN-1'], ['golden-eagle-sin-2x', 'retired', 'Guante sintético SIN-2X SIN-4'],
+      ['golden-eagle-sin-3', 'approved', 'Guante sintético 3 SIN-3'], ['golden-eagle-sin-4', 'approved', TWINS]]);
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-2.webp')), false);
+    assert.deepEqual((await validateProject(root)).errors, []);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('dos fichas que llevarían el mismo nombre porque el validador rechaza la versión de esta vez: el mensaje dice el rechazo, y retirar una no basta', async () => {
+  const { root, folder, rows } = await project(4);
+  try {
+    await writeRows(folder, [rows[0], { ...rows[1], title: TWINS }, rows[2], rows[3]]);
+    assert.equal((await run(root, folder)).ok, true);
+    const before = await snapshot(root);
+    const second = rejected({ ...rows[1], title: 'Guante sintético SIN-2X SIN-4', codes: [{ label: 'Código', value: 'SIN-2X' }] });
+    const start = `- Dos fichas de Golden Eagle llevarían el mismo nombre, «Guante sintético SIN-2 SIN-4»: golden-eagle-sin-2 (${page(2)}) y golden-eagle-sin-4 (${page(4)}). golden-eagle-sin-2 es la ficha publicada de su página y se conserva porque el validador del catálogo rechaza la versión que su página da esta vez («el validador del catálogo la rechaza: `;
+    const end = '»); golden-eagle-sin-4, de otra página, lleva esta vez ese nombre. El sitio no publica dos productos con el mismo nombre: no se escribe nada y no se borra nada. Mira las dos páginas en lo bajado y espera a la siguiente descarga: cuando esa página vuelva con una versión que el validador acepte, su ficha de esta vez reemplaza a la de antes. Retirar una de las dos con retired no basta: una ficha retirada también lleva su nombre.';
+    for (const retired of [[], [{ model: 'SIN-2', reason: RETIRE_REASON }], [{ model: 'SIN-4', reason: RETIRE_REASON }], [{ model: 'SIN-2X', reason: RETIRE_REASON }]]) {
+      const label = JSON.stringify(retired);
+      const result = await twinsRun(root, folder, rows, second, { module: module({ retired }) });
+      assert.equal(result.ok, false, label);
+      assert.equal(result.lines.length, 2, `${label}: ${result.lines.join('\n')}`);
+      assert.ok(result.lines[1].startsWith(start), `${label}: ${result.lines[1]}`);
+      assert.ok(result.lines[1].endsWith(end), `${label}: ${result.lines[1]}`);
+      assert.match(result.lines[1], /source\.url/, label);
+      assert.deepEqual(await snapshot(root), before, label);
+    }
+  } finally {
+    await removeTree(root);
+  }
+});
