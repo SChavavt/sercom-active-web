@@ -1032,3 +1032,83 @@ test('una ficha de antes que vuelve porque su página llegó vacía con otro có
     await removeTree(root);
   }
 });
+
+// La ficha publicada cuyo nombre lleva esta vez el producto de otra página vuelve también cuando ese producto ya tenía
+// su propia ficha publicada y no se escribe esta vez: las dos se conservan, cada una con su motivo.
+test('una ficha publicada cuyo nombre lleva un producto que ya tenía su ficha se conserva si ese producto vuelve vacío', async () => {
+  const { root, folder, rows } = await project(5);
+  try {
+    const shared = 'Guante sintético SIN-2 SIN-5';
+    await writeRows(folder, [rows[0], { ...rows[1], title: shared }, rows[2], rows[3], rows[4]]);
+    assert.equal((await run(root, folder)).ok, true);
+    const before = await snapshot(root);
+    // La página de 2 ya no está; la de 5 vuelve sin datos y con el nombre que tenía 2.
+    await writeRows(folder, [rows[0], rows[2], rows[3], { ...emptied(rows[4]), title: shared }]);
+    const result = await run(root, folder);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const text = await readFile(join(root, FILE), 'utf8');
+    assert.deepEqual(JSON.parse(text).products.map(product => product.id), [1, 2, 3, 4, 5].map(n => `golden-eagle-sin-${n}`));
+    for (const n of [2, 5]) {
+      const id = `golden-eagle-sin-${n}`;
+      assert.equal(recordText(text, id), recordText(before[FILE], id), id);
+      assert.equal((await readFile(join(root, PHOTOS, `${id}.webp`))).toString('base64'), before[`${PHOTOS}/${id}.webp`], id);
+    }
+    assert.deepEqual(result.report.kept.map(entry => [entry.id, entry.reason]).sort(), [['golden-eagle-sin-2', KEPT_GONE], ['golden-eagle-sin-5', EMPTY_DOWNLOAD]]);
+    assert.deepEqual(result.report.held, []);
+    assert.ok(result.lines.includes('Fichas escritas: 5 (con foto: 5; conservadas de antes: 2; reemplazadas: 0; retiradas: 0).'), result.lines.join('\n'));
+    assert.deepEqual((await validateProject(root)).errors, []);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('una ficha publicada cuyo nombre lleva un producto que ya tenía su ficha se conserva si el validador rechaza la versión de ese producto', async () => {
+  const { root, folder, rows } = await project(5);
+  try {
+    const shared = 'Guante sintético SIN-2 SIN-5';
+    await writeRows(folder, [rows[0], { ...rows[1], title: shared }, rows[2], rows[3], rows[4]]);
+    assert.equal((await run(root, folder)).ok, true);
+    const before = await snapshot(root);
+    // La página de 2 ya no está; la de 5 vuelve con datos, con el nombre que tenía 2 y con una dirección que el validador rechaza.
+    await writeRows(folder, [rows[0], rows[2], rows[3], rejected({ ...rows[4], title: shared })]);
+    const result = await run(root, folder);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const after = await snapshot(root);
+    for (const path of Object.keys(before).filter(path => path !== REPORT)) assert.equal(after[path], before[path], path);
+    assert.deepEqual(result.report.kept.map(entry => [entry.id, entry.reason]).sort(), [['golden-eagle-sin-2', KEPT_GONE], ['golden-eagle-sin-5', KEPT_REJECTED]]);
+    assert.deepEqual(result.report.held.map(entry => [entry.url, entry.reason.split(':')[0]]), [[rejected(rows[4]).url, 'el validador del catálogo la rechaza']]);
+    assert.ok(result.lines.includes('Fichas escritas: 5 (con foto: 5; conservadas de antes: 2; reemplazadas: 0; retiradas: 0).'), result.lines.join('\n'));
+    assert.deepEqual((await validateProject(root)).errors, []);
+  } finally {
+    await removeTree(root);
+  }
+});
+
+test('una ficha publicada que vuelve por su nombre guarda su foto aunque la que publica la página del otro producto sea de relleno', async () => {
+  const { root, folder, rows } = await project(5);
+  try {
+    const shared = 'Guante sintético SIN-2 SIN-5';
+    // El producto 5 es nuevo: la primera corrida no lo tiene.
+    await writeRows(folder, [rows[0], { ...rows[1], title: shared }, rows[2], rows[3]]);
+    assert.equal((await run(root, folder)).ok, true);
+    const before = await snapshot(root);
+    // La página de 2 ya no está; la de 5 llega con el nombre que tenía 2 y solo con su foto, que la configuración dice de relleno.
+    await writeRows(folder, [rows[0], rows[2], rows[3], { ...emptied(rows[4]), title: shared, images: rows[4].images }]);
+    const fills = { module: module({ placeholderPhotos: [rows[4].images[0].url] }) };
+    const result = await run(root, folder, fills);
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    const text = await readFile(join(root, FILE), 'utf8');
+    assert.deepEqual(JSON.parse(text).products.map(product => product.id), [1, 2, 3, 4].map(n => `golden-eagle-sin-${n}`));
+    assert.equal(recordText(text, 'golden-eagle-sin-2'), recordText(before[FILE], 'golden-eagle-sin-2'));
+    assert.ok(JSON.parse(recordText(text, 'golden-eagle-sin-2')).image);
+    assert.equal((await readFile(join(root, PHOTOS, 'golden-eagle-sin-2.webp'))).toString('base64'), before[`${PHOTOS}/golden-eagle-sin-2.webp`]);
+    assert.equal(existsSync(join(root, PHOTOS, 'golden-eagle-sin-5.webp')), false);
+    assert.deepEqual(result.report.kept.map(entry => [entry.id, entry.reason]), [['golden-eagle-sin-2', KEPT_GONE]]);
+    assert.deepEqual(result.report.held.map(entry => [entry.url, entry.reason]), [[rows[4].url, NO_DATA]]);
+    assert.ok(result.lines.includes('Fichas escritas: 4 (con foto: 4; conservadas de antes: 1; reemplazadas: 0; retiradas: 0).'), result.lines.join('\n'));
+    assert.equal(result.lines.some(line => line.startsWith('Aviso: ')), false, result.lines.join('\n'));
+    assert.deepEqual((await validateProject(root)).errors, []);
+  } finally {
+    await removeTree(root);
+  }
+});
