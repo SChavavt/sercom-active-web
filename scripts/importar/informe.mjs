@@ -173,6 +173,12 @@ export function renderReport(report, rows) {
     }
   }
 
+  // Una entrada de brokenTexts que no deja fuera nada esta vez: la página cambió.
+  lines.push('', '## Textos rotos de la configuración que ya no están en lo bajado', '');
+  const unused = report.unusedBrokenTexts ?? [];
+  if (!unused.length) lines.push('Ninguno.');
+  for (const entry of unused) lines.push(`- brokenTexts ${md(entry.sha256)} (${md(entry.products.join(', '))}): ya no está en la página: revisar el ajuste`);
+
   lines.push('', '## Productos distintos con la misma foto o el mismo documento', '');
   const shared = report.shared ?? { photos: [], documents: [] };
   if (!shared.photos.length && !shared.documents.length) lines.push('Ninguno.');

@@ -94,15 +94,16 @@ Lo que se toma de cada página:
 - `name`: el título seguido del código cuando el título no lo lleva, o el sustantivo de su categoría seguido del código.
   Sin ™ ® ©; nunca se corta.
 - `description`: las frases del principio del resumen (o del primer párrafo), enteras y en orden, hasta 300
-  caracteres; se detiene antes de la primera que no pasa una regla o no cabe. Un texto que la tienda cortó («…») o de
-  menos de tres palabras no es una descripción. Una frase termina donde la prueba de origen ve el final de una frase
-  (abajo): no después de una palabra de una a tres letras («No.», «cm.», «etc.», también «uso.»), de unos puntos
-  suspensivos ni de una pregunta que sigue; así, una frase que sigue a «1.83 m.» va con ella, y si las dos juntas no pasan o no caben, la
-  descripción se detiene antes.
+  caracteres; se detiene antes de la primera que no pasa una regla, no cabe o no termina, y después de la última frase
+  de un grupo de líneas cuando el texto no sigue en el grupo siguiente (los separa una línea vacía, o el siguiente no
+  empieza otra frase). Un texto que la tienda cortó («…») o de menos de tres palabras no es una descripción. Dónde
+  termina una frase y dónde una línea sigue en la siguiente lo dicen las reglas de la prueba de origen (abajo), con las
+  mismas funciones: una frase que sigue a «aprox.» va con ella, y si las dos juntas no pasan o no caben, la descripción
+  se detiene antes.
 - `characteristics`: las líneas de `features` que pasan, de 160 caracteres como máximo, sin repetir una frase de la
-  descripción; las primeras 8. Las líneas de una frase que la página partió (la de arriba no termina una frase y la de
-  abajo empieza con minúscula, o la de arriba termina en una coma o en una palabra como «de» o «y») son una sola
-  característica, unidas con un espacio.
+  descripción; las primeras 8. Las líneas de una frase que la página partió (abajo: la de arriba termina en una coma,
+  en «:», en un artículo, una preposición, una conjunción o una negación) son una sola característica, unidas con un
+  espacio. Una línea que termina en otra palabra, sin signo final, es un elemento de la lista y queda sola.
 - `specifications`: las filas de la tabla que pasan, dentro de los límites del contrato y sin repetir un nombre.
 - `standards`: cada norma de `norms` y de las filas de normas, con una cifra y de 80 caracteres como máximo; las
   primeras 12. Nada se saca de un texto corrido.
@@ -119,10 +120,12 @@ leído como Windows-1252 («japonÃ©s») se devuelve a su forma, tramo roto por
 devolver; el resto del texto no se toca («Lente – ArmazÃ³n» da «Lente – Armazón»). Si un tramo no se puede devolver,
 el texto no se usa. El informe lista cada reparación. El código de la página que sobrevivió a la descarga (una etiqueta HTML, «[vc_row …]», o un «<» o un «>» suelto al
 principio o al final del texto, lo que queda de una etiqueta cortada) no es texto: se deja fuera entero y se cuenta; no
-se le quita el signo. Una comparación con su cifra al principio («>40 kN», «< 1 %») es texto. Un texto que la página
-del fabricante trae roto (una palabra cortada y pegada a la siguiente, una cifra que no puede ser) y que la
-configuración nombra por su huella (`brokenTexts`) se deja fuera entero y se cuenta bajo «texto roto en la página del
-fabricante»: no se completa ni se corrige.
+se le quita el signo. Una comparación con su cifra al principio («>40 kN», «< 1 %») es texto. Una línea que la página
+del fabricante trae rota (una palabra cortada y pegada a la siguiente, una cifra que no puede ser) y que la
+configuración nombra por la huella de la línea limpia (`brokenTexts`) no se publica en ninguna parte: ni sola, ni unida
+a la línea que la sigue, ni partida en frases, en la descripción, en las características o en la tabla. Se cuenta bajo
+«texto roto en la página del fabricante»: no se completa ni se corrige. Una entrada cuya huella no está en ninguna
+línea de lo bajado de sus productos va al informe con «ya no está en la página: revisar el ajuste».
 
 **La voz del vendedor.** Un texto en el que la tienda habla de sí misma o vende («nuestros guantes», «ofrecemos»,
 «tenemos», «el más vendido», «el favorito de…», «muy popular», «tienda en línea», «compra ahora», «envíos», «no busque
@@ -181,7 +184,7 @@ que la prueba de origen nombra una por una.
 | `codeAsLabel` | cuando la etiqueta de una variante no se puede usar (falta, pasa de 120 caracteres o rompe una regla), su código es su etiqueta | `true` |
 | `variantsNotOffered` | las variantes que no se ofrecen, por el valor de un atributo | `[{ attribute: 'Estado', value: 'Descontinuado' }]` |
 | `dropValues` | valores publicados que no son del producto (una talla que una hoja de cálculo volvió un número de fecha), por su texto exacto y, si hace falta, solo para los productos que nombra por código o por dirección: la fila de la tabla o la variante (por su etiqueta o un atributo) con ese valor se deja fuera entera y se cuenta en su propia línea del informe; si no queda ninguna variante, el producto no tiene variantes | `[{ value: '99999', products: ['SIN-7'] }]` |
-| `brokenTexts` | textos que la página del fabricante publica rotos, por la huella sha256 del texto limpio (para no copiarlo en la configuración), los productos que lo llevan, por código o por dirección, y el motivo (20 caracteres o más): se dejan fuera enteros y se cuentan como texto roto | `[{ sha256: '<64 cifras>', products: ['SIN-9'], reason: 'La línea trae una palabra cortada y pegada.' }]` |
+| `brokenTexts` | líneas que la página del fabricante publica rotas, por la huella sha256 de la línea limpia (para no copiarla en la configuración), los productos que la llevan, por código o por dirección, y el motivo (20 caracteres o más): esa línea no se publica en ninguna parte (ni unida a la siguiente ni partida en frases) y se cuenta como texto roto; una huella que no está en ninguna línea de lo bajado de sus productos se dice en el informe | `[{ sha256: '<64 cifras>', products: ['SIN-9'], reason: 'La línea trae una palabra cortada y pegada.' }]` |
 | `documentLabels` | la etiqueta de la ficha técnica: `one` cuando el producto tiene un documento; `several`, con `{nombre}` (el nombre publicado del documento sin «.pdf», o el del archivo de su dirección), cuando tiene varios | `{ one: 'Ficha técnica del producto (PDF)', several: 'Ficha técnica del producto: {nombre} (PDF)' }` |
 | `documentLabelsAsPublished` | las etiquetas de los documentos se usan como las publica el fabricante (no va con `documentLabels`) | `true` |
 | `saleUnits` | categoría del sitio → unidad de venta, para los productos cuyas categorías están todas en la tabla | `{ calzado: 'par' }` |
@@ -208,38 +211,65 @@ en la página bajada. El lector recibe una copia de la fila; la prueba usa la fi
 etiquetas y sus valores), `breadcrumbs`, `categories`, `summary`, `description`, `features`, `specs` (sus nombres y sus
 valores), `variants` (sus etiquetas y sus códigos), `norms`, `packaging` y las etiquetas de `documents`. Nunca lo que
 escribió el programa de descarga (`notes`, `raw`, `url`, `fetchedAt`, `brandId`, `lang`, `status`) ni las fotos. La
-página son piezas: una fila de la tabla, una norma, cada línea del resumen, cada párrafo de la descripción, cada línea
-de las características, una etiqueta. Una línea (o un párrafo) que sigue una frase que la página partió no es una
-pieza sola: la de arriba no termina una frase (no acaba en «.», «!», «?», «…» ni «:») y la de abajo empieza con
-minúscula, o la de arriba termina en una coma, un punto y coma, un guion o una palabra como «de», «con» o «y»
-(«Guante que no es» / «apto para soldar»). Esas líneas son una sola pieza, unidas con un espacio, y ninguna de las dos
-es una pieza sola. Una frase termina en «.», «!» o «?» seguido de un espacio, o donde termina la pieza; no termina una
-frase el punto de «3.5», el que sigue a una palabra de una a tres letras (una abreviatura como «p.», «No.», «Ej.» o
-«cm.»; la prueba no la distingue de una palabra corta como «uso.» o «uno.», que tampoco terminan una frase), unos puntos
-suspensivos («...» o «…») ni una pregunta que sigue en la misma pieza («¿Apto para chispa? No.»: un texto termina en
-«?» solo donde termina su pieza). Un texto de una ficha es, y nada más:
+página son piezas: una fila de la tabla, una norma, cada línea del resumen, cada línea de un párrafo de la
+descripción, cada línea de las características, una etiqueta.
+
+Una línea sigue en la siguiente (y la siguiente nunca es una pieza sola) cuando no termina una frase y termina en una
+coma, en «:», en un artículo («el», «la», «los», «las», «lo», «un», «una», «unos», «unas», «al», «del»), en una
+preposición («a», «ante», «con», «contra», «de», «desde», «durante», «en», «entre», «hacia», «hasta», «mediante»,
+«para», «por», «según», «sin», «sobre», «tras», «versus», «vía»), en una conjunción o en «que» o «como» («y», «e»,
+«o», «u», «ni», «pero», «sino», «aunque», «porque», «que», «como», «cuando», «donde», «mientras»), o en una palabra
+que niega (la lista de abajo); una palabra de una sola letra cuenta solo en minúscula: «Clase A» o «Tipo E» al final
+de una línea es el nombre de una clase. También sigue una línea en mayúsculas cuando la siguiente está en mayúsculas y
+las líneas en mayúsculas que siguen llegan, sin una línea vacía, a una que termina una frase («ESTE GUANTE ES» / «APTO
+PARA SOLDAR.»); una lista en mayúsculas («PUÑO TEJIDO» / «PALMA LISA», una lista de códigos o de títulos) nunca
+termina una frase y queda en piezas. Y una pregunta sigue en la línea de su respuesta cuando la respuesta empieza con
+una negación («¿Apto para chispa?» / «No.»). Esas líneas son una sola pieza, unidas con un espacio. Una línea que
+termina en otra palabra, sin signo final, es un elemento de una lista (así son casi todas las listas de
+características) y queda sola, aunque la siguiente empiece con minúscula. Una línea vacía, o que es solo una viñeta,
+corta: nada se une por encima de ella. Una línea que la configuración dice rota (`brokenTexts`) no da ninguna pieza: ni
+ella, ni la pieza que la une a otra.
+
+Una frase termina en «.», «!» o «?», con lo que la cierra, donde termina la pieza o seguido de un espacio y de una
+mayúscula, una cifra o un signo que abre («¿», «¡», comillas, un paréntesis). No termina una frase: el punto de «3.5»;
+un punto seguido de una minúscula («1.83 m. de largo»); el punto de una abreviatura de una lista cerrada, escrita como
+en la página: «p.», «pág.», «págs.», «No.», «Núm.», «núm.», «aprox.», «Aprox.», «approx.», «pulg.», «Ref.», «ref.»,
+«Mod.», «Ej.», «ej.», «Fig.», «Tel.», «Art.», «Vol.», «vol.», «Sr.», «Sra.», «Dr.», «Ing.», «Lic.», «Cía.», «vs.» y las
+que se encontraron en las ocho descargas: «máx.», «max.», «Max.», «mín.», «min.», «Min.», «MIN.», «uds.», «diam.»,
+«EE.UU.» y «St.» (la lista es `ABBREVIATIONS` de `scripts/importar/texto.mjs`); unos puntos suspensivos («...» o «…»);
+ni un «?» seguido de una minúscula o de una respuesta que empieza con una negación («¿Apto para chispa? No.» es una
+sola frase). Una unidad o «etc.» («m.», «cm.», «mts.», «kg.», «etc.») y una palabra cualquiera («luz.», «gas.») no
+son abreviaturas: terminan la frase cuando lo que sigue empieza otra.
+
+Un texto de una ficha es, y nada más:
 
 - una pieza entera;
 - frases enteras y seguidas de una pieza: empieza donde empieza la pieza o una frase y termina donde termina la pieza o
   una frase;
 - el campo entero de una pieza después de un «:» seguido de un espacio, si su rótulo (lo de antes del «:», desde donde
-  empieza su frase) no lleva una negación: «no», «ni», «sin», «nunca», «excepto» o «salvo», en mayúsculas o
-  minúsculas, con acento o sin él. «Uso: No apto para soldar» da «No apto para soldar», entero; «No recomendado para:
-  soldar» no da «soldar», ni «No cumple: NORMA 1» da «NORMA 1»;
+  empieza su frase) no lleva una palabra que niega: «no», «ni», «sin», «nunca», «jamás», «tampoco», «ningún»,
+  «ninguna», «ninguno», «nada», «excepto», «salvo», «prohibido», «prohibida», «prohibidos» o «prohibidas», en
+  mayúsculas o minúsculas, con acento o sin él. «Uso: No apto para soldar» da «No apto para soldar», entero; «No
+  recomendado para: soldar» no da «soldar», ni «No cumple: NORMA 1» da «NORMA 1». Vale también cuando el «:» termina
+  la línea: el campo es la línea siguiente, que va unida al rótulo y no es una pieza sola;
 - una norma: también un elemento entero de una fila de normas de la configuración (`normSpecs`), partida en sus comas;
-- líneas o párrafos seguidos de `summary`, `description` o `features`, unidos con un espacio: el texto empieza donde
-  empieza uno que no sigue la frase del anterior y termina donde termina uno que no sigue en el próximo, o donde la
-  página termina una frase. Las líneas del resumen son un solo texto que la página parte en líneas y se unen siempre
-  (una línea entera del resumen, o varias seguidas); dos párrafos de la descripción o dos líneas de las características,
-  solo donde la página partió una frase (el que se cruza no termina en un punto, un signo de cierre de exclamación o de
-  interrogación, o «…»).
+- frases enteras de piezas seguidas de un mismo texto del resumen o de un mismo párrafo de la descripción, unidas con
+  un espacio, solo donde la primera termina una frase del texto unido y no las separa una línea vacía: así se escribe
+  una descripción de varias líneas. Dos párrafos de la descripción o dos líneas de las características nunca se unen
+  si la página no partió ahí una frase.
 
-Cualquier otro corte detiene la importación: el final de una línea con el principio de la siguiente, un texto que
-empieza a media frase o que termina a media frase («apto para soldar» de «No apto para soldar»; una frase que empieza
-después de «p.» o termina en «No.»; una pregunta sin su respuesta), una línea que sigue una frase partida, sola, o la
-línea donde esa frase empieza, sola; el campo de un rótulo con negación; dos párrafos que terminan su frase pegados; o
-dos claves (el final del resumen y el principio de la descripción, el título y la etiqueta del código, una
-característica y el nombre de una fila). Dos textos se prueban como par: una especificación (su nombre
+Un texto que no es ninguna de estas detiene la importación: el final de una línea con el principio de la siguiente,
+un texto que empieza o termina a media frase («apto para soldar» de «No apto para soldar»; una frase que empieza
+después de «aprox.» o termina en «No.»; una pregunta sin su respuesta), una línea que sigue una frase partida, sola, o
+la línea donde esa frase empieza, sola; dos líneas de una lista pegadas; el campo de un rótulo con negación; dos
+párrafos que terminan su frase pegados; dos líneas con una línea vacía en medio; o dos claves (el final del resumen y
+el principio de la descripción, el título y la etiqueta del código, una característica y el nombre de una fila).
+
+El límite: la prueba no ve lo que la página no dice. Una frase que la página partió después de una palabra cualquiera
+(«El guante no resiste» / «300 grados») son dos piezas, como dos elementos de una lista, y la prueba no lo puede
+saber: «300 grados» solo pasa.
+
+Dos textos se prueban como par: una especificación (su nombre
 y su valor son el nombre y el valor enteros de una misma fila de la tabla, no el nombre de una y el valor de otra, ni un
 pedazo de la celda) y una variante con código (su código es el código entero de una opción, y su etiqueta es la
 etiqueta entera de esa misma opción, la que el diccionario da para esa etiqueta, o el código mismo: «Grande» no es la
@@ -332,10 +362,12 @@ descarga. En este orden:
    agrega el importador; entre las normas, las designaciones de las filas de normas de la tabla (`normSpecs`). Las
    líneas de `features` que la configuración no lee (`features: false`) se cuentan en su propia línea, «12 bajadas que
    no se leen»;
-8. los productos distintos que comparten los mismos bytes de foto o la dirección de un documento (sin contar la página
+8. las entradas de `brokenTexts` cuya huella ya no está en ninguna línea de lo bajado de sus productos: «ya no está en
+   la página: revisar el ajuste»;
+9. los productos distintos que comparten los mismos bytes de foto o la dirección de un documento (sin contar la página
    de cada producto), como los publica el fabricante, para revisar que sean productos distintos;
-9. los caracteres rotos reparados (antes → después);
-10. las categorías del fabricante con lo que hace la tabla de cada una, y las que la tabla no tiene (una categoría
+10. los caracteres rotos reparados (antes → después);
+11. las categorías del fabricante con lo que hace la tabla de cada una, y las que la tabla no tiene (una categoría
    nueva en el sitio del fabricante aparece aquí).
 
 **Qué hacer con una retenida.** O se corrige el módulo de la marca (una categoría que falta en la tabla, un código por

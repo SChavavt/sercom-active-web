@@ -97,16 +97,17 @@ export function readText(value) {
 }
 
 /**
- * Las líneas de un texto, cada una reparada y limpia como `readText`, sin las vacías. Si un tramo roto del texto no se
- * puede reparar, no se usa ninguna línea, como en `readText`.
+ * Las líneas de un texto, en orden, cada una reparada (el texto entero, como `readText`) y limpia: '' la vacía y la que
+ * es solo una viñeta, que cortan una frase partida (`lineGroups`). Si un tramo roto del texto no se puede reparar, el
+ * texto es una sola línea '': no se usa ninguna.
  * @param {unknown} value
  * @returns {string[]}
  */
-export function readLines(value) {
+export function textLines(value) {
   const raw = typeof value === 'string' ? value : '';
   const repair = repairText(raw);
-  if (repair.broken) return [];
-  return repair.text.split(/\r\n|\r|\n/).map(cleanLines).filter(Boolean);
+  if (repair.broken) return [''];
+  return repair.text.split(/\r\n|\r|\n/).map(cleanLines);
 }
 
 /**
@@ -143,35 +144,60 @@ export const isPlaceholderText = text => /^\s*(?:#?N\/A|#VALUE!|#REF!|null|undef
 /** Cuántas palabras tiene un texto (tramos de letras o cifras). */
 export const wordCount = text => (String(text ?? '').match(/[\p{L}\p{N}]+/gu) ?? []).length;
 
-// Dónde termina y dónde empieza una frase dentro de un texto del fabricante. Lo usan las dos partes del importador que
-// cortan un texto en frases: la descripción (contenido.mjs) y la prueba de origen (origen.mjs). Así el importador nunca
-// escribe un corte que la prueba no acepta, y la prueba no acepta un corte que cambia lo que dice el texto.
+// Dónde termina y dónde empieza una frase dentro de un texto del fabricante, y dónde una línea sigue en la siguiente. Lo
+// usan las dos partes del importador que cortan o juntan un texto: la descripción y las características (contenido.mjs)
+// y la prueba de origen (origen.mjs). Así el importador nunca escribe un corte que la prueba no acepta, y la prueba no
+// acepta un corte que cambia lo que dice el texto.
 /** El signo con que termina una frase («.», «!» o «?», uno o más) y lo que la cierra. */
 const SENTENCE_MARK = /([.!?]+)["'”’»)\]]*$/u;
+/** Los signos que abren una frase: «¿», «¡», comillas, un paréntesis o un corchete. */
+const OPENING = '¿¡"“«(\\[‘\'';
 /**
- * Una abreviatura: una palabra de una a tres letras justo antes del punto («p.», «No.», «Ej.», «cm.»). No se distingue
- * de una palabra corta («uso.», «uno.»): tampoco ahí termina una frase, que es lo que no cambia lo que dice el texto.
+ * Las abreviaturas: una lista cerrada, escrita como en la página (con sus mayúsculas y sus acentos), sin el punto final.
+ * Las primeras son las de siempre; las demás salen de las ocho descargas («máx.», «min.», «ref.», «uds.», «diam.»,
+ * «EE.UU.»…). Una unidad («m.», «cm.», «mts.», «kg.») o «etc.» no es una abreviatura: termina una frase cuando lo que
+ * sigue empieza otra.
  */
-const ABBREVIATION = /(?:^|[^\p{L}\p{N}])\p{L}{1,3}$/u;
+export const ABBREVIATIONS = Object.freeze(['p', 'pág', 'págs', 'No', 'Núm', 'núm', 'aprox', 'Aprox', 'approx', 'pulg', 'Ref', 'ref', 'Mod', 'Ej', 'ej', 'Fig',
+  'Tel', 'Art', 'Vol', 'vol', 'Sr', 'Sra', 'Dr', 'Ing', 'Lic', 'Cía', 'vs', 'máx', 'max', 'Max', 'mín', 'min', 'Min', 'MIN', 'uds', 'diam', 'EE.UU', 'St']);
+const ABBREVIATION_SET = new Set(ABBREVIATIONS);
+/** La palabra que va justo antes de `index`, sin los signos que la abren («(ref» da «ref»; «EE.UU» queda entera). */
+const wordBefore = (text, index) => (/\S*$/u.exec(text.slice(0, index))?.[0] ?? '').replace(new RegExp(`^[${OPENING}]+`, 'u'), '');
+
+/** Las palabras que niegan, sin acentos y en minúsculas: un rótulo que lleva una no da su campo solo. */
+export const NEGATION_WORDS = Object.freeze(['no', 'ni', 'sin', 'nunca', 'jamas', 'tampoco', 'ningun', 'ninguna', 'ninguno', 'nada', 'excepto', 'salvo',
+  'prohibido', 'prohibida', 'prohibidos', 'prohibidas']);
+const fold = text => String(text ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+const NEGATION = new RegExp(`(?:^|[^a-z0-9])(?:${NEGATION_WORDS.join('|')})(?![a-z0-9])`);
+/** ¿Lleva el texto una negación («No recomendado para», «Sin», «NUNCA», «Jamás», «Prohibido»)? */
+export const negates = text => NEGATION.test(fold(text));
+/** ¿Empieza el texto con una palabra que niega («No.», «¡Nunca!»)? */
+const startsWithNegation = text => {
+  const word = new RegExp(`^\\s*[${OPENING}]*(\\p{L}+)`, 'u').exec(text)?.[1];
+  return word !== undefined && NEGATION_WORDS.includes(fold(word));
+};
 
 /**
- * ¿Termina una frase de `text` en `end`? Lo de antes termina con «.», «!» o «?» (y lo que la cierra) y lo sigue un
- * espacio, o es el final del texto. No termina una frase: el punto de «3.5» (no lo sigue un espacio), el de una
- * abreviatura de hasta tres letras («p.», «No.», «Ej.»), unos puntos suspensivos («...»; «…» no es el signo de una
- * frase) ni una pregunta que sigue en el mismo texto («¿Apto…? No.»): un texto termina en «?» solo donde termina.
+ * ¿Termina una frase de `text` en `end`? Lo de antes termina con «.», «!» o «?» (y lo que la cierra), y es el final del
+ * texto o lo sigue un espacio y lo que empieza otra frase: con «.» o «!», una mayúscula, una cifra o un signo que abre
+ * («¿», «¡», comillas, un paréntesis); con «?», una mayúscula (con o sin un signo que abre delante) que no es una
+ * negación: «¿Apto para chispa? No.» es una sola frase, con su respuesta. No termina una frase: el punto de «3.5» (no lo
+ * sigue un espacio), un punto seguido de una minúscula («1.83 m. de largo»), el de una abreviatura de la lista
+ * (`ABBREVIATIONS`: «p.», «No.», «aprox.», «máx.»), ni unos puntos suspensivos («...»; «…» no es el signo de una frase).
  * @param {string} text
  * @param {number} end
  */
 export function sentenceEndsAt(text, end) {
-  const match = SENTENCE_MARK.exec(text.slice(0, end));
+  const head = text.slice(0, end);
+  const match = SENTENCE_MARK.exec(head);
   if (!match) return false;
-  const last = end === text.length;
-  if (!last && !/\s/u.test(text[end])) return false;
   const mark = match[1];
-  if (mark.includes('?')) return last;
   if (mark.includes('..')) return false;
-  if (mark === '.' && ABBREVIATION.test(text.slice(0, match.index))) return false;
-  return true;
+  if (mark === '.' && ABBREVIATION_SET.has(wordBefore(head, match.index))) return false;
+  const rest = text.slice(end);
+  if (rest.trim() === '') return true;
+  if (mark.includes('?')) return new RegExp(`^\\s+[${OPENING}]*\\p{Lu}`, 'u').test(rest) && !startsWithNegation(rest);
+  return new RegExp(`^\\s+[${OPENING}\\p{Lu}\\p{N}]`, 'u').test(rest);
 }
 
 /** ¿Empieza una frase de `text` en `start`? Es el principio del texto, o lo de antes es el final de una frase y un espacio. */
@@ -181,42 +207,92 @@ export function sentenceStartsAt(text, start) {
   return sentenceEndsAt(text, before.replace(/\s+$/u, '').length);
 }
 
-/** Las palabras que niegan («no», «ni», «sin», «nunca», «excepto», «salvo»), sin acentos y sin distinguir mayúsculas. */
-const NEGATION = /(?:^|[^a-z0-9])(?:no|ni|sin|nunca|excepto|salvo)(?![a-z0-9])/;
-const fold = text => String(text ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-/** ¿Lleva el texto una negación («No recomendado para», «Sin», «NUNCA»)? */
-export const negates = text => NEGATION.test(fold(text));
-
-/** El final de una línea que termina una frase o un rótulo: «.», «!», «?», «…» o «:», con lo que los cierra. */
-const LINE_END = /[.!?…:]["'”’»)\]]*$/u;
-/** El final de una línea que deja la frase abierta: una coma, un punto y coma, un guion o una palabra que pide otra. */
-const OPEN_END = /(?:[,;–-]|(?:^|[^\p{L}\p{N}])(?:a|al|con|de|del|e|el|en|entre|la|las|lo|los|o|para|por|que|sin|sobre|u|un|una|y))$/u;
+/**
+ * Las palabras que dejan una línea abierta cuando la terminan: los artículos, las preposiciones, las conjunciones, «que»
+ * y «como» (sin acentos y en minúsculas), y las palabras que niegan.
+ */
+export const OPEN_WORDS = Object.freeze([
+  'el', 'la', 'los', 'las', 'lo', 'un', 'una', 'unos', 'unas', 'al', 'del',
+  'a', 'ante', 'con', 'contra', 'de', 'desde', 'durante', 'en', 'entre', 'hacia', 'hasta', 'mediante', 'para', 'por', 'segun', 'sin', 'sobre', 'tras', 'versus', 'via',
+  'y', 'e', 'o', 'u', 'ni', 'pero', 'sino', 'aunque', 'porque', 'que', 'como', 'cuando', 'donde', 'mientras',
+  ...NEGATION_WORDS,
+]);
+const OPEN_SET = new Set(OPEN_WORDS);
+/**
+ * ¿Termina la línea en una palabra de `OPEN_WORDS`? Una de una sola letra («a», «y», «o», «e», «u») solo en minúscula:
+ * en mayúscula al final de una línea es el nombre de una clase o de un tipo («Clase E», «Tipo A»), no una conjunción.
+ */
+const endsOpen = line => {
+  const word = /([\p{L}\p{N}]+)$/u.exec(line)?.[1];
+  return word !== undefined && OPEN_SET.has(fold(word)) && (word.length > 1 || word === word.toLowerCase());
+};
+/** ¿Está la línea toda en mayúsculas (lleva letras y ninguna minúscula)? */
+const allUpper = line => /\p{Lu}/u.test(line) && !/\p{Ll}/u.test(line);
 
 /**
- * ¿La línea `next` sigue la frase que la página partió al final de `previous`? `previous` no termina una frase ni un
- * rótulo, y `next` empieza con minúscula, o `previous` termina abierta (en una coma o en una palabra como «de» o «y»):
- * «Guante de nitrilo que no es» / «apto para soldar», «Soporta una carga de» / «3.5 toneladas».
+ * ¿La línea `next` sigue la frase que la página partió al final de `previous`? `previous` no termina una frase
+ * (`sentenceEndsAt`) y termina en una coma, en «:» o en una palabra de `OPEN_WORDS` («de», «y», «que», «no», «sin»…; la
+ * de una letra, solo en minúscula):
+ * «Soporta una carga de» / «3.5 toneladas», «Este guante no» / «Protege contra chispa», «No recomendado para:» /
+ * «Soldadura de arco»; o las dos líneas están en mayúsculas y las líneas en mayúsculas que siguen llegan, sin una
+ * línea vacía, a una que termina una frase («ESTE GUANTE SINTÉTICO ES» / «APTO PARA SOLDAR.»): en mayúsculas no se ve
+ * dónde empieza una frase, pero una lista en mayúsculas («PUÑO TEJIDO» / «PALMA LISA», códigos, títulos) nunca
+ * termina una frase y no se une. Y una
+ * pregunta sigue en la línea de su respuesta cuando la respuesta empieza con una negación («¿Apto para chispa?» /
+ * «No.»). Una línea que termina en otra palabra, sin signo final, es un elemento de una lista y queda sola; también la
+ * de una frase que la página partió después de una palabra cualquiera («…no resiste» / «300 grados»), que el
+ * importador no puede distinguir de dos elementos.
+ * @param {string} previous
+ * @param {string} next
+ * @param {string[]} [after] las líneas que siguen a `next` ('' la vacía), para una frase en mayúsculas
  */
-export const continuesLine = (previous, next) => Boolean(previous) && Boolean(next) && !LINE_END.test(previous) && (/^\p{Ll}/u.test(next) || OPEN_END.test(previous));
+export function continuesLine(previous, next, after = []) {
+  if (!previous || !next) return false;
+  if (sentenceEndsAt(previous, previous.length)) return /\?["'”’»)\]]*$/u.test(previous) && startsWithNegation(next);
+  if (/[,:]$/u.test(previous) || endsOpen(previous)) return true;
+  if (!allUpper(previous)) return false;
+  for (const line of [next, ...after]) {
+    if (!line || !allUpper(line)) return false;
+    if (sentenceEndsAt(line, line.length)) return true;
+  }
+  return false;
+}
 
 /**
  * Las líneas o los párrafos de un texto (el resumen, la descripción, las características), juntados donde la página
- * partió una frase (`continuesLine`): cada grupo es una pieza, sus líneas unidas con un espacio. Una línea vacía corta
- * (no hay frase que siga del otro lado).
+ * partió una frase (`continuesLine`): cada grupo es una pieza, sus líneas unidas con un espacio, y ninguna de sus
+ * líneas es una pieza sola. Una línea vacía (o solo una viñeta, o con caracteres rotos que no se reparan) corta: no hay
+ * frase que siga del otro lado. Un grupo con una línea que la configuración dice rota (`isBroken`) está roto entero.
  * @param {string[]} lines las líneas ya limpias, '' la vacía o la que no se puede usar
- * @returns {{ text: string, lines: number }[]}
+ * @param {(line: string) => boolean} [isBroken]
+ * @returns {{ text: string, lines: number, first: number, last: number, broken: boolean }[]} `first` y `last`: el
+ *   número de su primera y su última línea en `lines`
  */
-export function lineGroups(lines) {
+export function lineGroups(lines, isBroken = () => false) {
   const groups = [];
   lines.forEach((line, i) => {
     if (!line) return;
-    if (groups.length && continuesLine(lines[i - 1], line)) {
-      const group = groups[groups.length - 1];
+    const group = groups.at(-1);
+    if (group && group.last === i - 1 && continuesLine(lines[i - 1], line, lines.slice(i + 1))) {
       group.text = `${group.text} ${line}`;
       group.lines += 1;
-    } else groups.push({ text: line, lines: 1 });
+      group.last = i;
+      group.broken ||= isBroken(line);
+    } else groups.push({ text: line, lines: 1, first: i, last: i, broken: isBroken(line) });
   });
   return groups;
+}
+
+/**
+ * ¿Sigue el texto del grupo `a` en el grupo `b` (`lineGroups`) dentro de un mismo texto (las líneas del resumen, o las de
+ * un párrafo de la descripción)? Solo si `b` va justo después de `a` (sin una línea vacía entre los dos), ninguno está
+ * roto, y donde termina `a` termina una frase del texto unido (`sentenceEndsAt`): la descripción cruza de un grupo al
+ * siguiente solo ahí, y la prueba de origen acepta solo esos cruces.
+ * @param {{ text: string, last: number, broken: boolean }} a
+ * @param {{ text: string, first: number, broken: boolean } | undefined} b
+ */
+export function groupsFlow(a, b) {
+  return Boolean(b) && b.first === a.last + 1 && !a.broken && !b.broken && sentenceEndsAt(`${a.text} ${b.text}`, a.text.length);
 }
 
 // La voz del vendedor y las frases de venta: una regla del importador, no del escáner del sitio. El texto de una tienda

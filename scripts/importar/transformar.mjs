@@ -22,9 +22,9 @@ import { MAX_ID_LENGTH, validateCatalog } from '../../src/lib/catalog-policy.mjs
 import { registryLeaks } from '../scan-dist.mjs';
 import { answered, fixAddress, listOf, pageAddress, rowName, textOf } from './entrada.mjs';
 import { categoriesOf, claimOf, idOf, modelOf, nameOf } from './identidad.mjs';
-import { brokenTextsFor, characteristicsOf, descriptionOf, dropText, noteRepair, specificationsOf, standardsOf, textContext, valuesToDrop } from './contenido.mjs';
+import { brokenTextsFor, characteristicsOf, descriptionOf, dropText, noteRepair, specificationsOf, standardsOf, textChecksum, textContext, valuesToDrop } from './contenido.mjs';
 import { checkPhotoPages, photoJobFor } from './fotos.mjs';
-import { proveOrigin } from './origen.mjs';
+import { pageLines, proveOrigin } from './origen.mjs';
 import { documentsOf, variantsOf } from './variantes.mjs';
 import { modelKey, readText } from './texto.mjs';
 
@@ -99,6 +99,8 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
   const deliberatelyOut = new Set();
 
   const candidates = [];
+  /** Las huellas de las líneas de cada página leída, con su código: para ver si cada entrada de `brokenTexts` sigue en lo bajado. */
+  const pageChecksums = [];
   for (const raw of rows) {
     const url = fixAddress(raw.url);
     const title = readText(raw.title).text || readText(raw.title).before || textOf(raw.url);
@@ -120,6 +122,7 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     if (skip) { report.omitted.push(entry(`la configuración la deja fuera: ${skip.reason}`)); deliberatelyOut.add(pageAddress(url)); continue; }
 
     const { model, problem: modelProblem } = modelOf(row, settings, url, leaks);
+    pageChecksums.push({ model, url, checksums: new Set(pageLines(raw).map(textChecksum)) });
     const byModel = model !== undefined && listOf(settings.skip).find(item => item.model !== undefined && modelKey(item.model) === modelKey(model));
     if (byModel) { report.omitted.push(entry(`la configuración la deja fuera: ${byModel.reason}`)); deliberatelyOut.add(pageAddress(url)); continue; }
     // Un producto que la configuración retiene: no se importa, se lista entre los retenidos y su ficha de antes no se
@@ -166,6 +169,16 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
       source: { url, checkedOn }, approval: { by: APPROVER, on: settings.approvedOn, supplyConfirmed: true },
     };
     candidates.push({ record, raw, row, title, url, nameBase: named });
+  }
+
+  // Una entrada de `brokenTexts` cuya huella no está en ninguna línea de las páginas de sus productos en lo bajado: la
+  // página cambió y la entrada ya no deja fuera nada. El informe la nombra para que alguien revise el ajuste.
+  for (const entry of listOf(settings.brokenTexts)) {
+    const products = listOf(entry?.products).map(String);
+    const mine = page => products.some(product => (product.startsWith('https://') ? pageAddress(product) === pageAddress(page.url) : page.model !== undefined && product === page.model));
+    if (!pageChecksums.some(page => mine(page) && page.checksums.has(entry?.sha256))) {
+      (report.unusedBrokenTexts ??= []).push({ sha256: String(entry?.sha256), products, reason: String(entry?.reason ?? '') });
+    }
   }
 
   // Dos productos de la carpeta con el mismo id o el mismo nombre: los dos se retienen.

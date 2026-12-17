@@ -8,23 +8,25 @@
 // (no de la que devuelve el lector de la marca), cada texto limpio como lo limpia el importador (`readText`, texto.mjs).
 // Nunca de lo que escribió el programa de descarga (`notes`, `raw`, `url`, `fetchedAt`, `brandId`, `lang`, `status`) ni
 // de las fotos. La página son piezas: una fila de la tabla (su nombre y su valor), una norma, cada línea del resumen,
-// cada párrafo de la descripción, cada línea de las características, una etiqueta… Una línea (o un párrafo) que sigue la
-// frase que la página partió (`continuesLine`, texto.mjs: la anterior no termina una frase y esta empieza con minúscula,
-// o la anterior termina abierta, en una coma o en «de») no es una pieza sola: va unida a la línea donde empieza su
-// frase, y la anterior tampoco es una pieza sola. Un texto de la ficha es una de estas, y nada más:
+// cada línea de un párrafo de la descripción, cada línea de las características, una etiqueta… Una línea que sigue la
+// frase que la página partió (`continuesLine`, texto.mjs: la anterior no termina una frase y termina en una coma, en
+// «:», en un artículo, una preposición, una conjunción o una negación, o las dos están en mayúsculas) no es una pieza
+// sola: va unida a la línea donde empieza su frase (`lineGroups`), y la anterior tampoco es una pieza sola. Una línea
+// vacía, o solo una viñeta, corta: nada se une por encima de ella. Una línea que la configuración dice rota
+// (`brokenTexts`, por la huella de la línea limpia) no da ninguna pieza: ni ella, ni la frase que la une a otra. Un texto
+// de la ficha es una de estas, y nada más:
 //   - una pieza entera;
 //   - frases enteras y seguidas de una pieza: empieza donde empieza la pieza o una frase, y termina donde termina la
-//     pieza o una frase (`sentenceEndsAt`, texto.mjs: «.», «!» o «?» seguido de un espacio; nunca el punto de «3.5», el
-//     de una abreviatura de hasta tres letras como «p.» o «No.», unos puntos suspensivos, ni una pregunta que sigue en
-//     la misma pieza);
-//   - el campo entero de una pieza después de su «:», si su rótulo no lleva una negación («Uso: No apto para…» da «No
-//     apto para…», entero; «No recomendado para: soldadura» no da «soldadura»);
+//     pieza o una frase (`sentenceEndsAt`, texto.mjs: «.», «!» o «?» y lo que empieza otra frase; nunca el punto de
+//     «3.5», el de una abreviatura de la lista como «p.», «No.» o «aprox.», unos puntos suspensivos, ni una pregunta
+//     seguida de su respuesta negativa);
+//   - el campo entero de una pieza después de su «:», si su rótulo (desde donde empieza su frase) no lleva una negación
+//     («Uso: No apto para…» da «No apto para…», entero; «No recomendado para: soldadura» no da «soldadura»);
 //   - una norma: también un elemento entero de una fila de normas de la configuración (`normSpecs`), partida en sus comas;
-//   - líneas o párrafos seguidos del resumen, de la descripción o de las características, unidos con un espacio: el
-//     texto empieza donde empieza uno que no sigue la frase del anterior y termina donde termina uno que no sigue en el
-//     próximo, o donde la página termina una frase. Las líneas del resumen se unen siempre (son un solo texto que la
-//     página parte en líneas); dos párrafos de la descripción o dos líneas de las características, solo donde la página
-//     partió una frase (el que se cruza no termina una frase).
+//   - frases enteras de piezas seguidas de un mismo texto del resumen o de un mismo párrafo de la descripción, unidas
+//     con un espacio, solo donde la primera termina una frase del texto unido y nada las separa (`groupsFlow`): así se
+//     escribe una descripción de varias líneas. Dos párrafos de la descripción o dos líneas de las características nunca
+//     se unen si la página no partió ahí una frase.
 // Ningún texto se encuentra pegando dos claves, ni el final de una pieza con el principio de otra, ni cortando una
 // pieza a media frase. Una especificación se prueba como par (su nombre y su valor son el nombre y el valor enteros de
 // una misma fila de la tabla) y una variante también (su etiqueta es la etiqueta entera de la opción de su código).
@@ -43,14 +45,15 @@ import { DOCUMENT_NAME_MARK } from './ajustes.mjs';
 import { samePage } from '../../src/lib/address-match.mjs';
 import { fixAddress, listOf, pageAddress, textOf } from './entrada.mjs';
 import { byCodeOrPage } from './identidad.mjs';
-import { continuesLine, lineGroups, negates, readLines, readText, sentenceEndsAt, sentenceStartsAt } from './texto.mjs';
+import { brokenTextsFor, textChecksum } from './contenido.mjs';
+import { groupsFlow, lineGroups, negates, readText, sentenceEndsAt, sentenceStartsAt, textLines } from './texto.mjs';
 
 /** La etiqueta del último documento de cada ficha: la página del producto en el sitio del fabricante. */
 export const PRODUCT_PAGE_LABEL = 'Página del producto en el sitio del fabricante';
 
 /** Las claves de la fila que guardan el texto de la página del fabricante; las demás nunca se leen. */
 export const PAGE_KEYS = Object.freeze(['title', 'codes', 'breadcrumbs', 'categories', 'summary', 'description', 'features', 'specs', 'variants', 'norms', 'packaging', 'documents']);
-/** Las claves cuyos párrafos o líneas seguidos pueden ir unidos con un espacio (`joinedSpans`); las del resumen, siempre. */
+/** Las claves cuyas líneas seguidas pueden ir unidas: las de una frase que la página partió, y las de un mismo texto. */
 const JOINED_KEYS = Object.freeze(['summary', 'description', 'features']);
 /** De los objetos de estas claves, solo se leen estos campos (cada uno, una pieza aparte). */
 const PIECE_FIELDS = Object.freeze({ codes: ['label', 'value'], specs: ['name', 'value'], variants: ['label', 'code'], documents: ['label'] });
@@ -58,36 +61,79 @@ const PIECE_FIELDS = Object.freeze({ codes: ['label', 'value'], specs: ['name', 
 /** Un texto de la fila, limpio; '' si no es un texto. */
 const clean = value => (typeof value === 'string' ? readText(value).text : '');
 /**
- * Las líneas de una clave de `JOINED_KEYS`, limpias y en orden: cada línea del resumen; cada párrafo de la descripción o
- * línea de las características ('' la vacía o la que no se puede usar, que corta una frase partida).
+ * Las líneas de una clave de `JOINED_KEYS`, limpias y en orden ('' la vacía, la que es solo una viñeta o la que no se
+ * puede usar, que cortan una frase partida): cada línea del resumen y de cada párrafo de la descripción (`textLines`,
+ * como las lee la descripción), y cada línea de las características, entera (como la lee `characteristicsOf`).
  */
-const linesOf = (row, key) => (key === 'summary' ? readLines(row?.summary) : listOf(row?.[key]).map(clean));
-/** Las líneas de una clave sin las vacías, cada una con si sigue la frase que la página partió en la anterior. */
-const entriesOf = (row, key) => {
-  const lines = linesOf(row, key);
-  return lines.flatMap((text, i) => (text ? [{ text, continues: i > 0 && continuesLine(lines[i - 1], text) }] : []));
+const linesOf = (row, key) => (key === 'summary' ? textLines(row?.summary)
+  : key === 'description' ? listOf(row?.description).flatMap(textLines)
+    : listOf(row?.[key]).map(clean));
+/** Dónde empieza cada texto de una clave en sus líneas (`linesOf`): ahí no sigue el texto de la línea anterior. */
+const textStarts = (row, key) => {
+  if (key !== 'description') return key === 'summary' ? new Set([0]) : new Set(listOf(row?.[key]).map((_, i) => i));
+  const starts = new Set();
+  let at = 0;
+  for (const value of listOf(row?.description)) { starts.add(at); at += textLines(value).length; }
+  return starts;
 };
 
 /**
- * Las piezas de texto de una página bajada, cada una limpia: una por texto de cada clave de `PAGE_KEYS` (cada línea del
- * resumen, cada párrafo de la descripción y cada línea de las características, una pieza aparte).
+ * Los grupos de líneas de cada clave de `JOINED_KEYS` (`lineGroups`): cada uno una pieza, salvo el roto; y las frases
+ * que siguen de un grupo al siguiente dentro de un mismo texto (`groupsFlow`), unidas con un espacio.
+ * @param {(line: string) => boolean} isBroken
+ * @returns {{ pieces: string[], runs: string[] }}
+ */
+function joinedPieces(row, isBroken) {
+  const pieces = [];
+  const runs = [];
+  for (const key of JOINED_KEYS) {
+    const starts = textStarts(row, key);
+    const groups = lineGroups(linesOf(row, key), isBroken);
+    let run = [];
+    groups.forEach((group, i) => {
+      if (!group.broken) pieces.push(group.text);
+      run.push(group.text);
+      const next = groups[i + 1];
+      if (next && !starts.has(next.first) && groupsFlow(group, next)) return;
+      if (run.length > 1 && !group.broken) runs.push(run.join(' '));
+      run = [];
+    });
+  }
+  return { pieces, runs };
+}
+
+/**
+ * Las piezas de texto de una página bajada, cada una limpia: una por texto de cada clave de `PAGE_KEYS`, y las líneas
+ * del resumen, de la descripción y de las características en sus grupos (`lineGroups`). Sin las que la configuración
+ * dice rotas (`isBroken`).
  * @param {Record<string, unknown>} row la fila tal como se bajó
+ * @param {(line: string) => boolean} [isBroken]
  * @returns {string[]}
  */
-export function pagePieces(row) {
+export function pagePieces(row, isBroken = () => false) {
   const pieces = [];
   for (const key of PAGE_KEYS) {
-    // Una línea que sigue la frase que la página partió no es una pieza sola: va unida a la línea donde empieza su frase.
-    if (JOINED_KEYS.includes(key)) { pieces.push(...lineGroups(linesOf(row, key)).map(group => group.text)); continue; }
+    if (key === 'summary') pieces.push(...joinedPieces(row, isBroken).pieces);
+    if (JOINED_KEYS.includes(key)) continue;
     const value = row?.[key];
     const items = Array.isArray(value) ? value : [value];
     const fields = PIECE_FIELDS[key];
     const texts = fields
       ? items.flatMap(item => (item && typeof item === 'object' && !Array.isArray(item) ? fields.map(field => clean(item[field])) : []))
       : items.map(clean);
-    pieces.push(...texts.filter(Boolean));
+    pieces.push(...texts.filter(text => text && !isBroken(text)));
   }
   return pieces;
+}
+
+/**
+ * Cada línea de una página bajada, limpia, para buscar en ella las huellas de `brokenTexts`: las líneas del resumen, de
+ * la descripción y de las características (`linesOf`) y los textos de las demás claves.
+ * @param {Record<string, unknown>} row la fila tal como se bajó
+ * @returns {string[]}
+ */
+export function pageLines(row) {
+  return [...JOINED_KEYS.flatMap(key => linesOf(row, key)), ...pagePieces({ ...row, summary: '', description: [], features: [] })].filter(Boolean);
 }
 
 /**
@@ -124,9 +170,6 @@ export function foundIn(page, text) {
 const fileName = url => (url.replace(/[?#].*$/, '').split('/').filter(Boolean).pop() ?? '').replace(/\.pdf$/i, '').trim();
 
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** Un párrafo que termina una frase: un punto, un signo de cierre de exclamación o de interrogación, o «…», y sus cierres. */
-const ENDS_SENTENCE = /[.!?…]["'”’»)\]]*$/u;
 
 /**
  * ¿Es `text` frases enteras y seguidas de `piece`? Empieza donde empieza la pieza o una frase (`sentenceStartsAt`), y
@@ -175,36 +218,6 @@ export function wholeIn(pieces, text) {
 }
 
 /**
- * Una prueba de los textos unidos de una clave de `JOINED_KEYS`: ¿`text` empieza donde empieza un párrafo (o línea) que
- * no sigue la frase del anterior, cruza al siguiente y termina donde termina uno que no sigue en el próximo, o donde la
- * página termina una frase (`sentenceEndsAt`: nunca en el punto de una cifra o de una abreviatura, en unos puntos
- * suspensivos ni en una pregunta que sigue)? En la descripción y en las características, además, solo cruza donde la
- * página partió una frase (el párrafo que cruza no termina una frase); las líneas del resumen son un solo texto que la
- * página parte en líneas, y se cruzan siempre. Así un lector puede unir lo que la página partió, pero no pegar dos
- * párrafos, ni el final de uno con el principio del siguiente, ni empezar o terminar a media frase.
- * @param {{ text: string, continues: boolean }[]} entries los párrafos (o líneas) limpios de la clave, en orden
- * @param {boolean} anyLine se cruza cualquier línea (el resumen)
- */
-function joinedSpans(entries, anyLine) {
-  const texts = entries.map(entry => entry.text);
-  const joined = texts.join(' ');
-  const starts = [];
-  const ends = [];
-  let at = 0;
-  for (const text of texts) { starts.push(at); at += text.length; ends.push(at); at += 1; }
-  // Donde termina una línea que no sigue en la próxima: ahí termina una pieza.
-  const pieceEnds = new Set(ends.filter((_, i) => !entries[i + 1]?.continues));
-  return text => starts.some((start, i) => {
-    if (entries[i].continues || !joined.startsWith(text, start)) return false;
-    const end = start + text.length;
-    if (end <= ends[i]) return false;
-    // Cada párrafo que el texto cruza tiene que seguir en el siguiente: no termina una frase.
-    if (!anyLine) for (let k = i; k < texts.length && ends[k] < end; k += 1) if (ENDS_SENTENCE.test(texts[k])) return false;
-    return pieceEnds.has(end) || sentenceEndsAt(joined, end);
-  });
-}
-
-/**
  * Los textos de una ficha que no se encuentran en su página bajada, con lo que cada uno es.
  * @param {Record<string, any>} record la ficha armada
  * @param {Record<string, unknown>} row la fila tal como se bajó
@@ -212,10 +225,13 @@ function joinedSpans(entries, anyLine) {
  * @returns {{ field: string, text: string }[]}
  */
 export function proveOrigin(record, row, settings) {
-  const pieces = pagePieces(row);
+  // Una línea que la configuración dice rota en esta página no prueba nada: ni sola ni unida a otra.
+  const broken = brokenTextsFor(settings, record.model, record.source?.url);
+  const isBroken = line => broken.size > 0 && broken.has(textChecksum(line));
+  const pieces = pagePieces(row, isBroken);
   const page = pieces.join('\n');
-  const joined = JOINED_KEYS.map(key => joinedSpans(entriesOf(row, key), key === 'summary'));
-  const found = text => wholeIn(pieces, text) || (typeof text === 'string' && text !== '' && joined.some(spans => spans(text)));
+  const { runs } = joinedPieces(row, isBroken);
+  const found = text => wholeIn(pieces, text) || (typeof text === 'string' && text !== '' && runs.some(run => wholeSentencesOf(run, text)));
   const failures = [];
   const check = (field, text, ok) => { if (typeof text === 'string' && !ok) failures.push({ field, text }); };
 

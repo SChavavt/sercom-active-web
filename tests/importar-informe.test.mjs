@@ -5,7 +5,7 @@ import { characteristicsOf, dropText, standardsOf, textContext } from '../script
 import { documentsOf } from '../scripts/importar/variantes.mjs';
 import { registryLeaks } from '../scripts/scan-dist.mjs';
 import { readJson } from './helpers.mjs';
-import { emptyReport } from '../scripts/importar/transformar.mjs';
+import { emptyReport, transformRows } from '../scripts/importar/transformar.mjs';
 
 // El informe de una marca y el resumen de la orden (scripts/importar/informe.mjs), con un informe sintético.
 const URL = 'https://www.goldeneagle.com.mx/producto-sintetico/?p=';
@@ -37,6 +37,7 @@ test('el informe lleva sus partes en el orden que se lee', () => {
     '## Omitidas',
     '## Fuera de las diez categorías del sitio',
     '## Lo que se dejó fuera, por campo y regla',
+    '## Textos rotos de la configuración que ya no están en lo bajado',
     '## Productos distintos con la misma foto o el mismo documento',
     '## Caracteres rotos reparados',
     '## Categorías del fabricante y lo que hace la tabla de la marca',
@@ -121,10 +122,33 @@ test('las cuentas de un campo dicen lo que incluyen las leídas que no vienen de
   characteristicsOf({ features: ['Línea sintética uno', 'Línea sintética dos', '', 'Línea sintética tres'] }, settings, undefined, context(1));
   characteristicsOf({ features: ['Línea sintética cuatro'] }, settings, undefined, context(2));
   const text = renderReport(report, []);
-  const section = text.slice(text.indexOf('## Lo que se dejó fuera'), text.indexOf('## Productos distintos'));
+  const section = text.slice(text.indexOf('## Lo que se dejó fuera'), text.indexOf('## Textos rotos de la configuración'));
   assert.deepEqual(section.trim().split('\n').slice(2), [
     '- característica: 4 bajadas que no se leen (la configuración dice features: false)',
     '- documento: 3 leídas = 3 escritas + 0 dejadas fuera; de las leídas, 2 son la página del producto, que agrega el importador',
     '- norma: 3 leídas = 3 escritas + 0 dejadas fuera; de las leídas, 1 es una designación de una fila de normas de la tabla (normSpecs)',
   ]);
+});
+
+// Una importación sintética de dos productos, con la configuración que se pase.
+async function imported(rows, extra = {}) {
+  const settings = { approvedOn: '2026-11-23', modelLabels: ['Código'], categories: { 'Guantes sintéticos': { categoryIds: ['manos'] } }, ...extra };
+  const { report } = transformRows({
+    brand: { id: 'golden-eagle', name: 'Golden Eagle' }, module: { settings }, rows,
+    registry: await readJson('research/Sercom_Active_Fuentes_Catalogos.json'), brands: await readJson('src/data/brands.json'),
+    handWritten: { schemaVersion: 1, categories: (await readJson('src/data/catalog.json')).categories, products: [] },
+  });
+  return renderReport(report, []);
+}
+const page = (n, extra) => ({ url: `${URL}${n}`, fetchedAt: '2026-11-20T10:00:00Z', status: 200, lang: 'es-MX', title: `Guante sintético de ensayo ${n}`,
+  codes: [{ label: 'Código', value: `SIN-${n}` }], categories: ['Guantes sintéticos'], summary: '', description: [], features: [], specs: [], variants: [], norms: [], documents: [], images: [], ...extra });
+/** Las líneas de una lista de una sección del informe. */
+const sectionLines = (text, heading) => text.slice(text.indexOf(heading)).split('\n\n').slice(1, 3).join('\n\n').split('\n').filter(line => line.startsWith('- '));
+
+test('el informe dice cada huella de brokenTexts que ya no está en ninguna línea de lo bajado de sus productos', async () => {
+  const text = await imported([page(1, { features: ['Línea sintética sana.'] })], { brokenTexts: [{ sha256: 'a'.repeat(64), products: ['SIN-1'], reason: 'Una línea sintética rota.' }] });
+  assert.deepEqual(sectionLines(text, '## Textos rotos de la configuración que ya no están en lo bajado'), [
+    `- brokenTexts ${'a'.repeat(64)} (SIN-1): ya no está en la página: revisar el ajuste`,
+  ]);
+  assert.match(await imported([page(1, { features: ['Línea sintética sana.'] })]), /## Textos rotos de la configuración que ya no están en lo bajado\n\nNinguno\./);
 });

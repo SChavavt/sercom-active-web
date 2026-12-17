@@ -14,7 +14,7 @@ import { createHash } from 'node:crypto';
 import { cleanQuery, normalizeText } from '../../src/lib/text.mjs';
 import { MAX_IMPORTED_CHARACTERISTICS, MAX_SPECIFICATION_NAME_LENGTH, MAX_SPECIFICATION_VALUE_LENGTH, MAX_SPECIFICATIONS, MAX_STANDARD_LENGTH, MAX_STANDARDS } from '../../src/lib/catalog-policy.mjs';
 import { listOf, pageAddress, textOf } from './entrada.mjs';
-import { cleanLines, continuesLine, hasPageCode, isEnglish, lineGroups, readText, repairText, sentenceEndsAt, textProblems, wordCount } from './texto.mjs';
+import { cleanLines, groupsFlow, hasPageCode, isEnglish, lineGroups, readText, repairText, sentenceEndsAt, textLines, textProblems, wordCount } from './texto.mjs';
 
 /** El largo máximo de la descripción de una ficha importada: sus frases enteras hasta ese largo. */
 export const MAX_DESCRIPTION_LENGTH = 300;
@@ -84,12 +84,14 @@ export function brokenTextsFor(settings, model, url) {
  * Lo que la transformación de una ficha necesita para leer sus textos y contar lo que deja fuera.
  * @param {{ report: any, leaks: { urls: string[], notes: string[] }, title: string, url: string, dropValues?: Set<string>, brokenTexts?: Set<string> }} where
  *   `dropValues`: los valores que la configuración deja fuera para este producto (`valuesToDrop`); `brokenTexts`: las
- *   huellas de los textos que dice rotos en su página (`brokenTextsFor`)
+ *   huellas de las líneas que dice rotas en su página (`brokenTextsFor`)
  */
 export function textContext({ report, leaks, title, url, dropValues = new Set(), brokenTexts = new Set() }) {
   const drop = (field, rule, example) => dropText(report, field, rule, example);
   return {
     report, leaks, title, url, drop, dropValues, brokenTexts,
+    /** ¿Es una línea (limpia) de la página una de las que la configuración dice rotas? */
+    brokenLine: line => brokenTexts.size > 0 && brokenTexts.has(textChecksum(line)),
     /** Lee un texto: reparado (y anotado en el informe) y limpio; '' si lleva caracteres rotos que no se reparan. */
     read(field, value) {
       const result = readText(value);
@@ -145,8 +147,8 @@ const SENTENCE_END = /[.!?]+["'”’»)\]]*\s+(?=[\p{Lu}\p{N}¿¡"“«(])/gu;
 
 /**
  * Las frases de una línea, partidas donde termina una frase y empieza otra: solo donde la prueba de origen ve el final
- * de una frase (`sentenceEndsAt`: no después de una abreviatura de hasta tres letras, de unos puntos suspensivos ni de
- * una pregunta que sigue en la misma línea).
+ * de una frase (`sentenceEndsAt`: no después de una abreviatura de la lista, de unos puntos suspensivos ni de una
+ * pregunta seguida de su respuesta negativa).
  */
 function splitSentences(line) {
   const out = [];
@@ -163,21 +165,24 @@ function splitSentences(line) {
 }
 
 /**
- * Las frases de un texto del fabricante, en su orden. Una línea sigue en la siguiente solo donde la página partió una
- * frase (`continuesLine`: esa línea no termina una frase y la siguiente empieza con minúscula, o esta termina abierta,
- * en una coma o en «de»); si no, la línea es un pedazo aparte, terminado o no.
- * @returns {{ text: string, terminated: boolean }[]}
+ * Las frases de un texto del fabricante, en su orden. Las líneas van en grupos (`lineGroups`): una línea sigue en la
+ * siguiente solo donde la página partió una frase (`continuesLine`); si no, la línea es un pedazo aparte, terminado o no.
+ * Una línea vacía, o solo una viñeta, corta. La última frase de un grupo lleva `stop` cuando el texto no sigue en el
+ * grupo siguiente (`groupsFlow`: lo separa una línea vacía, o donde termina el grupo no termina una frase del texto
+ * unido): la descripción no cruza ahí. Un grupo con una línea que la configuración dice rota (`isBroken`) es un pedazo
+ * con `broken`: no se usa, ni partido en frases.
+ * @param {string} text el texto ya reparado
+ * @param {(line: string) => boolean} [isBroken]
+ * @returns {{ text: string, terminated: boolean, stop: boolean, broken: boolean }[]}
  */
-export function sentencesOf(text) {
-  const lines = text.split(/\r\n|\r|\n/).map(cleanLines).filter(Boolean);
+export function sentencesOf(text, isBroken = () => false) {
+  const groups = lineGroups(textLines(text), isBroken);
   const out = [];
-  let buffer = '';
-  lines.forEach((line, i) => {
-    buffer = buffer ? `${buffer} ${line}` : line;
-    const next = lines[i + 1];
-    if (next !== undefined && continuesLine(line, next)) return;
-    for (const sentence of splitSentences(buffer)) out.push({ text: sentence, terminated: TERMINATED.test(sentence) });
-    buffer = '';
+  groups.forEach((group, g) => {
+    if (group.broken) { out.push({ text: group.text, terminated: false, stop: true, broken: true }); return; }
+    const sentences = splitSentences(group.text);
+    const flows = groupsFlow(group, groups[g + 1]);
+    sentences.forEach((sentence, i) => out.push({ text: sentence, terminated: TERMINATED.test(sentence), stop: i === sentences.length - 1 && !flows, broken: false }));
   });
   return out;
 }
@@ -204,7 +209,8 @@ export function descriptionOf(row, settings, context) {
   if (/(?:…|\.\.\.)$/.test(whole)) { context.drop(FIELD, 'texto cortado por la tienda («…» al final)', whole); return undefined; }
   if (wordCount(whole) < 3) { context.drop(FIELD, 'menos de tres palabras', whole); return undefined; }
   const taken = [];
-  for (const sentence of sentencesOf(repair.text)) {
+  for (const sentence of sentencesOf(repair.text, line => context.brokenLine?.(line) ?? false)) {
+    if (sentence.broken) { context.drop(FIELD, BROKEN_TEXT_RULE, sentence.text); break; }
     if (!sentence.terminated) { context.drop(FIELD, 'frase sin terminar', sentence.text); break; }
     if (!context.passes(FIELD, sentence.text)) break;
     const next = [...taken, sentence.text].join(' ');
@@ -213,6 +219,8 @@ export function descriptionOf(row, settings, context) {
       break;
     }
     taken.push(sentence.text);
+    // El texto no sigue en el grupo siguiente (una línea vacía, o una línea que no empieza otra frase): ahí se detiene.
+    if (sentence.stop) break;
   }
   return taken.length ? taken.join(' ') : undefined;
 }
@@ -252,8 +260,10 @@ export function characteristicsOf(row, settings, description, context) {
     return text;
   });
   // Las líneas de una frase que la página partió van juntas: una línea así no es una característica sola.
-  const groups = lineGroups(lines);
-  for (const { text } of groups) {
+  const groups = lineGroups(lines, line => context.brokenLine?.(line) ?? false);
+  for (const { text, broken: isBroken } of groups) {
+    // Una línea que la configuración dice rota no se publica, ni unida a la línea que la sigue.
+    if (isBroken) { context.drop(FIELD, BROKEN_TEXT_RULE, text); continue; }
     if (!context.passes(FIELD, text)) continue;
     if (readLength(text) > MAX_CHARACTERISTIC_LENGTH) { context.drop(FIELD, `más de ${MAX_CHARACTERISTIC_LENGTH} caracteres`, text); continue; }
     const key = normalizeText(text);

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { transformRows } from '../scripts/importar/transformar.mjs';
 import { PRODUCT_PAGE_LABEL, foundIn, pageText, proveOrigin } from '../scripts/importar/origen.mjs';
 import { readJson } from './helpers.mjs';
@@ -101,10 +102,13 @@ test('un lector que agrega una palabra detiene la importación', () => {
   assert.match(spec.stops.join('\n'), /el valor de la especificación «Material» de golden-eagle-sin-100/);
 });
 
-test('un lector que une dos líneas seguidas pasa; uno que une dos que no están seguidas detiene la importación', () => {
-  const joined = run([row()], item => ({ ...item, features: [`${item.features[0]} ${item.features[1]}`, item.features[2]] }));
+test('un lector que une las líneas de una frase que la página partió pasa; uno que une dos líneas de una lista o dos que no están seguidas detiene la importación', () => {
+  const split = row({ features: ['Línea sintética uno de', 'fibra gris', 'Línea sintética tres'] });
+  const joined = run([split], item => ({ ...item, features: [`${item.features[0]} ${item.features[1]}`, item.features[2]] }));
   assert.deepEqual(joined.stops, []);
-  assert.deepEqual(joined.records[0].characteristics, ['Línea sintética uno Línea sintética dos', 'Línea sintética tres']);
+  assert.deepEqual(joined.records[0].characteristics, ['Línea sintética uno de fibra gris', 'Línea sintética tres']);
+  const listed = run([row()], item => ({ ...item, features: [`${item.features[0]} ${item.features[1]}`, item.features[2]] }));
+  assert.match(listed.stops.join('\n'), /«Línea sintética uno Línea sintética dos»/);
   const skipped = run([row()], item => ({ ...item, features: [`${item.features[0]} ${item.features[2]}`] }));
   assert.match(skipped.stops.join('\n'), /«Línea sintética uno Línea sintética tres»/);
 });
@@ -112,7 +116,7 @@ test('un lector que une dos líneas seguidas pasa; uno que une dos que no están
 test('un texto que cruza dos párrafos o dos líneas empieza donde empieza uno y termina donde termina otro o una frase', () => {
   const paragraphs = row({
     summary: '', description: ['Párrafo sintético uno que no se usa con solventes.', 'Apto para tareas generales del taller sintético.'],
-    features: ['Línea sintética uno no apta', 'para cortes fuertes en ensayo'],
+    features: ['Línea sintética uno no apta para', 'cortes fuertes en ensayo'],
   });
   assert.deepEqual(run([paragraphs]).stops, []);
   // El final de un párrafo y el principio del siguiente.
@@ -124,6 +128,9 @@ test('un texto que cruza dos párrafos o dos líneas empieza donde empieza uno y
   // Una línea entera y el principio de la siguiente, sin terminar una frase.
   const half = run([paragraphs], item => ({ ...item, features: ['Línea sintética uno no apta para cortes'] }));
   assert.match(half.stops.join('\n'), /«Línea sintética uno no apta para cortes»/);
+  // La línea abierta sola, sin la que la sigue.
+  const open = run([paragraphs], item => ({ ...item, features: ['Línea sintética uno no apta para'] }));
+  assert.match(open.stops.join('\n'), /«Línea sintética uno no apta para»/);
   // Dos párrafos enteros que terminan su frase: son dos piezas, no una frase partida.
   const twoParagraphs = run([paragraphs], item => ({ ...item, features: [`${item.description[0]} ${item.description[1]}`] }));
   assert.match(twoParagraphs.stops.join('\n'), /«Párrafo sintético uno que no se usa con solventes\. Apto para tareas generales del taller sintético\.»/);
@@ -131,10 +138,10 @@ test('un texto que cruza dos párrafos o dos líneas empieza donde empieza uno y
   const whole = run([paragraphs], item => ({ ...item, features: [`${item.features[0]} ${item.features[1]}`] }));
   assert.deepEqual(whole.stops, []);
   // Las frases del principio de párrafos seguidos, hasta el final de una frase: pasa (así se arma una descripción).
-  const opening = run([row({ summary: '', description: ['Guante sintético de fibra', 'gris de prueba. Segunda frase sintética del párrafo.'] })],
+  const opening = run([row({ summary: '', description: ['Guante sintético de fibra de', 'prueba gris. Segunda frase sintética del párrafo.'] })],
     item => ({ ...item, description: [`${item.description[0]} ${item.description[1]}`] }));
   assert.deepEqual(opening.stops, []);
-  assert.equal(opening.records[0].description, 'Guante sintético de fibra gris de prueba. Segunda frase sintética del párrafo.');
+  assert.equal(opening.records[0].description, 'Guante sintético de fibra de prueba gris. Segunda frase sintética del párrafo.');
 });
 
 test('una especificación se prueba como par: su nombre y su valor son de la misma fila de la página', () => {
@@ -275,9 +282,9 @@ test('cada línea del resumen es una pieza: un texto unido empieza donde empieza
   const half = run([summary], item => ({ ...item, features: ['No usar en ensayo con chispa. Apto para'] }));
   assert.match(half.stops.join('\n'), /«No usar en ensayo con chispa\. Apto para»/);
   // Una línea que la página partió a media frase sigue en la siguiente.
-  const wrapped = run([row({ summary: 'Guante sintético de fibra gris\nde prueba para ensayos. Otra frase sintética.', features: [] })]);
+  const wrapped = run([row({ summary: 'Guante sintético de fibra gris para\nprueba de ensayos. Otra frase sintética.', features: [] })]);
   assert.deepEqual(wrapped.stops, []);
-  assert.equal(wrapped.records[0].description, 'Guante sintético de fibra gris de prueba para ensayos. Otra frase sintética.');
+  assert.equal(wrapped.records[0].description, 'Guante sintético de fibra gris para prueba de ensayos. Otra frase sintética.');
 });
 
 test('un texto es una pieza entera, frases enteras de una pieza o el campo entero después de «:»; un corte dentro de una pieza detiene la importación', () => {
@@ -365,8 +372,8 @@ test('una frase no empieza ni termina después de una abreviatura, de unos punto
 
 test('una línea o un párrafo que sigue una frase que la página partió no es una pieza sola: solo unida a la línea donde empieza la frase', () => {
   const page = row({
-    summary: 'Guante sintético que no es\napto para soldadura sintética de arco.\nTercera línea sintética.',
-    description: ['Guante sintético de ensayo NO', 'apto para chispa sintética', 'Use con careta sintética', 'modelo No. 5 para ensayo de carga.'],
+    summary: 'Guante sintético que no\nes apto para soldadura sintética de arco.\nTercera línea sintética.',
+    description: ['Guante sintético de ensayo NO', 'apto para chispa sintética', 'Use con careta sintética del', 'modelo No. 5 para ensayo de carga.'],
     features: ['Soporta una carga sintética de', '3.5 toneladas de ensayo'], norms: [], specs: [],
   });
   const plain = run([page]);
@@ -374,14 +381,14 @@ test('una línea o un párrafo que sigue una frase que la página partió no es 
   // Sin lector, la línea que sigue va unida a la suya también como característica.
   assert.deepEqual(plain.records[0].characteristics, ['Soporta una carga sintética de 3.5 toneladas de ensayo']);
   const stops = text => run([page], item => ({ ...item, features: [text] })).stops.join('\n');
-  for (const text of ['apto para soldadura sintética de arco.', 'Guante sintético que no es', 'apto para chispa sintética', 'Guante sintético de ensayo NO',
-    '3.5 toneladas de ensayo', 'Soporta una carga sintética de', 'apto para soldadura sintética de arco. Tercera línea sintética.',
-    'Use con careta sintética modelo No.', 'Guante sintético de ensayo NO apto para chispa sintética Use con careta sintética']) {
+  for (const text of ['es apto para soldadura sintética de arco.', 'Guante sintético que no', 'apto para chispa sintética', 'Guante sintético de ensayo NO',
+    '3.5 toneladas de ensayo', 'Soporta una carga sintética de', 'es apto para soldadura sintética de arco. Tercera línea sintética.',
+    'Use con careta sintética del modelo No.', 'Guante sintético de ensayo NO apto para chispa sintética Use con careta sintética del']) {
     assert.match(stops(text), /La prueba de origen no encuentra en la página bajada la característica 1/, text);
   }
   // Pasan: la frase entera, unida a la línea donde empieza, y las líneas enteras que siguen.
   for (const text of ['Guante sintético que no es apto para soldadura sintética de arco.', 'Guante sintético de ensayo NO apto para chispa sintética',
-    'Guante sintético que no es apto para soldadura sintética de arco. Tercera línea sintética.', 'Use con careta sintética modelo No. 5 para ensayo de carga.']) {
+    'Guante sintético que no es apto para soldadura sintética de arco. Tercera línea sintética.', 'Use con careta sintética del modelo No. 5 para ensayo de carga.']) {
     assert.equal(stops(text), '', text);
   }
 });
@@ -392,4 +399,150 @@ test('cada línea del resumen es su pieza: una línea sin punto seguida de una c
   for (const text of ['Guante sintético gris', 'No usar con chispa sintética.']) {
     assert.deepEqual(run([page], item => ({ ...item, features: [text] })).stops, [], text);
   }
+});
+
+// Las reglas de las frases y de las líneas, en la prueba de origen y en lo que escribe el importador: las mismas. Las
+// listas que se esperan se escriben aquí a mano: no salen del código que se prueba.
+const NEGATIONS = ['no', 'ni', 'sin', 'nunca', 'jamás', 'tampoco', 'ningún', 'ninguna', 'ninguno', 'nada', 'excepto', 'salvo', 'prohibido', 'prohibida', 'prohibidos', 'prohibidas'];
+const plainUpper = word => word.normalize('NFD').replace(/\p{Diacritic}/gu, '').toUpperCase();
+const capital = word => word[0].toUpperCase() + word.slice(1);
+const withFeatures = features => row({ summary: '', features, norms: [], specs: [] });
+const publish = text => item => ({ ...item, features: [text] });
+
+test('cada palabra que niega deja sin campo a su rótulo, en cualquier forma, en la línea o cuando «:» termina la línea', () => {
+  for (const word of NEGATIONS) {
+    for (const form of [capital(word), plainUpper(word)]) {
+      const same = run([withFeatures([`${form} recomendado para: soldadura sintética de arco`])], publish('soldadura sintética de arco'));
+      assert.match(same.stops.join('\n'), /«soldadura sintética de arco»/, `${form}, en la línea`);
+      const below = run([withFeatures([`${form} recomendado para:`, 'Soldadura sintética de arco'])], publish('Soldadura sintética de arco'));
+      assert.match(below.stops.join('\n'), /«Soldadura sintética de arco»/, `${form}, «:» al final de la línea`);
+    }
+  }
+  // Un rótulo que no niega da su campo, en la línea o en la siguiente.
+  assert.deepEqual(run([withFeatures(['Recomendado para: soldadura sintética de arco'])], publish('soldadura sintética de arco')).stops, []);
+  assert.deepEqual(run([withFeatures(['Recomendado para:', 'Soldadura sintética de arco'])], publish('Soldadura sintética de arco')).stops, []);
+  // Sin lector, la línea que sigue a un rótulo que termina en «:» va unida a él.
+  assert.deepEqual(run([withFeatures(['No recomendado para:', 'Soldadura sintética de arco'])]).records[0].characteristics, ['No recomendado para: Soldadura sintética de arco']);
+});
+
+test('una línea que termina en una palabra que niega sigue en la siguiente: la siguiente nunca es una pieza sola', () => {
+  for (const word of NEGATIONS) {
+    for (const form of [word, plainUpper(word)]) {
+      const page = withFeatures([`Guante sintético de ensayo ${form}`, 'Protege contra chispa sintética.']);
+      assert.match(run([page], publish('Protege contra chispa sintética.')).stops.join('\n'), /«Protege contra chispa sintética\.»/, form);
+      assert.deepEqual(run([page]).records[0].characteristics, [`Guante sintético de ensayo ${form} Protege contra chispa sintética.`], form);
+    }
+  }
+});
+
+test('una línea sigue en la siguiente después de una coma, de «:», de un artículo, una preposición o una conjunción; si no, es un elemento de una lista', () => {
+  for (const end of ['carga,', 'el', 'la', 'los', 'las', 'un', 'una', 'al', 'del', 'de', 'con', 'sin', 'para', 'por', 'en', 'hasta', 'contra', 'sobre', 'entre',
+    'y', 'e', 'o', 'u', 'ni', 'pero', 'que', 'como', 'cuando', 'donde']) {
+    const page = withFeatures([`Soporta una carga sintética ${end}`, '3.5 toneladas sintéticas.']);
+    assert.match(run([page], publish('3.5 toneladas sintéticas.')).stops.join('\n'), /«3\.5 toneladas sintéticas\.»/, end);
+    assert.deepEqual(run([page]).stops, [], end);
+  }
+  // Una línea que termina en otra palabra es un elemento: queda sola, aunque la siguiente empiece con minúscula. Una
+  // letra en mayúscula al final («Clase A») es el nombre de una clase, no una preposición.
+  for (const features of [['Guante sintético gris', 'puño tejido de ensayo'], ['Guante sintético clase A', 'Talla sintética mediana'], ['Guante sintético tipo E', 'Talla sintética mediana']]) {
+    const page = withFeatures(features);
+    assert.deepEqual(run([page]).records[0].characteristics, features);
+    assert.match(run([page], publish(features.join(' '))).stops.join('\n'), /La prueba de origen no encuentra/, features.join(' / '));
+  }
+  // El límite: una frase partida después de una palabra cualquiera son dos piezas, y la prueba no lo puede saber.
+  assert.deepEqual(run([withFeatures(['El guante sintético no resiste', '300 grados sintéticos.'])], publish('300 grados sintéticos.')).stops, []);
+});
+
+test('dos líneas en mayúsculas siguen una en la otra solo si llegan a una línea que termina una frase; una lista en mayúsculas queda en piezas', () => {
+  const sentence = withFeatures(['ESTE GUANTE SINTÉTICO ES', 'APTO PARA', 'SOLDADURA DE ENSAYO.']);
+  assert.deepEqual(run([sentence]).records[0].characteristics, ['ESTE GUANTE SINTÉTICO ES APTO PARA SOLDADURA DE ENSAYO.']);
+  for (const text of ['APTO PARA SOLDADURA DE ENSAYO.', 'ESTE GUANTE SINTÉTICO ES']) assert.match(run([sentence], publish(text)).stops.join('\n'), /La prueba de origen no encuentra/, text);
+  const list = withFeatures(['PUÑO SINTÉTICO TEJIDO', 'PALMA SINTÉTICA LISA', 'NORMA-SINTÉTICA 100']);
+  assert.deepEqual(run([list]).records[0].characteristics, ['PUÑO SINTÉTICO TEJIDO', 'PALMA SINTÉTICA LISA', 'NORMA-SINTÉTICA 100']);
+  assert.match(run([list], publish('PUÑO SINTÉTICO TEJIDO PALMA SINTÉTICA LISA')).stops.join('\n'), /La prueba de origen no encuentra/);
+});
+
+// Las abreviaturas de la lista cerrada, escritas a mano, con el punto.
+const ABBREVIATED = ['p.', 'pág.', 'págs.', 'No.', 'Núm.', 'núm.', 'aprox.', 'Aprox.', 'approx.', 'pulg.', 'Ref.', 'ref.', 'Mod.', 'Ej.', 'ej.', 'Fig.', 'Tel.', 'Art.',
+  'Vol.', 'vol.', 'Sr.', 'Sra.', 'Dr.', 'Ing.', 'Lic.', 'Cía.', 'vs.', 'máx.', 'max.', 'Max.', 'mín.', 'min.', 'Min.', 'MIN.', 'uds.', 'diam.', 'EE.UU.', 'St.'];
+
+test('un punto después de una abreviatura de la lista no termina una frase; después de otra palabra, sí, si sigue una mayúscula, una cifra o un signo que abre', () => {
+  for (const abbreviation of ABBREVIATED) {
+    const page = withFeatures([`Medida sintética de 3 ${abbreviation} Para soldadura sintética de arco.`]);
+    assert.match(run([page], publish('Para soldadura sintética de arco.')).stops.join('\n'), /«Para soldadura sintética de arco\.»/, abbreviation);
+    assert.match(run([page], publish(`Medida sintética de 3 ${abbreviation}`)).stops.join('\n'), /La prueba de origen no encuentra/, abbreviation);
+    // La descripción tampoco se corta ahí.
+    const described = run([row({ summary: `Medida sintética de 3 ${abbreviation} Para soldadura sintética de arco.`, features: [] })]);
+    assert.equal(described.records[0].description, `Medida sintética de 3 ${abbreviation} Para soldadura sintética de arco.`, abbreviation);
+  }
+  // Una palabra o una unidad que no está en la lista («luz.», «gas.», «etc.», «m.», «cm.», «kg.», «mts.», «cap.») termina la frase.
+  for (const word of ['luz.', 'gas.', 'etc.', 'm.', 'cm.', 'kg.', 'mts.', 'cap.']) {
+    for (const next of ['Resiste la chispa sintética.', '3 capas sintéticas.', '«Resiste» la chispa sintética.', '¿Resiste la chispa sintética?']) {
+      const page = withFeatures([`Lámpara sintética de 10 ${word} ${next}`]);
+      for (const text of [`Lámpara sintética de 10 ${word}`, next]) assert.deepEqual(run([page], publish(text)).stops, [], `${word} ${next} → ${text}`);
+    }
+    // Seguido de una minúscula, no.
+    const lower = withFeatures([`Lámpara sintética de 10 ${word} de largo sintético.`]);
+    assert.match(run([lower], publish(`Lámpara sintética de 10 ${word}`)).stops.join('\n'), /La prueba de origen no encuentra/, word);
+  }
+  // Unos puntos suspensivos nunca terminan una frase.
+  for (const dots of ['...', '…']) {
+    const page = withFeatures([`Apto para todo ensayo${dots} Excepto la chispa sintética.`]);
+    assert.match(run([page], publish('Excepto la chispa sintética.')).stops.join('\n'), /«Excepto la chispa sintética\.»/, dots);
+  }
+});
+
+test('una pregunta termina su frase al final de la pieza o antes de una mayúscula, nunca antes de su respuesta negativa en la línea siguiente', () => {
+  const answered = withFeatures(['¿Apto para chispa sintética?', 'No.']);
+  assert.match(run([answered], publish('¿Apto para chispa sintética?')).stops.join('\n'), /«¿Apto para chispa sintética\?»/);
+  assert.deepEqual(run([answered], publish('¿Apto para chispa sintética? No.')).stops, []);
+  assert.deepEqual(run([answered]).records[0].characteristics, ['¿Apto para chispa sintética? No.']);
+  assert.equal(run([row({ summary: '¿Apto para chispa sintética?\nNo.', features: [] })]).records[0].description, '¿Apto para chispa sintética? No.');
+  const lower = withFeatures(['¿Apto para chispa sintética? sí, en ensayo de taller.']);
+  assert.match(run([lower], publish('sí, en ensayo de taller.')).stops.join('\n'), /La prueba de origen no encuentra/);
+  const next = withFeatures(['¿Apto para chispa sintética? Revise la tabla de ensayo.']);
+  assert.deepEqual(run([next], publish('Revise la tabla de ensayo.')).stops, []);
+});
+
+test('una línea vacía o solo una viñeta corta: ni la prueba ni lo que se escribe unen una línea con la que está del otro lado', () => {
+  for (const gap of ['', '•', ' • ']) {
+    const features = withFeatures(['Guante sintético que no', gap, 'es apto para soldadura sintética.']);
+    assert.deepEqual(run([features]).records[0].characteristics, ['Guante sintético que no', 'es apto para soldadura sintética.'], JSON.stringify(gap));
+    assert.match(run([features], publish('Guante sintético que no es apto para soldadura sintética.')).stops.join('\n'), /La prueba de origen no encuentra/, JSON.stringify(gap));
+    const summary = row({ summary: `Primera frase sintética de la prueba.\n${gap}\nSegunda frase sintética de la prueba.`, features: [] });
+    assert.equal(run([summary]).records[0].description, 'Primera frase sintética de la prueba.', JSON.stringify(gap));
+    assert.match(run([summary], publish('Primera frase sintética de la prueba. Segunda frase sintética de la prueba.')).stops.join('\n'), /La prueba de origen no encuentra/, JSON.stringify(gap));
+  }
+});
+
+test('una línea que la configuración dice rota (brokenTexts, por la huella de la línea) no da ninguna pieza, ni unida a la siguiente ni partida en frases', () => {
+  const line = 'Chaleco sintético 2/ciere pegado de';
+  const twoSentences = 'Chaleco sintético 2/ciere pegado. Segunda frase sintética.';
+  const hash = text => createHash('sha256').update(text, 'utf8').digest('hex');
+  const broken = (...texts) => ({ brokenTexts: texts.map(text => ({ sha256: hash(text), products: ['SIN-100'], reason: 'Una línea sintética rota.' })) });
+  const joined = withFeatures([line, 'fibra sintética de ensayo.', 'Línea sintética sana.']);
+  assert.deepEqual(run([joined], undefined, broken(line)).records[0].characteristics, ['Línea sintética sana.']);
+  assert.match(run([joined], publish(`${line} fibra sintética de ensayo.`), broken(line)).stops.join('\n'), /La prueba de origen no encuentra/);
+  const split = row({ summary: `Primera frase sintética de la prueba.\n${twoSentences}`, features: [twoSentences, 'Línea sintética sana.'] });
+  const result = run([split], undefined, broken(twoSentences));
+  assert.equal(result.records[0].description, 'Primera frase sintética de la prueba.');
+  assert.deepEqual(result.records[0].characteristics, ['Línea sintética sana.']);
+  // La línea rota al principio del resumen: no hay descripción, y se cuenta como rota.
+  const first = run([row({ summary: `${twoSentences}\nOtra frase sintética de la prueba.`, features: [] })], undefined, broken(twoSentences));
+  assert.equal(first.records[0].description, undefined);
+  assert.deepEqual([...first.report.dropped.values()].filter(entry => entry.field === 'descripción').map(entry => `${entry.rule} · ${entry.count}`),
+    ['texto roto en la página del fabricante (brokenTexts) · 1']);
+  // La prueba sola, con una ficha armada a mano: ni la línea, ni sus frases, ni unida a otra.
+  const record = characteristics => ({ ...base, characteristics });
+  for (const text of ['Segunda frase sintética.', twoSentences, `Primera frase sintética de la prueba. ${twoSentences}`]) {
+    assert.deepEqual(proveOrigin(record([text]), split, { ...settings, ...broken(twoSentences) }).map(failure => failure.text), [text], text);
+    assert.deepEqual(proveOrigin(record([text]), split, settings), [], text);
+  }
+  for (const text of [`${line} fibra sintética de ensayo.`, 'fibra sintética de ensayo.']) {
+    assert.deepEqual(proveOrigin(record([text]), joined, { ...settings, ...broken(line) }).map(failure => failure.text), [text], text);
+  }
+  // Una huella que no está en ninguna línea de la página: el informe lo dice.
+  const unused = run([withFeatures(['Línea sintética sana.'])], undefined, broken('Texto sintético que la página no tiene.'));
+  assert.deepEqual(unused.report.unusedBrokenTexts, [{ sha256: hash('Texto sintético que la página no tiene.'), products: ['SIN-100'], reason: 'Una línea sintética rota.' }]);
+  assert.equal(run([joined], undefined, broken(line)).report.unusedBrokenTexts, undefined);
 });

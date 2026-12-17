@@ -103,8 +103,13 @@ test('un texto cortado por la tienda, de menos de tres palabras o sin terminar n
   const heading = describe({ summary: 'Frase sintética uno para ensayos.\nCaracterísticas\nFrase sintética dos para ensayos.' });
   assert.equal(heading.description, 'Frase sintética uno para ensayos.');
   assert.deepEqual(dropped(heading.report), ['descripción · frase sin terminar · 1']);
-  // Seguida de otra con minúscula, la frase sigue en la línea siguiente.
-  assert.equal(describe({ summary: 'Una frase sintética partida\nen dos líneas por la página. Otra frase.' }).description, 'Una frase sintética partida en dos líneas por la página. Otra frase.');
+  // Una línea que termina en una preposición sigue en la siguiente.
+  assert.equal(describe({ summary: 'Una frase sintética partida en\ndos líneas por la página. Otra frase.' }).description, 'Una frase sintética partida en dos líneas por la página. Otra frase.');
+  // Una línea que termina en otra palabra, sin signo final, es un elemento de una lista aunque la siguiente empiece con
+  // minúscula: un pedazo sin terminar, y la descripción se detiene ahí.
+  const listed = describe({ summary: 'Una frase sintética partida\nen dos líneas por la página. Otra frase.' });
+  assert.equal(listed.description, undefined);
+  assert.deepEqual(dropped(listed.report), ['descripción · frase sin terminar · 1']);
   assert.equal(describe({ summary: 'Línea sintética sin punto final' }).description, undefined);
 });
 
@@ -366,10 +371,10 @@ test('la descripción no parte una frase después de una abreviatura, de unos pu
     ['Use la careta sintética modelo No. 5 en ensayo.', 'Segunda frase sintética.']);
   assert.deepEqual(sentencesOf('No apto p. Soldadura sintética. Otra frase.').map(sentence => sentence.text), ['No apto p. Soldadura sintética.', 'Otra frase.']);
   assert.deepEqual(sentencesOf('Apto para todo ensayo... Excepto la chispa. Otra frase.').map(sentence => sentence.text), ['Apto para todo ensayo... Excepto la chispa.', 'Otra frase.']);
-  // «No.» es una abreviatura de hasta tres letras: tampoco ahí termina una frase.
+  // «No.» está en la lista de las abreviaturas, y una pregunta seguida de una respuesta que niega no termina ahí.
   assert.deepEqual(sentencesOf('¿Apto para chispa sintética? No. Otra frase.').map(sentence => sentence.text), ['¿Apto para chispa sintética? No. Otra frase.']);
   assert.deepEqual(sentencesOf('¿Apto para chispa sintética? Nunca. Otra frase.').map(sentence => sentence.text), ['¿Apto para chispa sintética? Nunca.', 'Otra frase.']);
-  // Una frase que la página partió en dos líneas sigue en la siguiente: con minúscula, o después de una coma o de «de».
+  // Una frase que la página partió en dos líneas sigue en la siguiente: después de una coma, de «:» o de «de», «y»…
   assert.deepEqual(sentencesOf('Soporta una carga sintética de\n3.5 toneladas de ensayo.\nOtra frase.').map(sentence => sentence.text),
     ['Soporta una carga sintética de 3.5 toneladas de ensayo.', 'Otra frase.']);
   assert.equal(describe({ summary: 'Fibra sintética de ensayo con 90% de lana y\n10% de nada. Otra frase sintética.' }).description, 'Fibra sintética de ensayo con 90% de lana y 10% de nada. Otra frase sintética.');
@@ -377,10 +382,14 @@ test('la descripción no parte una frase después de una abreviatura, de unos pu
 
 test('las líneas de las características que la página partió a media frase son una sola característica, leída una vez', () => {
   const { report, context } = fresh();
-  const features = ['Guante sintético que no es', 'apto para soldadura sintética.', 'Línea sintética aparte', 'Soporta una carga de', '3.5 toneladas sintéticas', 'Otra línea sintética'];
+  const features = ['Guante sintético que no', 'es apto para soldadura sintética.', 'Línea sintética aparte', 'Soporta una carga de', '3.5 toneladas sintéticas', 'Otra línea sintética'];
   assert.deepEqual(characteristicsOf({ features }, {}, undefined, context),
     ['Guante sintético que no es apto para soldadura sintética.', 'Línea sintética aparte', 'Soporta una carga de 3.5 toneladas sintéticas', 'Otra línea sintética']);
   assert.deepEqual(report.tally.get('característica'), { read: 4, written: 4 });
+  // El límite: una frase que la página partió después de una palabra cualquiera son dos líneas de una lista.
+  const limit = fresh();
+  assert.deepEqual(characteristicsOf({ features: ['Guante sintético que no es', 'apto para soldadura sintética.'] }, {}, undefined, limit.context),
+    ['Guante sintético que no es', 'apto para soldadura sintética.']);
   // Una línea vacía o una con caracteres rotos que no se reparan corta: lo de antes y lo de después no se unen.
   const cut = fresh();
   assert.deepEqual(characteristicsOf({ features: ['Guante sintético de', 'Comillas â€ sueltas', 'nitrilo sintético', 'Guante sintético de', '', 'nitrilo sintético'] }, {}, undefined, cut.context),
@@ -415,4 +424,12 @@ test('un texto que la configuración dice roto en la página (brokenTexts, por s
   const other = run(brokenTextsFor(settings, 'SIN-3', 'https://fabricante-sintetico.invalid/p/3'));
   assert.equal(other.description, `${brokenLine} Segunda frase sintética.`);
   assert.deepEqual(dropped(other.report), ['característica · repite una frase de la descripción o una línea anterior · 1']);
+  // La misma línea como valor de una fila de la tabla: también se deja fuera.
+  const table = (() => {
+    const report = emptyReport({ id: 'golden-eagle', name: 'Golden Eagle' });
+    const context = textContext({ report, leaks, title: 'Producto sintético', url: URL, brokenTexts: brokenTextsFor(settings, 'SIN-1', URL) });
+    return { result: specificationsOf({ specs: [{ name: 'Uso', value: brokenLine }, { name: 'Peso', value: '200 g' }] }, {}, new Set(), context), report };
+  })();
+  assert.deepEqual(table.result.specifications, [{ name: 'Peso', value: '200 g' }]);
+  assert.deepEqual(dropped(table.report), ['especificación · texto roto en la página del fabricante (brokenTexts) · 1']);
 });
