@@ -62,8 +62,10 @@
 //   - En una página fija de la 2 en adelante, en modo resultados, el documento es la página 1 del catálogo:
 //     `document.title` es el de la página 1 (`data-title-first` del área de resultados), el bloque de título lleva su
 //     entrada (`data-lead-first`) en lugar de la frase del paginador de la página fija, que ya no diría dónde está el
-//     visitante, y la ruta oculta «Página n de m» ([data-catalog-page-crumb]) y la diagonal que la precede; los tres
-//     vuelven con el modo listado.
+//     visitante, y la ruta oculta «Página n de m» ([data-catalog-page-crumb]) y la diagonal que la precede. Las marcas
+//     de la ubicación actual son las de la página 1, que es lo que dice la dirección: «Catálogo» lleva
+//     aria-current="page" en la navegación del encabezado (en la página fija lleva "true"), en la ruta y en el pie (con
+//     su cuadro, `footer__mark`). Todo vuelve con el modo listado.
 //   - Atrás desde una ficha: con la caché de Atrás y Adelante la página vuelve como estaba. Sin ella, la página se
 //     carga de nuevo y los resultados se arman cuando llega el índice, después de que el navegador ya restauró el
 //     desplazamiento: por eso, en modo resultados el historial lleva `scrollRestoration = 'manual'` y el script guarda la
@@ -224,6 +226,19 @@ const loadingLine = 'Buscando en el catálogo…';
   const firstLead = results?.dataset.leadFirst ?? '';
   const pageCrumb = document.querySelector<HTMLElement>('[data-catalog-page-crumb]');
   const pageCrumbSeparator = pageCrumb?.previousElementSibling?.querySelector<HTMLElement>('.crumbs__sep') ?? null;
+  // Los enlaces a la página 1 del catálogo que marcan la ubicación actual (solo en una página fija de la 2 en adelante):
+  // «Catálogo» en la navegación del encabezado, en la ruta y en el pie, con la marca que les puso la compilación. La
+  // dirección de la página 1 es la del formulario de búsqueda.
+  const catalogPath = form?.getAttribute('action') ?? '';
+  const locationSelector = 'a.masthead__nav-link, a.crumbs__link, .site-footer a';
+  const locationLinks = (firstTitle && catalogPath ? [...document.querySelectorAll<HTMLAnchorElement>(locationSelector)] : [])
+    .filter(link => link.getAttribute('href') === catalogPath)
+    .map(link => ({
+      link,
+      own: link.getAttribute('aria-current'),
+      footer: link.closest('.site-footer') !== null,
+      mark: null as HTMLElement | null,
+    }));
   const compiledSummary = count?.dataset.catalogSummary ?? '';
   const loadingLine = count?.dataset.catalogLoading ?? '';
   const compiledCounts = boxes.map(box => {
@@ -439,6 +454,29 @@ const loadingLine = 'Buscando en el catálogo…';
     for (const field of headerInputs) field.value = query;
   }
 
+  /**
+   * Las marcas de la ubicación actual en una página fija: en modo resultados, las de la página 1 (aria-current="page" y,
+   * en el pie, su cuadro); en modo listado, las que imprimió la compilación.
+   */
+  function writeLocation(resultsMode: boolean) {
+    for (const entry of locationLinks) {
+      const value = resultsMode ? 'page' : entry.own;
+      if (value === null) entry.link.removeAttribute('aria-current');
+      else entry.link.setAttribute('aria-current', value);
+      if (!entry.footer) continue;
+      if (resultsMode && !entry.mark) {
+        const mark = document.createElement('span');
+        mark.className = 'footer__mark';
+        mark.setAttribute('aria-hidden', 'true');
+        entry.link.prepend(mark);
+        entry.mark = mark;
+      } else if (!resultsMode && entry.mark) {
+        entry.mark.remove();
+        entry.mark = null;
+      }
+    }
+  }
+
   /** Escribe un texto en una región viva solo si cambia (volver a escribirlo la haría anunciarse). */
   function say(line: HTMLElement | null, text: string) {
     if (line && line.textContent !== text) line.textContent = text;
@@ -553,6 +591,7 @@ const loadingLine = 'Buscando en el catálogo…';
     }
     if (pageCrumb) pageCrumb.hidden = resultsMode;
     if (pageCrumbSeparator) pageCrumbSeparator.hidden = resultsMode;
+    writeLocation(resultsMode);
     if (staticGrid) staticGrid.hidden = resultsMode;
     if (staticPager) staticPager.hidden = resultsMode;
     if ('scrollRestoration' in history) history.scrollRestoration = resultsMode ? 'manual' : 'auto';
