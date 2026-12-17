@@ -14,6 +14,8 @@ import { emailAddresses, phoneShapedNumbers, registryFindings, textFindings } fr
 
 /** Las marcas registradas que se quitan de un texto: ™ ® ©. */
 const MARKS = /[™®©]/g;
+/** Una marca registrada entre dos letras («Pro®Kevlar»): se quita y deja un espacio, como en «Pro Kevlar». */
+const MARK_BETWEEN_LETTERS = /(?<=\p{L})[™®©]+(?=\p{L})/gu;
 /** Una viñeta al principio de una línea (con los espacios que la rodean). */
 const BULLET = /^[ \t ]*[•●▪◦‣∙][ \t ]*/;
 // Lo que no se ve y el validador no deja en una ficha aunque `cleanQuery` lo conserve (U+200C, U+200D, los selectores
@@ -71,15 +73,15 @@ export function repairText(text) {
 }
 
 /**
- * Un texto del fabricante limpio, sin reparar: cada línea sin su viñeta, sin ™ ® ©, el espacio de no separación como
- * espacio, sin los caracteres que no se ven, y después `cleanQuery` (una línea, un solo espacio entre palabras).
+ * Un texto del fabricante limpio, sin reparar: cada línea sin su viñeta, sin ™ ® © (entre dos letras dejan un espacio:
+ * «Pro®Kevlar», «Pro Kevlar»), el espacio de no separación como espacio, sin los caracteres que no se ven, y después `cleanQuery` (una línea, un solo espacio entre palabras).
  * @param {unknown} value
  * @returns {string}
  */
 export function cleanLines(value) {
   if (typeof value !== 'string') return '';
   const lines = value.split(/\r\n|\r|\n/).map(line => line.replace(BULLET, ''));
-  return cleanQuery(lines.join('\n').replace(MARKS, '').replace(/ /g, ' ').replace(IGNORABLE, ''));
+  return cleanQuery(lines.join('\n').replace(MARK_BETWEEN_LETTERS, ' ').replace(MARKS, '').replace(/ /g, ' ').replace(IGNORABLE, ''));
 }
 
 /**

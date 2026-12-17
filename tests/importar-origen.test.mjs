@@ -80,6 +80,14 @@ test('un texto se encuentra solo con palabras enteras', () => {
   assert.equal(foundIn(page, ''), false);
 });
 
+test('una marca registrada entre dos letras es un espacio también en la prueba de origen', () => {
+  const result = run([row({ summary: 'Guante Ensayo®Sintético para pruebas de taller.', features: ['Puño Prueba™Tejido', 'Línea sintética dos'] })]);
+  assert.deepEqual(result.stops, []);
+  const [record] = result.records;
+  assert.equal(record.description, 'Guante Ensayo Sintético para pruebas de taller.');
+  assert.deepEqual(record.characteristics, ['Puño Prueba Tejido', 'Línea sintética dos']);
+});
+
 test('sin lector, cada texto de la ficha se encuentra y la importación sigue', () => {
   const result = run([row()]);
   assert.deepEqual(result.stops, []);

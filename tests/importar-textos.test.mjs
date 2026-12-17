@@ -50,6 +50,15 @@ test('la limpieza permitida: una línea, sin ™ ® ©, sin viñeta, sin espacio
   assert.equal(readText('guante SINTETICO sin punto').text, 'guante SINTETICO sin punto');
 });
 
+test('una marca registrada entre dos letras deja un espacio; antes de un espacio, de un signo o al final no deja nada', () => {
+  assert.equal(readText('Guante Ensayo®Sintético').text, 'Guante Ensayo Sintético');
+  assert.equal(readText('Manga Prueba™Fibra© azul').text, 'Manga Prueba Fibra azul');
+  assert.equal(readText('Peto ficticio®™forro').text, 'Peto ficticio forro');
+  assert.equal(readText('Fibra Ensayo® de 12 cm, Prueba™. Peto©').text, 'Fibra Ensayo de 12 cm, Prueba. Peto');
+  // Entre una letra y una cifra, o entre dos cifras, no hay espacio nuevo.
+  assert.equal(readText('Modelo Sintético®2 y 4©5').text, 'Modelo Sintético2 y 45');
+});
+
 test('el código de la página no es texto; los corchetes de la escritura de siempre sí', () => {
   for (const code of ['[vc_row et_uniqid="x"]Texto', 'Texto [/vc_column_text]', '<p>Texto</p>', 'Texto&nbsp;sintético', '<!-- nota -->']) assert.equal(hasPageCode(code), true, code);
   for (const text of ['Guante [opcionalmente en silicona]', 'Talla [M]', 'Medida [10 cm]', 'Correa [A-B]']) assert.equal(hasPageCode(text), false, text);

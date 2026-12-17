@@ -116,7 +116,8 @@ Lo que se toma de cada página:
   1000 px como máximo, quieta, calidad 80) en `src/assets/productos/<id>.webp`.
 - `saleUnit`: solo de la configuración.
 
-La única limpieza: una línea, sin caracteres de control ni invisibles, sin ™ ® ©, el espacio de no separación como
+La única limpieza: una línea, sin caracteres de control ni invisibles, sin ™ ® © (entre dos letras dejan un espacio:
+«Pro®Kevlar» da «Pro Kevlar»; antes de un espacio, de un signo o al final no dejan nada), el espacio de no separación como
 espacio y sin la viñeta al principio de una línea. La única corrección: un texto que la tienda sirvió con su UTF-8
 leído como Windows-1252 («japonÃ©s») se devuelve a su forma, tramo roto por tramo roto, cuando cada tramo se puede
 devolver; el resto del texto no se toca («Lente – ArmazÃ³n» da «Lente – Armazón»). Si un tramo no se puede devolver,
