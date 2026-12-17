@@ -551,3 +551,57 @@ test('una línea que la configuración dice rota (brokenTexts, por la huella de 
   assert.deepEqual(unused.report.unusedBrokenTexts, [{ sha256: hash('Texto sintético que la página no tiene.'), products: ['SIN-100'], reason: 'Una línea sintética rota.' }]);
   assert.equal(run([joined], undefined, broken(line)).report.unusedBrokenTexts, undefined);
 });
+
+test('el lector puede dar el nombre (name): el principio del nombre, seguido del código; sin su punto final, y nada más', () => {
+  const summary = 'Respirador sintético para ensayos.\nSynthetic respirator for tests.';
+  const firstLine = page => page.summary.split('\n')[0];
+  const named = run([row({ summary })], page => ({ ...page, name: firstLine(page).replace(/\.$/, '') }));
+  assert.deepEqual(named.stops, []);
+  assert.equal(named.records[0].name, 'Respirador sintético para ensayos SIN-100');
+  // Con su punto, también.
+  assert.equal(run([row({ summary })], page => ({ ...page, name: firstLine(page) })).records[0].name, 'Respirador sintético para ensayos. SIN-100');
+  // Un nombre cortado a media frase o con una palabra de más detiene la importación.
+  assert.match(run([row({ summary })], page => ({ ...page, name: 'Respirador sintético' })).stops.join('\n'), /el nombre de golden-eagle-sin-100/);
+  assert.match(run([row({ summary })], page => ({ ...page, name: 'Respirador sintético para ensayos nuevo' })).stops.join('\n'), /el nombre de golden-eagle-sin-100/);
+  // Un nombre con caracteres rotos se repara, y el informe anota la reparación del nombre, no la del título.
+  const broken = run([row({ summary: 'Respirador sintÃ©tico para ensayos.\nSynthetic respirator.' })], page => ({ ...page, name: firstLine(page).replace(/\.$/, '') }));
+  assert.equal(broken.records[0].name, 'Respirador sintético para ensayos SIN-100');
+  assert.deepEqual(broken.report.repairs.filter(repair => repair.field === 'nombre').map(repair => [repair.before, repair.after]),
+    [['Respirador sintÃ©tico para ensayos', 'Respirador sintético para ensayos']]);
+  // Sin lector, una clave `name` de la fila bajada no es el nombre: el nombre sigue siendo el título.
+  assert.equal(run([row({ summary, name: 'Otro nombre sintético' })]).records[0].name, 'Guante sintético para ensayos SIN-100');
+});
+
+test('con bulletItems, una línea sin viñeta sigue el elemento de la anterior; sin viñetas en la lista, la regla de siempre', () => {
+  const features = ['• Banda sintética de 19 mm', '(3/4”) de ancho.', '• Hebilla sintética.', 'Segunda línea sintética del mismo elemento.', '• Funda sintética'];
+  const joined = run([row({ features })], undefined, { bulletItems: true });
+  assert.deepEqual(joined.stops, []);
+  assert.deepEqual(joined.records[0].characteristics, ['Banda sintética de 19 mm (3/4”) de ancho.', 'Hebilla sintética. Segunda línea sintética del mismo elemento.', 'Funda sintética']);
+  // Sin la clave, cada línea que no sigue una frase partida es un elemento.
+  assert.deepEqual(run([row({ features })]).records[0].characteristics, ['Banda sintética de 19 mm', '(3/4”) de ancho.', 'Hebilla sintética.', 'Segunda línea sintética del mismo elemento.', 'Funda sintética']);
+  // Una lista sin viñetas sigue la regla de siempre: una línea con minúscula sigue la anterior.
+  assert.deepEqual(run([row({ features: ['Banda sintética de 19 mm', 'y de ancho fijo.', 'Hebilla sintética.'] })], undefined, { bulletItems: true }).records[0].characteristics,
+    ['Banda sintética de 19 mm y de ancho fijo.', 'Hebilla sintética.']);
+  // Un lector que une dos elementos con viñeta detiene la importación.
+  const glued = run([row({ features })], page => ({ ...page, features: ['• Hebilla sintética. • Funda sintética'] }), { bulletItems: true });
+  assert.match(glued.stops.join('\n'), /la característica 1 de golden-eagle-sin-100/);
+});
+
+test('con descriptionLines, las líneas de la descripción son un texto partido en secciones por sus encabezados', () => {
+  const description = ['Función:', 'Respirador sintético para ensayos. Uso', 'en trabajos sintéticos.', 'Apto para altura sintética.', 'Características:', 'Línea sintética uno.'];
+  // El lector deja como párrafo las líneas de la sección «Función:» (ya probado como un solo texto).
+  const section = page => ({ ...page, summary: '', description: [page.description.slice(1, 4).join('\n')] });
+  const settingsOf = extra => ({ descriptionFrom: 'description', ...extra });
+  const lines = run([row({ summary: '', description })], section, settingsOf({ descriptionLines: true }));
+  assert.deepEqual(lines.stops, []);
+  assert.equal(lines.records[0].description, 'Respirador sintético para ensayos. Uso en trabajos sintéticos. Apto para altura sintética.');
+  // Sin la clave, cada elemento de la descripción es un párrafo: el texto que cruza tres no está en la página.
+  assert.match(run([row({ summary: '', description })], section, settingsOf({})).stops.join('\n'), /la descripción de golden-eagle-sin-100/);
+  // Un texto que salta un encabezado no está en la página.
+  const skipping = page => ({ ...page, summary: '', description: ['Apto para altura sintética.\nLínea sintética uno.'] });
+  assert.match(run([row({ summary: '', description })], skipping, settingsOf({ descriptionLines: true })).stops.join('\n'), /la descripción de golden-eagle-sin-100/);
+  // Una línea que termina en «:» y niega no es un encabezado: lo que la sigue no es una pieza sola.
+  const negated = ['Función:', 'No apto para:', 'Soldadura sintética para ensayos.'];
+  const after = page => ({ ...page, summary: '', description: ['Soldadura sintética para ensayos.'] });
+  assert.match(run([row({ summary: '', description: negated })], after, settingsOf({ descriptionLines: true })).stops.join('\n'), /la descripción de golden-eagle-sin-100/);
+});

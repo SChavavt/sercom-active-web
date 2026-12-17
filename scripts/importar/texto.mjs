@@ -269,15 +269,17 @@ export function continuesLine(previous, next, after = []) {
  * frase que siga del otro lado. Un grupo con una línea que la configuración dice rota (`isBroken`) está roto entero.
  * @param {string[]} lines las líneas ya limpias, '' la vacía o la que no se puede usar
  * @param {(line: string) => boolean} [isBroken]
+ * @param {(index: number) => boolean} [joins] en lugar de `continuesLine`: ¿la línea `index` sigue el elemento de la
+ *   anterior? (`bulletJoins`). La línea vacía corta igual.
  * @returns {{ text: string, lines: number, first: number, last: number, broken: boolean }[]} `first` y `last`: el
  *   número de su primera y su última línea en `lines`
  */
-export function lineGroups(lines, isBroken = () => false) {
+export function lineGroups(lines, isBroken = () => false, joins = undefined) {
   const groups = [];
   lines.forEach((line, i) => {
     if (!line) return;
     const group = groups.at(-1);
-    if (group && group.last === i - 1 && continuesLine(lines[i - 1], line, lines.slice(i + 1))) {
+    if (group && group.last === i - 1 && (joins ? joins(i) : continuesLine(lines[i - 1], line, lines.slice(i + 1)))) {
       group.text = `${group.text} ${line}`;
       group.lines += 1;
       group.last = i;
@@ -286,6 +288,27 @@ export function lineGroups(lines, isBroken = () => false) {
   });
   return groups;
 }
+
+/** ¿Empieza la línea, como se bajó, con una viñeta («•» y las demás que quita `cleanLines`)? */
+export const startsWithBullet = value => typeof value === 'string' && BULLET.test(value);
+
+/**
+ * Los elementos de una lista con viñetas (`bulletItems` en la configuración): si alguna línea bajada lleva viñeta, una
+ * línea sin viñeta sigue el elemento de la anterior y una con viñeta empieza otro, para `lineGroups`. Si ninguna la
+ * lleva, `undefined`: la lista sigue la regla de siempre (`continuesLine`).
+ * @param {unknown[]} rawLines las líneas como se bajaron, una por elemento
+ * @returns {((index: number) => boolean) | undefined}
+ */
+export function bulletJoins(rawLines) {
+  if (!rawLines.some(startsWithBullet)) return undefined;
+  return index => !startsWithBullet(rawLines[index]);
+}
+
+/**
+ * ¿Es la línea (limpia) un encabezado de la descripción (`descriptionLines`)? Termina en «:» y no niega: «Función:»,
+ * «Características:». Una línea como «No apto para:» no es un encabezado: sigue en la siguiente (`continuesLine`).
+ */
+export const isHeading = line => /:$/u.test(line) && !negates(line);
 
 /**
  * ¿Sigue el texto del grupo `a` en el grupo `b` (`lineGroups`) dentro de un mismo texto (las líneas del resumen, o las de

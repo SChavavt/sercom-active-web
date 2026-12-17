@@ -395,3 +395,18 @@ test('un producto se retiene también por el código que la configuración da a 
   const settings = { modelLabels: ['Código'], modelByUrl: { [rows[0].url]: 'SIN-100-B' }, hold: [{ model: 'sin-100-b', reason: 'Retenido por el código que la configuración da a su página.' }] };
   assert.deepEqual(checks(auditRows(rows, settings).stops), []);
 });
+
+test('el código publicado distinto del título se lista entero, producto por producto, no solo unos ejemplos', async () => {
+  const { renderFinding } = await import('../scripts/importar/informe.mjs');
+  const rows = many(7, n => ({ title: `SIN-${n}00`, codes: [{ label: 'SKU', value: `SIN-${n}00-X` }] }));
+  const finding = auditRows(rows, { titleIsModel: true, titleCodeLabel: 'SKU' }).notices.find(item => item.check === 'codigo-distinto-del-titulo');
+  assert.equal(finding.count, 7);
+  assert.equal(finding.examples.length, 7);
+  const line = renderFinding(finding);
+  for (let n = 1; n <= 7; n += 1) assert.ok(line.includes(`SKU «SIN-${n}00-X»`), `SIN-${n}00`);
+  assert.ok(!line.includes('Ejemplos:'));
+  // Las demás revisiones siguen dando unos ejemplos.
+  const photo = { images: [{ role: 'main', file: 'imagenes/una.jpg', sha256: 'a'.repeat(64) }] };
+  const shared = auditRows(many(14, () => photo), { modelLabels: ['Código'] }).notices.find(item => item.check === 'misma-foto');
+  assert.ok(renderFinding(shared).includes('Ejemplos:'));
+});

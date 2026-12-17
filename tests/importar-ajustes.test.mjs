@@ -111,3 +111,9 @@ test('englishPages se admite como true o false, y otro valor es un error con la 
   assert.deepEqual(errorsOf({ ...base, englishPages: false }), []);
   assert.match(errorsOf({ ...base, englishPages: 'sí' }).join('\n'), /settings\.englishPages: debe ser true o false/);
 });
+
+test('bulletItems y descriptionLines se admiten como true o false, y otro valor es un error con la clave', () => {
+  assert.deepEqual(errorsOf({ ...base, bulletItems: true, descriptionLines: true }), []);
+  assert.match(errorsOf({ ...base, bulletItems: 'sí' }).join('\n'), /settings\.bulletItems: debe ser true o false/);
+  assert.match(errorsOf({ ...base, descriptionLines: 1 }).join('\n'), /settings\.descriptionLines: debe ser true o false/);
+});

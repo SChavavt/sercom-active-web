@@ -109,8 +109,10 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     if (settings.only && !raw[settings.only]) { report.otherBrand.push(entry('de otra marca del mismo sitio')); deliberatelyOut.add(pageAddress(url)); continue; }
     report.pagesRead += 1;
 
-    // El lector de la marca recibe una copia: la fila bajada queda intacta para la prueba de origen.
+    // El lector de la marca recibe una copia: la fila bajada queda intacta para la prueba de origen. Solo el lector da
+    // un nombre (`name`): esa clave de la fila bajada no se lee.
     let row = structuredClone(raw);
+    delete row.name;
     if (module.reader) {
       row = module.reader(row);
       if (!row || typeof row !== 'object' || Array.isArray(row)) {
@@ -261,7 +263,7 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     // El texto: lo que el fabricante publica y pasa, o nada.
     const context = textContext({ report, leaks, title: candidate.title, url: candidate.url, code: record.model, dropValues: valuesToDrop(settings, record.model, candidate.url),
       brokenTexts: brokenTextsFor(settings, record.model, candidate.url), english: settings.englishPages === true && englishPage(candidate.raw) });
-    const title = readText(candidate.row.title);
+    const title = readText(candidate.row.name ?? candidate.row.title);
     if (title.repaired && !candidate.nameBase.fromNoun) noteRepair(report, { field: 'nombre', title: candidate.title, url: candidate.url, before: title.before, after: title.text });
     const description = descriptionOf(candidate.row, settings, context);
     const characteristics = characteristicsOf(candidate.row, settings, description, context);

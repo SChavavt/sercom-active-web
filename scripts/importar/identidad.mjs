@@ -90,8 +90,9 @@ const containsCode = (text, code) => {
 /**
  * El nombre del producto: el de la configuración para ese código o esa página (`names`, un texto de su página); el
  * sustantivo del producto en la configuración (`nouns`) o el de su categoría (`nameFrom: 'noun'`), seguido del
- * código; o el título, seguido del código cuando hay uno y el título no lo lleva. Sin ™ ® ©; nada más se toca y nunca
- * se corta.
+ * código; el que da el lector de la marca (`name` en la fila que devuelve, una línea de su página); o el título. El de
+ * la configuración, el del lector y el título van seguidos del código cuando hay uno y no lo llevan. Sin ™ ® ©; nada
+ * más se toca y nunca se corta.
  * @returns {{ name?: string, base?: string, problem?: string, fromNoun?: boolean }}
  */
 export function nameOf(row, settings, model, noun, url, leaks) {
@@ -107,6 +108,11 @@ export function nameOf(row, settings, model, noun, url, leaks) {
     if (!noun) return { problem: 'ninguna de sus categorías tiene sustantivo en la configuración, y el nombre sale del sustantivo' };
     base = noun;
     fromNoun = true;
+  } else if (row.name !== undefined) {
+    // El nombre que da el lector de la marca (una línea de la página), seguido del código.
+    const own = readText(row.name);
+    if (own.broken) return { problem: 'el nombre que da el lector lleva caracteres rotos que no se pueden reparar' };
+    base = own.text;
   } else {
     const title = readText(row.title);
     if (title.broken) return { problem: 'el título lleva caracteres rotos que no se pueden reparar' };

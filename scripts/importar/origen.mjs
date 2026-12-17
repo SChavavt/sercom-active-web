@@ -33,8 +33,8 @@
 //
 // Las piezas que no son del fabricante se excusan una por una y nada más (la misma lista que «Lo único que se excusa»
 // en docs/importar-un-catalogo.md): el código que la configuración da a la página (`modelByUrl`), el código agregado al
-// nombre, el sustantivo de una categoría de la configuración o el del producto en `nouns` (que tiene que estar en su
-// página, sin distinguir mayúsculas), una etiqueta del diccionario de variantes, un código usado como etiqueta
+// nombre y el punto final de la línea que da el nombre, el sustantivo de una categoría de la configuración o el del
+// producto en `nouns` (que tiene que estar en su página, sin distinguir mayúsculas), una etiqueta del diccionario de variantes, un código usado como etiqueta
 // (también entre paréntesis detrás de una etiqueta repetida), las etiquetas de documentos de la configuración (con el
 // nombre publicado del documento o, si no lo tiene, el nombre del archivo de su propia dirección) y las publicadas si
 // la configuración las admite, la etiqueta que escribe el programa para la página del producto y el texto alternativo
@@ -46,7 +46,7 @@ import { samePage } from '../../src/lib/address-match.mjs';
 import { fixAddress, listOf, pageAddress, textOf } from './entrada.mjs';
 import { byCodeOrPage } from './identidad.mjs';
 import { brokenTextsFor, textChecksum } from './contenido.mjs';
-import { groupsFlow, lineGroups, negates, readText, sentenceEndsAt, sentenceStartsAt, textLines } from './texto.mjs';
+import { bulletJoins, groupsFlow, isHeading, lineGroups, negates, readText, sentenceEndsAt, sentenceStartsAt, textLines } from './texto.mjs';
 
 /** La etiqueta del último documento de cada ficha: la página del producto en el sitio del fabricante. */
 export const PRODUCT_PAGE_LABEL = 'Página del producto en el sitio del fabricante';
@@ -65,11 +65,15 @@ const clean = value => (typeof value === 'string' ? readText(value).text : '');
  * puede usar, que cortan una frase partida): cada línea del resumen y de cada párrafo de la descripción (`textLines`,
  * como las lee la descripción), y cada línea de las características, entera (como la lee `characteristicsOf`).
  */
-const linesOf = (row, key) => (key === 'summary' ? textLines(row?.summary)
-  : key === 'description' ? listOf(row?.description).flatMap(textLines)
+const linesOf = (row, key, settings = {}) => (key === 'summary' ? textLines(row?.summary)
+  : key === 'description' ? listOf(row?.description).flatMap(textLines).flatMap(line => (settings.descriptionLines === true && isHeading(line) ? ['', line, ''] : [line]))
     : listOf(row?.[key]).map(clean));
-/** Dónde empieza cada texto de una clave en sus líneas (`linesOf`): ahí no sigue el texto de la línea anterior. */
-const textStarts = (row, key) => {
+/**
+ * Dónde empieza cada texto de una clave en sus líneas (`linesOf`): ahí no sigue el texto de la línea anterior. Con
+ * `descriptionLines`, la descripción es un solo texto: sus encabezados, entre dos líneas vacías, la parten en secciones.
+ */
+const textStarts = (row, key, settings = {}) => {
+  if (key === 'description' && settings.descriptionLines === true) return new Set([0]);
   if (key !== 'description') return key === 'summary' ? new Set([0]) : new Set(listOf(row?.[key]).map((_, i) => i));
   const starts = new Set();
   let at = 0;
@@ -83,12 +87,15 @@ const textStarts = (row, key) => {
  * @param {(line: string) => boolean} isBroken
  * @returns {{ pieces: string[], runs: string[] }}
  */
-function joinedPieces(row, isBroken) {
+function joinedPieces(row, isBroken, settings = {}) {
   const pieces = [];
   const runs = [];
   for (const key of JOINED_KEYS) {
-    const starts = textStarts(row, key);
-    const groups = lineGroups(linesOf(row, key), isBroken);
+    const starts = textStarts(row, key, settings);
+    // Con `bulletItems`, las características de una lista con viñetas se agrupan por sus viñetas, como las escribe
+    // `characteristicsOf`.
+    const joins = key === 'features' && settings.bulletItems === true ? bulletJoins(listOf(row?.features)) : undefined;
+    const groups = lineGroups(linesOf(row, key, settings), isBroken, joins);
     let run = [];
     groups.forEach((group, i) => {
       if (!group.broken) pieces.push(group.text);
@@ -108,12 +115,13 @@ function joinedPieces(row, isBroken) {
  * dice rotas (`isBroken`).
  * @param {Record<string, unknown>} row la fila tal como se bajó
  * @param {(line: string) => boolean} [isBroken]
+ * @param {Record<string, any>} [settings] la configuración de la marca (`bulletItems`, `descriptionLines`)
  * @returns {string[]}
  */
-export function pagePieces(row, isBroken = () => false) {
+export function pagePieces(row, isBroken = () => false, settings = {}) {
   const pieces = [];
   for (const key of PAGE_KEYS) {
-    if (key === 'summary') pieces.push(...joinedPieces(row, isBroken).pieces);
+    if (key === 'summary') pieces.push(...joinedPieces(row, isBroken, settings).pieces);
     if (JOINED_KEYS.includes(key)) continue;
     const value = row?.[key];
     const items = Array.isArray(value) ? value : [value];
@@ -228,9 +236,9 @@ export function proveOrigin(record, row, settings) {
   // Una línea que la configuración dice rota en esta página no prueba nada: ni sola ni unida a otra.
   const broken = brokenTextsFor(settings, record.model, record.source?.url);
   const isBroken = line => broken.size > 0 && broken.has(textChecksum(line));
-  const pieces = pagePieces(row, isBroken);
+  const pieces = pagePieces(row, isBroken, settings);
   const page = pieces.join('\n');
-  const { runs } = joinedPieces(row, isBroken);
+  const { runs } = joinedPieces(row, isBroken, settings);
   const found = text => wholeIn(pieces, text) || (typeof text === 'string' && text !== '' && runs.some(run => wholeSentencesOf(run, text)));
   const failures = [];
   const check = (field, text, ok) => { if (typeof text === 'string' && !ok) failures.push({ field, text }); };
@@ -248,7 +256,9 @@ export function proveOrigin(record, row, settings) {
   const ownNoun = byCodeOrPage(settings.nouns, record.model, record.source?.url);
   const lowerPage = page.toLocaleLowerCase('es');
   const ownNounFound = typeof ownNoun === 'string' && base === ownNoun && foundIn(lowerPage, ownNoun.toLocaleLowerCase('es'));
-  check('el nombre', record.name, found(name) || (base !== null && (found(base) || nouns.has(base) || ownNounFound)));
+  // Un nombre (o su principio) es también un texto de la página sin su punto final: un nombre no termina en «.».
+  const foundName = text => found(text) || found(`${text}.`);
+  check('el nombre', record.name, foundName(name) || (base !== null && (foundName(base) || nouns.has(base) || ownNounFound)));
 
   check('la descripción', record.description, found(record.description));
   listOf(record.characteristics).forEach((text, i) => check(`la característica ${i + 1}`, text, found(text)));

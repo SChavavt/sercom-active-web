@@ -134,9 +134,10 @@ const describe = row => `${short(rowName(row), 80)} (${fixAddress(row.url)})`;
 export function auditRows(rows, settings = {}) {
   /** @type {{ check: string, count: number, total: number, examples: string[], groups: Record<string, any>[][], stop: boolean }[]} */
   const found = [];
-  const add = (check, groups, total, stop, example = group => group.map(describe).join(' · ')) => {
+  // `all`: el hallazgo se lista entero, no solo unos ejemplos.
+  const add = (check, groups, total, stop, example = group => group.map(describe).join(' · '), all = false) => {
     if (!groups.length) return;
-    found.push({ check, count: groups.flat().length, total, examples: groups.slice(0, EXAMPLES).map(example), groups, stop });
+    found.push({ check, count: groups.flat().length, total, examples: (all ? groups : groups.slice(0, EXAMPLES)).map(example), groups, stop, all });
   };
   // Las filas que la configuración retiene no se revisan (`isHeld`), pero sus códigos cuentan para revisar a las demás
   // (`compared`): retener un producto no esconde al que lleva sus códigos.
@@ -291,10 +292,11 @@ export function auditRows(rows, settings = {}) {
       const code = listOf(row.codes).find(entry => entry?.label === settings.titleCodeLabel);
       return code && cleanLines(code.value) !== cleanLines(row.title);
     });
+    // Cada uno, no unos ejemplos: quien revisa la marca necesita la lista entera de los códigos que no se usan.
     add('codigo-distinto-del-titulo', differing.map(row => [row]), read.length, false, ([row]) => {
       const code = listOf(row.codes).find(entry => entry?.label === settings.titleCodeLabel);
       return `${describe(row)}: ${settings.titleCodeLabel} «${cleanLines(code?.value)}»`;
-    });
+    }, true);
   }
 
   // Lo reconocido en la configuración: cubre solo los productos que nombra, o como máximo `max` filas. Si el hallazgo
@@ -303,7 +305,7 @@ export function auditRows(rows, settings = {}) {
   const stops = [];
   const notices = [];
   for (const finding of found) {
-    const out = { check: finding.check, title: AUDIT_CHECKS[finding.check], count: finding.count, total: finding.total, examples: finding.examples, rows: finding.groups };
+    const out = { check: finding.check, title: AUDIT_CHECKS[finding.check], count: finding.count, total: finding.total, examples: finding.examples, rows: finding.groups, ...(finding.all && { all: true }) };
     const entry = listOf(settings.acknowledged).find(item => item?.check === finding.check);
     const rowsFound = finding.groups.flat();
     let covered = false;

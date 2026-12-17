@@ -177,6 +177,8 @@ que la prueba de origen nombra una por una.
 | `nouns` | el sustantivo con que empieza el nombre de un producto, por código o por dirección, seguido de su código (como `nameFrom: 'noun'`, pero para ese producto): el que su página usa para decir qué es. La prueba de origen lo busca en su página sin distinguir mayúsculas; si no está, se detiene. Un producto no va en esta clave y en `names` a la vez | `{ 'SIN-6': 'Manga' }` |
 | `descriptionFrom` | de dónde salen las frases de la descripción: `'summary'` o `'description'`; sin la clave, del resumen y, si no hay, del primer párrafo | `'description'` |
 | `features` | `false`: las líneas de `features` no se usan (por ejemplo, cuando son las mismas en todos los productos) | `false` |
+| `bulletItems` | `true`: en una lista de características donde alguna línea lleva viñeta («•»), una línea sin viñeta sigue el elemento de la anterior (unida con un espacio) y una con viñeta empieza otro, aunque la anterior termine sin signo y la siguiente empiece con mayúscula, una cifra o «(». Una lista sin viñetas sigue la regla de siempre. La prueba de origen agrupa igual las líneas de `features` | `true` |
+| `descriptionLines` | `true`: los elementos de `description` son las líneas de un solo texto, no párrafos. Sus encabezados (una línea que termina en «:» y no lleva una palabra que niega: «Función:», «Características:») lo parten en secciones: un encabezado es una pieza sola y nada se une por encima de él; dentro de una sección, un texto puede cruzar de una línea a otra como en el resumen. El lector elige la sección (con `isHeading` de `scripts/importar/texto.mjs`) y la deja como párrafo | `true` |
 | `englishPages` | `true`: una página cuyo resumen o primer párrafo de la descripción está en inglés es una página en inglés, y todo su texto (descripción, características, filas de la tabla, etiquetas de variantes y nombres de documentos) se deja fuera y se cuenta bajo «en inglés (la página está en inglés)», también las líneas de menos de ocho palabras, que solas no se pueden decir en inglés. Quedan el nombre y las normas. Para un sitio que mezcla páginas en español y en inglés | `true` |
 | `normSpecs` | las filas de la tabla cuyo valor es una lista de normas: van a `standards`, partidas en sus comas | `['Norma']` |
 | `dropSpecs` | las filas de la tabla que nunca se muestran | `['Nombre']` |
@@ -203,7 +205,10 @@ lleva solo la página del producto.
 Una función pura fila → fila para lo que una tabla no puede decir: «el título es código - nombre - rasgo - rasgo», «la
 descripción son las líneas entre `Función:` y el siguiente encabezado», «una línea sin viñeta sigue a la anterior».
 Devuelve la misma clase de fila con cada pieza en su lugar, y puede marcar una fila como dejada fuera con
-`leftOut: '<motivo>'` (queda retenida con ese motivo).
+`leftOut: '<motivo>'` (queda retenida con ese motivo). Puede dar también el nombre, `name`: un texto de la página (una
+línea, o una línea sin su punto final) que va en lugar del título, seguido del código cuando no lo lleva; `names`,
+`nouns` y `nameFrom: 'noun'` de la configuración ganan sobre él. Solo el lector da `name`: esa clave de una fila bajada
+no se lee.
 
 Un lector **solo elige, parte en los separadores del propio fabricante y une líneas que están seguidas en la página**.
 Nunca escribe una palabra, no cambia una letra ni une dos líneas que no están seguidas. No hace falta confiar en eso: la
@@ -259,9 +264,9 @@ Un texto de una ficha es, y nada más:
   recomendado para: soldar» no da «soldar», ni «No cumple: NORMA 1» da «NORMA 1». Vale también cuando el «:» termina
   la línea: el campo es la línea siguiente, que va unida al rótulo y no es una pieza sola;
 - una norma: también un elemento entero de una fila de normas de la configuración (`normSpecs`), partida en sus comas;
-- frases enteras de piezas seguidas de un mismo texto del resumen o de un mismo párrafo de la descripción, unidas con
-  un espacio, solo donde la primera termina una frase del texto unido y no las separa una línea vacía: así se escribe
-  una descripción de varias líneas. Dos párrafos de la descripción o dos líneas de las características nunca se unen
+- frases enteras de piezas seguidas de un mismo texto del resumen o de un mismo párrafo de la descripción (con
+  `descriptionLines`, de una misma sección de la descripción), unidas con un espacio, solo donde la primera termina una
+  frase del texto unido y no las separa una línea vacía: así se escribe una descripción de varias líneas. Dos párrafos de la descripción o dos líneas de las características nunca se unen
   si la página no partió ahí una frase.
 
 Un texto que no es ninguna de estas detiene la importación: el final de una línea con el principio de la siguiente,
@@ -285,6 +290,8 @@ Lo único que se excusa, y nada más:
 
 - el código que la configuración da para esa página (`modelByUrl`), cuando la página no lo publica;
 - el código agregado al final del nombre;
+- el punto final de la línea de la página que da el nombre (o su principio, delante del código): un nombre no termina en
+  «.»;
 - delante de ese código, el sustantivo de una categoría de la configuración (`categories`, `noun`), o el del producto en
   `nouns`: este último vale solo si está en su página, sin distinguir mayúsculas;
 - la etiqueta de una variante que da el diccionario (`variantLabels`), un código usado como etiqueta y una etiqueta
@@ -341,7 +348,8 @@ eso: si la revisión encuentra un producto que no nombra, o más filas que su m�
 reconocido y dice cuántas filas encontró y cuántas admite el reconocimiento. No hay una opción que se salte la
 revisión.
 
-Los **avisos** van al informe con hasta cinco ejemplos: etiquetas de variante con forma de identificador
+Los **avisos** van al informe con hasta cinco ejemplos (el código distinto del título, con todos los productos: quien
+revisa la marca necesita la lista entera de los códigos que no se usan): etiquetas de variante con forma de identificador
 (`etiquetas-como-identificador`), variantes cuyos códigos no se parecen al del producto (`variantes-sin-parecido`), la
 misma foto principal en dos productos (`misma-foto`), el mismo documento en tres (`mismo-documento`), texto en inglés
 (`texto-en-ingles`), caracteres rotos (`caracteres-rotos`), un título de relleno (`titulo-de-relleno`), un texto de

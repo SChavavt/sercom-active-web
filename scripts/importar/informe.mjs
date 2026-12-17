@@ -51,9 +51,12 @@ export function sharedGroups(records, photoHashes) {
   return { photos, documents };
 }
 
-/** Un hallazgo de la revisión de lo bajado, en una línea: qué es, cuántos, los ejemplos y, si detiene, qué significa. */
+/**
+ * Un hallazgo de la revisión de lo bajado, en una línea: qué es, cuántos, los ejemplos (o todos, si la revisión los
+ * lista enteros) y, si detiene, qué significa.
+ */
 export function renderFinding(finding) {
-  const examples = finding.examples.length ? ` Ejemplos: ${finding.examples.join('; ')}.` : '';
+  const examples = finding.examples.length ? ` ${finding.all ? 'Son' : 'Ejemplos'}: ${finding.examples.join('; ')}.` : '';
   return `${finding.title}: ${count(finding.count)} de ${count(finding.total)}.${examples}${finding.meaning ? ` ${finding.meaning}` : ''}`;
 }
 

@@ -15,7 +15,7 @@ import { cleanQuery, normalizeText } from '../../src/lib/text.mjs';
 import { MAX_IMPORTED_CHARACTERISTICS, MAX_SPECIFICATION_NAME_LENGTH, MAX_SPECIFICATION_VALUE_LENGTH, MAX_SPECIFICATIONS, MAX_STANDARD_LENGTH, MAX_STANDARDS } from '../../src/lib/catalog-policy.mjs';
 import { listOf, pageAddress, textOf } from './entrada.mjs';
 import { textFindings } from '../scan-dist.mjs';
-import { cleanLines, groupsFlow, hasPageCode, isEnglish, lineGroups, modelKey, readText, repairText, sentenceEndsAt, textLines, textProblems, wordCount } from './texto.mjs';
+import { bulletJoins, cleanLines, groupsFlow, hasPageCode, isEnglish, lineGroups, modelKey, readText, repairText, sentenceEndsAt, textLines, textProblems, wordCount } from './texto.mjs';
 
 /** El largo máximo de la descripción de una ficha importada: sus frases enteras hasta ese largo. */
 export const MAX_DESCRIPTION_LENGTH = 300;
@@ -298,8 +298,10 @@ export function characteristicsOf(row, settings, description, context) {
     if (!text) broken += 1;
     return text;
   });
-  // Las líneas de una frase que la página partió van juntas: una línea así no es una característica sola.
-  const groups = lineGroups(lines, line => context.brokenLine?.(line) ?? false);
+  // Las líneas de una frase que la página partió van juntas: una línea así no es una característica sola. Con
+  // `bulletItems`, en una lista con viñetas, una línea sin viñeta sigue el elemento de la anterior.
+  const joins = settings.bulletItems === true ? bulletJoins(listOf(row.features)) : undefined;
+  const groups = lineGroups(lines, line => context.brokenLine?.(line) ?? false, joins);
   for (const { text, broken: isBroken } of groups) {
     // Una línea que la configuración dice rota no se publica, ni unida a la línea que la sigue.
     if (isBroken) { context.drop(FIELD, BROKEN_TEXT_RULE, text); continue; }
