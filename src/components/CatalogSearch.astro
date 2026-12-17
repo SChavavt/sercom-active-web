@@ -48,7 +48,9 @@
 //     pone «Buscando en el catálogo…» en la línea de resultados (`data-catalog-loading`; el número del listado queda en
 //     `data-catalog-summary`), la búsqueda de la dirección en los campos y, en una página fija de la 2 en adelante,
 //     oculta «Página n de m» de la ruta, su diagonal y la entrada del bloque de título. Si el script de módulo nunca
-//     corre, el mismo script en línea lo deshace todo a los 5 segundos y la lista se ve.
+//     corre, el mismo script en línea lo deshace todo a los 5 segundos y la lista se ve, y la página toma el aspecto de
+//     sin JavaScript (`data-catalog-fallback` en <html>, catalogo.css): la barra lateral de enlaces en lugar de los
+//     filtros, cuyas casillas sin el script no harían nada. Si el script de módulo llega después, quita esa marca.
 //   - Si el índice no llega o no se lee: el bloque «No se pudo cargar la búsqueda» ([data-catalog-failure]) con
 //     «Reintentar», que lo vuelve a pedir sin la caché del navegador; la línea de resultados no dice ningún número y la
 //     región viva [data-catalog-live] dice el título del bloque cuando aparece.
@@ -131,7 +133,8 @@ const loadingLine = 'Buscando en el catálogo…';
   // la ruta oculta «Página n de m» y su diagonal, y el bloque de título su entrada (la frase del paginador de la
   // página, que en modo resultados no diría dónde está el visitante). Va después de la línea de resultados y del campo
   // (los necesita ya en el documento) y antes del listado. Si el script de la búsqueda no corre en 5 segundos, la
-  // página vuelve a ser la del listado: la lista, su número, los campos vacíos, la ruta y la entrada.
+  // página vuelve a ser la del listado: la lista, su número, los campos vacíos, la ruta y la entrada; y se ve como sin
+  // JavaScript (data-catalog-fallback: la barra lateral de enlaces y no los filtros, que sin el script no harían nada).
   var params = new URLSearchParams(window.location.search);
   if (stateParams.some(function (name) { return (params.get(name) || '').trim() !== ''; })) {
     var root = document.documentElement;
@@ -152,6 +155,7 @@ const loadingLine = 'Buscando en el catálogo…';
     setTimeout(function () {
       if (root.hasAttribute('data-catalog-script')) return;
       root.removeAttribute('data-catalog-pending');
+      root.setAttribute('data-catalog-fallback', '');
       if (count) count.textContent = count.getAttribute('data-catalog-summary') || '';
       for (var j = 0; j < fields.length; j++) {
         if (fields[j].value === fields[j].getAttribute('data-catalog-prefill')) fields[j].value = '';
@@ -179,8 +183,10 @@ const loadingLine = 'Buscando en el catálogo…';
   type FacetGroup = NonNullable<Parameters<typeof applyCatalogState>[2]>[number];
 
   const root = document.documentElement;
-  // El script corre: el respaldo del script en línea ya no muestra la lista por su cuenta.
+  // El script corre: el respaldo del script en línea ya no muestra la lista por su cuenta. Si ya la mostró (el script
+  // llegó después de 5 segundos), la página deja el aspecto de sin JavaScript y vuelve a tener los filtros.
   root.setAttribute('data-catalog-script', '');
+  root.removeAttribute('data-catalog-fallback');
 
   const form = document.querySelector<HTMLFormElement>('[data-catalog-search]');
   const input = form?.querySelector<HTMLInputElement>(`input[name="${SEARCH_PARAM}"]`) ?? null;

@@ -231,6 +231,12 @@
 }
 html[data-catalog-pending] .catalog-body__results > .catalog-grid,
 html[data-catalog-pending] .catalog-body__results > .pager { display: none; }
+/* Si el script de la búsqueda no llegó en 5 segundos (data-catalog-fallback, que pone el mismo script en línea), la
+   columna lateral es la de sin JavaScript: la barra de enlaces (no-js-only) en lugar de los filtros (js-only), cuyas
+   casillas sin el script no harían nada. Gana a las reglas `js-only` y `no-js-only` de base.css porque es más
+   específica. */
+html[data-catalog-fallback] .catalog-filters.js-only { display: none !important; }
+html[data-catalog-fallback] .catalog-nav.no-js-only { display: block !important; }
 
 /* 2.3 Estado sin resultados (búsqueda, filtros o los dos), dentro del área de productos */
 .catalog-body__empty { border-bottom: var(--line) solid var(--rule); margin-bottom: calc(-1 * var(--line)); }
