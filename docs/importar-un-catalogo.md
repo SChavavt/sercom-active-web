@@ -368,7 +368,12 @@ texto ya no sería el del fabricante. Si hace falta ese producto con otras palab
   manifiesto, el archivo de la marca, el manifiesto otra vez, el informe y al final las fotos. Si algo falla al
   escribir, los archivos quedan como estaban. Si el programa se corta (lo matan, se va la luz), lo que ya estaba queda
   como estaba mientras convierte las fotos; la siguiente corrida quita primero lo que dejó (los archivos
-  `.importando` y su carpeta temporal), lo dice en la primera línea y escribe lo que faltó.
+  `.importando` y su carpeta temporal), lo dice en la primera línea y escribe lo que faltó. Si se corta mientras
+  escribe las fotos (lo último), el archivo de la marca y su manifiesto ya son los nuevos y faltan las fotos que no
+  alcanzó a escribir: la marca necesita otra corrida, y hasta entonces `npm run validate:catalog` se detiene con una
+  sola línea por archivo («importado/<brandId>.json: faltan N fotos de sus fichas en src/assets/productos/ (…). Una
+  importación que se cortó mientras escribía las fotos deja la marca así: vuelve a correr su importación…»). Las
+  fotos no se agregan a mano.
 - **El manifiesto.** Junto al archivo de la marca el importador escribe `src/data/importado/<brandId>.manifiesto.json`:
   el id de cada ficha que escribió, su página y la huella (sha256) de la ficha tal como la escribió. El sitio no lo lee; `npm run validate:catalog` (y con él
   `npm run check` y `npm run build`) compara cada archivo de una marca con su manifiesto y se detiene con el mismo mensaje

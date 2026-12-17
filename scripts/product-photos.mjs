@@ -6,7 +6,9 @@
 //   1. Cada ficha `approved` con `image.file` tiene ese archivo en la carpeta, con el nombre exacto (también las
 //      mayúsculas y minúsculas: el alojamiento las distingue aunque la computadora de trabajo no). Una ficha aprobada
 //      sin `image`, o con una foto por dirección (`image.url`), no pide ningún archivo: sin foto se publica con el
-//      pictograma de su categoría.
+//      pictograma de su categoría. Las fotos que faltan de las fichas de un archivo importado se dicen en un solo
+//      mensaje por archivo, que pide correr otra vez la importación de su marca: el importador escribe las fotos al
+//      final, y una corrida que se cortó mientras las escribía deja la marca así.
 //   2. La carpeta tiene solo fotos de fichas aprobadas: cada archivo es el `image.file` de al menos una ficha
 //      `approved`. La foto de un borrador, de una ficha en revisión o de un retirado, un archivo suelto o una
 //      subcarpeta son un error. Todo lo que está en la carpeta puede terminar en la salida publicada, y el repositorio
@@ -34,7 +36,7 @@ import { lstat, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { imageMetadata } from 'astro/assets/utils';
 import sharp from 'sharp';
-import { recordLabel } from '../src/lib/catalog-merge.mjs';
+import { importedFileLabel, originOf, recordLabel } from '../src/lib/catalog-merge.mjs';
 
 /** Carpeta de las fotos, relativa a la raíz del proyecto, como la nombran los mensajes. */
 export const PHOTO_FOLDER = 'src/assets/productos';
@@ -91,7 +93,7 @@ export async function checkProductPhotos(catalog, folder, label = PHOTO_FOLDER) 
     const file = isRecord(product) && isRecord(product.image) ? product.image.file : undefined;
     if (typeof file !== 'string') return;
     if (!users.has(file)) users.set(file, []);
-    users.get(file).push({ path: recordLabel(catalog, index), status: product.status });
+    users.get(file).push({ path: recordLabel(catalog, index), status: product.status, origin: originOf(catalog, product) });
   });
 
   let entries = [];
@@ -106,12 +108,25 @@ export async function checkProductPhotos(catalog, folder, label = PHOTO_FOLDER) 
   }
   const names = new Set(entries.map(entry => entry.name));
 
+  // Las fotos que faltan de las fichas importadas se dicen una vez por archivo: el importador escribe las fotos al
+  // final, así que una corrida que se cortó mientras las escribía deja el archivo de la marca sin parte de sus fotos, y
+  // la salida es correr otra vez la importación de esa marca, no agregar las fotos a mano.
+  const missingByFile = new Map();
   for (const [file, list] of users) {
     for (const user of list) {
-      if (user.status === 'approved' && !names.has(file)) {
+      if (user.status !== 'approved' || names.has(file)) continue;
+      if (user.origin) {
+        if (!missingByFile.has(user.origin.file)) missingByFile.set(user.origin.file, []);
+        missingByFile.get(user.origin.file).push(file);
+      } else {
         errors.push(`${user.path}.image.file: «${file}» no está en ${label}/; agrega la foto con ese nombre exacto (también las mayúsculas y minúsculas) o corrige el nombre.`);
       }
     }
+  }
+  for (const [source, files] of missingByFile) {
+    const brandId = source.split(/[\\/]/).pop().replace(/\.json$/u, '');
+    const shown = files.slice(0, 3).map(file => `«${file}»`).join(', ') + (files.length > 3 ? ` y ${files.length - 3} más` : '');
+    errors.push(`${importedFileLabel(source)}: ${files.length === 1 ? 'falta 1 foto de sus fichas en' : `faltan ${files.length} fotos de sus fichas en`} ${label}/ (${shown}). Una importación que se cortó mientras escribía las fotos deja la marca así: vuelve a correr su importación (node scripts/importar-catalogo.mjs ${brandId} <carpeta>) y escribe las que faltan; no las agregues a mano.`);
   }
 
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {

@@ -439,10 +439,24 @@ test('una ficha importada que rompe una regla se nombra con su archivo y su posi
   assert.deepEqual(result.errors, [
     'importado/ansell.json: products[1].model: está vacío; escríbelo o quítalo.',
     'importado/ansell.json: products[2].description (ansell-importado-3): R-RULE-24, número con forma de teléfono: «55 1234 5678». Un número así va en model o en el manufacturerCode de su variante, no en el texto; escríbelo de otra forma.',
-    'importado/ansell.json: products[3].image.file: «guante-importado-que-no-existe.jpg» no está en src/assets/productos/; agrega la foto con ese nombre exacto (también las mayúsculas y minúsculas) o corrige el nombre.',
+    'importado/ansell.json: falta 1 foto de sus fichas en src/assets/productos/ («guante-importado-que-no-existe.jpg»). Una importación que se cortó mientras escribía las fotos deja la marca así: vuelve a correr su importación (node scripts/importar-catalogo.mjs ansell <carpeta>) y escribe las que faltan; no las agregues a mano.',
     result.errors.at(-1),
   ]);
   assert.match(result.errors.at(-1), /^importado\/ansell\.json: products\[3\] \(ansell-importado-4\)\.image\.sourceUrl: la foto viene de example\.invalid, pero /);
+});
+
+test('las fotos que faltan de las fichas de un archivo importado se dicen en una línea por archivo, que pide correr otra vez su importación; las de una ficha escrita a mano, una por ficha', async () => {
+  const photo = file => ({ image: { file, alt: 'Guante importado de prueba', sourceUrl: 'https://example.invalid/foto', usageConfirmed: true } });
+  const result = await validateImported({
+    'ansell.json': importedFile('ansell', [1, 2, 3, 4, 5].map(index => imported(index, photo(`ansell-importado-${index}.webp`)))),
+    '3m.json': importedFile('3m', [imported(6, { id: 'tres-m-importado-6', brandId: '3m', ...photo('tres-m-importado-6.webp') })]),
+  }, catalogOf(product(1, photo('guante-ficticio-1.jpg'))));
+  assert.deepEqual(result.errors.filter(line => line.includes('src/assets/productos/')), [
+    'products[0].image.file: «guante-ficticio-1.jpg» no está en src/assets/productos/; agrega la foto con ese nombre exacto (también las mayúsculas y minúsculas) o corrige el nombre.',
+    // Los archivos importados van en el orden de sus nombres, como los une el catálogo.
+    'importado/3m.json: falta 1 foto de sus fichas en src/assets/productos/ («tres-m-importado-6.webp»). Una importación que se cortó mientras escribía las fotos deja la marca así: vuelve a correr su importación (node scripts/importar-catalogo.mjs 3m <carpeta>) y escribe las que faltan; no las agregues a mano.',
+    'importado/ansell.json: faltan 5 fotos de sus fichas en src/assets/productos/ («ansell-importado-1.webp», «ansell-importado-2.webp», «ansell-importado-3.webp» y 2 más). Una importación que se cortó mientras escribía las fotos deja la marca así: vuelve a correr su importación (node scripts/importar-catalogo.mjs ansell <carpeta>) y escribe las que faltan; no las agregues a mano.',
+  ]);
 });
 
 test('el validador compara cada archivo importado con su manifiesto: una ficha que no está en él, o que cambió, lo detiene con el mensaje y la salida del importador', async () => {
