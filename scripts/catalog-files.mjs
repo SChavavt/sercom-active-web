@@ -28,7 +28,8 @@ export const recordChecksum = record => createHash('sha256').update(JSON.stringi
 
 /**
  * Las fichas del archivo de una marca que el importador no escribió así: las que no están en su manifiesto y las que
- * cambiaron desde que se escribieron. Sin manifiesto, ninguna está en él. La usan el importador, que se detiene antes
+ * cambiaron desde que se escribieron. Sin manifiesto, ninguna está en él (quien la llama dice antes, en una línea, que
+ * el manifiesto falta: `readManifest`). La usan el importador, que se detiene antes
  * de escribir (scripts/importar/orden.mjs), y el validador, que se detiene antes de compilar (`manifestErrors`).
  * @param {any[]} products las fichas del archivo de la marca
  * @param {{ records?: { id: string, sha256: string }[] } | null} manifest
@@ -51,8 +52,48 @@ export function handEdits(products, manifest, brandId) {
 export const handEditsWayOut = brandId => `Para seguir, quita esa edición o esa ficha de ${brandFile(brandId)} (o borra ${brandFile(brandId)} y ${manifestFile(brandId)}) y vuelve a correr la orden: una ficha importada no se corrige a mano, se corrige en el módulo de la marca (docs/importar-un-catalogo.md).`;
 
 /**
- * Cada archivo importado frente a su manifiesto (`<brandId>.manifiesto.json`, junto a él): por cada archivo con alguna
- * ficha que el importador no escribió así, un mensaje por ficha y después qué hacer. El brandId es el nombre del
+ * El manifiesto de una marca, leído de la carpeta del proyecto `root`: `{ manifest }`, o `{ problem }` con lo que le
+ * pasa, que dice una sola línea (`manifestProblem`): falta, no es JSON válido o no tiene su lista de fichas. La usan el
+ * importador, antes de comparar el archivo de la marca con él, y el validador (`manifestErrors`).
+ * @param {string} root
+ * @param {string} brandId
+ * @returns {Promise<{ manifest: { records: { id: string, sha256: string }[] } | null, problem: '' | 'missing' | 'unreadable' | 'invalid' | 'no-records' }>}
+ */
+export async function readManifest(root, brandId) {
+  let text;
+  try {
+    text = await readFile(join(root, manifestFile(brandId)), 'utf8');
+  } catch (error) {
+    return { manifest: null, problem: /** @type {any} */ (error)?.code === 'ENOENT' ? 'missing' : 'unreadable' };
+  }
+  let data;
+  try { data = JSON.parse(text); } catch { return { manifest: null, problem: 'invalid' }; }
+  if (!Array.isArray(data?.records)) return { manifest: null, problem: 'no-records' };
+  return { manifest: data, problem: '' };
+}
+
+/**
+ * La línea que dice qué le pasa al manifiesto de una marca y cómo se escribe de nuevo: borrar el archivo de la marca
+ * (y el manifiesto que no sirve) y volver a correr el importador, que escribe los dos. El mismo texto en el importador y
+ * en el validador. Sin manifiesto no se puede saber si el archivo se editó a mano: por eso nada sigue sin él.
+ * @param {string} brandId
+ * @param {'missing' | 'unreadable' | 'invalid' | 'no-records'} problem
+ */
+export function manifestProblem(brandId, problem) {
+  const what = {
+    missing: `Falta el manifiesto ${manifestFile(brandId)} del archivo ${brandFile(brandId)}`,
+    unreadable: `El manifiesto ${manifestFile(brandId)} del archivo ${brandFile(brandId)} no se puede leer`,
+    invalid: `El manifiesto ${manifestFile(brandId)} del archivo ${brandFile(brandId)} no es JSON válido`,
+    'no-records': `El manifiesto ${manifestFile(brandId)} del archivo ${brandFile(brandId)} no tiene su lista de fichas («records»)`,
+  }[problem];
+  const remove = problem === 'missing' ? brandFile(brandId) : `${brandFile(brandId)} y ${manifestFile(brandId)}`;
+  return `${what}: sin él no se puede saber si el importador escribió así las fichas del archivo. Para escribirlo de nuevo, borra ${remove} y vuelve a correr el importador con la carpeta de lo bajado de la marca (node scripts/importar-catalogo.mjs ${brandId} <carpeta>): escribe los dos.`;
+}
+
+/**
+ * Cada archivo importado frente a su manifiesto (`<brandId>.manifiesto.json`, junto a él): si el manifiesto falta o no
+ * se puede leer, una sola línea que lo dice y cómo escribirlo de nuevo (`manifestProblem`); si no, por cada archivo con
+ * alguna ficha que el importador no escribió así, un mensaje por ficha y después qué hacer. El brandId es el nombre del
  * archivo, como lo escribe el importador. Un archivo sin lista de fichas no se compara: su error lo da la unión.
  * @param {string} root
  * @param {{ file: string, data: unknown }[]} files los archivos importados leídos (`readImportedFiles`)
@@ -64,8 +105,8 @@ export async function manifestErrors(root, files) {
     const products = /** @type {any} */ (data)?.products;
     if (!Array.isArray(products)) continue;
     const brandId = file.slice(`${IMPORTED_DIRECTORY}/`.length, -'.json'.length);
-    let manifest = null;
-    try { manifest = JSON.parse(await readFile(join(root, manifestFile(brandId)), 'utf8')); } catch { manifest = null; }
+    const { manifest, problem } = await readManifest(root, brandId);
+    if (problem) { errors.push(manifestProblem(brandId, problem)); continue; }
     const edited = handEdits(products, manifest, brandId);
     if (edited.length) errors.push(...edited, handEditsWayOut(brandId));
   }

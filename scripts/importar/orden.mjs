@@ -22,7 +22,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mergeCatalog } from '../../src/lib/catalog-merge.mjs';
 import { photoSourceErrors, validateCatalog } from '../../src/lib/catalog-policy.mjs';
-import { brandFile, CATALOG_FILE, handEdits, handEditsWayOut, IMPORTED_DIRECTORY, manifestFile, readImportedFiles, recordChecksum } from '../catalog-files.mjs';
+import { brandFile, CATALOG_FILE, handEdits, handEditsWayOut, IMPORTED_DIRECTORY, manifestFile, manifestProblem, readImportedFiles, readManifest, recordChecksum } from '../catalog-files.mjs';
 import { reviewCatalogText } from '../catalog-text.mjs';
 import { checkProductPhotos, PHOTO_FOLDER } from '../product-photos.mjs';
 import { validateModule } from './ajustes.mjs';
@@ -177,9 +177,10 @@ export async function importBrand({ root, brandId, folder, simulate = false, acc
   const existing = existingFile?.data && Array.isArray(existingFile.data.products) ? existingFile.data : null;
 
   // El archivo de la marca, como lo escribió el importador: si alguien lo editó, se detiene y lo dice.
-  let manifest = null;
-  try { manifest = JSON.parse(await readFile(join(root, manifestFile(brandId)), 'utf8')); } catch { manifest = null; }
+  // Sin un manifiesto que se pueda leer no se sabe si se editó: una línea dice cómo escribirlo de nuevo.
   if (existing) {
+    const { manifest, problem } = await readManifest(root, brandId);
+    if (problem) return stop([manifestProblem(brandId, problem)], brand);
     const edited = handEdits(existing.products, manifest, brandId);
     if (edited.length) {
       return stop([...edited, handEditsWayOut(brandId)], brand);

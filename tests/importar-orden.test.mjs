@@ -359,16 +359,36 @@ test('una ficha agregada o cambiada a mano en el archivo de la marca detiene la 
     const result = await run(root, folder);
     assert.equal(result.ok, true, result.lines.join('\n'));
     assert.deepEqual(result.written, []);
+  } finally {
+    await removeTree(root);
+  }
+});
 
-    // Un archivo de la marca sin manifiesto: ninguna de sus fichas la escribió el importador.
+test('un archivo de la marca sin manifiesto, o con uno que no se puede leer, detiene la orden con una sola línea que dice cómo escribirlo de nuevo', async () => {
+  const { root, folder } = await project(3);
+  try {
+    await run(root, folder);
+    const clean = await readFile(join(root, FILE), 'utf8');
+    const tail = `sin él no se puede saber si el importador escribió así las fichas del archivo. Para escribirlo de nuevo, borra ${FILE}`;
+    const rerun = 'y vuelve a correr el importador con la carpeta de lo bajado de la marca (node scripts/importar-catalogo.mjs golden-eagle <carpeta>): escribe los dos.';
+    // Sin manifiesto.
     await rm(join(root, MANIFEST));
-    const orphan = await run(root, folder);
-    assert.equal(orphan.ok, false);
-    assert.equal(orphan.lines.filter(line => line.includes('no la escribió el importador')).length, 3);
-    // Borrar los dos es empezar de cero.
+    const before = await snapshot(root);
+    const missing = await run(root, folder);
+    assert.equal(missing.ok, false);
+    assert.deepEqual(missing.lines.slice(1), [`- Falta el manifiesto ${MANIFEST} del archivo ${FILE}: ${tail} ${rerun}`]);
+    assert.deepEqual(await snapshot(root), before);
+    // Con uno que no es JSON.
+    await writeFile(join(root, MANIFEST), 'no es JSON');
+    const broken = await run(root, folder);
+    assert.equal(broken.ok, false);
+    assert.deepEqual(broken.lines.slice(1), [`- El manifiesto ${MANIFEST} del archivo ${FILE} no es JSON válido: ${tail} y ${MANIFEST} ${rerun}`]);
+    // Lo que dice la línea: borrar el archivo (y el manifiesto roto) y volver a correr la orden escribe los dos.
     await rm(join(root, FILE));
+    await rm(join(root, MANIFEST));
     assert.equal((await run(root, folder)).ok, true);
     assert.equal(await readFile(join(root, FILE), 'utf8'), clean);
+    assert.deepEqual((await validateProject(root)).errors, []);
   } finally {
     await removeTree(root);
   }

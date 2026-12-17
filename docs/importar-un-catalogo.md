@@ -349,6 +349,10 @@ texto ya no sería el del fabricante. Si hace falta ese producto con otras palab
   importador la escribió». La salida: quitar esa edición o esa ficha del archivo (o borrar el archivo de la marca y su
   manifiesto, y la corrida empieza de cero) y volver a correr la orden. Lo que está mal en una ficha importada se
   corrige en el módulo de la marca, nunca en el archivo.
+  Si el manifiesto falta, no es JSON válido o no tiene su lista de fichas, sin él no se puede saber si el archivo se
+  editó: el importador y el validador se detienen con una sola línea que nombra el manifiesto y dice cómo escribirlo de
+  nuevo («Falta el manifiesto … del archivo …»): borrar el archivo de la marca (y el manifiesto que no sirve) y volver a
+  correr el importador, que escribe los dos.
 
 **Retirar un producto.** Se agrega a `retired` de la configuración, por su código o por su id, con su motivo, y se
 vuelve a correr la orden. La ficha queda `retired` (su página dice que ya no se ofrece) aunque la descarga ya no lo

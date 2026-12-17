@@ -462,11 +462,6 @@ test('el validador compara cada archivo importado con su manifiesto: una ficha q
   // Una ficha que cambió después: un nombre corregido a mano, válido para las demás revisiones.
   const changed = await validateImported({ 'ansell.json': importedFile('ansell', [one, { ...two, name: 'Guante importado 2 corregido a mano' }]), 'ansell.manifiesto.json': manifestOf('ansell', [one, two]) });
   assert.deepEqual(changed.errors, ['El archivo se editó a mano: la ficha ansell-importado-2 de src/data/importado/ansell.json cambió desde que el importador la escribió.', way]);
-  // Sin manifiesto (null: la prueba no lo escribe), o con uno que no es JSON, ninguna ficha está en él.
-  for (const manifest of [null, 'no es JSON']) {
-    const result = await validateImported({ 'ansell.json': importedFile('ansell', [two]), 'ansell.manifiesto.json': manifest });
-    assert.deepEqual(result.errors, [added, way], String(manifest));
-  }
   // Cada archivo con el suyo: la ficha de otra marca no está en el manifiesto de esta.
   const other = imported(3, { id: 'tres-m-importado-3', brandId: '3m' });
   const crossed = await validateImported({
@@ -477,4 +472,27 @@ test('el validador compara cada archivo importado con su manifiesto: una ficha q
     'El archivo se editó a mano: la ficha tres-m-importado-3 de src/data/importado/3m.json no la escribió el importador (no está en src/data/importado/3m.manifiesto.json).',
     'Para seguir, quita esa edición o esa ficha de src/data/importado/3m.json (o borra src/data/importado/3m.json y src/data/importado/3m.manifiesto.json) y vuelve a correr la orden: una ficha importada no se corrige a mano, se corrige en el módulo de la marca (docs/importar-un-catalogo.md).',
   ]);
+});
+
+test('un archivo importado sin manifiesto, o con uno que no se puede leer, da una sola línea que nombra el manifiesto y dice cómo escribirlo de nuevo', async () => {
+  const products = [imported(1), imported(2), imported(3)];
+  const tail = 'sin él no se puede saber si el importador escribió así las fichas del archivo. Para escribirlo de nuevo, borra src/data/importado/ansell.json';
+  const rerun = 'y vuelve a correr el importador con la carpeta de lo bajado de la marca (node scripts/importar-catalogo.mjs ansell <carpeta>): escribe los dos.';
+  const cases = [
+    [null, `Falta el manifiesto src/data/importado/ansell.manifiesto.json del archivo src/data/importado/ansell.json: ${tail} ${rerun}`],
+    ['no es JSON', `El manifiesto src/data/importado/ansell.manifiesto.json del archivo src/data/importado/ansell.json no es JSON válido: ${tail} y src/data/importado/ansell.manifiesto.json ${rerun}`],
+    ['{"schemaVersion":1,"brandId":"ansell"}', `El manifiesto src/data/importado/ansell.manifiesto.json del archivo src/data/importado/ansell.json no tiene su lista de fichas («records»): ${tail} y src/data/importado/ansell.manifiesto.json ${rerun}`],
+    ['null', `El manifiesto src/data/importado/ansell.manifiesto.json del archivo src/data/importado/ansell.json no tiene su lista de fichas («records»): ${tail} y src/data/importado/ansell.manifiesto.json ${rerun}`],
+  ];
+  for (const [manifest, line] of cases) {
+    const result = await validateImported({ 'ansell.json': importedFile('ansell', products), 'ansell.manifiesto.json': manifest });
+    assert.deepEqual(result.errors, [line], String(manifest));
+  }
+  // Un archivo sin fichas tampoco va sin su manifiesto.
+  const empty = await validateImported({ 'ansell.json': importedFile('ansell', []), 'ansell.manifiesto.json': null });
+  assert.deepEqual(empty.errors, [cases[0][1]]);
+  // Solo el archivo cuyo manifiesto falta: el de otra marca, con el suyo, no da nada.
+  const other = imported(4, { id: 'tres-m-importado-4', brandId: '3m' });
+  const two = await validateImported({ 'ansell.json': importedFile('ansell', products), 'ansell.manifiesto.json': null, '3m.json': importedFile('3m', [other]) });
+  assert.deepEqual(two.errors, [cases[0][1]]);
 });

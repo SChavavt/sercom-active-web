@@ -5,7 +5,8 @@
 // sobre una carpeta temporal, con sus propios datos y fotos. El catálogo que revisa es el que ve la compilación:
 // catalog.json unido a los archivos del importador de src/data/importado/ (`readCatalog`, scripts/catalog-files.mjs).
 // Cada archivo importado se compara además con su manifiesto: una ficha que no está en él, o que cambió, se editó a
-// mano y detiene la validación con el mensaje y la salida del importador (`manifestErrors`).
+// mano y detiene la validación con el mensaje y la salida del importador; un manifiesto que falta o no se puede leer la
+// detiene con una sola línea que dice cómo escribirlo de nuevo (`manifestErrors`).
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
