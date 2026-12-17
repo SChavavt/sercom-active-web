@@ -91,7 +91,8 @@ Lo que se toma de cada página:
 
 - `model`: el código, como dice la configuración. `id`: la marca y el código sin acentos ni signos
   (`golden-eagle-pc100k-p2pd`); sin código, la marca y el nombre.
-- `name`: el título seguido del código cuando el título no lo lleva, o el sustantivo de su categoría seguido del código.
+- `name`: el título seguido del código cuando el título no lo lleva, o el sustantivo de su categoría seguido del código;
+  cuando el título no dice qué es el producto, el sustantivo de `nounsBeforeName` va delante.
   Sin ™ ® ©; nunca se corta. Un nombre que lleva, como palabra entera y escrito como lo escribe esa marca, el nombre de
   otra marca de `src/data/brands.json` («3M» en el nombre de un producto de otra marca) retiene el producto: en el
   sitio parecería de esa otra marca.
@@ -190,7 +191,8 @@ que la prueba de origen nombra una por una.
 | `productCategories` | las categorías de un producto, por código o por dirección, aunque su página tenga las suyas: ganan sobre la tabla, y el producto nunca queda fuera de las diez categorías. Un producto no va en esta clave y en `productCategoryIds` a la vez | `{ 'SIN-6': ['ropa'] }` |
 | `nameFrom` | `'title'` (el título, seguido del código si no lo lleva) o `'noun'` (el sustantivo de su categoría seguido del código) | `'noun'` |
 | `names` | el nombre de un producto, por código o por dirección: un texto que está en su página (raro) | `{ 'SIN-4': 'Guante de nitrilo' }` |
-| `nouns` | el sustantivo con que empieza el nombre de un producto, por código o por dirección, seguido de su código (como `nameFrom: 'noun'`, pero para ese producto): el que su página usa para decir qué es. La prueba de origen lo busca en su página sin distinguir mayúsculas; si no está, se detiene. Un producto no va en esta clave y en `names` a la vez | `{ 'SIN-6': 'Manga' }` |
+| `nouns` | el sustantivo con que empieza el nombre de un producto, por código o por dirección, seguido de su código (como `nameFrom: 'noun'`, pero para ese producto): el que su página (o una página hermana: una de lo bajado que lleva, entre sus categorías del fabricante, la última de la suya) usa para decir qué es. Para un nombre publicado que dice otro producto («Ropa para Soldadura» en unos guantes). La prueba de origen lo busca en su página y en sus hermanas sin distinguir mayúsculas, como palabra entera; si no está, se detiene. Un producto no va en esta clave y en `names` a la vez | `{ 'SIN-6': 'Manga' }` |
+| `nounsBeforeName` | el sustantivo que va antes del nombre publicado de un producto (el título o el que da el lector), por código o por dirección, cuando ese nombre no dice qué es el producto (una línea, un modelo o un uso: «Altas temperaturas» da «Visor Altas temperaturas»): el nombre es el sustantivo, el nombre publicado y el código si no lo lleva. El sustantivo, como en `nouns`, está en su página o en una página hermana; la prueba de origen lo busca ahí y prueba el resto como cualquier nombre. Un producto no va en esta clave y en `names` o `nouns` a la vez | `{ 'SIN-7': 'Peto' }` |
 | `descriptionFrom` | de dónde salen las frases de la descripción: `'summary'` o `'description'`; sin la clave, del resumen y, si no hay, del primer párrafo | `'description'` |
 | `features` | `false`: las líneas de `features` no se usan (por ejemplo, cuando son las mismas en todos los productos) | `false` |
 | `bulletItems` | `true`: en una lista de características donde alguna línea lleva viñeta («•»), una línea sin viñeta sigue el elemento de la anterior (unida con un espacio) y una con viñeta empieza otro, aunque la anterior termine sin signo y la siguiente empiece con mayúscula, una cifra o «(». Una lista sin viñetas sigue la regla de siempre. La prueba de origen agrupa igual las líneas de `features` | `true` |
@@ -225,7 +227,7 @@ descripción son las líneas entre `Función:` y el siguiente encabezado», «un
 Devuelve la misma clase de fila con cada pieza en su lugar, y puede marcar una fila como dejada fuera con
 `leftOut: '<motivo>'` (queda retenida con ese motivo). Puede dar también el nombre, `name`: un texto de la página (una
 línea, o una línea sin su punto final) que va en lugar del título, seguido del código cuando no lo lleva; `names`,
-`nouns` y `nameFrom: 'noun'` de la configuración ganan sobre él. Solo el lector da `name`: esa clave de una fila bajada
+`nouns` y `nameFrom: 'noun'` de la configuración ganan sobre él, y `nounsBeforeName` va delante de él. Solo el lector da `name`: esa clave de una fila bajada
 no se lee.
 
 Un lector **solo elige, parte en los separadores del propio fabricante y une líneas que están seguidas en la página**.
@@ -313,7 +315,9 @@ Lo único que se excusa, y nada más:
 - el punto final de la línea de la página que da el nombre (o su principio, delante del código): un nombre no termina en
   «.»;
 - delante de ese código, el sustantivo de una categoría de la configuración (`categories`, `noun`), o el del producto en
-  `nouns`: este último vale solo si está en su página, sin distinguir mayúsculas;
+  `nouns`: este último vale solo si está en su página o en una página hermana (la de lo bajado que lleva la última
+  categoría del fabricante de la suya), sin distinguir mayúsculas;
+- delante del nombre publicado, el sustantivo del producto en `nounsBeforeName`, con la misma condición;
 - la etiqueta de una variante que da el diccionario (`variantLabels`), un código usado como etiqueta y una etiqueta
   repetida con su código entre paréntesis;
 - las etiquetas de documentos de la configuración (`documentLabels`, con el nombre publicado del documento, entero o

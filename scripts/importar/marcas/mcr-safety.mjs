@@ -42,8 +42,30 @@ export const settings = {
     { model: 'SX101XSHN', reason: 'Su título, después del código, es una frase de la descripción (empieza «Producto desechable»), no un nombre.' },
   ],
   // El título de la página «22» es una frase («Los Goggles de Seguridad Serie 22 Brindan…»): el nombre empieza con lo
-  // que el producto es, como lo dice su título.
-  nouns: { 22: 'Goggles de Seguridad' },
+  // que el producto es, como lo dice su título. Los nombres que dicen otro producto: unos guantes y unas mangas para
+  // soldar se llaman «Ropa para Soldadura»; un mandil, un delantal, unas mangas y unos jeans, «Equipo para Soldar»,
+  // «Equipo de soldadura» o «Equipo FR» (se lee como una máquina o un equipo); una manga, «Tela de Mezclilla»; y el
+  // soporte de una careta, «Arnés» (se lee como el de trabajo en alturas). Su nombre es lo que su página dice que son
+  // («Guantes de Trabajo para Soldadura», «Mangas con Correa», «La manga SX39818», «Mandil para Soldar», «Delantal de
+  // soldador», «Jeans FR»; el soporte, como sus páginas hermanas: «Soporte para Careta»), seguido del código.
+  nouns: {
+    22: 'Goggles de Seguridad', 4500: 'Guantes', '38423MW': 'Mangas', 39142: 'Mandil', 39423: 'Mangas', 39136: 'Delantal', P2D: 'Jeans',
+    SX39818: 'Manga', 103: 'Soporte para careta',
+  },
+  // Los nombres que no dicen qué es el producto (una línea: «MCR Safety CutPro», «Serie Black Jack», «Ninja Therma
+  // Force»; un material: «Algodón/Poliéster de 7 Ga.»): antes va lo que su página (o, para unas mangas, sus páginas
+  // hermanas) dice que son: «Guantes de Trabajo…», «Mangas Resistentes al Corte…», «Lentes de Seguridad…», «Goggles de
+  // Seguridad…», «Soporte para Careta…», «guante», «manga».
+  nounsBeforeName: {
+    ...Object.fromEntries(['3601SKHV', 4501, 4600, 4850, 6632, 6852, 6944, 6948, 6950, '9178NF', '9178NFO', '92718PU', '9273HV', '92743BP', '92743LT',
+      '92743PU', 92754, '92754BP', '92755PU', 92783, 9350, 9362, 9363, 9366, 9370, '9370KF', 9375, '9379BP', 9380, 9381, 93840, 93860, 93861,
+      93867, 96715, 9672, '9672DT5PU', '96731HV', 96782, 9687, 9761, '9818NF', 'N9676G', 'N9677', 'N96780', 'N9690TC'].map(code => [code, 'Guantes'])),
+    ...Object.fromEntries([9307, 9318, '9318D7MT', '9318D7T', '9318K7', '9370 SLEEVE', 9371, '9371TE', 9372, '93724T', 9374, '9374TL', 9378, '9378E',
+      '9378KCT', '9378KF', '9378KFT', '9378T', '9378TE', '9378TES', 9379, '9379KCT'].map(code => [code, 'Mangas'])),
+    ...Object.fromEntries(['SX101HLH', 'SX101HLVF', 'SX190LD2', 'SX200LH', 'SX200LNX', 'SX9506MHC', 'SX9637'].map(code => [code, 'Guante'])),
+    ...Object.fromEntries(['SX9378E', 'SX9378KCT', 'SXA9378T'].map(code => [code, 'Manga'])),
+    BK1: 'Lentes', OG1: 'Lentes', RP3: 'Lentes', RT1: 'Lentes', RP1: 'Goggles', 483000: 'Soporte para careta',
+  },
   descriptionFrom: 'description',
   oneSelector: true,
   // Los nombres de fila en español. «Clasificación» no entra: su valor es el nombre de una línea de producto, no una
@@ -90,6 +112,12 @@ export const settings = {
     9665: ['manos'], 6414: ['manos'], 6840: ['manos'], 9662: ['manos'], 9666: ['manos'], SX9379TL: ['manos'], 97951: ['manos'], '6528S': ['manos'],
     '385R5': ['ropa'], 2303: ['ropa'],
     494700: ['ojos-y-cara'],
+  },
+  // La ropa para soldar va también a soldadura, como lo dice su título («Ropa para Soldadura», «Equipo de soldadura»), y
+  // los guantes para soldador («Guantes para Soldador»).
+  productCategories: {
+    39030: ['ropa', 'soldadura'], 39100: ['ropa', 'soldadura'], 39120: ['ropa', 'soldadura'], 39136: ['ropa', 'soldadura'], 39418: ['ropa', 'soldadura'],
+    432016: ['manos', 'soldadura'],
   },
   acknowledged: [
     { check: 'tablas-que-no-cuadran', max: 128, reason: 'Revisado: cada par señalado es una fila «Features» cuyo valor es una etiqueta que también es el nombre de otra fila («TAA Compliant», «Z87+»…); la tabla no está corrida, y esas filas en inglés no se publican.' },

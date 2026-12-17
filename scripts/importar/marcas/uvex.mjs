@@ -17,6 +17,12 @@ export const settings = {
     'Gafas de seguridad': { categoryIds: ['ojos-y-cara'] },
   },
   nameFrom: 'title',
+  // Tres títulos son la marca y el modelo («Uvex Avatar OTG»): antes va lo que sus páginas dicen que son («gafas»).
+  // «Uvex Avatar OTG» y «UVEX AVATAR PLUS OTG» llevan las mismas características y el mismo texto, y la tabla de la
+  // primera nombra la familia «AVATAR PLUS»; pero no hay una foto que comparar (la de la segunda no se pudo bajar), ninguna
+  // de las dos publica números de parte, y sus documentos son otros: quedan las dos.
+  nounsBeforeName: Object.fromEntries(['uvex-avatar-otg', 'uvex-avatar-plus-otg', 'uvex-avatar-plus-otg-2']
+    .map(page => [`https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/${page}`, 'Gafas'])),
   englishPages: true,
   acknowledged: [
     { check: 'texto-en-ingles', max: 2, reason: 'Dos páginas de la marca están en inglés: englishPages deja fuera todo su texto, y quedan su nombre y sus normas.' },

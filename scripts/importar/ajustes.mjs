@@ -36,7 +36,8 @@ export const SETTINGS_KEYS = Object.freeze({
   productCategories: 'las categorías de un producto, por código o por dirección, aunque su página tenga categorías: ganan sobre la tabla',
   nameFrom: '«title»: el nombre es el título; «noun»: el sustantivo de su categoría seguido del código',
   names: 'el nombre de un producto, por código o por dirección: un texto que está en su página',
-  nouns: 'el sustantivo con que empieza el nombre de un producto, por código o por dirección, seguido de su código: un texto que está en su página',
+  nouns: 'el sustantivo con que empieza el nombre de un producto, por código o por dirección, seguido de su código: un texto que está en su página o en sus páginas hermanas (las de su última categoría del fabricante)',
+  nounsBeforeName: 'el sustantivo que va antes del nombre publicado de un producto que no dice qué es, por código o por dirección: un texto que está en su página o en sus páginas hermanas',
   descriptionFrom: '«summary» o «description»: de dónde salen las frases de la descripción (sin la clave, del resumen y si no hay, del primer párrafo de la descripción)',
   features: 'false: las líneas de features no se usan como características',
   bulletItems: 'true: en una lista de características con viñetas, una línea sin viñeta sigue el elemento de la anterior',
@@ -195,6 +196,12 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
       if (isRecord(settings.names) && Object.hasOwn(settings.names, product)) say(key, 'el producto también está en names; un producto lleva su nombre (names) o su sustantivo (nouns), no los dos.');
     });
   }
+  if ('nounsBeforeName' in settings) checkMap('nounsBeforeName', (key, product, noun) => {
+    if (!isText(noun)) say(key, 'debe ser el sustantivo, un texto.');
+    for (const other of ['names', 'nouns']) {
+      if (isRecord(settings[other]) && Object.hasOwn(settings[other], product)) say(key, `el producto también está en ${other}; un producto lleva un sustantivo antes de su nombre publicado (nounsBeforeName) o ${other}, no los dos.`);
+    }
+  });
   if ('descriptionFrom' in settings && !['summary', 'description'].includes(settings.descriptionFrom)) say('descriptionFrom', 'debe ser «summary» o «description».');
   if ('variantLabels' in settings) checkMap('variantLabels', (key, _, label) => { if (!isText(label)) say(key, 'debe ser la etiqueta que se muestra, un texto.'); });
   if ('variantsNotOffered' in settings) {

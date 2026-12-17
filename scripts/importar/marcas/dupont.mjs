@@ -11,6 +11,9 @@ export const settings = {
   modelLabels: ['Estilo'],
   defaultCategoryIds: ['ropa'],
   nameFrom: 'title',
+  // El título es la marca y la tela («DuPont Tyvek 800J»): antes va lo que su página dice que es (su resumen o la fila
+  // «Diseño»: «cubre zapatos», «cubrebotas», «Overol con capucha», «Delantal», «capucha»).
+  nounsBeforeName: { FC450S: 'Cubre zapatos', FC454S: 'Cubrebotas', TJ198T: 'Overol', TY198T: 'Overol', TY273B: 'Delantal', TY657S: 'Capucha' },
   descriptionFrom: 'summary',
   dropSpecs: ['Nombre'],
   variantSpecs: [{ name: 'Tallas', attribute: 'Talla' }],

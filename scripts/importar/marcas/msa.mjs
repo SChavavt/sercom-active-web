@@ -54,6 +54,43 @@ export const settings = {
     { url: `${PAGE}Protecci%C3%B3n-facial/Visores/Usos-Generales/p/000060007000001210?locale=es`,
       reason: 'En la lista de sus variantes, una etiqueta que termina en «0.04» va seguida de un número de parte que es su propia etiqueta, y el escaneo del sitio lee los dos juntos como un teléfono (R-RULE-24); su título tampoco dice qué producto es.' },
   ]),
+  // Los títulos que no dicen qué es el producto (un uso: «Altas temperaturas»; una línea o un modelo: «B-Tech», «SavOX»):
+  // antes va lo que su página (o una página hermana de su familia) dice que es: «visor», «orejera», «casco», «chaqueta»,
+  // «traje», «rescatador», «equipo», «autorrescatador», «capucha», «máscara», «respirador», «lente», «orejeras»,
+  // «goggles», «cartuchos». La página de accesorios para trabajo en alturas se llama «Accesorios»: su nombre es la
+  // primera frase de su descripción, que dice cuáles son.
+  nounsBeforeName: {
+    ...Object.fromEntries(['Altas-temperaturas/p/000060007000001260', 'Uso-intenso-/p/000060007000001270', 'R%C3%A1fagas-por-arco-el%C3%A9ctrico/p/000060007000001240',
+      'Malla-para-aplicaciones-generales-/p/000060007000001230', 'Uso-quimico-y-salpicaduras-/p/000060007000001220',
+      'Soldadura%2C-cortado-y-aplicaciones-de-soldadura-fuerte/p/000060007000001250', 'p/000060007000011210'].map(path => [`${PAGE}Protecci%C3%B3n-facial/Visores/${path}?locale=es`, 'Visor'])),
+    [`${PAGE}Protecci%C3%B3n-auditiva/Arn%C3%A9s-de-cabeza%2C-orejeras-pasivas/Modelo-XLS/p/000090010000001000?locale=es`]: 'Orejera',
+    [`${PAGE}Protecci%C3%B3n-auditiva/Arn%C3%A9s-de-cabeza%2C-orejeras-pasivas/Economuff-Posici%C3%B3n--M%C3%BAltiple/p/000090000200009001?locale=es`]: 'Orejera',
+    [`${PAGE}Protecci%C3%B3n-auditiva/Arn%C3%A9s-de-cabeza%2C-orejeras-electr%C3%B3nicas/p/000090007900001059?locale=es`]: 'Orejeras',
+    [`${PAGE}Los-cascos-de-bomberos/Los-cascos-de-bomberos/p/000360009500001000?locale=es`]: 'Casco',
+    [`${PAGE}Trajes-de-Protecci%C3%B3n-para-Bomberos//p/B-Tech?locale=es`]: 'Chaqueta',
+    [`${PAGE}Trajes-de-Protecci%C3%B3n-para-Bomberos//p/ErgotechAction2?locale=es`]: 'Traje',
+    [`${PAGE}Protecci%C3%B3n-Contra-Ca%C3%ADdas/Productos-para-espacios-confinados/p/000200040000001002?locale=es`]: 'Rescatador',
+    [`${PAGE}Respiradores-Purificadores-de-Aire/Equipos-respiratorios-filtrantes-asistidos-%28PAPR%29/OptimAir%C2%AE-3000/p/000100003000001630?locale=es`]: 'Equipo',
+    [`${PAGE}Equipos-de-suministro-de-aire/Autorrescatadores/SavOX/p/000270000100001002?locale=es`]: 'Autorrescatador',
+    [`${PAGE}Equipos-de-suministro-de-aire/Equipos-respiratorios-de-escape/S-Cap-Air/p/000010001600001306?locale=es`]: 'Capucha',
+    [`${PAGE}Respiradores-Purificadores-de-Aire/Equipos-respiratorios-de-escape/Smokehood/p/000100002100001560?locale=es`]: 'Capucha',
+    [`${PAGE}Respiradores-Purificadores-de-Aire/M%C3%A1scara-de-Cara-Completa/UltraElite/p/000050000500001084?locale=es`]: 'Máscara',
+    [`${PAGE}Equipos-de-suministro-de-aire/Equipos-respiratorios-de-escape/TransAire-5-y-TransAire-10/p/000010001600001305?locale=es`]: 'Respirador',
+    [`${PAGE}Protecci%C3%B3n-visual/Gafas-de-seguridad/Seguridad-Arctic-II-Pro/p/0000300005W1001494?locale=es`]: 'Lente',
+    [`${PAGE}Protecci%C3%B3n-visual/Gafas-de-seguridad/Seguridad-Motion-Fit/p/000030000700051151?locale=es`]: 'Lente',
+    [`${PAGE}Protecci%C3%B3n-visual/Gafas-integrales-de-seguridad/Protecci%C3%B3n-Visual-Sightgard%C2%AE-iV/p/000030000700001151?locale=es`]: 'Goggles',
+    [`${PAGE}Respiradores-Purificadores-de-Aire/Filtros-y-cartuchos/Advantage-Qu%C3%ADmicos-y-Combinados/p/000100001100001210?locale=es`]: 'Cartuchos',
+  },
+  names: {
+    [`${PAGE}Protecci%C3%B3n-Contra-Ca%C3%ADdas/Accesorios/Accesorios/p/000230000200002001?locale=es`]: 'Accesorios y complementos para equipo de protección personal para trabajo en alturas',
+  },
+  // Lo que es para soldar va también a soldadura, como lo dicen su título y su texto («para soldadura», «Soldador»,
+  // «Ideales para soldadura por gas»).
+  productCategories: {
+    [`${PAGE}Protecci%C3%B3n-Contra-Ca%C3%ADdas/Arneses-de-cuerpo-completo/Arn%C3%A9s-de-cuerpo-entero-para-soldadura-V-FORM%C2%AE/p/000200010400001021?locale=es`]: ['alturas', 'soldadura'],
+    [`${PAGE}Protecci%C3%B3n-Contra-Ca%C3%ADdas/L%C3%ADneas-de-vida-con-absorbedor-de-impacto/L%C3%ADneas-de-Vida-Soldador-V-SERIES/p/000230000200004004?locale=es`]: ['alturas', 'soldadura'],
+    [`${PAGE}Protecci%C3%B3n-facial/Visores/Soldadura%2C-cortado-y-aplicaciones-de-soldadura-fuerte/p/000060007000001250?locale=es`]: ['ojos-y-cara', 'soldadura'],
+  },
   categories: {
     // Las familias de equipo de protección personal.
     'Protección Contra Caídas': { categoryIds: ['alturas'] },

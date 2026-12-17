@@ -83,6 +83,9 @@ export const settings = {
     'SP1015-MA': ['ojos-y-cara', 'cabeza'],
     SC1013: ['cabeza', 'ropa'],
     SR1040: ['cabeza', 'ropa'],
+    // Los guantes argoneros, que su página recomienda para soldadura, también en soldadura.
+    SG1039: ['manos', 'soldadura'],
+    SG1040: ['manos', 'soldadura'],
   },
   hold: [
     { model: 'SR1077', reason: 'Sus variantes llevan los códigos de SR1076, otro producto de la tienda; no se publica con los códigos de otro producto mientras la tienda no los corrija.' },

@@ -21,10 +21,10 @@ import { IMPORTED_FOLDER } from '../../src/lib/catalog-merge.mjs';
 import { MAX_ID_LENGTH, validateCatalog } from '../../src/lib/catalog-policy.mjs';
 import { registryLeaks } from '../scan-dist.mjs';
 import { answered, fixAddress, listOf, pageAddress, rowName, textOf } from './entrada.mjs';
-import { categoriesOf, claimOf, idOf, modelOf, nameOf, otherBrandIn } from './identidad.mjs';
+import { byCodeOrPage, categoriesOf, claimOf, idOf, modelOf, nameOf, otherBrandIn } from './identidad.mjs';
 import { COMPOSITION_RULE, brokenTextsFor, characteristicsOf, compositionClaim, descriptionOf, dropText, englishPage, noteComposition, noteRepair, otherModelsOf, specificationsOf, standardsOf, textChecksum, textContext, valuesToDrop } from './contenido.mjs';
 import { checkPhotoPages, photoJobFor } from './fotos.mjs';
-import { pageLines, proveOrigin } from './origen.mjs';
+import { pageLines, proveOrigin, siblingTexts } from './origen.mjs';
 import { documentsOf, variantsOf } from './variantes.mjs';
 import { modelKey, readText } from './texto.mjs';
 
@@ -325,11 +325,14 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     accepted.push(record);
   }
 
-  // La prueba de origen: cada texto de cada ficha nueva está en su página bajada. Si no, no se escribe nada.
+  // La prueba de origen: cada texto de cada ficha nueva está en su página bajada. Si no, no se escribe nada. El sustantivo
+  // de la configuración puede estar en una página hermana.
+  const siblingsOf = siblingTexts(rows);
+  const withNoun = record => [settings.nouns, settings.nounsBeforeName].some(map => byCodeOrPage(map, record.model, record.source?.url) !== undefined);
   for (const record of accepted) {
     const raw = rawById.get(record.id);
     if (!raw) continue;
-    for (const { field, text } of proveOrigin(record, raw, settings)) {
+    for (const { field, text } of proveOrigin(record, raw, settings, withNoun(record) ? siblingsOf(raw) : [])) {
       stops.push(`La prueba de origen no encuentra en la página bajada ${field} de ${record.id} (${record.source.url}): «${text}». Es un defecto del importador o del lector de la marca; no se escribe nada.`);
     }
   }

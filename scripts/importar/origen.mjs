@@ -181,6 +181,31 @@ export function pageText(row) {
   return pagePieces(row).join('\n');
 }
 
+/**
+ * Las páginas hermanas de cada fila: las de lo bajado que llevan, entre sus categorías del fabricante, la última de esa
+ * fila (las otras páginas de su familia). Devuelve, para una fila, el texto de cada hermana (`pageText`) en minúsculas.
+ * @param {Record<string, unknown>[]} rows las filas bajadas, como se bajaron
+ * @returns {(row: Record<string, unknown>) => string[]}
+ */
+export function siblingTexts(rows) {
+  const byCategory = new Map();
+  const texts = new Map();
+  for (const row of rows) {
+    for (const category of new Set(listOf(row?.categories).filter(value => typeof value === 'string'))) {
+      if (!byCategory.has(category)) byCategory.set(category, []);
+      byCategory.get(category).push(row);
+    }
+  }
+  const textOfRow = row => {
+    if (!texts.has(row)) texts.set(row, pageText(row).toLocaleLowerCase('es'));
+    return texts.get(row);
+  };
+  return row => {
+    const last = listOf(row?.categories).filter(value => typeof value === 'string').at(-1);
+    return last === undefined ? [] : (byCategory.get(last) ?? []).filter(other => other !== row).map(textOfRow);
+  };
+}
+
 const WORD = /[\p{L}\p{N}]/u;
 /** El carácter de `text` que termina antes de `index` (un carácter fuera del plano básico cuenta entero). */
 const charBefore = (text, index) => [...text.slice(Math.max(0, index - 2), index)].at(-1) ?? '';
@@ -258,9 +283,11 @@ export function wholeIn(pieces, text) {
  * @param {Record<string, any>} record la ficha armada
  * @param {Record<string, unknown>} row la fila tal como se bajó
  * @param {Record<string, any>} settings la configuración de la marca
+ * @param {string[]} [siblings] el texto de las páginas hermanas (`siblingTexts`), en minúsculas: solo para el sustantivo
+ *   de la configuración
  * @returns {{ field: string, text: string }[]}
  */
-export function proveOrigin(record, row, settings) {
+export function proveOrigin(record, row, settings, siblings = []) {
   // Una línea que la configuración dice rota en esta página no prueba nada: ni sola ni unida a otra.
   const broken = brokenTextsFor(settings, record.model, record.source?.url);
   const isBroken = line => broken.size > 0 && broken.has(textChecksum(line));
@@ -277,16 +304,21 @@ export function proveOrigin(record, row, settings) {
 
   // El nombre: de la página; o lo de la página, o el sustantivo de una categoría de la configuración, seguido del código.
   const nouns = new Set(Object.values(settings.categories ?? {}).filter(entry => entry && typeof entry === 'object' && entry.noun).map(entry => entry.noun));
-  const name = String(record.name ?? '');
+  // El sustantivo de la configuración para este producto (`nouns`, `nounsBeforeName`) vale si está en su página o en una
+  // de sus páginas hermanas (`siblings`, en minúsculas), sin distinguir mayúsculas.
+  const lowerPage = page.toLocaleLowerCase('es');
+  const nounFound = noun => typeof noun === 'string' && [lowerPage, ...siblings].some(text => foundIn(text, noun.toLocaleLowerCase('es')));
+  const before = byCodeOrPage(settings.nounsBeforeName, record.model, record.source?.url);
+  const fullName = String(record.name ?? '');
+  const withBefore = typeof before === 'string' && fullName.startsWith(`${before} `) && nounFound(before);
+  const name = withBefore ? fullName.slice(before.length + 1) : fullName;
   const suffix = record.model !== undefined ? ` ${record.model}` : null;
   const base = suffix && name.endsWith(suffix) ? name.slice(0, -suffix.length) : null;
-  // El sustantivo de `nouns` para este producto vale si está en su página, sin distinguir mayúsculas.
   const ownNoun = byCodeOrPage(settings.nouns, record.model, record.source?.url);
-  const lowerPage = page.toLocaleLowerCase('es');
-  const ownNounFound = typeof ownNoun === 'string' && base === ownNoun && foundIn(lowerPage, ownNoun.toLocaleLowerCase('es'));
+  const ownNounFound = typeof ownNoun === 'string' && base === ownNoun && nounFound(ownNoun);
   // Un nombre (o su principio) es también un texto de la página sin su punto final: un nombre no termina en «.».
   const foundName = text => found(text) || found(`${text}.`);
-  check('el nombre', record.name, foundName(name) || (base !== null && (foundName(base) || nouns.has(base) || ownNounFound)));
+  check('el nombre', record.name, foundName(name) || (base !== null && (foundName(base) || (!withBefore && (nouns.has(base) || ownNounFound)))));
 
   check('la descripción', record.description, found(record.description));
   listOf(record.characteristics).forEach((text, i) => check(`la característica ${i + 1}`, text, found(text)));

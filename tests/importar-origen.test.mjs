@@ -254,6 +254,34 @@ test('el sustantivo de un producto en la configuración (nouns) vale solo si est
   assert.deepEqual(failures({ name: 'Manga SIN-100' }, { nouns: { [URL]: 'Manga' } }), ['el nombre: Manga SIN-100']);
   // El sustantivo de otro producto no se excusa en este.
   assert.deepEqual(failures({ name: 'Manga SIN-100' }, { nouns: { 'SIN-200': 'Manga' } }), ['el nombre: Manga SIN-100']);
+  // En el texto de una página hermana, sí; una palabra que solo contiene el sustantivo («Mangas»), no.
+  const proof = (extra, extraSettings, siblings) => proveOrigin({ ...base, ...extra }, raw, { ...proofSettings, ...extraSettings }, siblings).map(failure => failure.text);
+  assert.deepEqual(proof({ name: 'Manga SIN-100' }, { nouns: { 'SIN-100': 'Manga' } }, ['manga sintética de la familia']), []);
+  assert.deepEqual(proof({ name: 'Manga SIN-100' }, { nouns: { 'SIN-100': 'Manga' } }, ['mangas sintéticas de la familia']), ['Manga SIN-100']);
+});
+
+test('el sustantivo antes del nombre publicado (nounsBeforeName): el nombre es el sustantivo, el título y el código; el sustantivo está en su página o en una hermana', () => {
+  const settingsWith = nounsBeforeName => ({ categories: { 'Guantes sintéticos': { categoryIds: ['manos'] }, 'Mangas sintéticas': { categoryIds: ['manos'] } }, nounsBeforeName });
+  const page = n => `${SITE}/producto-sintetico/?p=${n}`;
+  const lineOnly = row({ title: 'Línea Sintética Pro', summary: 'Peto de ensayo de la línea. Otra frase sintética.' });
+  // En su página («Peto», sin distinguir mayúsculas): el sustantivo, el título y el código.
+  const own = run([lineOnly], undefined, settingsWith({ 'SIN-100': 'Peto' }));
+  assert.deepEqual(own.stops, []);
+  assert.equal(own.records[0].name, 'Peto Línea Sintética Pro SIN-100');
+  // Por su página también.
+  assert.equal(run([lineOnly], undefined, settingsWith({ [URL]: 'Peto' })).records[0].name, 'Peto Línea Sintética Pro SIN-100');
+  // Solo en una página hermana (la que lleva su última categoría del fabricante), pasa; en una de otra familia, no.
+  const sibling = categories => row({ url: page(2), codes: [{ label: 'Código', value: 'SIN-200' }], title: 'Otro producto sintético', categories, summary: 'Faja sintética de la familia. Otra frase sintética.' });
+  const alone = row({ title: 'Línea Sintética Pro', summary: 'Frase sintética de ensayo. Otra frase sintética.' });
+  const withSibling = run([alone, sibling(['Guantes sintéticos'])], undefined, settingsWith({ 'SIN-100': 'Faja' }));
+  assert.deepEqual(withSibling.stops, []);
+  assert.equal(withSibling.records.find(record => record.model === 'SIN-100').name, 'Faja Línea Sintética Pro SIN-100');
+  const otherFamily = run([alone, sibling(['Mangas sintéticas'])], undefined, settingsWith({ 'SIN-100': 'Faja' }));
+  assert.match(otherFamily.stops.join('\n'), /el nombre de golden-eagle-sin-100 .*«Faja Línea Sintética Pro SIN-100»/);
+  // Un sustantivo que no está en ninguna parte detiene la importación.
+  assert.match(run([lineOnly], undefined, settingsWith({ 'SIN-100': 'Overol' })).stops.join('\n'), /«Overol Línea Sintética Pro SIN-100»/);
+  // Un lector que escribe el sustantivo sin la configuración se detiene: nada lo excusa.
+  assert.match(run([lineOnly], item => ({ ...item, name: `Peto ${item.title}` }), settingsWith(undefined)).stops.join('\n'), /«Peto Línea Sintética Pro SIN-100»/);
 });
 
 test('un texto que cruza dos párrafos termina al final de uno o donde la página termina una frase, nunca en el punto de una cifra', () => {

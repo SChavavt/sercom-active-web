@@ -45,6 +45,13 @@ export const settings = {
     'Protección para manos': { categoryIds: ['manos'], alone: true },
     Accesorios: null,
   },
+  // Unos productos van en otras categorías que las de su tabla: las botas, a calzado («Botas resistentes a temperaturas
+  // abatidas»), y lo que su página dice para soldar, también a soldadura («para soldador», «ideal para trabajos en
+  // soldadura»).
+  productCategories: {
+    'JYR-600ANHV': ['calzado'], 'SS-10A-K': ['alturas', 'soldadura'], 'WW-1100S6': ['ojos-y-cara', 'soldadura'],
+    'JYR-CAM100': ['ropa', 'soldadura'], 'JYR-PAN100': ['ropa', 'soldadura'],
+  },
   acknowledged: [
     { check: 'codigo-distinto-del-titulo', max: 20, reason: 'Revisado: el código es el título de la página y el SKU de la tienda no se usa; el informe lista cada uno.' },
     { check: 'sin-codigo', max: 3, reason: 'Tres páginas no publican SKU: su código es el título, como en todas las de la marca.' },

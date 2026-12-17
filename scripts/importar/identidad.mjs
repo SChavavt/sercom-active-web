@@ -90,8 +90,10 @@ const containsCode = (text, code) => {
 /**
  * El nombre del producto: el de la configuración para ese código o esa página (`names`, un texto de su página); el
  * sustantivo del producto en la configuración (`nouns`) o el de su categoría (`nameFrom: 'noun'`), seguido del
- * código; el que da el lector de la marca (`name` en la fila que devuelve, una línea de su página); o el título. El de
- * la configuración, el del lector y el título van seguidos del código cuando hay uno y no lo llevan. Sin ™ ® ©; nada
+ * código; el que da el lector de la marca (`name` en la fila que devuelve, una línea de su página); o el título. Antes
+ * del que da el lector o del título, el sustantivo de `nounsBeforeName` cuando la configuración lo da para el producto
+ * (su nombre publicado no dice qué es). El de la configuración, el del lector y el título van seguidos del código cuando
+ * hay uno y no lo llevan. Sin ™ ® ©; nada
  * más se toca y nunca se corta.
  * @returns {{ name?: string, base?: string, problem?: string, fromNoun?: boolean }}
  */
@@ -119,6 +121,9 @@ export function nameOf(row, settings, model, noun, url, leaks) {
     base = title.text;
   }
   if (!base) return { problem: 'el fabricante no publica un nombre' };
+  // Un nombre publicado que no dice qué es el producto: el sustantivo de la configuración va antes (`nounsBeforeName`).
+  const before = explicit === undefined && !fromNoun ? byCodeOrPage(settings.nounsBeforeName, model, url) : undefined;
+  if (before !== undefined) base = `${readText(before).text} ${base}`;
   const name = model !== undefined && (fromNoun || !containsCode(base, model)) ? `${base} ${model}` : base;
   if (hasPageCode(name)) return { problem: 'el nombre lleva código de la página' };
   const problems = textProblems(name, 'text', leaks);

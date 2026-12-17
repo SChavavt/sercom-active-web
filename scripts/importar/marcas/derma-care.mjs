@@ -48,6 +48,13 @@ export const settings = {
     // Un solo producto: una lámpara ámbar que se monta en un tambo vial.
     'Lámparas': { categoryIds: ['vial-y-senalizacion'] },
   },
+  // Unos productos van en otras categorías que las de su tabla: la polaina es ropa («Polaina de Carnaza»), y lo que su
+  // página dice para soldar va también a soldadura («para soldadura», «ideales para soldadores», «guante de soldador»,
+  // «trabajos de soldadura», «procesos de corte y soldadura»).
+  productCategories: {
+    '93-106': ['ropa'], '93-850': ['manos', 'soldadura'], '99-814': ['manos', 'soldadura'], '99-820': ['manos', 'soldadura'], '93-791': ['manos', 'soldadura'],
+    '93-101': ['ropa', 'soldadura'], 'ME-6000': ['ropa', 'soldadura'], 'ME-9710': ['ropa', 'soldadura'],
+  },
   acknowledged: [
     { check: 'resumen-cortado', max: 249, reason: 'La tienda corta el resumen con «…»; la descripción sale del primer párrafo de la descripción y el resumen no se usa.' },
     { check: 'misma-foto', max: 12, reason: 'Revisado: cada par es un lente y su versión antiempañante, que la tienda muestra con la misma foto; el par de guantes de látex ya está escrito a mano y no se importa.' },
