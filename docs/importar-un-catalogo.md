@@ -306,7 +306,10 @@ el principio de la descripción, el título y la etiqueta del código, una carac
 
 El límite: la prueba no ve lo que la página no dice. Una frase que la página partió después de una palabra cualquiera
 antes de una mayúscula o una cifra («El guante no resiste» / «300 grados») son dos piezas, como dos elementos de una lista, y la prueba no lo puede
-saber: «300 grados» solo pasa.
+saber: «300 grados» solo pasa. Con las descargas de noviembre de 2026 pasa en JYRSA: la página de JYR-5000 parte la
+designación de una norma antes de su número, y la de ECO-1094MEDN90, JYR-1016MBN90 y JYR-4007 parte una frase en
+mayúsculas antes de una cifra. El importador no las une; en JYR-5000 la línea de la norma se deja fuera de todos modos
+(R-RULE-04), y su descripción no se publica.
 
 Dos textos se prueban como par: una especificación (su nombre
 y su valor son el nombre y el valor enteros de una misma fila de la tabla, no el nombre de una y el valor de otra, ni un
@@ -423,9 +426,12 @@ se reescribe. Con las descargas de noviembre de 2026, Golden Eagle pierde así u
 9200, SAP-D, SAP-D-ULT, SAP-DG, SAP-DG-ULT, SAR-D, SAR-DG, SAW-AD, SAW-DG, SAW-DGLD, SAW-ZD, SAW-ZDG, SAW-ZDGD,
 SAW-ZDGLD, SAW-ZDLD, SAW-ZNDD, SAX-D y SAX-DG, y MR Seguridad pierde una línea de SR1013, SR1014, SR1014-R, SR1038,
 SR1042, SR1043, SR1060 y SR1075 y retiene SR1073 y SR1074, cuyo nombre lleva «100 %». MCR Safety pierde una frase de
-la descripción de 39142, 39418, 39423, SXA9378T y SXA9378TE y una característica de 8600C, y retiene 9662, SX39136CL,
-SX9627, SX9633 y SX9633X, cuyo nombre lleva «100 %». MSA, que no publica códigos, pierde un texto con «100 %» en siete
-productos; su informe los nombra por su título y su página.
+la descripción de 39142, 39418, 39423, SX9629, SXA9378T y SXA9378TE y una característica de 8600C, y retiene 9662,
+SX39136CL, SX9627, SX9633 y SX9633X, cuyo nombre lleva «100 %». Derma Care pierde una frase de la descripción de
+15-550-B y ME-9720. JYRSA pierde una característica de DB-32, DB-32DISP500PR, DB-32ORNG, DB-33YELW, DD-1058BIO,
+DD-1158V, DD-1219NVCR, DD-2021V, ECO-1155BIO, EKHO-27AM, EKHO-27AZBDET, EKHO-32CJ, EKHO-32PINK, EKHO-32RDETCJ,
+EKHO-33CJ, JYR-CAM100 y JYR-PAN100. DuPont y Uvex no pierden ninguno. MSA, que no publica códigos, pierde un texto con
+«100 %» en siete productos; su informe los nombra por su título y su página.
 
 **Qué hacer con una retenida.** O se corrige el módulo de la marca (una categoría que falta en la tabla, un código por
 dirección, una etiqueta del diccionario) y se vuelve a correr la orden, o se acepta que ese producto no entra. Nunca se
