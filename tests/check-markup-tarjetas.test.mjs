@@ -378,3 +378,19 @@ test('R-TARJETA-02: la plantilla dice cuántos productos tiene el catálogo (dat
     'catalogo/pagina/2/index.html: la plantilla de los resultados no dice cuántos productos tiene el catálogo (data-catalog-total, un número entero): la búsqueda no leería el índice',
   ]);
 });
+
+test('R-TARJETA-02: un texto distinto en la plantilla, con las mismas partes, falla en cada tarjeta', async () => {
+  const files = builtTree();
+  for (const path of ['catalogo/index.html', 'catalogo/pagina/2/index.html']) {
+    files[path] = files[path].replace(/(<template[\s\S]*?)<span>Ver ficha<span class="vh">/, '$1<span>Ver la ficha<span class="vh">');
+  }
+  const problems = await checkBuilt(files);
+  assert.equal(problems.length, 49, problems.slice(0, 2).join('\n'));
+  assert.match(problems[0], /el texto 1 es «Ver ficha» en la compilada y «Ver la ficha» en la armada/);
+});
+
+test('R-TARJETA-02: un producto cuya categoría no tiene pictograma en la plantilla lleva el de un producto sin categoría, como la compilada', async () => {
+  const list = catalog();
+  list[6] = product(7, { categoryIds: ['categoria-sin-dibujo'], categoryNames: ['Categoría sin dibujo'] });
+  assert.deepEqual(await checkBuilt(builtTree({ list })), []);
+});
