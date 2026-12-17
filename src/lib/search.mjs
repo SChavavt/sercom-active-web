@@ -1,15 +1,19 @@
 // @ts-check
 // Búsqueda básica sobre la forma pública de producto.
-// Apto para el navegador y para node:test: solo importa `text.mjs`; no lee datos ni usa APIs de Node o de Astro.
+// Apto para el navegador y para node:test: solo importa `pagination.mjs` (la coma de los miles) y `text.mjs`; no lee datos
+// ni usa APIs de Node o de Astro.
 //
 // Uso previsto:
-//   - al compilar: `data-search={searchText(product)}` en cada tarjeta;
-//   - en el navegador: `matchesSearchText(card.dataset.search, input.value)` para mostrar u ocultar la tarjeta.
+//   - en el navegador, al llegar el índice del catálogo (catalog-index.mjs): `searchText(entrada)` una vez por producto;
+//   - en cada búsqueda: `searchMatcher(consulta)` una vez y el resultado sobre el texto de cada producto, y
+//     `orderResults` para el orden de los que coinciden (primero los nombrados exactamente, después aquellos donde cada
+//     palabra empieza una palabra, después los demás).
 //
 // Cada palabra de la consulta se busca tal como se escribió y, además, en sus formas singulares (`singularForms`) y en
 // los sinónimos revisados (`SEARCH_SYNONYMS`): «guantes» encuentra «Guante …» y «gafas» encuentra «Lente …». Cuánto
 // debe coincidir cada una de esas otras formas depende de su largo (`matchesForm`).
 /** @import { SearchableProduct } from '../types/site.ts' */
+import { formatCount } from './pagination.mjs';
 import { cleanQuery, normalizeCode, normalizeText } from './text.mjs';
 
 /** Nombre del parámetro de la URL que lleva la consulta: `/catalogo/?q=...`. */
@@ -184,6 +188,28 @@ export function searchMatcher(query) {
 }
 
 /**
+ * Prepara una consulta UNA vez y devuelve la función que dice si, en un texto de búsqueda (resultado de `searchText`),
+ * CADA palabra de la consulta empieza una palabra del texto (al principio del texto o después de algo que no es letra
+ * ni cifra): tal como se escribió, en su forma de código sin separadores o en una de sus formas singulares o sus
+ * sinónimos (`tokenAlternatives`; una de 4 letras o menos, con la exactitud de siempre, `matchesForm`). «cono» empieza
+ * una palabra en «Cono de seguridad» y no en «Orejera Economuff», donde solo está dentro de una palabra. Con una
+ * consulta vacía, da `true`. Solo ordena resultados (`orderResults`): qué productos coinciden lo dice `searchMatcher`.
+ * @param {unknown} query
+ * @returns {(text: string | null | undefined) => boolean}
+ */
+export function wordStartMatcher(query) {
+  const words = [...new Set(queryTokens(query))].map(token => {
+    const compact = normalizeCode(token);
+    return { token, compact, forms: tokenAlternatives(compact).slice(1) };
+  });
+  return text => {
+    const haystack = String(text ?? '');
+    return words.every(({ token, compact, forms }) => startsWord(haystack, token) || (compact !== '' && startsWord(haystack, compact))
+      || forms.some(form => (Array.from(form).length >= 5 ? startsWord(haystack, form) : matchesForm(haystack, form))));
+  };
+}
+
+/**
  * ¿El texto de búsqueda de un producto (resultado de `searchText`) contiene todas las palabras de la consulta (cada una
  * tal como se escribió o en una de sus formas, ver `searchMatcher`)? Una consulta vacía coincide con todo.
  * @param {string | null | undefined} text
@@ -220,6 +246,38 @@ export function filterProducts(products, query) {
 }
 
 /**
+ * Orden de los resultados de una búsqueda, en tres grupos, cada uno en el orden en que llegan (el del catálogo):
+ *   1. los productos que la consulta nombra exactamente: la consulta entera, como se muestra (`displayQuery`), es su
+ *      código o el de una de sus variantes comparados con `normalizeCode` («11-730», «11730» o «11 730» nombran el
+ *      11-730), o su nombre comparado con `normalizeText` (sin acentos ni mayúsculas);
+ *   2. los productos en cuyo texto de búsqueda cada palabra de la consulta empieza una palabra (`wordStartMatcher`):
+ *      «cono» pone los conos antes que «Orejera Economuff»;
+ *   3. los demás: alguna palabra de la consulta solo está dentro de una palabra.
+ * El texto de búsqueda de cada producto lo da `textOf` (por omisión, `searchText`; el navegador pasa el que calculó una
+ * vez al llegar el índice). Una consulta que no es una búsqueda (`isActiveQuery`) deja el orden como está. Devuelve una
+ * lista nueva. Lo usan el navegador (CatalogSearch.astro) y las pruebas, con este mismo módulo.
+ * @template {SearchableProduct} T
+ * @param {readonly T[]} products
+ * @param {unknown} query
+ * @param {(product: T) => string} [textOf]
+ * @returns {T[]}
+ */
+export function orderResults(products, query, textOf = searchText) {
+  const list = [...products];
+  if (!isActiveQuery(query)) return list;
+  const shown = displayQuery(query);
+  const code = normalizeCode(shown);
+  const name = normalizeText(shown);
+  const startsEveryWord = wordStartMatcher(query);
+  const exact = (/** @type {T} */ product) => normalizeText(product.name) === name
+    || (code !== '' && (normalizeCode(product.code) === code || product.variants.some(variant => normalizeCode(variant.code) === code)));
+  /** @type {T[][]} */
+  const groups = [[], [], []];
+  for (const product of list) groups[exact(product) ? 0 : startsEveryWord(textOf(product)) ? 1 : 2].push(product);
+  return groups.flat();
+}
+
+/**
  * Consulta tal como se muestra en la página (`cleanQuery`): sin espacios al inicio o al final y con un solo
  * espacio entre palabras. Conserva mayúsculas y acentos (es lo que escribió la persona).
  * Quita sin dejar espacio los caracteres sin ancho: los de dirección (U+202E invertiría las palabras del sitio que
@@ -250,7 +308,8 @@ export function isActiveQuery(query) {
  * exactamente `resultSummary`. En el navegador el término se escribe aparte, dentro de un <bdi>, para que su
  * dirección (árabe, hebreo) no reordene las palabras del sitio: siempre con nodos de texto, nunca como HTML.
  * Con `options.filtered` (hay filtros marcados) la línea lo dice: «4 productos con filtros» sin búsqueda y
- * «2 resultados para “guante” con filtros» con ella.
+ * «2 resultados para “guante” con filtros» con ella. Desde 1,000 el número lleva la coma de los miles (`formatCount`):
+ * «1,996 productos».
  * @param {number} count Productos visibles.
  * @param {unknown} [query]
  * @param {{ filtered?: boolean }} [options]
@@ -259,13 +318,14 @@ export function isActiveQuery(query) {
 export function resultSummaryParts(count, query = '', options = {}) {
   const total = Math.max(0, Math.trunc(Number(count)) || 0);
   const filters = options?.filtered === true ? ' con filtros' : '';
-  if (!isActiveQuery(query)) return { lead: `${total} ${total === 1 ? 'producto' : 'productos'}${filters}`, term: '', end: '' };
-  return { lead: `${total} ${total === 1 ? 'resultado' : 'resultados'} para “`, term: displayQuery(query), end: `”${filters}` };
+  const number = formatCount(total);
+  if (!isActiveQuery(query)) return { lead: `${number} ${total === 1 ? 'producto' : 'productos'}${filters}`, term: '', end: '' };
+  return { lead: `${number} ${total === 1 ? 'resultado' : 'resultados'} para “`, term: displayQuery(query), end: `”${filters}` };
 }
 
 /**
  * Línea de resultados del catálogo, en español y con el plural correcto:
- *   sin búsqueda → «10 productos» (singular «1 producto»);
+ *   sin búsqueda → «10 productos» (singular «1 producto»; «1,996 productos» desde 1,000);
  *   con búsqueda → «3 resultados para “guante”» (singular «1 resultado para “guante”»);
  *   con `options.filtered` → «4 productos con filtros», «2 resultados para “guante” con filtros».
  * Devuelve texto plano: en el navegador se escribe con nodos de texto (`resultSummaryParts`), nunca como HTML.

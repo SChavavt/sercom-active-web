@@ -5,23 +5,40 @@
 //   1. producción, sin la bandera y con un archivo .env que intenta activarla;
 //   2. producción, con un valor no reconocido en la bandera;
 //   3. vista previa, con el mismo lanzador que usa `npm run build:preview`;
-//   4. el sitio real, en producción, con un catálogo sintético en lugar de src/data/catalog.json (una configuración
-//      temporal que importa la del proyecto y solo cambia ese archivo): fichas con normas, con foto y retiradas que se
-//      conocen de antemano, y marcas y categorías sin productos;
-//   5. el sitio real, en producción, con los datos del repositorio: las pruebas que lo leen valen para las fichas que
+//   4. el sitio real, en producción, con datos sintéticos: una copia temporal del proyecto (src/, public/, scripts/,
+//      research/ y la configuración, con node_modules enlazado) cuyo src/data/catalog.json es un catálogo sintético
+//      (fichas con normas, con foto y retiradas que se conocen de antemano, y marcas y categorías sin productos), cuya
+//      carpeta src/data/importado/ lleva solo dos archivos importados sintéticos, escritos por la prueba con las
+//      constantes del contrato, y cuya carpeta de fotos lleva solo la foto que usa ese catálogo. Es la forma de
+//      compilar la ficha real (src/pages/productos/[id].astro) y la tarjeta (ProductCard) con datos que se conocen de
+//      antemano, también con lo que solo trae una ficha importada (sin código, sin descripción, una variante cuya
+//      etiqueta es su código, especificaciones, una etiqueta larga), sin depender de los datos del repositorio. El
+//      segundo archivo lleva 49 fichas de otra marca en otra categoría: dos listados de dos páginas, para ver el
+//      paginador, la frase del bloque de título y la barra lateral como los imprime el sitio. Se compila como
+//      `npm run build`: los pasos de package.json, el validador primero;
+//   5. la misma copia, en vista previa, como `npm run build:preview`;
+//   6. el sitio real, en producción, con los datos del repositorio: las pruebas que lo leen valen para las fichas que
 //      haya, sin nombrar ninguna.
+// La copia se hace al empezar la prueba: un cambio en src/ (o uno hecho a propósito para ver fallar una prueba) llega a
+// las compilaciones 4 y 5.
 // La vista previa sirve de control: los mismos archivos sí contienen los ejemplos cuando la bandera está activa.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { allElements, checkMarkup, hasClass, parseHtml, textOf } from '../scripts/check-markup.mjs';
+import { CATALOG_FILE, IMPORTED_DIRECTORY, manifestFile } from '../scripts/catalog-files.mjs';
 import { scanDist } from '../scripts/scan-dist.mjs';
+import { PHOTO_FOLDER } from '../scripts/product-photos.mjs';
+import { IMPORTED_FILE_KEYS, IMPORTED_SCHEMA_VERSION, mergeCatalog } from '../src/lib/catalog-merge.mjs';
 import { validateCatalog } from '../src/lib/catalog-policy.mjs';
-import { matchesSearchText, SEARCH_PARAM } from '../src/lib/search.mjs';
-import { listFiles, loadProjectData, publicCatalog, ROOT } from './helpers.mjs';
+import { parseCatalogIndex } from '../src/lib/catalog-index.mjs';
+import { PAGE_SIZE, pageCount } from '../src/lib/pagination.mjs';
+import { matchesSearchText, SEARCH_PARAM, searchText } from '../src/lib/search.mjs';
+import { importedManifest, listFiles, loadProjectData, publicCatalog, ROOT } from './helpers.mjs';
 
 const PROBE = join(ROOT, 'tests', 'build-probe');
 // --root es relativo a la carpeta del proyecto y --config es relativo a --root.
@@ -34,6 +51,9 @@ const data = await loadProjectData();
 // catálogo del repositorio, sea cual sea.
 const real = publicCatalog(data.catalog);
 const listedIn = (html, attribute) => [...html.matchAll(new RegExp(`${attribute}="([^"]+)"`, 'g'))].map(match => match[1]);
+// Las fichas salen en el orden del catálogo (el que revisa tests/site-data.test.mjs), no en el de los datos: aquí se
+// compara qué fichas hay.
+const sorted = list => [...list].sort();
 // Los dieciséis ejemplos de los listados; el ejemplo retirado solo tiene su página informativa.
 const listedExamples = data.examples.filter(example => example.retired !== true);
 const retiredExamples = data.examples.filter(example => example.retired === true);
@@ -42,15 +62,19 @@ const fixtureTokens = [...new Set(data.examples.flatMap(example => [
   example.id, example.name, example.code, example.summary, ...example.characteristics, ...example.variants.map(variant => variant.code),
 ]))];
 
-// Catálogo sintético de la compilación 4: las categorías del repositorio con «manos» aprobada, una ficha aprobada con
-// tres normas (en un orden que no es el alfabético), otra aprobada sin normas, un retirado que fue público, con una
-// norma y una foto en sus datos (su página no imprime ninguna de las dos), y una aprobada con foto (para el crédito).
-// Fichas, códigos, normas y direcciones inventados.
+// Catálogo sintético de la compilación 4: las categorías del repositorio con «manos» y la categoría del listado de dos
+// páginas (`PAGED_CATEGORY`) aprobadas, una ficha aprobada con tres normas (en un orden que no es el alfabético), otra
+// aprobada sin normas, un retirado que fue público, con una norma y una foto en sus datos (su página no imprime ninguna
+// de las dos), y una aprobada con foto (para el crédito). Fichas, códigos, normas y direcciones inventados.
 const NORM_SOURCE = 'https://fabricante.example/ficha-sintetica-normas';
 const NORMS = ['Norma sintética SONDA-C3', 'Norma sintética SONDA-A1', 'Norma sintética SONDA-B2'];
 const RETIRED_NORM = 'Norma sintética SONDA-R9';
-// Una ficha aprobada con foto: uno de los archivos de src/assets/productos/ y una página de origen inventada.
-const PHOTO = { file: 'msa-v-gard-cachucha.jpg', alt: 'Foto sintética de la prueba de compilación.', sourceUrl: 'https://fabricante.example/ficha-sintetica-foto', usageConfirmed: true };
+// Una ficha aprobada con foto: uno de los archivos de src/assets/productos/ y una página de origen inventada, en el
+// sitio de la primera marca (la de las fichas sintéticas): el validador de la copia exige que la página de la foto sea
+// del sitio de su fabricante en el registro.
+const BRAND_SITE = data.brands[0].manufacturerLinks?.find(link => link.label === 'Sitio del fabricante')?.url;
+assert.ok(BRAND_SITE, `la primera marca de brands.json (${data.brands[0].id}) debe tener su «Sitio del fabricante»: las fichas sintéticas con foto lo usan`);
+const PHOTO = { file: 'msa-v-gard-cachucha.jpg', alt: 'Foto sintética de la prueba de compilación.', sourceUrl: `${new URL(BRAND_SITE).origin}/ficha-sintetica-foto`, usageConfirmed: true };
 const synthetic = (id, change) => ({
   id, brandId: data.brands[0].id, model: `SONDA-${id.length}`, name: `Guante sintético ${id}`, categoryIds: ['manos'], status: 'approved',
   description: 'Guante sintético que solo existe en la prueba de la ficha.', saleUnit: 'par',
@@ -61,9 +85,11 @@ const synthetic = (id, change) => ({
   approval: { by: 'Prueba de compilación', on: '2026-11-23', supplyConfirmed: true },
   ...change,
 });
+// La categoría del listado de dos páginas: la primera del repositorio que no es «manos».
+const PAGED_CATEGORY = data.catalog.categories.find(category => category.id !== 'manos').id;
 const normsCatalog = {
   ...data.catalog,
-  categories: data.catalog.categories.map(category => (category.id === 'manos' ? { ...category, status: 'approved' } : category)),
+  categories: data.catalog.categories.map(category => (['manos', PAGED_CATEGORY].includes(category.id) ? { ...category, status: 'approved' } : category)),
   products: [
     synthetic('guante-con-normas', { standards: NORMS.map(text => ({ text, sourceUrl: NORM_SOURCE })) }),
     synthetic('guante-sin-normas', { model: 'SONDA-SIN' }),
@@ -72,17 +98,82 @@ const normsCatalog = {
   ],
 };
 
+// El archivo importado sintético de la compilación 4, de la primera marca: cinco fichas aprobadas con lo que solo trae
+// una ficha importada. Una sin modelo y otra sin descripción solo son válidas como importadas; el validador de las
+// escritas a mano no se toca. Fichas, códigos, etiquetas y filas inventados.
+const BRAND = data.brands[0];
+const imported = (id, name, change) => ({
+  id, brandId: BRAND.id, name, categoryIds: ['manos'], status: 'approved',
+  description: 'Guante sintético importado que solo existe en la prueba de la ficha.',
+  source: { url: 'https://fabricante.example/importado-sintetico', checkedOn: '2026-11-23' },
+  approval: { by: 'Prueba de compilación', on: '2026-11-23', supplyConfirmed: true },
+  ...change,
+});
+// Una etiqueta de 33 caracteres (la más larga que cabe en una celda de variante) y una de 34.
+const LABEL_33 = 'Talla grande con puño largo sonda';
+const LABEL_34 = 'Talla grande con puño largo, sonda';
+const SPECIFICATIONS = [
+  { name: 'Material', value: 'Nitrilo inventado para la sonda' },
+  { name: 'Largo', value: '30 cm' },
+  { name: 'Color', value: 'Azul de la sonda' },
+];
+// Sin `model`: la ficha no tiene código propio.
+const NO_CODE = imported('importado-sin-codigo', 'Guante sintético importado sin código');
+const VARIANTS = imported('importado-variantes', 'Guante sintético importado con variantes', {
+  model: 'SONDA-VAR',
+  variants: [
+    // El importador escribe el código como etiqueta cuando la del fabricante no sirve.
+    { id: 'prb-0001', label: 'PRB-0001', manufacturerCode: 'PRB-0001' },
+    { id: 'talla-chica', label: 'Talla chica', manufacturerCode: 'PRB-0002' },
+    { id: 'talla-grande', label: LABEL_33 },
+  ],
+});
+const NO_DESCRIPTION = imported('importado-sin-descripcion', 'Guante sintético importado sin descripción', { model: 'SONDA-SDE' });
+delete NO_DESCRIPTION.description;
+const WITH_SPECIFICATIONS = imported('importado-especificaciones', 'Guante sintético importado con especificaciones', {
+  model: 'SONDA-ESP',
+  characteristics: ['Dato sintético importado uno', 'Dato sintético importado dos'],
+  specifications: SPECIFICATIONS,
+  standards: [{ text: 'Norma sintética PRUEBA-E4', sourceUrl: NORM_SOURCE }],
+});
+const LONG_LABEL = imported('importado-etiqueta-larga', 'Guante sintético importado con etiqueta larga', {
+  model: 'SONDA-LAR',
+  variants: [{ id: 'talla-larga', label: LABEL_34 }, { id: 'talla-9', label: 'Talla 9' }],
+});
+const IMPORTED_RECORDS = [NO_CODE, VARIANTS, NO_DESCRIPTION, WITH_SPECIFICATIONS, LONG_LABEL];
+// El archivo, con las constantes del contrato: sus claves en su orden, la versión y la ruta de la carpeta.
+const IMPORTED_DATA = Object.fromEntries(IMPORTED_FILE_KEYS.map(key => [key, { schemaVersion: IMPORTED_SCHEMA_VERSION, brandId: BRAND.id, products: IMPORTED_RECORDS }[key]]));
+const IMPORTED_FILE = `${IMPORTED_DIRECTORY}/${BRAND.id}.json`;
+// El segundo archivo importado sintético de la compilación 4, de la segunda marca: 49 fichas aprobadas en
+// `PAGED_CATEGORY`, una más de las que caben en una página de un listado. Con él la copia compila dos listados de dos
+// páginas, el de esa categoría y el de esa marca, y las pruebas ven el paginador, el bloque de título y la barra
+// lateral como los imprime el sitio. Ninguna otra ficha sintética tiene esa categoría ni esa marca.
+const PAGED_BRAND = data.brands[1];
+const PAGED_RECORDS = Array.from({ length: 49 }, (_, index) => {
+  const number = String(index + 1).padStart(2, '0');
+  return {
+    ...imported(`importado-pagina-${number}`, `Producto sintético importado ${number} del listado de dos páginas`, { model: `SONDA-P${number}` }),
+    brandId: PAGED_BRAND.id, categoryIds: [PAGED_CATEGORY], description: 'Producto sintético que solo existe para llenar un listado de dos páginas.',
+  };
+});
+const PAGED_DATA = Object.fromEntries(IMPORTED_FILE_KEYS.map(key => [key, { schemaVersion: IMPORTED_SCHEMA_VERSION, brandId: PAGED_BRAND.id, products: PAGED_RECORDS }[key]]));
+const PAGED_FILE = `${IMPORTED_DIRECTORY}/${PAGED_BRAND.id}.json`;
+/** Los dos archivos importados de la copia, como los lee la compilación. */
+const IMPORTED_FILES = [{ file: IMPORTED_FILE, data: IMPORTED_DATA }, { file: PAGED_FILE, data: PAGED_DATA }];
+// catalog.json de la copia: solo las claves de un catálogo escrito a mano.
+const HAND_WRITTEN = { schemaVersion: normsCatalog.schemaVersion, categories: normsCatalog.categories, products: normsCatalog.products };
+
 const astroPackage = new URL('../node_modules/astro/package.json', import.meta.url);
 const { bin } = JSON.parse(await readFile(astroPackage, 'utf8'));
 const astroBin = fileURLToPath(new URL(typeof bin === 'string' ? bin : bin.astro, astroPackage));
 
-/** Ejecuta un comando de Node en la carpeta del proyecto y devuelve su código de salida y lo que imprimió. */
-function run(args, catalogPreview) {
+/** Ejecuta un comando de Node en la carpeta del proyecto (u otra) y devuelve su código de salida y lo que imprimió. */
+function run(args, catalogPreview, cwd = ROOT) {
   const env = { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' };
   delete env.CATALOG_PREVIEW;
   if (catalogPreview !== undefined) env.CATALOG_PREVIEW = catalogPreview;
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, args, { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let output = '';
     child.stdout.on('data', chunk => { output += chunk; });
     child.stderr.on('data', chunk => { output += chunk; });
@@ -98,7 +189,68 @@ async function readOutput(directory) {
   return files;
 }
 
+/**
+ * Los pasos de un script de package.json («npm run validate:catalog && astro build») como argumentos de Node, en su
+ * orden: así la copia se compila con los mismos pasos que `npm run build` y `npm run build:preview`, sin npm.
+ * @param {Record<string, string>} scripts @param {string} name
+ * @returns {string[][]}
+ */
+function scriptSteps(scripts, name) {
+  assert.equal(typeof scripts[name], 'string', `package.json no tiene el script «${name}»`);
+  return scripts[name].split('&&').flatMap(step => {
+    const [program, ...args] = step.trim().split(/\s+/);
+    if (program === 'npm' && args[0] === 'run' && args.length === 2) return scriptSteps(scripts, args[1]);
+    if (program === 'node') return [args];
+    if (program === 'astro') return [[astroBin, ...args]];
+    throw new Error(`package.json: la prueba no sabe ejecutar el paso «${step.trim()}» del script «${name}»`);
+  });
+}
+
+/**
+ * Compila la copia del proyecto `site` con un script de su package.json, con `--outDir` en el último paso. Se detiene
+ * en el primer paso que falla, como `&&`.
+ */
+async function buildProject(site, name, outDir) {
+  const { scripts } = JSON.parse(await readFile(join(site, 'package.json'), 'utf8'));
+  const steps = scriptSteps(scripts, name);
+  let output = '';
+  for (const [index, args] of steps.entries()) {
+    const result = await run(index === steps.length - 1 ? [...args, '--outDir', outDir] : args, undefined, site);
+    output += result.output;
+    if (result.code !== 0) return { code: result.code, output };
+  }
+  return { code: 0, output };
+}
+
+/**
+ * Una copia del proyecto en `site` para compilarla con datos sintéticos: src/, public/, scripts/ (el validador),
+ * research/ (el registro que lee el validador) y la configuración, con node_modules enlazado. Su catalog.json es
+ * `HAND_WRITTEN`, su carpeta de importados lleva solo los dos de `IMPORTED_FILES` con su manifiesto (los .json que tenga el
+ * repositorio no se copian; la nota LEEME.md sí, y no se lee) y su carpeta de fotos lleva solo las fotos que usa el catálogo sintético: el
+ * validador rechaza un archivo que ninguna ficha aprobada usa, y las del repositorio, que pueden ser miles, no se copian.
+ */
+async function copyProject(site) {
+  const photos = join(ROOT, ...PHOTO_FOLDER.split('/'));
+  const importedFolder = join(ROOT, ...IMPORTED_DIRECTORY.split('/'));
+  // Ni las fotos ni los archivos importados del repositorio: la copia lleva los suyos.
+  const filter = source => !(dirname(source) === photos || (dirname(source) === importedFolder && source.endsWith('.json')));
+  await mkdir(site, { recursive: true });
+  for (const folder of ['src', 'public', 'scripts', 'research']) await cp(join(ROOT, folder), join(site, folder), { recursive: true, filter });
+  for (const file of ['astro.config.mjs', 'package.json', 'tsconfig.json']) await cp(join(ROOT, file), join(site, file));
+  await symlink(join(ROOT, 'node_modules'), join(site, 'node_modules'), 'junction');
+  await writeFile(join(site, CATALOG_FILE), JSON.stringify(HAND_WRITTEN));
+  await mkdir(join(site, IMPORTED_DIRECTORY), { recursive: true });
+  // Cada archivo con su manifiesto, escrito por la función del importador: el validador compara el archivo con él antes de compilar.
+  for (const { file, data: content } of IMPORTED_FILES) {
+    await writeFile(join(site, file), JSON.stringify(content));
+    await writeFile(join(site, manifestFile(content.brandId)), importedManifest(content.brandId, JSON.parse(JSON.stringify(content)).products));
+  }
+  await mkdir(join(site, PHOTO_FOLDER), { recursive: true });
+  for (const file of new Set(HAND_WRITTEN.products.map(product => product.image?.file).filter(Boolean))) await cp(join(photos, file), join(site, PHOTO_FOLDER, file));
+}
+
 let temporary;
+let site;
 const builds = {};
 
 before(async () => {
@@ -110,26 +262,14 @@ before(async () => {
     ['malformed', [astroBin, 'build', ...PROBE_ARGS], 'si'],
     ['preview', ['scripts/catalog-preview.mjs', 'build', ...PROBE_ARGS], undefined],
   ];
-  // 4: la configuración del proyecto, con src/data/catalog.json resuelto al catálogo sintético.
+  // 4 y 5: la copia del proyecto con el catálogo sintético y los archivos importados sintéticos, que deben ser válidos.
   assert.deepEqual(validateCatalog(normsCatalog, data.registry), [], 'el catálogo sintético debe ser válido');
-  const catalogFile = join(ROOT, 'src', 'data', 'catalog.json');
-  const syntheticFile = join(temporary, 'catalogo-sintetico.json');
-  await writeFile(syntheticFile, JSON.stringify(normsCatalog));
-  const config = join(temporary, 'astro.config.normas.mjs');
-  await writeFile(config, [
-    "import { dirname, resolve } from 'node:path';",
-    `import base from ${JSON.stringify(pathToFileURL(join(ROOT, 'astro.config.mjs')).href)};`,
-    `const catalog = ${JSON.stringify(catalogFile)};`,
-    'const swap = {',
-    "  name: 'prueba:catalogo-sintetico', enforce: 'pre',",
-    "  resolveId(source, importer) { return importer && resolve(dirname(importer.split('?')[0]), source.split('?')[0]) === catalog ? " + `${JSON.stringify(syntheticFile)} : null; },`,
-    '};',
-    'export default { ...base, vite: { ...base.vite, plugins: [...(base.vite?.plugins ?? []), swap] } };',
-    '',
-  ].join('\n'));
-  // --config se resuelve desde la carpeta del proyecto, también cuando es una ruta absoluta: va relativa.
-  plan.push(['norms', [astroBin, 'build', '--config', relative(ROOT, config)], undefined]);
-  // 5: el sitio real con los datos del repositorio.
+  const merged = mergeCatalog(HAND_WRITTEN, IMPORTED_FILES);
+  assert.deepEqual(merged.errors, [], 'los archivos importados sintéticos deben unirse');
+  assert.deepEqual(validateCatalog(merged.catalog, data.registry), [], 'el catálogo sintético con los archivos importados debe ser válido');
+  site = join(temporary, 'proyecto');
+  await copyProject(site);
+  // 6: el sitio real con los datos del repositorio.
   plan.push(['real', [astroBin, 'build'], undefined]);
   // Una tras otra: las tres primeras escriben en las mismas carpetas de trabajo de la sonda, y nunca dos a la vez.
   for (const [name, args, flag] of plan) {
@@ -138,7 +278,13 @@ before(async () => {
     assert.equal(result.code, 0, `la compilación «${name}» falló:\n${result.output}`);
     builds[name] = { directory, output: result.output, files: await readOutput(directory) };
   }
-}, { timeout: 300_000 });
+  for (const [name, script] of [['norms', 'build'], ['importedPreview', 'build:preview']]) {
+    const directory = join(temporary, name);
+    const result = await buildProject(site, script, directory);
+    assert.equal(result.code, 0, `la compilación «${name}» de la copia del proyecto falló:\n${result.output}`);
+    builds[name] = { directory, output: result.output, files: await readOutput(directory) };
+  }
+}, { timeout: 420_000 });
 
 after(async () => {
   await Promise.all([
@@ -156,11 +302,11 @@ test('producción: la sonda imprime exactamente las categorías y las fichas apr
   for (const brand of data.brands) assert.ok(index.includes(`<li data-brand="${brand.id}">${brand.name}</li>`), brand.id);
   // Nada sin aprobar llega a la salida: ni una categoría en borrador ni una ficha en borrador, en revisión o retirada.
   assert.deepEqual(listedIn(index, 'data-category'), real.approvedCategoryIds);
-  assert.deepEqual(listedIn(index, 'data-product'), real.approvedProductIds);
+  assert.deepEqual(sorted(listedIn(index, 'data-product')), sorted(real.approvedProductIds));
   assert.deepEqual(listedIn(index, 'data-retired'), real.publicRetiredIds);
   const json = JSON.parse(files.get('datos.json'));
   assert.equal(json.mode, 'production');
-  assert.deepEqual(json.products.map(product => product.id), real.approvedProductIds);
+  assert.deepEqual(sorted(json.products.map(product => product.id)), sorted(real.approvedProductIds));
   assert.ok(json.products.every(product => product.isExample === false));
   assert.deepEqual(json.retiredProducts.map(product => product.id), real.publicRetiredIds);
   assert.deepEqual(json.categories.map(category => category.id), real.approvedCategoryIds);
@@ -226,8 +372,10 @@ test('vista previa (control): los mismos archivos sí contienen los dieciséis e
   }
   const json = JSON.parse(files.get('datos.json'));
   assert.equal(json.mode, 'preview');
-  // Las fichas aprobadas del catálogo real van primero; después, los ejemplos.
-  assert.deepEqual(json.products.map(product => product.id), [...real.approvedProductIds, ...listedExamples.map(example => example.id)]);
+  // Las fichas aprobadas del catálogo real van primero (en el orden del catálogo); después, los ejemplos, en el suyo.
+  const realCount = real.approvedProductIds.length;
+  assert.deepEqual(sorted(json.products.slice(0, realCount).map(product => product.id)), sorted(real.approvedProductIds));
+  assert.deepEqual(json.products.slice(realCount).map(product => product.id), listedExamples.map(example => example.id));
   const exampleProducts = json.products.filter(product => product.isExample === true);
   assert.deepEqual(exampleProducts.map(product => product.id), listedExamples.map(example => example.id));
   assert.deepEqual(json.retiredProducts.filter(product => product.isExample === true).map(product => [product.id, product.isExample, product.brandId, Object.keys(product).length]), retiredExamples.map(example => [example.id, true, null, 9]));
@@ -243,16 +391,15 @@ test('vista previa (control): los mismos archivos sí contienen los dieciséis e
   for (const example of data.examples) assert.ok(scripts.some(([, content]) => content.includes(example.code)), example.code);
 });
 
-test('vista previa: la búsqueda del navegador sobre los data-search compilados da los productos esperados', () => {
-  // El mismo camino que el script de la página: el atributo escrito en el HTML (con sus entidades), leído como lo
-  // devuelve getAttribute, y la consulta leída de la dirección con URLSearchParams. Lo esperado está escrito a mano.
-  const decode = text => text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos|#39));/gi, (_entity, decimal, hex, name) => (
-    decimal ? String.fromCodePoint(Number(decimal)) : hex ? String.fromCodePoint(parseInt(hex, 16)) : { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'" }[name.toLowerCase()]));
-  const index = builds.preview.files.get('index.html');
-  // Solo las tarjetas de los ejemplos: lo esperado es de ellos, y las fichas reales que haya no lo cambian.
+test('vista previa: la búsqueda del navegador sobre el índice compilado del catálogo da los productos esperados', () => {
+  // El mismo camino que el script del catálogo: el índice publicado (/catalogo/indice.json de la copia del proyecto en
+  // vista previa), leído con parseCatalogIndex, el texto de búsqueda de cada entrada (searchText) y la consulta leída de
+  // la dirección con URLSearchParams. Lo esperado está escrito a mano.
+  const index = parseCatalogIndex(builds.importedPreview.files.get('catalogo/indice.json'));
+  assert.ok(index.ok, index.reason);
+  // Solo los ejemplos: lo esperado es de ellos, y las fichas que haya no lo cambian.
   const exampleIds = new Set(listedExamples.map(example => example.id));
-  const cards = [...index.matchAll(/<li data-product="([^"]+)" data-search="([^"]*)"/g)].map(match => ({ id: match[1], search: decode(match[2]) }))
-    .filter(card => exampleIds.has(card.id));
+  const cards = index.products.filter(product => exampleIds.has(product.id)).map(product => ({ id: product.id, search: searchText(product) }));
   assert.equal(cards.length, 16);
   const found = location => cards.filter(card => matchesSearchText(card.search, new URL(location, 'https://sitio.example/').searchParams.get(SEARCH_PARAM))).map(card => card.id);
   const all = listedExamples.map(example => example.id);
@@ -279,49 +426,70 @@ test('vista previa: la búsqueda del navegador sobre los data-search compilados 
   for (const [location, expected] of expectations) assert.deepEqual(found(location), expected, location);
 });
 
-test('la sonda dibuja una foto local con el mismo componente que las fichas: WebP en varios anchos, el formato del archivo, sizes, medidas y alt', () => {
+test('la sonda dibuja una foto local con el mismo componente que las fichas: un solo <img> en WebP con los anchos de su lugar, sizes, medidas y alt', () => {
   const { files } = builds.production;
   const html = files.get('foto/index.html');
   assert.ok(html, 'la sonda debe tener la página de la foto');
   const block = id => html.match(new RegExp(`<div id="${id}">([\\s\\S]*?)</div>`))[1];
   const attribute = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
   const entries = srcset => srcset.split(',').map(entry => entry.trim().split(/\s+/));
-  // La imagen sintética mide 1200 × 900 (4:3).
-  for (const [id, place] of [['tarjeta', 'card'], ['ficha', 'page']]) {
-    const markup = block(id);
-    const source = markup.match(/<source\b[^>]*>/)[0];
-    const img = markup.match(/<img\b[^>]*>/)[0];
-    assert.match(markup, /^\s*<picture>/, id);
-    assert.equal(attribute(source, 'type'), 'image/webp', id);
-    // Los anchos de cada lugar, sin agrandar la foto: lo que pasa de 1200 se cambia por 1200.
-    const widths = place === 'card' ? ['160w', '240w', '320w', '400w', '480w', '640w'] : ['160w', '240w', '320w', '480w', '640w', '960w', '1200w'];
-    for (const [srcset, extension] of [[attribute(source, 'srcset'), 'webp'], [attribute(img, 'srcset'), 'png']]) {
-      const list = entries(srcset);
-      assert.deepEqual(list.map(([, width]) => width), widths, `${id} ${extension}`);
-      for (const [url] of list) {
-        assert.match(url, new RegExp(`^/_astro/foto-sintetica\\.[\\w-]+\\.${extension}$`), `${id} ${url}`);
-        assert.ok(files.has(url.slice(1)), `${id}: falta ${url}`);
-      }
+  // Las imágenes sintéticas: 1200 × 900, más ancha que el archivo más ancho que se publica; 700 × 525, que cambia 1000
+  // por 700 en la ficha; 400 × 600, que cambia 640 por 400 en los dos lugares, y 999 × 1000, cuyo alto no es entero en
+  // 320 ni en 640 px (los archivos de la tarjeta deben ser los de la ficha). La tarjeta nombra 320 y 640, la ficha
+  // 320, 640 y 1000, y lo que pasa del ancho del archivo se cambia por ese ancho. `sizes`: el ancho que ocupa la foto
+  // contenida en el marco de cada lugar (en la ficha en celular, el marco de 4:3 de todo el ancho menos 20 px de
+  // relleno a cada lado, medido en el navegador).
+  // Tarjeta de una lista, 4:3 (la foto de 1200 × 900 y la de 700 × 525): el alto de la caja por 4/3 en cada rango, con
+  // la barra de 17 px descontada desde 700 px (src/lib/photo-sizes.mjs). La de 400 × 600 (2/3) y la de 999 × 1000, igual.
+  // Hasta 382 px de ventana la caja mide 142 px de alto (el marco de la tarjeta de celular no baja de 143): la de 4:3
+  // ocupa el ancho de la caja mientras es menor que 142 × 4/3 = 189.33 (hasta 379 px) y 189.3 después; la de 2/3,
+  // 94.6, y la de 999 × 1000, 141.8.
+  const cardSizes = '(max-width: 379px) calc(50vw - 0.5px), (max-width: 382px) 189.3px, (max-width: 699px) calc(50vw - 1.9px), (max-width: 1099px) calc(41.66vw - 29.7px), (max-width: 1359px) calc(25vw - 30.9px), (max-width: 1456px) calc(18.75vw - 32.8px), 240.4px';
+  // Ficha, 4:3: todo el ancho en celular y el alto de la caja por 4/3 en tableta y en computadora.
+  const pageSizes = '(max-width: 699px) calc(100vw - 40px), (max-width: 881px) calc(45.33vw - 53.4px), (max-width: 1099px) 346.5px, (max-width: 1359px) calc(58.33vw - 195.5px), (max-width: 1456px) calc(58.33vw - 223.5px), 626.4px';
+  const cases = [
+    ['tarjeta', 'card', 'foto-sintetica', ['320w', '640w'], ['1200', '900'], cardSizes],
+    ['ficha', 'page', 'foto-sintetica', ['320w', '640w', '1000w'], ['1200', '900'], pageSizes],
+    ['tarjeta-700', 'card', 'foto-sintetica-700', ['320w', '640w'], ['700', '525'], cardSizes],
+    ['ficha-700', 'page', 'foto-sintetica-700', ['320w', '640w', '700w'], ['700', '525'], pageSizes],
+    ['tarjeta-400', 'card', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 382px) 94.6px, (max-width: 699px) calc(25vw - 1px), (max-width: 1099px) calc(20.83vw - 14.9px), (max-width: 1359px) calc(12.5vw - 15.5px), (max-width: 1456px) calc(9.37vw - 16.4px), 120.2px'],
+    ['ficha-400', 'page', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 699px) calc(50vw - 16px), (max-width: 881px) calc(22.66vw - 26.7px), (max-width: 1099px) 173.2px, (max-width: 1359px) calc(29.16vw - 97.8px), (max-width: 1456px) calc(29.16vw - 111.8px), 313.2px'],
+    ['tarjeta-999', 'card', 'foto-sintetica-999', ['320w', '640w'], ['999', '1000'], '(max-width: 382px) 141.8px, (max-width: 699px) calc(37.46vw - 1.4px), (max-width: 1099px) calc(31.21vw - 22.3px), (max-width: 1359px) calc(18.73vw - 23.2px), (max-width: 1456px) calc(14.04vw - 24.6px), 180.1px'],
+    ['ficha-999', 'page', 'foto-sintetica-999', ['320w', '640w', '999w'], ['999', '1000'], '(max-width: 699px) calc(74.92vw - 24px), (max-width: 881px) calc(33.96vw - 40px), (max-width: 1099px) 259.6px, (max-width: 1359px) calc(43.7vw - 146.5px), (max-width: 1456px) calc(43.7vw - 167.5px), 469.3px'],
+  ];
+  const published = new Map();
+  for (const [id, place, stem, widths, [width, height], sizes] of cases) {
+    const markup = block(id).trim();
+    // Un solo <img>: sin <picture> ni <source>, sin un segundo formato.
+    assert.doesNotMatch(markup, /<picture|<source/, id);
+    assert.equal(markup.match(/<img\b/g)?.length, 1, id);
+    assert.match(markup, /^<img\b[^>]*>$/, id);
+    const list = entries(attribute(markup, 'srcset'));
+    assert.deepEqual(list.map(([, descriptor]) => descriptor), widths, id);
+    for (const [url] of list) {
+      assert.match(url, new RegExp(`^/_astro/${stem}\\.[\\w-]+\\.webp$`), `${id} ${url}`);
+      assert.ok(files.has(url.slice(1)), `${id}: falta ${url}`);
+      published.set(url, stem);
     }
-    // Para un navegador sin WebP, el formato del archivo (PNG).
-    assert.match(attribute(img, 'src'), /^\/_astro\/foto-sintetica\.[\w-]+\.png$/, id);
-    assert.ok(files.has(attribute(img, 'src').slice(1)), id);
-    // `sizes`: el ancho que ocupa una foto de 4:3 contenida en el marco de cada lugar. En la ficha en celular, el marco
-    // de 4:3 de todo el ancho menos 20 px de relleno a cada lado (350 px a 390, medido en el navegador).
-    const sizes = place === 'card' ? '(max-width: 699px) 50vw, (max-width: 1099px) 39.2vw, 323px' : '(max-width: 699px) calc(100vw - 40px), (max-width: 1099px) 347px, 627px';
-    assert.equal(attribute(source, 'sizes'), sizes, id);
-    assert.equal(attribute(img, 'sizes'), sizes, id);
-    // Medidas del archivo, texto alternativo, clase del lugar y carga.
-    assert.equal(attribute(img, 'width'), '1200', id);
-    assert.equal(attribute(img, 'height'), '900', id);
-    assert.equal(attribute(img, 'alt'), 'Foto sintética de la sonda', id);
-    assert.equal(attribute(img, 'class'), place === 'card' ? 'product__img' : 'producto__img', id);
-    assert.equal(attribute(img, 'decoding'), 'async', id);
-    assert.equal(attribute(img, 'loading'), place === 'card' ? 'lazy' : 'eager', id);
-    assert.equal(attribute(img, 'fetchpriority'), place === 'card' ? undefined : 'high', id);
+    // `src` es el archivo más ancho de su lista, no otro.
+    assert.equal(attribute(markup, 'src'), list.at(-1)[0], id);
+    assert.equal(attribute(markup, 'sizes'), sizes, id);
+    // Medidas del archivo (no las del archivo convertido), texto alternativo, clase del lugar y carga.
+    assert.equal(attribute(markup, 'width'), width, id);
+    assert.equal(attribute(markup, 'height'), height, id);
+    assert.equal(attribute(markup, 'alt'), 'Foto sintética de la sonda', id);
+    assert.equal(attribute(markup, 'class'), place === 'card' ? 'product__img' : 'producto__img', id);
+    assert.equal(attribute(markup, 'decoding'), 'async', id);
+    assert.equal(attribute(markup, 'loading'), place === 'card' ? 'lazy' : 'eager', id);
+    assert.equal(attribute(markup, 'fetchpriority'), place === 'card' ? undefined : 'high', id);
   }
-  // Ningún archivo generado es más ancho que la foto.
-  assert.ok(![...files.keys()].some(path => /foto-sintetica.*\.(?:webp|png)$/.test(path) && /1280|1600/.test(path)));
+  // La tarjeta y la ficha comparten archivos: de cada foto, la salida tiene exactamente los de la ficha, todos WebP,
+  // y ninguno más (ni otro formato, ni otro ancho, ni el original).
+  for (const [stem, count] of [['foto-sintetica', 3], ['foto-sintetica-700', 3], ['foto-sintetica-400', 2], ['foto-sintetica-999', 3]]) {
+    const output = [...files.keys()].filter(path => path.startsWith(`_astro/${stem}.`));
+    assert.equal(output.length, count, `${stem}: ${output.join(', ')}`);
+    assert.ok(output.every(path => path.endsWith('.webp') && published.has(`/${path}`)), `${stem}: ${output.join(', ')}`);
+  }
   // Una foto por dirección: un <img> con la dirección tal cual, sus medidas, y sin decirle al otro servidor de qué página viene.
   const remote = block('direccion').trim();
   assert.doesNotMatch(remote, /<picture|<source/);
@@ -357,7 +525,7 @@ test('la ficha real muestra sus normas en «Normas», después de «Característ
   assert.ok(block.indexOf('Según la información publicada por el fabricante.') > block.indexOf('</ul>'), 'la nota va debajo de la lista');
   assert.ok(!block.includes(NORM_SOURCE) && !page.includes(NORM_SOURCE), 'la dirección de la norma no se publica');
   // Fuera de su lista, ninguna norma: ni en el título, ni en la descripción, ni en el índice de «Mi cotización», ni en
-  // ninguna otra página (tarjetas, data-search del catálogo, la página del retirado), ni en un script o un JSON.
+  // ninguna otra página (tarjetas, el índice del catálogo, la página del retirado), ni en un script o un JSON.
   // Se busca la parte inventada de cada norma sin distinguir mayúsculas: el texto de búsqueda va en minúsculas y sin acentos.
   const anyNorm = /SONDA-(?:C3|A1|B2|R9)/i;
   assert.doesNotMatch(page.replace(list, ''), anyNorm, 'la ficha muestra una norma fuera de «Normas»');
@@ -366,9 +534,13 @@ test('la ficha real muestra sus normas en «Normas», después de «Característ
     assert.match(page, part);
     assert.ok(!NORMS.some(norm => page.match(part)[0].includes(norm)), String(part));
   }
-  // Lo que se revisa existe: la tarjeta del catálogo con su texto de búsqueda, la otra ficha y la página del retirado.
-  assert.ok((files.get('catalogo/index.html').match(/ data-search="/g) ?? []).length >= 2, 'el catálogo muestra las dos fichas con su texto de búsqueda');
-  assert.ok(files.get('productos/guante-sin-normas/index.html').includes('guante-con-normas'), 'la otra ficha muestra la tarjeta de la ficha con normas');
+  // Lo que se revisa existe: las dos fichas en el índice del catálogo (lo que lee la búsqueda), la tarjeta de la ficha
+  // con normas en «Más productos» de otra ficha (cuál, lo decide el orden del listado) y la página del retirado.
+  const catalogIndex = parseCatalogIndex(files.get('catalogo/indice.json'));
+  assert.ok(catalogIndex.ok, catalogIndex.reason);
+  for (const id of ['guante-con-normas', 'guante-sin-normas']) assert.ok(catalogIndex.products.some(product => product.id === id), `el índice del catálogo lleva ${id}`);
+  const otherPages = [...files].filter(([path]) => /^productos\/[^/]+\/index\.html$/.test(path) && path !== 'productos/guante-con-normas/index.html');
+  assert.ok(otherPages.some(([, content]) => content.includes('href="/productos/guante-con-normas/"')), 'alguna otra ficha muestra la tarjeta de la ficha con normas');
   const retired = files.get('productos/guante-retirado-normas/index.html');
   assert.ok(retired && !retired.includes('normas-title'), 'la página del retirado no lleva «Normas»');
 });
@@ -479,14 +651,16 @@ test('ninguna página de producción dice «Estamos cargando» ni «Mientras tan
   for (const name of ['norms', 'real']) {
     for (const [path, content] of builds[name].files) if (path.endsWith('.html')) assert.doesNotMatch(content, /Estamos cargando|Mientras tanto/, `${name}: ${path}`);
   }
-  // En la compilación 4 solo la primera marca y la categoría «manos» tienen fichas aprobadas: las demás páginas
-  // muestran el estado vacío.
+  // En la compilación 4 solo las dos primeras marcas, «manos» y la categoría del listado de dos páginas tienen fichas
+  // aprobadas: las demás páginas muestran el estado vacío.
   const { files } = builds.norms;
   const empty = page => ({
     title: page.match(/<h2 class="empty__title">([^<]*)<\/h2>/)?.[1],
     text: page.match(/<p class="empty__text">([^<]*)<\/p>/)?.[1],
   });
-  const brandsWithProducts = new Set(normsCatalog.products.filter(product => product.status === 'approved').map(product => product.brandId));
+  const approved = mergeCatalog(HAND_WRITTEN, IMPORTED_FILES).catalog.products.filter(product => product.status === 'approved');
+  const brandsWithProducts = new Set(approved.map(product => product.brandId));
+  assert.deepEqual([...brandsWithProducts].sort(), [BRAND.id, PAGED_BRAND.id].sort());
   const emptyBrands = data.brands.filter(brand => !brandsWithProducts.has(brand.id));
   assert.ok(emptyBrands.some(brand => brand.manufacturerLinks.some(link => link.label !== SITE_LABEL)) && emptyBrands.some(brand => brand.manufacturerLinks.every(link => link.label === SITE_LABEL)),
     'debe haber marcas sin productos con catálogo y sin él para que esta prueba tenga sentido');
@@ -497,8 +671,9 @@ test('ninguna página de producción dice «Estamos cargando» ni «Mientras tan
       text: hasCatalog ? 'Consulta el catálogo del fabricante y dinos qué modelo necesitas: te ayudamos a cotizarlo.' : 'Dinos qué necesitas y te ayudamos a cotizarlo.',
     }, brand.id);
   }
-  const emptyCategories = normsCatalog.categories.filter(category => category.status === 'approved' && category.id !== 'manos');
+  const emptyCategories = normsCatalog.categories.filter(category => category.status === 'approved' && !['manos', PAGED_CATEGORY].includes(category.id));
   assert.ok(emptyCategories.length > 0);
+  assert.ok(emptyCategories.every(category => approved.every(product => !product.categoryIds.includes(category.id))));
   for (const category of emptyCategories) {
     assert.deepEqual(empty(files.get(`categorias/${category.id}/index.html`)), {
       title: 'Los productos de esta categoría no están en este catálogo.',
@@ -551,7 +726,8 @@ const variantLineOf = href => {
 
 test('el mensaje directo de una ficha con una sola variante la nombra; con ninguna o con varias, la línea va vacía', () => {
   const { files } = builds.real;
-  const catalogPage = files.get('catalogo/index.html');
+  // El catálogo va en páginas de 48: con las fichas importadas, la tarjeta de una ficha puede estar en /catalogo/pagina/{n}/.
+  const catalogPage = [...files.keys()].filter(path => /^catalogo\/(?:pagina\/\d+\/)?index\.html$/.test(path)).map(path => files.get(path)).join('\n');
   const counts = { one: 0, other: 0 };
   for (const product of real.approvedProducts) {
     const page = files.get(`productos/${product.id}/index.html`);
@@ -571,4 +747,389 @@ test('el mensaje directo de una ficha con una sola variante la nombra; con ningu
     }
   }
   assert.ok(counts.one > 0 && counts.other > 0, 'debe haber fichas con una variante y con otro número para que esta prueba tenga sentido');
+});
+
+/**
+ * «Más productos…» de cada ficha y de cada retirado de una compilación, comparado con las categorías de los datos (no
+ * con la regla que elige): bajo «Más productos de esta categoría», cada tarjeta es de un producto que tiene la primera
+ * categoría pública de la ficha, las que tienen esa categoría como primera van antes que las demás, ninguna es el
+ * producto mismo ni se repite, y hay tantas como el menor entre cuatro y los otros productos listados con esa categoría.
+ * Sin otro producto en esa categoría, la sección es «Más productos del catálogo». Devuelve cuántas fichas revisó.
+ */
+function assertMoreProducts(files, catalog) {
+  const publicCategories = new Set(catalog.categories.filter(category => category.status === 'approved').map(category => category.id));
+  const byId = new Map(catalog.products.map(product => [product.id, product]));
+  const listed = catalog.products.filter(product => product.status === 'approved');
+  const firstPublic = product => product.categoryIds.find(id => publicCategories.has(id));
+  let checked = 0;
+  for (const [path, html] of files) {
+    const id = path.match(/^productos\/([^/]+)\/index\.html$/)?.[1];
+    if (!id) continue;
+    const product = byId.get(id);
+    assert.ok(product, `${path}: la ficha no está en los datos`);
+    const category = firstPublic(product);
+    const section = html.match(/<section class="section" aria-labelledby="mas-title">([\s\S]*?)<\/section>/)?.[1] ?? '';
+    const heading = section.match(/id="mas-title">([^<]*)</)?.[1];
+    const cards = [...section.matchAll(/product__action--sheet" href="\/productos\/([^/"]+)\/"/g)].map(match => match[1]);
+    const others = category ? listed.filter(other => other.id !== id && other.categoryIds.includes(category)) : [];
+    if (others.length === 0) {
+      assert.notEqual(heading, 'Más productos de esta categoría', `${path}: ningún otro producto tiene su categoría`);
+      continue;
+    }
+    checked += 1;
+    assert.equal(heading, 'Más productos de esta categoría', path);
+    assert.equal(cards.length, Math.min(4, others.length), `${path}: ${cards.join(', ')}`);
+    assert.equal(new Set(cards).size, cards.length, `${path}: una tarjeta repetida`);
+    assert.ok(!cards.includes(id), `${path}: la ficha se muestra a sí misma`);
+    for (const card of cards) assert.ok(byId.get(card)?.categoryIds.includes(category), `${path}: «${card}» no tiene la categoría «${category}»`);
+    const own = cards.map(card => firstPublic(byId.get(card)) === category);
+    assert.ok(own.every((value, index) => index === 0 || value <= own[index - 1]), `${path}: una tarjeta de otra primera categoría va antes que una de «${category}»`);
+  }
+  return checked;
+}
+
+test('«Más productos de esta categoría» de cada ficha y del retirado muestra solo productos de su primera categoría, los de esa categoría primero', () => {
+  const { catalog } = mergeCatalog(HAND_WRITTEN, IMPORTED_FILES);
+  const checked = assertMoreProducts(builds.norms.files, catalog);
+  // Las tres fichas y el retirado del catálogo sintético y las cinco fichas importadas del primer archivo tienen otro
+  // producto en «manos»; las 49 del segundo archivo, otro en su categoría.
+  assert.equal(checked, 9 + 49);
+  assert.ok(builds.norms.files.get('productos/guante-retirado-normas/index.html').includes('href="/productos/guante-con-normas/"'));
+});
+
+// --- La ficha y la tarjeta con lo que solo trae una ficha importada (compilaciones 4 y 5, la copia del proyecto) ------
+
+/** Los elementos de una página compilada, leídos con el analizador de scripts/check-markup.mjs. */
+function pageElements(build, path) {
+  const html = builds[build].files.get(path);
+  assert.ok(html, `compilación «${build}»: falta la página ${path}`);
+  return allElements(parseHtml(html).root);
+}
+const withClass = (elements, name) => elements.filter(element => hasClass(element, name));
+/** La tarjeta (article.product) cuyo «Ver ficha» lleva a la ficha `id`. */
+const cardOf = (elements, id) => elements.find(element => element.name === 'article' && hasClass(element, 'product')
+  && allElements(element).some(link => link.name === 'a' && hasClass(link, 'product__action--sheet') && link.attributes.get('href') === `/productos/${id}/`));
+/** El texto del mensaje de un enlace de WhatsApp. */
+const whatsappText = link => new URL(link.attributes.get('href') ?? '').searchParams.get('text') ?? '';
+const pathOf = record => `productos/${record.id}/index.html`;
+
+test('una ficha importada sin código: su página no lleva la fila «Código», su tarjeta muestra la marca sola y «Cotizar» nombra la marca y el producto', () => {
+  const path = pathOf(NO_CODE);
+  const elements = pageElements('norms', path);
+  const keys = withClass(elements, 'data__key').map(textOf);
+  assert.deepEqual(keys, ['Marca'], `${path}: la ficha de un producto sin código lleva las filas ${keys.map(key => `«${key}»`).join(', ')}; sin código no va la fila «Código»`);
+  assert.deepEqual(withClass(elements, 'producto__code'), [], `${path}: la ficha de un producto sin código lleva un elemento de código`);
+  // El mensaje de «Cotizar este producto» y el de «Cotizar» de cada tarjeta: «Marca (Nombre)», sin paréntesis vacíos.
+  const product = `\nProducto: ${BRAND.name} (${NO_CODE.name})\n`;
+  const direct = elements.find(element => element.name === 'a' && element.attributes.has('data-quote-direct') && (element.attributes.get('href') ?? '').startsWith('https://wa.me/'));
+  assert.ok(direct && whatsappText(direct).includes(product), `${path}: el mensaje de «Cotizar este producto» no dice «${product.trim()}»: ${direct && whatsappText(direct)}`);
+  for (const listing of ['catalogo/index.html', 'categorias/manos/index.html']) {
+    const card = cardOf(pageElements('norms', listing), NO_CODE.id);
+    assert.ok(card, `${listing}: falta la tarjeta de ${NO_CODE.id}`);
+    const [meta] = withClass(allElements(card), 'product__meta');
+    assert.equal(textOf(meta), BRAND.name, `${listing}: la tarjeta de ${NO_CODE.id}, sin código, debe mostrar la marca sola y muestra «${textOf(meta)}»`);
+    const extra = allElements(meta).filter(element => hasClass(element, 'sep') || hasClass(element, 't-code'));
+    assert.deepEqual(extra.map(element => element.attributes.get('class')), [], `${listing}: la tarjeta de ${NO_CODE.id}, sin código, lleva un separador o un elemento de código`);
+    const quote = allElements(card).find(element => element.name === 'a' && hasClass(element, 'product__action--quote'));
+    const text = quote ? whatsappText(quote) : '';
+    assert.ok(text.includes(product), `${listing}: el mensaje de «Cotizar» de ${NO_CODE.id} no dice «${product.trim()}»: ${text}`);
+    assert.doesNotMatch(text, /\(\s*\)/, `${listing}: el mensaje de «Cotizar» de ${NO_CODE.id} lleva paréntesis vacíos`);
+  }
+});
+
+test('cada variante muestra su código una vez: la que lleva su código como etiqueta, sin elemento de código; la de otro código, las dos cosas; la que no tiene, su etiqueta sola', () => {
+  const path = pathOf(VARIANTS);
+  const chips = withClass(pageElements('norms', path), 'producto__chip');
+  const read = chip => {
+    const inside = allElements(chip);
+    const codes = withClass(inside, 'producto__chip-code');
+    return [withClass(inside, 'producto__chip-label').map(textOf).join(' | '), codes.length ? codes.map(textOf).join(' | ') : null];
+  };
+  assert.deepEqual(chips.map(read), [['PRB-0001', null], ['Talla chica', 'Código PRB-0002'], [LABEL_33, null]],
+    `${path}: cada variante, [etiqueta, código]; la variante cuya etiqueta es su código no lleva elemento de código`);
+  const [first] = chips;
+  assert.equal(textOf(first).split('PRB-0001').length - 1, 1, `${path}: la variante cuya etiqueta es su código lo imprime ${textOf(first).split('PRB-0001').length - 1} veces`);
+});
+
+test('una ficha importada sin descripción deja la descripción del sitio en la página y no imprime un resumen vacío', () => {
+  const path = pathOf(NO_DESCRIPTION);
+  const elements = pageElements('norms', path);
+  const meta = elements.filter(element => element.name === 'meta' && element.attributes.get('name') === 'description');
+  assert.deepEqual(meta.map(element => element.attributes.get('content')), ['Venta, entrega y asesoría de productos de seguridad industrial. Atención comercial en Puebla.'],
+    `${path}: la ficha sin descripción debe llevar la descripción del sitio en <meta name="description">`);
+  assert.deepEqual(withClass(elements, 'producto__summary').map(textOf), [], `${path}: la ficha sin descripción imprime un resumen`);
+});
+
+test('«Especificaciones» va después de «Características» y antes de «Normas», con sus filas en el orden de los datos', () => {
+  const path = pathOf(WITH_SPECIFICATIONS);
+  const elements = pageElements('norms', path);
+  assert.deepEqual(withClass(elements, 'producto__part-title').map(textOf), ['Características', 'Especificaciones', 'Normas', 'Documentación'], `${path}: los bloques de la ficha, en su orden`);
+  const rows = withClass(elements, 'producto__spec').map(row => {
+    const inside = allElements(row);
+    return { name: textOf(inside.find(element => element.name === 'dt') ?? row), value: textOf(inside.find(element => element.name === 'dd') ?? row) };
+  });
+  assert.deepEqual(rows, SPECIFICATIONS, `${path}: las filas de «Especificaciones», con su nombre y su valor, en el orden de los datos`);
+  assert.equal(withClass(elements, 'producto__specs').length, 1, `${path}: una sola lista de especificaciones`);
+});
+
+test('una ficha sin especificaciones no imprime el bloque «Especificaciones»: ni su título ni su lista', () => {
+  // Tres importadas sin `specifications` y una escrita a mano, que nunca las lleva.
+  for (const record of [NO_CODE, VARIANTS, NO_DESCRIPTION, { id: 'guante-con-normas' }]) {
+    const path = pathOf(record);
+    const elements = pageElements('norms', path);
+    const titles = withClass(elements, 'producto__part-title').map(textOf);
+    assert.ok(titles.length === 0 || !titles.includes('Especificaciones'), `${path}: la ficha no tiene especificaciones y lleva el título «Especificaciones» (${titles.join(', ')})`);
+    assert.deepEqual(elements.filter(element => element.attributes.get('id') === 'especificaciones-title').map(textOf), [], `${path}: el título del bloque`);
+    assert.equal(withClass(elements, 'producto__specs').length, 0, `${path}: la lista del bloque (dl.producto__specs)`);
+    assert.equal(withClass(elements, 'producto__spec').length, 0, `${path}: una fila de especificación`);
+  }
+});
+
+test('una etiqueta de variante de 34 caracteres pone las variantes en filas; con etiquetas de 33 o menos van en celdas', () => {
+  assert.equal([...LABEL_33].length, 33);
+  assert.equal([...LABEL_34].length, 34);
+  for (const [record, rows] of [[LONG_LABEL, true], [VARIANTS, false]]) {
+    const path = pathOf(record);
+    const [list] = withClass(pageElements('norms', path), 'producto__chips');
+    assert.ok(list, `${path}: falta la lista de variantes`);
+    assert.equal(hasClass(list, 'producto__chips--rows'), rows,
+      `${path}: con su etiqueta más larga de ${Math.max(...record.variants.map(variant => [...variant.label].length))} caracteres, las variantes ${rows ? 'van' : 'no van'} en filas (producto__chips--rows)`);
+  }
+});
+
+// --- La compilación lee los archivos importados (src/lib/site-data.mjs carga la carpeta con import.meta.glob) ---------
+
+test('cada ficha importada aprobada tiene su página en producción y en vista previa, y está en su categoría, su marca y el catálogo', () => {
+  const approved = IMPORTED_RECORDS.filter(record => record.status === 'approved');
+  assert.match(builds.importedPreview.output, /Vista previa de diseño \(CATALOG_PREVIEW\)/, 'la compilación «importedPreview» es la vista previa');
+  assert.equal(approved.length, 5);
+  for (const build of ['norms', 'importedPreview']) {
+    for (const record of approved) {
+      assert.ok(builds[build].files.has(pathOf(record)), `compilación «${build}»: falta la página ${pathOf(record)} de la ficha importada ${record.id}; la compilación no leyó ${IMPORTED_FILE}`);
+      for (const listing of ['catalogo/index.html', `categorias/${record.categoryIds[0]}/index.html`, `marcas/${record.brandId}/index.html`]) {
+        assert.ok(cardOf(pageElements(build, listing), record.id), `compilación «${build}»: ${listing} no muestra la tarjeta de la ficha importada ${record.id}`);
+      }
+    }
+  }
+});
+
+// --- Un listado de dos páginas compilado de verdad (las 49 fichas del segundo archivo importado) ----------------------
+
+/** Los dos listados de 49 productos de la copia: el de la categoría y el de la marca del segundo archivo. */
+const PAGED_LISTINGS = [`categorias/${PAGED_CATEGORY}/`, `marcas/${PAGED_BRAND.id}/`];
+/** Las fichas de la retícula de un listado (ul.catalog-grid__list), por la dirección del «Ver ficha» de cada tarjeta. */
+const gridProducts = elements => {
+  const grid = elements.find(element => element.name === 'ul' && hasClass(element, 'catalog-grid__list'));
+  return grid ? allElements(grid).filter(element => element.name === 'a' && hasClass(element, 'product__action--sheet')).map(link => link.attributes.get('href')) : [];
+};
+
+test('un listado de 49 productos sale en dos páginas, de 48 y de 1, cada una con su paginador y su frase; la página 2 repite la frase en el bloque de título', () => {
+  const { files } = builds.norms;
+  const sentences = ['Página 1 de 2 · productos 1 a 48 de 49', 'Página 2 de 2 · producto 49 de 49'];
+  for (const base of PAGED_LISTINGS) {
+    assert.ok(!files.has(`${base}pagina/1/index.html`), `${base}: la página 1 es la dirección del listado`);
+    assert.ok(!files.has(`${base}pagina/3/index.html`), `${base}: no hay página 3`);
+    const pages = [pageElements('norms', `${base}index.html`), pageElements('norms', `${base}pagina/2/index.html`)];
+    const shown = pages.map(gridProducts);
+    assert.deepEqual(shown.map(list => list.length), [48, 1], `${base}: tarjetas en cada página`);
+    assert.deepEqual([...shown[0], ...shown[1]].sort(), PAGED_RECORDS.map(record => `/productos/${record.id}/`).sort(), `${base}: las 49 fichas, cada una una vez`);
+    pages.forEach((elements, index) => {
+      const where = `${base}, página ${index + 1}`;
+      const pagers = elements.filter(element => element.name === 'nav' && hasClass(element, 'pager'));
+      assert.equal(pagers.length, 1, `${where}: un paginador`);
+      const inside = allElements(pagers[0]);
+      assert.deepEqual(withClass(inside, 'pager__status').map(textOf), [sentences[index]], `${where}: la frase del paginador`);
+      const current = inside.filter(element => element.attributes.has('aria-current'));
+      assert.deepEqual(current.map(element => [element.attributes.get('aria-current'), textOf(element)]), [['page', `Página ${index + 1}`]], `${where}: el número actual del paginador`);
+      const step = rel => inside.filter(element => element.name === 'a' && element.attributes.get('rel') === rel).map(element => element.attributes.get('href'));
+      assert.deepEqual(step('prev'), index === 1 ? [`/${base}`] : [], `${where}: «Anterior»`);
+      assert.deepEqual(step('next'), index === 0 ? [`/${base}pagina/2/`] : [], `${where}: «Siguiente»`);
+      const [head] = elements.filter(element => element.name === 'section' && hasClass(element, 'page-head'));
+      assert.ok(head, `${where}: el bloque de título`);
+      const said = allElements(head).filter(element => element.name === 'p').map(textOf);
+      assert.equal(said.includes(sentences[index]), index === 1, `${where}: el bloque de título ${index === 1 ? 'no dice' : 'dice'} la frase del paginador (${said.join(' | ')})`);
+    });
+  }
+});
+
+test('en un listado de dos páginas la barra lateral marca la fila del listado: la página en la página 1 y la sección en la 2, y la fila lleva a la página 1', () => {
+  for (const build of ['norms', 'importedPreview']) {
+    for (const base of PAGED_LISTINGS) {
+      for (const [path, mark] of [[`${base}index.html`, 'page'], [`${base}pagina/2/index.html`, 'true']]) {
+        const links = pageElements(build, path).filter(element => element.name === 'a' && hasClass(element, 'catalog-nav__link'));
+        const marked = links.filter(link => link.attributes.has('aria-current')).map(link => [link.attributes.get('href'), link.attributes.get('aria-current')]);
+        // La barra se imprime dos veces, para computadora y para celular: la fila del listado va marcada en las dos.
+        assert.deepEqual(marked, [[`/${base}`, mark], [`/${base}`, mark]], `compilación «${build}», ${path}: las filas marcadas de la barra lateral, [dirección, aria-current]`);
+      }
+    }
+  }
+});
+
+test('la barra lateral de una categoría pone primero las marcas con más productos en ella, y la de una marca, las que más tienen en el catálogo; sin productos, al final', () => {
+  const build = 'norms';
+  const index = parseCatalogIndex(builds[build].files.get('catalogo/indice.json'));
+  assert.ok(index.ok, index.reason);
+  const byName = (a, b) => a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' }) || (a.id < b.id ? -1 : 1);
+  /** Las marcas de brands.json de más a menos productos según `count`, y por nombre con el mismo número. */
+  const expected = count => [...data.brands].sort((a, b) => count(b.id) - count(a.id) || byName(a, b)).map(brand => `/marcas/${brand.id}/`);
+  const total = id => index.products.filter(product => product.brandId === id).length;
+  const pages = [
+    ...data.catalog.categories.map(category => [`categorias/${category.id}/index.html`, id => index.products.filter(product => product.brandId === id && product.categoryIds.includes(category.id)).length]),
+    [`marcas/${PAGED_BRAND.id}/index.html`, total], [`marcas/${BRAND.id}/index.html`, total],
+  ].filter(([path]) => builds[build].files.has(path));
+  assert.ok(pages.length >= 3, 'la copia tiene páginas de categoría y de marca con productos');
+  for (const [path, count] of pages) {
+    const elements = pageElements(build, path);
+    // La forma de computadora (.catalog-nav__groups): sus filas de marca, visibles y plegadas, en el orden de la página.
+    const groups = elements.find(element => hasClass(element, 'catalog-nav__groups'));
+    if (!groups) continue;
+    const rows = allElements(groups).filter(element => element.name === 'a' && hasClass(element, 'catalog-nav__link') && (element.attributes.get('href') ?? '').startsWith('/marcas/'));
+    // La fila de la marca actual puede adelantarse al pliegue; en la página de una categoría no hay marca actual.
+    if (path.startsWith('marcas/')) continue;
+    assert.deepEqual(rows.map(row => row.attributes.get('href')), expected(count), `${path}: las marcas de la barra lateral`);
+  }
+  // En la página de una marca, la barra lateral lleva el mismo orden que el catálogo completo, con la fila de la marca en su lugar.
+  for (const [path] of pages.filter(([path]) => path.startsWith('marcas/'))) {
+    const groups = pageElements(build, path).find(element => hasClass(element, 'catalog-nav__groups'));
+    assert.ok(groups, `${path}: la barra lateral`);
+    const rows = allElements(groups).filter(element => element.name === 'a' && hasClass(element, 'catalog-nav__link') && (element.attributes.get('href') ?? '').startsWith('/marcas/'));
+    const order = expected(total);
+    const own = `/${path.replace(/index\.html$/, '')}`;
+    const shown = rows.map(row => row.attributes.get('href'));
+    // La propia marca nunca queda plegada: si estaba después de la octava, se muestra justo después de las visibles.
+    const visible = order.slice(0, 8);
+    const wanted = visible.includes(own) ? order : [...visible, own, ...order.slice(8).filter(href => href !== own)];
+    assert.deepEqual(shown, wanted, `${path}: las marcas de la barra lateral`);
+  }
+});
+
+test('el catálogo de la copia sale en páginas de 48 con su índice: cada página lleva su tramo del índice, sin data-search, con la plantilla de los resultados', () => {
+  for (const build of ['norms', 'importedPreview']) {
+    const { files } = builds[build];
+    const index = parseCatalogIndex(files.get('catalogo/indice.json'));
+    assert.ok(index.ok, `compilación «${build}»: ${index.reason}`);
+    // El índice lleva exactamente las fichas publicadas (una página de producto sin el aviso de retirado).
+    const fichas = [...files].filter(([path, html]) => /^productos\/[^/]+\/index\.html$/.test(path) && !html.includes('producto__retired')).map(([path]) => `/${path.replace(/index\.html$/, '')}`);
+    assert.deepEqual(index.products.map(product => product.url).sort(), fichas.sort(), `compilación «${build}»: el índice y las fichas`);
+    const count = pageCount(index.products.length);
+    assert.ok(count >= 2, `compilación «${build}»: la copia tiene más de 48 fichas (${index.products.length})`);
+    assert.ok(!files.has('catalogo/pagina/1/index.html') && !files.has(`catalogo/pagina/${count + 1}/index.html`), `compilación «${build}»: las páginas van de la 1 (/catalogo/) a la ${count}`);
+    const firstTitle = parseHtml(files.get('catalogo/index.html')).root;
+    const titleOf = root => allElements(root).find(element => element.name === 'title')?.text.join('');
+    for (let page = 1; page <= count; page += 1) {
+      const path = page === 1 ? 'catalogo/index.html' : `catalogo/pagina/${page}/index.html`;
+      const html = files.get(path);
+      assert.ok(html, `compilación «${build}»: falta ${path}`);
+      assert.ok(!/ data-(?:search|facets)=/.test(html), `compilación «${build}», ${path}: las tarjetas ya no llevan data-search ni data-facets`);
+      const elements = pageElements(build, path);
+      assert.deepEqual(gridProducts(elements), index.products.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(product => product.url), `compilación «${build}», ${path}: las tarjetas son el tramo del índice`);
+      const templates = elements.filter(element => element.name === 'template' && element.attributes.has('data-catalog-templates'));
+      assert.deepEqual(templates.map(element => element.attributes.get('data-catalog-index')), ['/catalogo/indice.json'], `compilación «${build}», ${path}: una plantilla con la dirección del índice`);
+      const area = elements.filter(element => element.attributes.has('data-catalog-results'));
+      assert.equal(area.length, 1, `compilación «${build}», ${path}: el área de los resultados`);
+      // Desde la página 2: el título y la entrada de la página 1 para el modo resultados y «Página n de m» marcada en la ruta.
+      assert.equal(area[0].attributes.get('data-title-first'), page === 1 ? undefined : titleOf(firstTitle), `compilación «${build}», ${path}: data-title-first`);
+      const leadOf = root => textOf(allElements(root).find(element => element.name === 'p' && hasClass(element, 't-lead')));
+      assert.equal(area[0].attributes.get('data-lead-first'), page === 1 ? undefined : leadOf(firstTitle), `compilación «${build}», ${path}: data-lead-first`);
+      const crumbs = elements.filter(element => element.attributes.has('data-catalog-page-crumb')).map(textOf);
+      assert.deepEqual(crumbs, page === 1 ? [] : [`Página ${page} de ${count}`], `compilación «${build}», ${path}: el elemento de la ruta que esconde el modo resultados`);
+      if (page > 1) assert.equal(titleOf(parseHtml(html).root), `Catálogo, página ${page} de ${count} · Sercom Active`, `compilación «${build}», ${path}: el título`);
+    }
+  }
+});
+
+test('la copia del proyecto, con sus dos listados de dos páginas, pasa las comprobaciones de marcado en producción y en vista previa', async () => {
+  for (const [build, preview] of [['norms', false], ['importedPreview', true]]) {
+    const { problems, pages } = await checkMarkup(builds[build].directory, { preview });
+    assert.equal(pages, [...builds[build].files.keys()].filter(path => path.endsWith('.html')).length, `compilación «${build}»: revisa cada página de la salida`);
+    assert.deepEqual(problems.map(problem => `${problem.id} · ${problem.file}: ${problem.message}`), [], `compilación «${build}»`);
+  }
+});
+
+test('el validador que corre antes de cada compilación de la copia cuenta las fichas importadas', () => {
+  // Cuatro escritas a mano (tres aprobadas y un retirado que fue público) y las 54 importadas, aprobadas: cinco en el
+  // archivo de la primera marca y 49 en el de la segunda.
+  const line = 'Catálogo: 58 productos (4 escritos a mano y 54 importados de 2 archivos) / 57 aprobados / 1 retirados con página informativa.';
+  for (const build of ['norms', 'importedPreview']) assert.ok(builds[build].output.includes(line), `compilación «${build}»: el validador no imprimió «${line}»:\n${builds[build].output}`);
+});
+
+test('una subcarpeta en importado/ detiene la compilación de la copia en el validador, con su frase, antes de compilar', async () => {
+  const folder = join(site, IMPORTED_DIRECTORY, 'subcarpeta');
+  const outDir = join(temporary, 'subcarpeta');
+  await mkdir(folder);
+  await writeFile(join(folder, `${BRAND.id}.json`), JSON.stringify(IMPORTED_DATA));
+  try {
+    const result = await buildProject(site, 'build', outDir);
+    assert.notEqual(result.code, 0, 'la compilación debe detenerse');
+    assert.ok(result.output.includes('importado/subcarpeta: es una carpeta; los archivos importados van directamente en importado/ (la compilación no lee las subcarpetas).'), result.output);
+    await assert.rejects(readdir(outDir), { code: 'ENOENT' }, 'la compilación se detuvo antes de escribir la salida');
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+});
+
+test('el original de una foto no se publica: ningún archivo de la salida tiene los bytes de una de las fotos de la sonda', async () => {
+  // La compilación copia a _astro/ cada imagen importada y borra la copia después de convertirla, salvo que una página
+  // nombre el original (por ejemplo, leyendo su `src`). La sonda dibuja sus cuatro fotos solo convertidas: la salida no
+  // lleva ninguna con sus bytes ni con su formato. (Las fotos de src/assets/productos/ que la sonda no dibuja sí quedan
+  // copiadas en la salida de la sonda: es lo que revisan el validador y R-FOTO-02 del escáner en el sitio real.)
+  const { createHash } = await import('node:crypto');
+  const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+  const originals = new Map();
+  for (const name of ['foto-sintetica.png', 'foto-sintetica-700.png', 'foto-sintetica-400.png', 'foto-sintetica-999.png']) originals.set(digest(await readFile(join(PROBE, 'src', name))), name);
+  const { directory, files } = builds.production;
+  let photos = 0;
+  for (const path of files.keys()) {
+    const bytes = await readFile(join(directory, ...path.split('/')));
+    assert.ok(!originals.has(digest(bytes)), `${path} es el original ${originals.get(digest(bytes))}`);
+    if (/^_astro\/foto-sintetica/.test(path)) {
+      photos++;
+      assert.match(path, /\.webp$/, path);
+    }
+  }
+  assert.equal(photos, 11, 'la sonda publica tres archivos de la foto de 1200 px, tres de la de 700, dos de la de 400 y tres de la de 999');
+});
+
+test('la tarjeta de una fila de cuatro y la de una lista con barra lateral de la misma foto solo cambian en `sizes`', () => {
+  const { files } = builds.production;
+  const attribute = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+  const withoutSizes = markup => markup.replace(/\ssizes="[^"]*"/, '');
+  // El componente de la foto: la de 1200 × 900 en los dos lugares de tarjeta. La de la fila declara desde 1360 px su
+  // caja de cuatro tarjetas sobre las 12 columnas (25vw − 41.5 × 18.75vw − 32.125, por 4/3) y desde 1446 la de 320 de
+  // ancho (239 × 4/3 = 318.67).
+  const photo = files.get('foto/index.html');
+  const block = id => photo.match(new RegExp(`<div id="${id}">([\\s\\S]*?)</div>`))[1].trim();
+  assert.equal(attribute(block('tarjeta-fila'), 'sizes'), '(max-width: 379px) calc(50vw - 0.5px), (max-width: 382px) 189.3px, (max-width: 699px) calc(50vw - 1.9px), (max-width: 1099px) calc(41.66vw - 29.7px), (max-width: 1359px) calc(25vw - 30.9px), (max-width: 1445px) calc(25vw - 42.9px), 318.6px');
+  assert.notEqual(attribute(block('tarjeta-fila'), 'sizes'), attribute(block('tarjeta'), 'sizes'));
+  assert.equal(withoutSizes(block('tarjeta-fila')), withoutSizes(block('tarjeta')));
+  // La tarjeta entera (ProductCard) de un producto del catálogo con foto, sin y con `row`: el mismo <article> salvo `sizes`.
+  const cards = files.get('tarjetas/index.html');
+  const card = id => cards.match(new RegExp(`<div id="${id}">\\s*(<article\\b[\\s\\S]*?</article>)`))?.[1];
+  assert.ok(card('lista') && card('fila'), 'la sonda debe dibujar la tarjeta de un producto del catálogo con foto en los dos lugares');
+  assert.match(card('lista'), /<img\b[^>]*\ssizes="/);
+  assert.notEqual(attribute(card('fila'), 'sizes'), attribute(card('lista'), 'sizes'));
+  assert.equal(withoutSizes(card('fila')), withoutSizes(card('lista')));
+});
+
+// La foto de una tarjeta declara en `sizes` la caja de su lugar: en una lista con barra lateral el último tramo con
+// límite termina en 1456 px (desde 1457 la lámina tiene su ancho completo); en una fila de cuatro, en 1445 px (desde
+// 1446 la tarjeta mide 320 px). Los números salen de las cajas medidas, no de la función que escribe `sizes`.
+const cardPhotoSizes = html => [...html.matchAll(/<article class="product\b[^"]*">[\s\S]*?<\/article>/g)]
+  .flatMap(([card]) => [...card.matchAll(/<img\b[^>]*\bsizes="([^"]+)"/g)].map(match => match[1]));
+const moreSection = page => page.match(/<section class="section" aria-labelledby="mas-title">([\s\S]*?)<\/section>/)?.[1] ?? '';
+
+test('la tarjeta de la fila de la portada y la de «Más productos…» declaran la caja de una fila de cuatro, y la de un listado la suya', () => {
+  const { files } = builds.real;
+  const row = cardPhotoSizes(files.get('index.html'));
+  const more = [...files].filter(([path]) => path.startsWith('productos/')).flatMap(([, page]) => cardPhotoSizes(moreSection(page)));
+  const listing = [...files].filter(([path]) => /^categorias\/[^/]+\/index\.html$/.test(path)).flatMap(([, page]) => cardPhotoSizes(page));
+  assert.ok(row.length > 0 && more.length > 0 && listing.length > 0, `${row.length} · ${more.length} · ${listing.length}`);
+  for (const sizes of [...row, ...more]) {
+    assert.match(sizes, /\(max-width: 1445px\)/, sizes);
+    assert.doesNotMatch(sizes, /\(max-width: 1456px\)/, sizes);
+  }
+  for (const sizes of listing) {
+    assert.match(sizes, /\(max-width: 1456px\)/, sizes);
+    assert.doesNotMatch(sizes, /\(max-width: 1445px\)/, sizes);
+  }
 });

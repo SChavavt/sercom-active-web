@@ -3,13 +3,16 @@
 // Apto para el navegador y para node:test: solo importa `routes.mjs`, `search.mjs` y `text.mjs`; no lee datos.
 //
 // Conceptos:
-//   - una *ficha de filtro* es `parametro:id` («categoria:manos», «marca:ansell»); cada tarjeta del catálogo lleva las
-//     suyas en `data-facets`, separadas por espacios (`facetText`, al compilar);
+//   - una *ficha de filtro* es `parametro:id` («categoria:manos», «marca:ansell»); el navegador calcula las de cada
+//     producto del índice del catálogo, separadas por espacios (`facetText`), una vez al llegar el índice;
 //   - un *grupo* es un parámetro con sus opciones (`buildFacetGroups`, al compilar);
-//   - los *filtros* son `{ categoria: string[], marca: string[] }` y el *estado* es `{ query, filters }`.
+//   - los *filtros* son `{ categoria: string[], marca: string[] }` y el *estado* es `{ query, filters, page }`: `page` es
+//     la página de los resultados (1 si la dirección no la dice).
 //
-// La dirección del catálogo es `/catalogo/?q=<texto>&categoria=<id>&categoria=<id>&marca=<id>`: primero `q`, luego cada
-// `categoria` y luego cada `marca`, con los parámetros repetidos (`catalogHref` la escribe y `parseCatalogState` la lee).
+// La dirección del catálogo es `/catalogo/?q=<texto>&categoria=<id>&categoria=<id>&marca=<id>&pagina=<n>`: primero `q`,
+// luego cada `categoria`, luego cada `marca` y al final `pagina`, solo de la 2 en adelante y solo con una búsqueda o un
+// filtro (sin ellos no hay resultados que paginar: el catálogo tiene sus páginas fijas, /catalogo/pagina/{n}/), con los
+// parámetros repetidos (`catalogHref` la escribe y `parseCatalogState` la lee).
 // Dentro de un grupo las opciones se suman (O); entre grupos, y con el texto, se restringen (Y).
 //
 // Ninguna función cambia sus argumentos.
@@ -17,6 +20,9 @@
 import { routes } from './routes.mjs';
 import { displayQuery, isActiveQuery, searchMatcher, SEARCH_PARAM } from './search.mjs';
 import { normalizeText } from './text.mjs';
+
+/** Parámetro de la página de los resultados: `?…&pagina=2`, siempre el último. */
+export const PAGE_PARAM = 'pagina';
 
 /** Los parámetros de los grupos, en el orden de los grupos en la página y en la dirección. */
 export const FACET_PARAMS = /** @type {readonly FacetParam[]} */ (Object.freeze(['categoria', 'marca']));
@@ -75,7 +81,7 @@ function brandFacetId(product) {
 }
 
 /**
- * El valor de `data-facets` de la tarjeta de un producto: sus fichas separadas por un espacio.
+ * Las fichas de filtro de un producto, separadas por un espacio (lo que lee `applyCatalogState`).
  * @param {FacetProduct} product
  * @returns {string}
  */
@@ -135,10 +141,35 @@ export function emptyFilters() {
 }
 
 /**
+ * La página de un valor de `pagina`: un entero escrito con cifras, sin signo ni ceros delante, de 2 en adelante; 1 con
+ * cualquier otra cosa («1», «0», «-3», «2.5», «02», «dos», vacío). Un número de más de un millón, por largo que sea,
+ * cuenta como un millón: la página que no existe se lleva a la última al mostrar los resultados (`clampPage`).
+ * @param {unknown} value
+ * @returns {number}
+ */
+export function pageParam(value) {
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return 1;
+  return value.length > 7 ? 1000000 : Math.min(Number(value), 1000000);
+}
+
+/**
+ * La página que se muestra de `count` páginas: `page` llevada a 1…`count` (1 sin páginas).
+ * @param {number} page
+ * @param {number} count
+ * @returns {number}
+ */
+export function clampPage(page, count) {
+  const last = Math.max(1, Math.trunc(Number(count)) || 0);
+  const wanted = Math.trunc(Number(page)) || 1;
+  return Math.min(Math.max(1, wanted), last);
+}
+
+/**
  * Estado del catálogo leído de la dirección: `search` es el texto de `location.search` (con «?» o sin él) o un
  * `URLSearchParams`. `query` es `displayQuery` del primer `q`. De cada parámetro de `FACET_PARAMS` se toman los valores
  * que tienen forma de id (minúsculas, cifras y guiones, hasta 80 caracteres), sin repetir, en el orden de la dirección y
- * hasta 50. Lo demás se ignora (un valor en mayúsculas, con espacios, con «%» o con forma de código). Nunca lanza.
+ * hasta 50. `page` es `pageParam` del primer `pagina`. Lo demás se ignora (un valor en mayúsculas, con espacios, con «%»
+ * o con forma de código). Nunca lanza.
  * @param {unknown} search
  * @returns {CatalogState}
  */
@@ -161,7 +192,7 @@ export function parseCatalogState(search) {
     }
     filters[param] = ids;
   }
-  return { query: displayQuery(params.get(SEARCH_PARAM) ?? ''), filters };
+  return { query: displayQuery(params.get(SEARCH_PARAM) ?? ''), filters, page: pageParam(params.get(PAGE_PARAM)) };
 }
 
 /**
@@ -217,10 +248,11 @@ export function selectedLabel(count) {
 
 /**
  * Dirección del catálogo para un estado: `routes.catalog` y la consulta canónica: `q` (solo si la búsqueda está activa:
- * `displayQuery`, codificado), luego cada `categoria` y luego cada `marca`. Los ids que no tienen forma de id o que se
- * repiten se omiten. Sin filtros es `routes.search(displayQuery(query))` para una búsqueda activa y `routes.catalog`
- * para un texto que no es una búsqueda («%%», «-», vacío).
- * @param {{ query?: unknown, filters?: Partial<CatalogFilters> | null } | null | undefined} state
+ * `displayQuery`, codificado), luego cada `categoria`, luego cada `marca` y al final `pagina`, solo si hay algo antes y
+ * `page` es un entero de 2 en adelante. Los ids que no tienen forma de id o que se repiten se omiten. Sin filtros ni
+ * página es `routes.search(displayQuery(query))` para una búsqueda activa y `routes.catalog` para un texto que no es una
+ * búsqueda («%%», «-», vacío). Siempre empieza con `/catalogo/`: nunca lleva a una página fija del catálogo.
+ * @param {{ query?: unknown, filters?: Partial<CatalogFilters> | null, page?: unknown } | null | undefined} state
  * @returns {string}
  */
 export function catalogHref(state) {
@@ -234,21 +266,43 @@ export function catalogHref(state) {
     for (const id of Array.isArray(values) ? values : []) if (isSlug(id) && !ids.includes(id)) ids.push(id);
     for (const id of ids) parts.push(`${param}=${encodeURIComponent(id)}`);
   }
+  const page = Number(state?.page);
+  if (parts.length && Number.isInteger(page) && page >= 2) parts.push(`${PAGE_PARAM}=${page}`);
   return parts.length ? `${routes.catalog}?${parts.join('&')}` : routes.catalog;
 }
 
+/** La ruta de una página fija del catálogo de la 2 en adelante: /catalogo/pagina/{n}/. */
+const CATALOG_PAGE_PATH = new RegExp(`^${routes.catalogPage(2).replace(/2\/$/, '')}([1-9]\\d{0,6})/$`);
+
 /**
- * Aplica un estado a las tarjetas del catálogo (en el navegador).
- * `items`: el `data-search` y el `data-facets` de cada tarjeta, en el orden de la página.
- *   - `visible[i]`: la tarjeta coincide con la búsqueda (`matchesSearchText`) y, en cada grupo con ids marcados, lleva
+ * A dónde vuelve «Catálogo» en la ruta de una ficha cuando el visitante llegó desde el catálogo (`document.referrer`,
+ * del mismo sitio): a los resultados que veía, con su página (`catalogHref(parseCatalogState(search))`), o a la página
+ * fija del catálogo de donde venía (/catalogo/pagina/{n}/). `null` si la dirección anterior no es del catálogo o no se
+ * lee: el enlace se queda como se imprimió.
+ * @param {unknown} pathname La ruta de la página anterior.
+ * @param {unknown} search Su consulta, con «?» o vacía.
+ * @returns {string | null}
+ */
+export function catalogReturnHref(pathname, search) {
+  if (typeof pathname !== 'string') return null;
+  if (pathname === routes.catalog) return catalogHref(parseCatalogState(typeof search === 'string' ? search : ''));
+  const match = CATALOG_PAGE_PATH.exec(pathname);
+  return match && Number(match[1]) >= 2 ? routes.catalogPage(Number(match[1])) : null;
+}
+
+/**
+ * Aplica un estado a los productos del catálogo (en el navegador, sobre el índice).
+ * `items`: el texto de búsqueda (`searchText`) y las fichas de filtro (`facetText`) de cada producto, en el orden del
+ * catálogo.
+ *   - `visible[i]`: el producto coincide con la búsqueda (`matchesSearchText`) y, en cada grupo con ids marcados, lleva
  *     al menos uno de ellos;
- *   - `count`: tarjetas visibles;
- *   - `optionCounts[param][id]`: tarjetas que coinciden con la búsqueda y con lo marcado en los OTROS grupos y llevan
+ *   - `count`: productos que coinciden;
+ *   - `optionCounts[param][id]`: productos que coinciden con la búsqueda y con lo marcado en los OTROS grupos y llevan
  *     esa opción (lo que el visitante obtendría marcando solo esa opción en su grupo, con lo demás como está). Cada
  *     opción de `groups` tiene su número, también 0. Los dos objetos no heredan nada (un id como «constructor» que no
  *     es una opción da `undefined`, no una función).
  * Usa los filtros tal como llegan: para ignorar ids que la página no ofrece, pasa antes por `restrictFilters`.
- * La consulta se prepara una sola vez (`searchMatcher`), no por tarjeta. Nunca lanza: unas tarjetas o unos grupos que
+ * La consulta se prepara una sola vez (`searchMatcher`), no por producto. Nunca lanza: unos productos o unos grupos que
  * faltan o mal formados cuentan como ninguno.
  * @param {readonly CatalogItem[] | null | undefined} items
  * @param {{ query?: unknown, filters?: Partial<CatalogFilters> | null } | null | undefined} state

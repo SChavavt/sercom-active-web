@@ -432,6 +432,28 @@ export function withRequestDescription(href, description) {
 }
 
 /**
+ * Para la compilación y el navegador: el mensaje de cotización de un producto («Cotizar» de su tarjeta, «Cotizar este
+ * producto» de su ficha) con `opening` como primera línea, la del mensaje general (`messages.general()`; en el navegador,
+ * `messageOf(href).split('\n')[0]` de un enlace general). Es `messages.product` de `createContact`, escrito aparte para
+ * que el navegador arme la tarjeta de un resultado con el mismo texto que la compilación: la línea «Variante» vacía salvo
+ * con `variant` (la única variante de un producto), y la línea «Enlace» solo con `url`.
+ * @param {unknown} opening
+ * @param {ProductReference | null | undefined} product
+ * @returns {string}
+ */
+export function productMessage(opening, product) {
+  return addLinkLine([
+    clean(opening),
+    field('Producto', productLabel(product)),
+    field(MESSAGE_LABELS.variant, clean(product?.variant)),
+    field(MESSAGE_LABELS.quantity),
+    field(DELIVERY_LABEL),
+    field(MESSAGE_LABELS.date),
+    field(MESSAGE_LABELS.also),
+  ].join('\n'), product?.url);
+}
+
+/**
  * Crea los enlaces y las plantillas de mensaje para un negocio. Las páginas no llaman a esta función:
  * usan `contact.mjs`, que ya la aplica a `src/data/business.json`.
  * @param {ContactSettings} settings
@@ -471,15 +493,7 @@ export function createContact(settings) {
     general: () => quoteOpening,
     // La línea «Variante» va vacía para que el cliente la complete, salvo con la variante ya escrita (`variant`: la de
     // un producto con una sola variante, como la escribe la lista).
-    product: product => addLinkLine(lines(
-      quoteOpening,
-      field('Producto', productLabel(product)),
-      field(MESSAGE_LABELS.variant, clean(product?.variant)),
-      field(MESSAGE_LABELS.quantity),
-      field(DELIVERY_LABEL),
-      field(MESSAGE_LABELS.date),
-      field(MESSAGE_LABELS.also),
-    ), product?.url),
+    product: product => productMessage(quoteOpening, product),
     // La plantilla de siempre: la lista sin productos ni texto. La página de cotizar la completa en el navegador con
     // `composeListMessage`, tomando la apertura del enlace (`messageOf(href).split('\n')[0]`).
     list: () => composeListMessage({ opening: `${hello} Quiero cotizar esta lista con ${business}:` }),

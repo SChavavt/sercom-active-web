@@ -1,0 +1,713 @@
+{
+  "schemaVersion": 1,
+  "brandId": "dupont",
+  "products": [
+    {
+      "id": "dupont-fc450s",
+      "brandId": "dupont",
+      "model": "FC450S",
+      "name": "Cubre zapatos DuPont Tyvek FC450S",
+      "categoryIds": [
+        "ropa"
+      ],
+      "status": "approved",
+      "description": "DuPont Tyvek cubre zapatos con suela antiderrapante. 5\" de alto. Costuras cosidas. Gris.",
+      "specifications": [
+        {
+          "name": "Descripción - Código",
+          "value": "FC450SGY00020000"
+        },
+        {
+          "name": "Tela",
+          "value": "Tyvek 400 FC"
+        },
+        {
+          "name": "Diseño",
+          "value": "Cubre zapatos"
+        },
+        {
+          "name": "Costura",
+          "value": "Cosida"
+        },
+        {
+          "name": "Color",
+          "value": "Gris"
+        },
+        {
+          "name": "Cantidad por caja",
+          "value": "200 unidades por caja"
+        },
+        {
+          "name": "Códigos de opciones",
+          "value": "00,NF"
+        }
+      ],
+      "standards": [
+        {
+          "text": "ASTM D1117",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc450s.html"
+        },
+        {
+          "text": "ASTM D3776",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc450s.html"
+        },
+        {
+          "text": "ASTM D5733",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc450s.html"
+        },
+        {
+          "text": "ASTM D5034",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc450s.html"
+        },
+        {
+          "text": "EN 14325",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc450s.html"
+        },
+        {
+          "text": "EN 14126",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc450s.html"
+        },
+        {
+          "text": "EN 1073-2",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc450s.html"
+        },
+        {
+          "text": "EN ISO 14116",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc450s.html"
+        },
+        {
+          "text": "EN ISO 11612",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc450s.html"
+        }
+      ],
+      "variants": [
+        {
+          "id": "unica",
+          "label": "Única"
+        }
+      ],
+      "documents": [
+        {
+          "label": "Página del producto en el sitio del fabricante",
+          "url": "https://www.dupont.mx/products/dupont-tyvek-fc450s.html"
+        }
+      ],
+      "image": {
+        "file": "dupont-fc450s.webp",
+        "alt": "Cubre zapatos DuPont Tyvek FC450S",
+        "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc450s.html",
+        "usageConfirmed": true
+      },
+      "source": {
+        "url": "https://www.dupont.mx/products/dupont-tyvek-fc450s.html",
+        "checkedOn": "2026-11-23"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-11-23",
+        "supplyConfirmed": true
+      }
+    },
+    {
+      "id": "dupont-fc454s",
+      "brandId": "dupont",
+      "model": "FC454S",
+      "name": "Cubrebotas DuPont Tyvek FC454S",
+      "categoryIds": [
+        "ropa"
+      ],
+      "status": "approved",
+      "description": "DuPont Tyvek cubrebotas con tela antiderrapante. 18\" Alto. Costuras cosidas. Gris.",
+      "specifications": [
+        {
+          "name": "Descripción - Código",
+          "value": "FC454SGY00010000"
+        },
+        {
+          "name": "Tela",
+          "value": "Tyvek 400 FC"
+        },
+        {
+          "name": "Diseño",
+          "value": "Cubre botas"
+        },
+        {
+          "name": "Costura",
+          "value": "Cosida"
+        },
+        {
+          "name": "Color",
+          "value": "Gris"
+        },
+        {
+          "name": "Cantidad por caja",
+          "value": "100 unidades por caja"
+        },
+        {
+          "name": "Códigos de opciones",
+          "value": "00"
+        }
+      ],
+      "standards": [
+        {
+          "text": "ASTM D1117",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc454s.html"
+        },
+        {
+          "text": "ASTM D3776",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc454s.html"
+        },
+        {
+          "text": "ASTM D5733",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc454s.html"
+        },
+        {
+          "text": "ASTM D5034",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc454s.html"
+        },
+        {
+          "text": "EN 14325",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc454s.html"
+        },
+        {
+          "text": "EN 14126",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc454s.html"
+        },
+        {
+          "text": "EN 1073-2",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc454s.html"
+        },
+        {
+          "text": "EN ISO 14116",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc454s.html"
+        },
+        {
+          "text": "EN ISO 11612",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc454s.html"
+        }
+      ],
+      "variants": [
+        {
+          "id": "unica",
+          "label": "Única"
+        }
+      ],
+      "documents": [
+        {
+          "label": "Página del producto en el sitio del fabricante",
+          "url": "https://www.dupont.mx/products/dupont-tyvek-fc454s.html"
+        }
+      ],
+      "image": {
+        "file": "dupont-fc454s.webp",
+        "alt": "Cubrebotas DuPont Tyvek FC454S",
+        "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-fc454s.html",
+        "usageConfirmed": true
+      },
+      "source": {
+        "url": "https://www.dupont.mx/products/dupont-tyvek-fc454s.html",
+        "checkedOn": "2026-11-23"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-11-23",
+        "supplyConfirmed": true
+      }
+    },
+    {
+      "id": "dupont-tj198t",
+      "brandId": "dupont",
+      "model": "TJ198T",
+      "name": "Overol DuPont Tyvek 800J TJ198T",
+      "categoryIds": [
+        "ropa"
+      ],
+      "status": "approved",
+      "description": "DuPont Tyvek 800J, modelo TJ198T. Overol con capucha. Costuras termoselladas naranjas. Elástico en muñecas, tobillos y cintura. Cremallera con solapa adhesiva. Presilla para el dedo pulgar. Blanco con costuras naranjas.",
+      "specifications": [
+        {
+          "name": "Descripción - Código",
+          "value": "TJ198TWHxx0025yy"
+        },
+        {
+          "name": "Tela",
+          "value": "TYVEK 800 J"
+        },
+        {
+          "name": "Diseño",
+          "value": "Overol con capucha y elásticos, anillo en el pulgar"
+        },
+        {
+          "name": "Costura",
+          "value": "Termosellada"
+        },
+        {
+          "name": "Color",
+          "value": "Blanco"
+        },
+        {
+          "name": "Cantidad por caja",
+          "value": "25 unidades por caja, embalaje individual"
+        }
+      ],
+      "standards": [
+        {
+          "text": "EN 1073-2",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-800j-tj198t.html"
+        },
+        {
+          "text": "EN 1149-5",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-800j-tj198t.html"
+        },
+        {
+          "text": "EN 14126",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-800j-tj198t.html"
+        },
+        {
+          "text": "EN 530",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-800j-tj198t.html"
+        },
+        {
+          "text": "EN ISO 536",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-800j-tj198t.html"
+        },
+        {
+          "text": "EN ISO 7854",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-800j-tj198t.html"
+        },
+        {
+          "text": "EN 863",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-800j-tj198t.html"
+        },
+        {
+          "text": "EN 1149-1",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-800j-tj198t.html"
+        },
+        {
+          "text": "EN ISO 13934-1",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-800j-tj198t.html"
+        },
+        {
+          "text": "EN ISO 534",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-800j-tj198t.html"
+        },
+        {
+          "text": "EN ISO 9073-4",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-800j-tj198t.html"
+        },
+        {
+          "text": "EN 14325",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-800j-tj198t.html"
+        }
+      ],
+      "variants": [
+        {
+          "id": "s",
+          "label": "S"
+        },
+        {
+          "id": "m",
+          "label": "M"
+        },
+        {
+          "id": "l",
+          "label": "L"
+        },
+        {
+          "id": "xl",
+          "label": "XL"
+        },
+        {
+          "id": "xxl",
+          "label": "XXL"
+        },
+        {
+          "id": "xxxl",
+          "label": "XXXL"
+        }
+      ],
+      "documents": [
+        {
+          "label": "Página del producto en el sitio del fabricante",
+          "url": "https://www.dupont.mx/products/dupont-tyvek-800j-tj198t.html"
+        }
+      ],
+      "image": {
+        "file": "dupont-tj198t.webp",
+        "alt": "Overol DuPont Tyvek 800J TJ198T",
+        "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-800j-tj198t.html",
+        "usageConfirmed": true
+      },
+      "source": {
+        "url": "https://www.dupont.mx/products/dupont-tyvek-800j-tj198t.html",
+        "checkedOn": "2026-11-23"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-11-23",
+        "supplyConfirmed": true
+      }
+    },
+    {
+      "id": "dupont-ty198t",
+      "brandId": "dupont",
+      "model": "TY198T",
+      "name": "Overol DuPont Tyvek 600 Plus TY198T",
+      "categoryIds": [
+        "ropa"
+      ],
+      "status": "approved",
+      "description": "DuPont Tyvek 600 Plus modelo TY198T. Overol con capucha. Costura termosellada azul. Elásticos en muñecas, tobillos y cintura. Presilla para el dedo pulgar. Cremallera con solapa adhesiva. Blanco con costuras azules.",
+      "specifications": [
+        {
+          "name": "Descripción - Código",
+          "value": "TY198TWHxx0025PI"
+        },
+        {
+          "name": "Tela",
+          "value": "Tyvek 600"
+        },
+        {
+          "name": "Diseño",
+          "value": "Overol con capucha"
+        },
+        {
+          "name": "Costura",
+          "value": "Termosellada"
+        },
+        {
+          "name": "Color",
+          "value": "Blanco"
+        },
+        {
+          "name": "Cantidad por caja",
+          "value": "25 unidades en la caja, embalaje individual"
+        }
+      ],
+      "standards": [
+        {
+          "text": "EN 1073-2",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-plus-ty198t.html"
+        },
+        {
+          "text": "EN 14126",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-plus-ty198t.html"
+        },
+        {
+          "text": "EN 530",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-plus-ty198t.html"
+        },
+        {
+          "text": "EN ISO 536",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-plus-ty198t.html"
+        },
+        {
+          "text": "EN ISO 7854",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-plus-ty198t.html"
+        },
+        {
+          "text": "EN 863",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-plus-ty198t.html"
+        },
+        {
+          "text": "EN 1149-1",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-plus-ty198t.html"
+        },
+        {
+          "text": "EN ISO 13934-1",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-plus-ty198t.html"
+        },
+        {
+          "text": "EN ISO 9073-4",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-plus-ty198t.html"
+        },
+        {
+          "text": "EN 14325",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-plus-ty198t.html"
+        },
+        {
+          "text": "EN ISO 14116",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-plus-ty198t.html"
+        },
+        {
+          "text": "EN ISO 11612",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-plus-ty198t.html"
+        }
+      ],
+      "variants": [
+        {
+          "id": "sm",
+          "label": "SM"
+        },
+        {
+          "id": "md",
+          "label": "MD"
+        },
+        {
+          "id": "lg",
+          "label": "LG"
+        },
+        {
+          "id": "xl",
+          "label": "XL"
+        },
+        {
+          "id": "2x",
+          "label": "2X"
+        },
+        {
+          "id": "3x",
+          "label": "3X"
+        }
+      ],
+      "documents": [
+        {
+          "label": "Página del producto en el sitio del fabricante",
+          "url": "https://www.dupont.mx/products/dupont-tyvek-plus-ty198t.html"
+        }
+      ],
+      "image": {
+        "file": "dupont-ty198t.webp",
+        "alt": "Overol DuPont Tyvek 600 Plus TY198T",
+        "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-plus-ty198t.html",
+        "usageConfirmed": true
+      },
+      "source": {
+        "url": "https://www.dupont.mx/products/dupont-tyvek-plus-ty198t.html",
+        "checkedOn": "2026-11-23"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-11-23",
+        "supplyConfirmed": true
+      }
+    },
+    {
+      "id": "dupont-ty273b",
+      "brandId": "dupont",
+      "model": "TY273B",
+      "name": "Delantal DuPont Tyvek TY273B",
+      "categoryIds": [
+        "ropa"
+      ],
+      "status": "approved",
+      "specifications": [
+        {
+          "name": "Descripción - Código",
+          "value": "TY273BWH xx 0100 yy ( xx =talla; yy =código de opción)"
+        },
+        {
+          "name": "Tela",
+          "value": "Tyvek 400"
+        },
+        {
+          "name": "Diseño",
+          "value": "Delantal"
+        },
+        {
+          "name": "Costura",
+          "value": "Reforzadas"
+        },
+        {
+          "name": "Color",
+          "value": "Blanco"
+        },
+        {
+          "name": "Cantidad por caja",
+          "value": "100 unidades por caja"
+        },
+        {
+          "name": "Códigos de opciones",
+          "value": "00"
+        }
+      ],
+      "standards": [
+        {
+          "text": "ASTM D1777",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty273b.html"
+        },
+        {
+          "text": "ASTM D3776",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty273b.html"
+        },
+        {
+          "text": "ASTM D774",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty273b.html"
+        },
+        {
+          "text": "ASTM D1683",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty273b.html"
+        },
+        {
+          "text": "ASTM D5034",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty273b.html"
+        },
+        {
+          "text": "EN 1149-1",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty273b.html"
+        },
+        {
+          "text": "EN 14325",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty273b.html"
+        },
+        {
+          "text": "EN 14126",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty273b.html"
+        },
+        {
+          "text": "EN 1073-2",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty273b.html"
+        },
+        {
+          "text": "EN ISO 14116",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty273b.html"
+        },
+        {
+          "text": "EN ISO 11612",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty273b.html"
+        }
+      ],
+      "variants": [
+        {
+          "id": "unica",
+          "label": "Única"
+        }
+      ],
+      "documents": [
+        {
+          "label": "Página del producto en el sitio del fabricante",
+          "url": "https://www.dupont.mx/products/dupont-tyvek-ty273b.html"
+        }
+      ],
+      "image": {
+        "file": "dupont-ty273b.webp",
+        "alt": "Delantal DuPont Tyvek TY273B",
+        "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty273b.html",
+        "usageConfirmed": true
+      },
+      "source": {
+        "url": "https://www.dupont.mx/products/dupont-tyvek-ty273b.html",
+        "checkedOn": "2026-11-23"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-11-23",
+        "supplyConfirmed": true
+      }
+    },
+    {
+      "id": "dupont-ty657s",
+      "brandId": "dupont",
+      "model": "TY657S",
+      "name": "Capucha DuPont Tyvek TY657S",
+      "categoryIds": [
+        "ropa"
+      ],
+      "status": "approved",
+      "description": "DuPont Tyvek capucha. Elástico alrededor de la abertura de la cara. Costuras cosidas. Blanco.",
+      "specifications": [
+        {
+          "name": "Descripción - Código",
+          "value": "TY657SWH00010000"
+        },
+        {
+          "name": "Tela",
+          "value": "Tyvek 400"
+        },
+        {
+          "name": "Diseño",
+          "value": "Capucha con visor"
+        },
+        {
+          "name": "Costura",
+          "value": "Cosida"
+        },
+        {
+          "name": "Color",
+          "value": "Blanco"
+        },
+        {
+          "name": "Cantidad por caja",
+          "value": "100 unidades por caja"
+        },
+        {
+          "name": "Códigos de opciones",
+          "value": "00"
+        }
+      ],
+      "standards": [
+        {
+          "text": "ASTM D1777",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty657s.html"
+        },
+        {
+          "text": "ASTM D3776",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty657s.html"
+        },
+        {
+          "text": "ASTM D774",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty657s.html"
+        },
+        {
+          "text": "ASTM D1683",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty657s.html"
+        },
+        {
+          "text": "ASTM D5034",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty657s.html"
+        },
+        {
+          "text": "EN 1149-1",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty657s.html"
+        },
+        {
+          "text": "EN 14325",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty657s.html"
+        },
+        {
+          "text": "EN 14126",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty657s.html"
+        },
+        {
+          "text": "EN 1073-2",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty657s.html"
+        },
+        {
+          "text": "EN ISO 14116",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty657s.html"
+        },
+        {
+          "text": "EN ISO 11612",
+          "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty657s.html"
+        }
+      ],
+      "variants": [
+        {
+          "id": "talla-unica",
+          "label": "Talla única"
+        }
+      ],
+      "documents": [
+        {
+          "label": "Página del producto en el sitio del fabricante",
+          "url": "https://www.dupont.mx/products/dupont-tyvek-ty657s.html"
+        }
+      ],
+      "image": {
+        "file": "dupont-ty657s.webp",
+        "alt": "Capucha DuPont Tyvek TY657S",
+        "sourceUrl": "https://www.dupont.mx/products/dupont-tyvek-ty657s.html",
+        "usageConfirmed": true
+      },
+      "source": {
+        "url": "https://www.dupont.mx/products/dupont-tyvek-ty657s.html",
+        "checkedOn": "2026-11-23"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-11-23",
+        "supplyConfirmed": true
+      }
+    }
+  ]
+}

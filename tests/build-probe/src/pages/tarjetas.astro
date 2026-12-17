@@ -1,0 +1,20 @@
+---
+// Sonda de compilación: la tarjeta de producto (ProductCard) de la primera ficha del catálogo que tiene foto en un
+// archivo, en los dos lugares de una tarjeta: en una lista con barra lateral (sin `row`) y en una fila de cuatro (`row`).
+// La revisa tests/build-output.test.mjs: el <article> es el mismo salvo `sizes` de la foto.
+import ProductCard from '../../../../src/components/ProductCard.astro';
+import { products } from '../../../../src/lib/site-data.mjs';
+
+const product = products.find(entry => entry.image && 'file' in entry.image);
+---
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Sonda de compilación: tarjetas</title>
+  </head>
+  <body>
+    {product && <div id="lista"><ProductCard product={product} /></div>}
+    {product && <div id="fila"><ProductCard product={product} row /></div>}
+  </body>
+</html>

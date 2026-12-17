@@ -87,6 +87,12 @@ export interface PublicDocument {
   readonly url: string;
 }
 
+/** Una fila de «Especificaciones»: el nombre y el valor como los publica el fabricante. */
+export interface PublicSpecification {
+  readonly name: string;
+  readonly value: string;
+}
+
 /** Forma única para dibujar un producto, sea una ficha aprobada o un ejemplo de la vista previa. */
 export interface PublicProduct {
   readonly id: string;
@@ -97,17 +103,22 @@ export interface PublicProduct {
   readonly brandId: string | null;
   /** Nombre visible de la marca; en los ejemplos, «Marca de ejemplo», «Marca de ejemplo Beta» o «Marca de ejemplo Gamma». */
   readonly brandName: string;
-  /** Modelo o código exacto del fabricante. */
+  /** Modelo o código exacto del fabricante; `''` en un producto importado sin código propio (la página no lo imprime). */
   readonly code: string;
   readonly categoryIds: readonly string[];
   /** Nombres de las categorías, en el mismo orden que `categoryIds`. */
   readonly categoryNames: readonly string[];
+  /** `''` cuando un producto importado no lleva descripción. */
   readonly summary: string;
+  /** Lista vacía cuando un producto importado no las lleva. */
   readonly characteristics: readonly string[];
+  /** `''` cuando un producto importado no la lleva. */
   readonly saleUnit: string;
   readonly variants: readonly PublicVariant[];
   /** Normas del fabricante, solo su texto, en el orden de los datos; lista vacía sin normas y en todos los ejemplos. */
   readonly standards: readonly string[];
+  /** Especificaciones del fabricante, cada fila con su nombre y su valor; lista vacía sin ellas y en todos los ejemplos. */
+  readonly specifications: readonly PublicSpecification[];
   /** `null` cuando no hay fotografía (una ficha aprobada sin foto y todos los ejemplos): la página muestra el icono de la categoría. */
   readonly image: PublicImage | null;
   readonly documents: readonly PublicDocument[];
@@ -127,6 +138,7 @@ export interface PublicRetiredProduct {
   /** `null` en el ejemplo retirado de la vista previa. */
   readonly brandId: string | null;
   readonly brandName: string;
+  /** `''` en un producto importado sin código propio. */
   readonly code: string;
   /** Solo sus categorías públicas en el modo actual; puede quedar vacía. */
   readonly categoryIds: readonly string[];
@@ -147,6 +159,7 @@ export interface SiteData {
   readonly isPreview: boolean;
   readonly categories: readonly PublicCategory[];
   readonly brands: readonly PublicBrand[];
+  /** Productos públicos en el orden del catálogo (product-order.mjs: una marca por turnos); los ejemplos al final. */
   readonly products: readonly PublicProduct[];
   readonly paths: SitePaths;
   getCategory(id: string): PublicCategory | undefined;
@@ -155,12 +168,24 @@ export interface SiteData {
   /** Retirados públicos en el modo actual, en el orden del catálogo (los ejemplos al final, solo en la vista previa). */
   readonly retiredProducts: readonly PublicRetiredProduct[];
   getRetiredProduct(id: string): PublicRetiredProduct | undefined;
-  /** Productos de una categoría, en el orden del catálogo. Lista vacía si no existe o no es pública. */
+  /**
+   * Productos de una categoría, en el orden de su listado (product-order.mjs: una marca por turnos), calculado una vez
+   * por compilación; cada llamada entrega una lista nueva. Vacía si la categoría no existe o no es pública.
+   */
   productsByCategory(id: string): PublicProduct[];
-  /** Productos de una marca, en el orden del catálogo. Lista vacía si no existe. */
+  /**
+   * Productos de una marca, en el orden de su listado (product-order.mjs: por categoría), calculado una vez por
+   * compilación; cada llamada entrega una lista nueva. Vacía si la marca no existe.
+   */
   productsByBrand(id: string): PublicProduct[];
   /** Selección variada para la portada: recorre las categorías por turnos. Por defecto, hasta ocho. */
   featuredProducts(limit?: number): PublicProduct[];
+  /**
+   * «Más productos…» de la ficha de un producto o de un retirado (product-order.mjs, createMoreProducts): hasta `limit`
+   * (cuatro por omisión) de la primera categoría del producto, los que le siguen en su anillo; `fromCategory` es
+   * `false` cuando ningún otro producto tiene esa categoría, y entonces la lista es una selección del catálogo.
+   */
+  moreProducts(id: string, limit?: number): { fromCategory: boolean, items: PublicProduct[] };
 }
 
 /** Datos que recibe `createSiteData`. Se validan al construir; por eso llegan sin tipo estricto. */
@@ -216,6 +241,12 @@ export interface SiteRoutes {
   readonly privacy: string;
   category(id: string): string;
   brand(id: string): string;
+  /** Página `page` del listado de una categoría: la 1 (o menos) es `/categorias/{id}/`; las demás, `/categorias/{id}/pagina/{n}/`. */
+  categoryPage(id: string, page: number): string;
+  /** Página `page` del listado de una marca: la 1 (o menos) es `/marcas/{id}/`; las demás, `/marcas/{id}/pagina/{n}/`. */
+  brandPage(id: string, page: number): string;
+  /** Página `page` del catálogo: la 1 (o menos) es `/catalogo/`; las demás, `/catalogo/pagina/{n}/`. */
+  catalogPage(page: number): string;
   product(id: string): string;
   /** `/marcas/#catalogos`: la sección «Catálogos de los fabricantes» de la lista de marcas. */
   readonly brandCatalogs: string;

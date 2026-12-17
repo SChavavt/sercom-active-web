@@ -332,3 +332,22 @@ test('un documento que enlaza una dirección del registro escrita de otra forma 
   assert.equal(review({ image: image(`${guides}#foto`) }).length, 1);
   for (const url of [`${guides}guia-de-tallas/`, `${guides.slice(0, -1)}.pdf`]) assert.deepEqual(review({ documents: [{ label: 'Guía', url }] }), [], url);
 });
+
+test('cada fila de especificaciones se revisa como una característica: su nombre y su valor, con su fila', () => {
+  const at = field => `products[0].${field} (guante-ficticio)`;
+  const where = 'Una norma va solo en standards, con la página o el documento del fabricante donde consta; aquí escríbelo de otra forma o quítalo.';
+  const rows = (...pairs) => ({ specifications: pairs.map(([name, value]) => ({ name, value })) });
+  // Limpia: sin mensaje, también con medidas y unidades como las publica un fabricante.
+  assert.deepEqual(review(rows(['Material', 'Banda de nylon de 3/4” (20 mm) de ancho'], ['Capacidad', '140 kg / 310 lbs'])), []);
+  // Una norma en el valor o en el nombre: va en standards.
+  assert.deepEqual(review(rows(['Material', 'Nylon'], ['Cumplimiento', 'Cumple NFPA 9999'])), [`${at('specifications[1].value')}: R-RULE-04, norma o valor técnico: «NFPA». ${where}`]);
+  assert.deepEqual(review(rows(['Norma NOM 999', 'Sí'])), [`${at('specifications[0].name')}: R-RULE-04, norma mexicana o nivel de protección: «NOM 999». ${where}`]);
+  // Un número con forma de teléfono: no va en el texto de una fila.
+  assert.deepEqual(review(rows(['Informes', '55 1234 5678'])), [`${at('specifications[0].value')}: R-RULE-24, número con forma de teléfono: «55 1234 5678». Un número así va en model o en el manufacturerCode de su variante, no en el texto; escríbelo de otra forma.`]);
+  // Una palabra que el sitio no dice.
+  assert.deepEqual(review(rows(['Disponibilidad', 'Con cualquier distribuidor'])), [
+    `${at('specifications[0].value')}: R-RULE-07, «oficial», «autorizado», distribuidor, sucursal o representante: «distribuidor». Escríbelo de otra forma.`,
+  ]);
+  // Una fila que no es un objeto, o un valor que no es texto, no se revisa aquí: lo dice el validador.
+  assert.deepEqual(review({ specifications: ['Material: Nylon', { name: 'Ancho', value: 20 }] }), []);
+});

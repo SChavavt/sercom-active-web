@@ -97,11 +97,11 @@ test('grupos: orden, nombres, conteos y opciones o grupos vacíos omitidos', () 
 });
 
 test('parseCatalogState: la búsqueda y los ids con forma de id, sin repetir y en su orden', () => {
-  assert.deepEqual(parseCatalogState(''), { query: '', filters: { categoria: [], marca: [] } });
-  assert.deepEqual(parseCatalogState('?q=guante&categoria=manos&marca=marca-alfa&categoria=cabeza'), { query: 'guante', filters: { categoria: ['manos', 'cabeza'], marca: ['marca-alfa'] } });
+  assert.deepEqual(parseCatalogState(''), { query: '', filters: { categoria: [], marca: [] }, page: 1 });
+  assert.deepEqual(parseCatalogState('?q=guante&categoria=manos&marca=marca-alfa&categoria=cabeza'), { query: 'guante', filters: { categoria: ['manos', 'cabeza'], marca: ['marca-alfa'] }, page: 1 });
   // Sin «?», o como URLSearchParams.
-  assert.deepEqual(parseCatalogState('categoria=manos'), { query: '', filters: { categoria: ['manos'], marca: [] } });
-  assert.deepEqual(parseCatalogState(new URLSearchParams('q=casco&marca=marca-beta')), { query: 'casco', filters: { categoria: [], marca: ['marca-beta'] } });
+  assert.deepEqual(parseCatalogState('categoria=manos'), { query: '', filters: { categoria: ['manos'], marca: [] }, page: 1 });
+  assert.deepEqual(parseCatalogState(new URLSearchParams('q=casco&marca=marca-beta')), { query: 'casco', filters: { categoria: [], marca: ['marca-beta'] }, page: 1 });
   // Repetidos: una vez, en el orden de la primera aparición.
   assert.deepEqual(parseCatalogState('?categoria=cabeza&categoria=manos&categoria=cabeza').filters.categoria, ['cabeza', 'manos']);
   // La búsqueda: el primer «q», como la muestra la página.
@@ -113,14 +113,14 @@ test('parseCatalogState: la búsqueda y los ids con forma de id, sin repetir y e
   const search = junk.map(value => `categoria=${encodeURIComponent(value)}`).join('&');
   assert.deepEqual(parseCatalogState(`?${search}&marca=marca-alfa`).filters, { categoria: [], marca: ['marca-alfa'] });
   // Basura de «%» que no se puede decodificar tampoco rompe nada.
-  assert.deepEqual(parseCatalogState('?categoria=%E0%A4%A&categoria=%ZZ&marca=%&q=%'), { query: '%', filters: { categoria: [], marca: [] } });
+  assert.deepEqual(parseCatalogState('?categoria=%E0%A4%A&categoria=%ZZ&marca=%&q=%'), { query: '%', filters: { categoria: [], marca: [] }, page: 1 });
   // Un id de 80 caracteres sí cuenta.
   assert.deepEqual(parseCatalogState(`?categoria=${'a'.repeat(80)}`).filters.categoria, ['a'.repeat(80)]);
   // Otros parámetros no cuentan.
   assert.deepEqual(parseCatalogState('?color=rojo&categorias=manos&Marca=marca-alfa').filters, { categoria: [], marca: [] });
   // Nunca lanza, con cualquier cosa.
   for (const value of [null, undefined, 42, {}, [], '?', '&&&', '?=&=='] ) {
-    assert.deepEqual(parseCatalogState(value), { query: '', filters: { categoria: [], marca: [] } }, String(value));
+    assert.deepEqual(parseCatalogState(value), { query: '', filters: { categoria: [], marca: [] }, page: 1 }, String(value));
   }
 });
 
@@ -194,7 +194,7 @@ test('catalogHref y parseCatalogState van y vuelven sin cambiar el estado', () =
   ];
   for (const original of states) {
     const back = parseCatalogState(catalogHref(original).split('?')[1] ?? '');
-    assert.deepEqual(back, { query: displayQuery(original.query), filters: original.filters }, catalogHref(original));
+    assert.deepEqual(back, { query: displayQuery(original.query), filters: original.filters, page: 1 }, catalogHref(original));
     assert.equal(catalogHref(back), catalogHref(original));
   }
 });

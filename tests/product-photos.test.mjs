@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, symlink, truncate, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { crc32 } from 'node:zlib';
 import { checkProductPhotos, PHOTO_MAX_BYTES, PHOTO_MAX_SIDE, PHOTO_MIN_SIDE } from '../scripts/product-photos.mjs';
+import { mergeCatalog } from '../src/lib/catalog-merge.mjs';
 import sharp from 'sharp';
 import { jpegHeader, makeTree, png, removeTree, webpHeader } from './helpers.mjs';
 
@@ -177,7 +179,8 @@ test('una foto que la compilación no puede leer no pasa, aunque su cabecera dig
   const at = (file, content) => check(catalogOf(product(1, 'approved', file)), { [file]: content });
   const unreadable = file => `src/assets/productos/${file}: la compilación no puede leer esta imagen; ábrela y guárdala de nuevo con un editor de imágenes.`;
   // Un WebP con un último bloque de tamaño impar sin su byte de relleno, que mide lo que declara.
-  const extended = await solid(500, 500).withMetadata({ exif: { IFD0: { Copyright: 'Prueba' } } }).webp().toBuffer();
+  // Extendido (VP8X) por su perfil de color, que no es un metadato de los que la revisión rechaza.
+  const extended = await solid(500, 500).withIccProfile('srgb').webp().toBuffer();
   const chunk = Buffer.alloc(8);
   chunk.write('XYZW', 0, 'latin1');
   chunk.writeUInt32LE(5, 4);
@@ -271,4 +274,62 @@ test('una ficha con foto por dirección o un catálogo mal formado no hacen fall
   const remote = { id: 'test-001', status: 'approved', image: { url: 'https://example.invalid/foto.jpg', width: 1600, height: 1200, alt: 'Foto sintética de prueba', sourceUrl: 'https://example.invalid/origen', usageConfirmed: true } };
   assert.deepEqual(await check(catalogOf(remote), {}), []);
   for (const catalog of [null, {}, { products: 'x' }, catalogOf(null, { image: null }, { image: { file: 7 } })]) assert.deepEqual(await check(catalog, {}), [], JSON.stringify(catalog));
+});
+
+test('una foto con metadatos EXIF, XMP o C2PA dentro del archivo no pasa, en JPEG, PNG y WebP; un perfil de color sí', async () => {
+  const at = (file, content) => check(catalogOf(product(1, 'approved', file)), { [file]: content });
+  const message = (file, kinds) => `src/assets/productos/${file}: lleva metadatos dentro del archivo (${kinds}), que no son parte de la imagen y viajarían con ella en un repositorio público; quítalos sin volver a comprimir la foto y revisa que se vea igual.`;
+  const exif = { IFD0: { Copyright: 'Texto de prueba' } };
+  const xmp = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/></x:xmpmeta>';
+  // Una caja JUMBF inventada para la prueba: así guarda C2PA su firma.
+  const jumbf = Buffer.concat([Buffer.from('JP'), Buffer.from([0, 1, 0, 0, 0, 1]), Buffer.from('caja de prueba jumb c2pa')]);
+  // JPEG: un segmento APP11 justo después de la marca de inicio.
+  const withApp11 = data => {
+    const length = Buffer.alloc(2);
+    length.writeUInt16BE(jumbf.length + 2);
+    return Buffer.concat([data.subarray(0, 2), Buffer.from([0xff, 0xeb]), length, jumbf, data.subarray(2)]);
+  };
+  // WebP extendido: un bloque más al final, con el largo del RIFF al día.
+  const withWebpChunk = (data, type, body) => {
+    const size = Buffer.alloc(4);
+    size.writeUInt32LE(body.length);
+    const out = Buffer.concat([data, Buffer.from(type, 'latin1'), size, body, Buffer.alloc(body.length & 1)]);
+    out.writeUInt32LE(out.length - 8, 4);
+    return out;
+  };
+  // PNG: un bloque más antes de IEND, con su código de control.
+  const withPngChunk = (data, type, body) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(body.length);
+    head.write(type, 4, 'latin1');
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), body])));
+    return Buffer.concat([data.subarray(0, -12), head, body, crc, data.subarray(-12)]);
+  };
+  const base = () => solid(800, 600);
+  assert.deepEqual(await at('guante-de-prueba.jpg', await base().jpeg().withExif(exif).toBuffer()), [message('guante-de-prueba.jpg', 'EXIF')]);
+  assert.deepEqual(await at('guante-de-prueba.jpg', await base().jpeg().withXmp(xmp).toBuffer()), [message('guante-de-prueba.jpg', 'XMP')]);
+  assert.deepEqual(await at('guante-de-prueba.jpg', withApp11(await base().jpeg().toBuffer())), [message('guante-de-prueba.jpg', 'C2PA')]);
+  assert.deepEqual(await at('guante-de-prueba.jpg', withApp11(await base().jpeg().withExif(exif).withXmp(xmp).toBuffer())), [message('guante-de-prueba.jpg', 'EXIF, XMP, C2PA')]);
+  assert.deepEqual(await at('guante-de-prueba.webp', await base().webp().withExif(exif).toBuffer()), [message('guante-de-prueba.webp', 'EXIF')]);
+  assert.deepEqual(await at('guante-de-prueba.webp', await base().webp().withXmp(xmp).toBuffer()), [message('guante-de-prueba.webp', 'XMP')]);
+  assert.deepEqual(await at('guante-de-prueba.webp', withWebpChunk(await base().webp().withExif(exif).toBuffer(), 'C2PA', jumbf.subarray(8))), [message('guante-de-prueba.webp', 'EXIF, C2PA')]);
+  const plain = png(800, 600);
+  assert.deepEqual(await at('guante-de-prueba.png', withPngChunk(plain, 'eXIf', Buffer.from('MM\0*\0\0\0\x08\0\0', 'latin1'))), [message('guante-de-prueba.png', 'EXIF')]);
+  assert.deepEqual(await at('guante-de-prueba.png', withPngChunk(plain, 'iTXt', Buffer.concat([Buffer.from('XML:com.adobe.xmp\0\0\0\0\0', 'latin1'), Buffer.from(xmp)]))), [message('guante-de-prueba.png', 'XMP')]);
+  assert.deepEqual(await at('guante-de-prueba.png', withPngChunk(plain, 'caBX', jumbf.subarray(8))), [message('guante-de-prueba.png', 'C2PA')]);
+  // Un texto de PNG con otra clave, un perfil de color o la cabecera JFIF no son esos metadatos: pasan.
+  assert.deepEqual(await at('guante-de-prueba.png', withPngChunk(plain, 'tEXt', Buffer.from('Comment\0texto de prueba', 'latin1'))), []);
+  assert.deepEqual(await at('guante-de-prueba.jpg', await base().jpeg().withIccProfile('srgb').toBuffer()), []);
+  assert.deepEqual(await at('guante-de-prueba.webp', await base().webp().withIccProfile('srgb').toBuffer()), []);
+});
+
+test('las fotos que faltan de un archivo importado se cuentan con la coma de los miles desde 1,000, como las escribe el sitio', async () => {
+  // 1,003 fichas importadas sintéticas cuyas fotos no están en la carpeta.
+  const products = Array.from({ length: 1003 }, (_, index) => ({ ...product(index + 1, 'approved', `marca-sintetica-${index + 1}.webp`), id: `marca-sintetica-${index + 1}`, brandId: 'marca-sintetica' }));
+  const merged = mergeCatalog(catalogOf(), [{ file: 'src/data/importado/marca-sintetica.json', data: { schemaVersion: 1, brandId: 'marca-sintetica', products } }]);
+  assert.deepEqual(merged.errors, []);
+  const errors = await check(merged.catalog, {});
+  assert.equal(errors.length, 1, errors.join('\n'));
+  assert.ok(errors[0].startsWith('importado/marca-sintetica.json: faltan 1,003 fotos de sus fichas en src/assets/productos/ («marca-sintetica-1.webp», «marca-sintetica-2.webp», «marca-sintetica-3.webp» y 1,000 más).'), errors[0]);
 });

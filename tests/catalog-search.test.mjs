@@ -10,6 +10,17 @@ test('resultSummary sin búsqueda: conteo de productos con el plural correcto', 
   assert.equal(resultSummary(2, ''), '2 productos');
 });
 
+test('resultSummary y resultSummaryParts: desde 1,000 el número lleva la coma de los miles, en cada frase', () => {
+  assert.equal(resultSummary(999), '999 productos');
+  assert.equal(resultSummary(1000), '1,000 productos');
+  assert.equal(resultSummary(1996), '1,996 productos');
+  assert.equal(resultSummary(1996, '', { filtered: true }), '1,996 productos con filtros');
+  assert.equal(resultSummary(1234, 'guante'), '1,234 resultados para “guante”');
+  assert.equal(resultSummary(12000, 'guante', { filtered: true }), '12,000 resultados para “guante” con filtros');
+  assert.deepEqual(resultSummaryParts(1996, 'casco'), { lead: '1,996 resultados para “', term: 'casco', end: '”' });
+  assert.deepEqual(resultSummaryParts(1001), { lead: '1,001 productos', term: '', end: '' });
+});
+
 test('resultSummary con búsqueda: resultados y consulta entre comillas tipográficas', () => {
   assert.equal(resultSummary(3, 'guante'), '3 resultados para “guante”');
   assert.equal(resultSummary(1, 'guante'), '1 resultado para “guante”');

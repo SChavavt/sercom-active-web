@@ -468,7 +468,8 @@ test('el código del sitio nunca importa el registro de investigación', () => {
 // estado y por modo (docs/datos-y-modos.md, sección 2): una página que importa catalog.json directamente publicaría en
 // producción las categorías en borrador. El archivo de ejemplos tiene además su propia regla, más estricta (arriba).
 const DATA_LAYER = {
-  'src/lib/site-data.mjs': ['/src/data/brands.json', '/src/data/catalog.json', '/src/data/preview/example-products.json'],
+  // Los archivos del importador se cargan con un patrón de su carpeta (y solo de ella: no alcanza las subcarpetas).
+  'src/lib/site-data.mjs': ['/src/data/brands.json', '/src/data/catalog.json', '/src/data/preview/example-products.json', 'patrón /src/data/importado/*.json'],
   'src/lib/contact.mjs': ['/src/data/business.json'],
 };
 const DATA_DIRECTORIES = ['/src/data', '/research'];
@@ -709,7 +710,7 @@ test('ninguna página, componente, plantilla ni módulo lleva escritos los datos
 // fuentes tienen que leerlo.
 test('src/pages/ solo tiene páginas de los tipos que leen las pruebas de las fuentes', () => {
   for (const path of ['src/pages/nota.md', 'src/pages/nota.mdx', 'src/pages/nota.markdown', 'src/pages/nota.html', 'src/pages/contacto/index.md']) assert.ok(!SOURCE_FILE.test(path), path);
-  for (const path of ['src/pages/index.astro', 'src/pages/marcas/[id].astro', 'src/pages/feed.json.ts', 'src/pages/datos.mjs']) assert.ok(SOURCE_FILE.test(path), path);
+  for (const path of ['src/pages/index.astro', 'src/pages/marcas/[id]/[...pagina].astro', 'src/pages/categorias/[id]/[...pagina].astro', 'src/pages/feed.json.ts', 'src/pages/catalogo/[...pagina].astro', 'src/pages/catalogo/indice.json.ts', 'src/pages/datos.mjs']) assert.ok(SOURCE_FILE.test(path), path);
   const pages = sourceFiles.filter(path => path.startsWith('src/pages/'));
   assert.ok(pages.length > 0);
   const unread = pages.filter(path => !SOURCE_FILE.test(path));
@@ -726,20 +727,26 @@ test('src/pages/ solo tiene páginas de los tipos que leen las pruebas de las fu
 // Los módulos para el navegador, cada uno con lo que carga al ejecutarse, en el orden del archivo.
 const BROWSER_MODULES = {
   'src/lib/text.mjs': [],
-  'src/lib/search.mjs': ['./text.mjs'],
+  'src/lib/pagination.mjs': [],
+  'src/lib/search.mjs': ['./pagination.mjs', './text.mjs'],
   'src/lib/routes.mjs': ['./search.mjs'],
   'src/lib/contact-core.mjs': ['./text.mjs'],
   'src/lib/catalog-filters.mjs': ['./routes.mjs', './search.mjs', './text.mjs'],
   'src/lib/quote-list.mjs': ['./text.mjs'],
   'src/lib/quote-store.mjs': ['./quote-list.mjs'],
   'src/lib/message-page.mjs': ['./contact-core.mjs'],
+  'src/lib/page-link.mjs': ['./contact-core.mjs'],
+  'src/lib/photo-sizes.mjs': [],
+  'src/lib/catalog-index.mjs': ['./catalog-filters.mjs', './photo-sizes.mjs', './routes.mjs'],
+  'src/lib/product-card.mjs': ['./contact-core.mjs', './photo-sizes.mjs', './quote-list.mjs'],
+  'src/lib/card-template.mjs': ['./contact-core.mjs'],
 };
 // Lo que un script de navegador puede importar fuera de src/ (un paquete, una dirección), cada uno con su motivo. Hoy
 // nada: los scripts solo importan módulos de src/lib/ y tipos de src/types/, que no cargan nada.
 const BROWSER_PACKAGES = {};
 // Lo que solo corre al compilar: la capa de datos, lo que la arma y la valida, y cualquier archivo de datos. Un script
 // que alcanza uno lleva los datos al navegador; la revisión no sigue lo que ese módulo importa.
-const BUILD_ONLY = /^src\/data\/|\.json$|^src\/lib\/(?:site-data|site-data-core|contact|catalog-policy|build-mode)\.mjs$/;
+const BUILD_ONLY = /^src\/data\/|\.json$|^src\/lib\/(?:site-data|site-data-core|contact|catalog-policy|catalog-merge|build-mode)\.mjs$/;
 // Lo que no usa el código de un módulo para el navegador ni el de un <script> (leído sin comentarios).
 const BROWSER_FORBIDDEN = /\bnode:|\bastro:|\bprocess\.|import\.meta|\brequire\(|\.json\b|__CATALOG_PREVIEW__/;
 // Un bloque de datos (`<script type="application/json">`): el navegador no lo ejecuta.
@@ -1038,4 +1045,18 @@ test('Astro se niega a compilar la vista previa en dist/ aunque la bandera llegu
     assert.notEqual(result.status, 0, `${args.join(' ')}\n${result.stdout}`);
     assert.match(`${result.stdout}${result.stderr}`, /La vista previa no se compila en dist\//, args.join(' '));
   }
+});
+
+test('ningún <script> de navegador alcanza la unión del catálogo con los archivos importados', () => {
+  // catalog-merge.mjs solo corre al compilar (lo importan site-data.mjs y los scripts del validador): no tiene datos, pero
+  // su lugar es la capa de datos, y un script que lo alcanza falla como con site-data.mjs.
+  for (const [extra, problems] of [
+    [{ [NEW_PAGE]: withScript("import { mergeCatalog } from '../lib/catalog-merge.mjs';") }, ['compilacion src/lib/catalog-merge.mjs']],
+    [{ [NEW_PAGE]: withScript("import { isImported } from '../lib/catalog-merge';") }, ['compilacion src/lib/catalog-merge.mjs']],
+    [{ [NEW_PAGE]: withScript("import { todo } from '../lib/puente.mjs';"), [BRIDGE]: "export { recordLabel as todo } from './catalog-merge.mjs';" },
+      ['compilacion src/lib/catalog-merge.mjs', 'sin-listar src/lib/puente.mjs']],
+  ]) assert.deepEqual(reachProblems(extra), problems, JSON.stringify(extra));
+  // Ningún módulo de la capa de datos carga la carpeta de los importados con otro patrón, ni otro archivo de src/ la carga.
+  assert.deepEqual(dataLoads('src/lib/site-data.mjs', "const datos = import.meta.glob('../data/importado/**/*.json', { eager: true });"), ['patrón /src/data/importado/**/*.json']);
+  assert.deepEqual(dataLoads('src/pages/sonda.astro', "---\nconst datos = import.meta.glob('../data/importado/*.json', { eager: true, import: 'default' });\n---"), ['patrón /src/data/importado/*.json']);
 });

@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 1,
+  "brandId": "uvex",
+  "products": [
+    {
+      "id": "uvex-anteojos-uvex-avatar-plus",
+      "brandId": "uvex",
+      "name": "Anteojos Uvex Avatar Plus",
+      "categoryIds": [
+        "ojos-y-cara"
+      ],
+      "status": "approved",
+      "description": "Un equilibrio óptimo entre tecnología y diseño, las gafas de seguridad Avatar Plus ayudan a proporcionar protección y comodidad al usuario sin comprometer el estilo.",
+      "characteristics": [
+        "Lente de policarbonato",
+        "Material del marco: policarbonato y elastómero termoplástico",
+        "Recubrimiento del lente Hydroshield",
+        "Ofrece una gran variedad de tonos de lentes",
+        "Patillas ahuecadas y microtexturizadas",
+        "Almohadilla ventilada para cejas",
+        "Lentes de repuesto disponibles",
+        "Dieléctrico"
+      ],
+      "specifications": [
+        {
+          "name": "Ampliación",
+          "value": "Dioptrías disponibles de +1,5 a +3,0"
+        },
+        {
+          "name": "Ventajas de la plataforma de productos",
+          "value": "Patillas santificadas y microtexturizadas"
+        },
+        {
+          "name": "Tipo de gafas",
+          "value": "Anteojos"
+        },
+        {
+          "name": "Sexo",
+          "value": "Deportivo"
+        },
+        {
+          "name": "Revestimiento de la lente",
+          "value": "Revestimiento Hydroshield de alto rendimiento para protección antivaho"
+        },
+        {
+          "name": "Material del armazón",
+          "value": "Elastómero termoplástico; Policarbonato"
+        },
+        {
+          "name": "Lentes reemplazables",
+          "value": "Si"
+        },
+        {
+          "name": "Lente envolvente",
+          "value": "Estilo de lente envolvente de nueve bases"
+        },
+        {
+          "name": "Familia de productos",
+          "value": "Avatar Plus"
+        },
+        {
+          "name": "Estilo de puente de nariz",
+          "value": "Nariz flexible y texturizada"
+        },
+        {
+          "name": "Diseño de bastidor",
+          "value": "Almohadilla ventilada para cejas; Nariz flexible y texturizada; Patillas ahuecadas con microtextura para más agarre"
+        },
+        {
+          "name": "Color de marco",
+          "value": "Gris frío; Verde"
+        },
+        {
+          "name": "Color de la lente",
+          "value": "Varios tonos disponibles"
+        }
+      ],
+      "documents": [
+        {
+          "label": "Página del producto en el sitio del fabricante",
+          "url": "https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/uvex-avatar-plus-spectacles"
+        }
+      ],
+      "source": {
+        "url": "https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/uvex-avatar-plus-spectacles",
+        "checkedOn": "2026-11-23"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-11-23",
+        "supplyConfirmed": true
+      }
+    },
+    {
+      "id": "uvex-gafas-uvex-avatar-otg",
+      "brandId": "uvex",
+      "name": "Gafas Uvex Avatar OTG",
+      "categoryIds": [
+        "ojos-y-cara"
+      ],
+      "status": "approved",
+      "characteristics": [
+        "Unilens PC: Uvextreme AF y Ultra-dura hardcoat (HC)",
+        "Se adapta a las gafas graduadas",
+        "Lentes de policarbonato disponibles con revestimiento Ultra-dura HC y revestimiento antivaho Uvextreme",
+        "Disponibles con patillas Duoflex"
+      ],
+      "specifications": [
+        {
+          "name": "Ventajas",
+          "value": "AVATAR PLUS OTG está diseñado para ofrecer comodidad y estilo a los usuarios de gafas."
+        },
+        {
+          "name": "Estilo de recambio de lente",
+          "value": "Si"
+        },
+        {
+          "name": "Revestimiento de la lente",
+          "value": "Uvextreme AF y Ultra Dura Hardcoat HC"
+        },
+        {
+          "name": "Flexibilidad del bastidor",
+          "value": "Si"
+        },
+        {
+          "name": "Material de la lente",
+          "value": "Policarbonato"
+        },
+        {
+          "name": "Lentes reemplazables",
+          "value": "Si"
+        },
+        {
+          "name": "Familia de productos",
+          "value": "AVATAR PLUS"
+        },
+        {
+          "name": "Opciones de templos",
+          "value": "DuoFlex"
+        },
+        {
+          "name": "Diseño de bastidor",
+          "value": "Estilos de patillas Duoflex"
+        },
+        {
+          "name": "Color de la lente",
+          "value": "Claro"
+        },
+        {
+          "name": "Color de marco",
+          "value": "Gris frío y verde"
+        },
+        {
+          "name": "Tipo de gafa",
+          "value": "OTG"
+        },
+        {
+          "name": "Puente nasal",
+          "value": "Almohadilla nasal flotante"
+        }
+      ],
+      "documents": [
+        {
+          "label": "Página del producto en el sitio del fabricante",
+          "url": "https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/uvex-avatar-otg"
+        }
+      ],
+      "image": {
+        "file": "uvex-gafas-uvex-avatar-otg.webp",
+        "alt": "Gafas Uvex Avatar OTG",
+        "sourceUrl": "https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/uvex-avatar-otg",
+        "usageConfirmed": true
+      },
+      "source": {
+        "url": "https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/uvex-avatar-otg",
+        "checkedOn": "2026-11-23"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-11-23",
+        "supplyConfirmed": true
+      }
+    },
+    {
+      "id": "uvex-gafas-uvex-avatar-plus-otg",
+      "brandId": "uvex",
+      "name": "Gafas UVEX AVATAR PLUS OTG",
+      "categoryIds": [
+        "ojos-y-cara"
+      ],
+      "status": "approved",
+      "characteristics": [
+        "Unilens PC: Uvextreme AF y Ultra-dura hardcoat (HC)",
+        "Se adapta a las gafas graduadas",
+        "Lentes de policarbonato disponibles con revestimiento Ultra-dura HC y revestimiento antivaho Uvextreme",
+        "Disponibles con patillas Duoflex"
+      ],
+      "documents": [
+        {
+          "label": "Página del producto en el sitio del fabricante",
+          "url": "https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/uvex-avatar-plus-otg"
+        }
+      ],
+      "source": {
+        "url": "https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/uvex-avatar-plus-otg",
+        "checkedOn": "2026-11-23"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-11-23",
+        "supplyConfirmed": true
+      }
+    }
+  ]
+}

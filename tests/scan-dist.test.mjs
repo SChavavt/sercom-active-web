@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { CHECKS, RULES, SOON_EXPRESSIONS, decodeEntities, scanDist } from '../scripts/scan-dist.mjs';
+import { CHECKS, loadProjectData as loadScannerData, RULES, SOON_EXPRESSIONS, decodeEntities, scanDist } from '../scripts/scan-dist.mjs';
 import { DEVELOPMENT_NOTICE, EXAMPLE_TAG, PREVIEW_NOTICE } from '../src/lib/site-data-core.mjs';
-import { emptiedCatalog, loadProjectData, makeTree, readText, removeTree, ROOT } from './helpers.mjs';
+import { PAGE_SIZE } from '../src/lib/pagination.mjs';
+import { emptiedCatalog, importedManifest, loadProjectData, makeTree, readText, removeTree, ROOT } from './helpers.mjs';
 
 const data = await loadProjectData();
 const ROBOTS = 'User-agent: *\nDisallow: /\n';
@@ -671,6 +672,134 @@ test('R-RULE-04 y R-RULE-06: normas y certificaciones son aviso en producción y
   assert.deepEqual(plain.findings, []);
 });
 
+test('R-RULE-06: «100 %» junto a un material de la lista cerrada es la composición, no una certificación', async () => {
+  const compositions = [
+    '<p>Manga sintética 100% algodón</p>', '<p>Tela 100 % poliéster</p>', '<p>Tela 100% poliester</p>', '<p>Cono sintético 100% de PVC</p>',
+    '<p>Reflejante de PVC 100%</p>', '<p>Mica fabricada 100% en policarbonato</p>', '<p>Lentes 100% de policarbonato</p>',
+    '<p>Hilo 100% nylon y 100% nailon</p>', '<p>Manga 100% Kevlar® y nylon</p>', '<p>Cinta de Kevlar 100%</p>', '<p>Tela 100% polipropileno</p>',
+    '<p>Forro 100% aramida</p>', '<p>Bota 100% hule</p>', '<p>Guante 100% látex</p>', '<p>Guante 100% nitrilo</p>', '<p>Mandil 100% neopreno</p>',
+    '<p>Mandil 100% vinilo</p>', '<p>Guante 100% piel</p>', '<p>Guante 100% cuero</p>', '<p>Gorro 100% lana</p>', '<p>Gorro 100% acrílico</p>',
+    '<p>Faja 100% spandex</p>', '<p>Faja 100% elastano</p>', '<p>Cable 100% acero</p>', '<p>Paño 100% microfibra</p>', '<p>Funda 100% poliuretano</p>',
+    '<p>Bolsa 100% polietileno</p>', '<p>Casco 100% plástico</p>', '<img src="/logo.svg" alt="Playera 100% algodón">',
+  ];
+  for (const body of compositions) {
+    assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+    assert.deepEqual(failures(await scan({ 'index.html': previewPage('<h1>Inicio</h1>'), 'pagina/index.html': previewPage(body) }, { preview: true })), [], body);
+  }
+  // Cualquier otro «100 %» sigue siendo una afirmación: aviso en producción, fallo en la vista previa.
+  const claims = [
+    '<p>Calidad 100% probada</p>', '<p>Anclaje con conexión al 100%</p>', '<p>Tapón 100% hipoalergénico</p>', '<p>Rango de 0-100% LEL</p>',
+    '<p>Producto 100%</p>', '<p>Manga 100% Dupont Kevlar</p>', '<p>Tela 100% algodonera</p>', '<p>Tela 100 % impermeable</p>',
+    '<img src="/logo.svg" alt="Tapón 100% hipoalergénico">',
+  ];
+  for (const body of claims) {
+    const production = await scan({ 'pagina/index.html': page(body) });
+    assert.deepEqual([failedIds(production), warnedIds(production)], [[], ['R-RULE-06']], body);
+    assert.deepEqual(failedIds(await scan({ 'index.html': previewPage('<h1>Inicio</h1>'), 'pagina/index.html': previewPage(body) }, { preview: true })), ['R-RULE-06'], body);
+  }
+  // «100% garantizado» falla además por la otra regla de R-RULE-06, y «empresa 100%» sigue fallando siempre.
+  await assertEachFails('R-RULE-06', ['<p>Algodón 100% garantizado</p>', '<p>Somos una empresa 100% algodón</p>']);
+});
+
+test('R-RULE-06: «100 %» pasa solo como composición: con el material pegado y, si el material va antes, sin otra afirmación después', async () => {
+  // Con el material antes, después del par solo puede ir el final del texto o del bloque, un signo, una conjunción, una
+  // cifra, una unidad u otro material.
+  const claims = [
+    '<p>Algodón 100% hipoalergénico</p>', '<p>Algodón 100% Hipoalergénico</p>', '<p>Bota de PVC 100% impermeable</p>',
+    '<p>Lente de policarbonato 100% contra impacto</p>', '<p>Cuero 100% garantía sintética de por vida</p>', '<p>Látex 100% natural</p>',
+    '<p>Anclaje sintético 100% de conexión</p>', '<p>Plástico 100% reciclable</p>', '<p>Guante de nitrilo al 100% resistente</p>',
+    '<p>Bota de PVC 100% <strong>impermeable</strong></p>',
+    // Con el material después de «100 %» tampoco se afirma otra cosa después del par.
+    '<p>Manga 100% Kevlar™ tejida</p>', '<p>Manga 100% Kevlar® tejida</p>',
+    // Un bloque no se pega al siguiente: «100 %» al final de uno y el material al principio del otro no son un par.
+    '<ul><li>Tela sintética 100%</li><li>algodón de prueba</li></ul>',
+  ];
+  for (const body of claims) {
+    const production = await scan({ 'pagina/index.html': page(body) });
+    assert.deepEqual([failedIds(production), warnedIds(production)], [[], ['R-RULE-06']], body);
+  }
+  // «100% garantizado» cuenta también por «100 %», no solo por «garantizado».
+  const guaranteed = await scan({ 'pagina/index.html': page('<p>Guante sintético 100% garantizado</p>') });
+  assert.ok(guaranteed.findings.some(finding => finding.id === 'R-RULE-06' && finding.level === 'WARN' && /100 ?%/.test(finding.message)), JSON.stringify(guaranteed.findings));
+  const compositions = [
+    '<p>Manga 100% Kevlar™ y nylon</p>', '<p>Manga de Kevlar™ 100%</p>', '<p>Tela de algodón natural 100%</p>', '<p>Fabricado en 100% poliamida</p>', '<p>Suela 100% caucho</p>',
+    '<p>Pantalón 100% mezclilla</p>', '<p>Fibra 100% HPPE</p>', '<p>Tela 100% Lycra</p>', '<p>Hilo 100% fibra de vidrio</p>', '<p>Suela 100% PU</p>',
+    '<p>Lente 100% CR39</p>', '<p>Lente 100% CR-39</p>', '<p>Tela de algodón al 100%</p>', '<p>Tela compuesta 100 % por algodón</p>',
+    '<p>Tela de algodón 100%, lavable</p>', '<p>Tela de algodón 100%. Lavable</p>', '<p>Hilo de nylon 100% y poliéster</p>',
+    '<p>Tela de algodón 100% 12 oz</p>', '<p>Tela de algodón 100% de 12 oz</p>', '<p>Tela de algodón 100% poliéster</p>', '<p>Tela de poliéster 100% (sintética)</p>',
+    '<ul><li>Manga de Kevlar 100%</li><li>Talla sintética única</li></ul>', '<p>Hecha de PVC 100%</p>',
+    '<ul><li>Manga de Kevlar 100%</li><li>resistente al corte sintético</li></ul>', '<p>Manga de Kevlar 100%</p><p>tejida en prueba</p>',
+  ];
+  for (const body of compositions) assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+});
+
+test('R-RULE-06: con el material después de «100 %», después del par tampoco se afirma otra cosa; entre el material y «100 %» caben hasta dos palabras de color o de calidad del material', async () => {
+  const claims = [
+    // El material después de «100 %» y otra afirmación después del par.
+    '<p>Bota sintética 100% PVC impermeable</p>', '<p>Tapón sintético 100% algodón hipoalergénico</p>',
+    '<p>Overol sintético 100% poliéster resistente al fuego</p>', '<p>Manga sintética 100% Kevlar® resistente al corte</p>',
+    '<p>Tela sintética 100 % de algodón para siempre</p>', '<p>Guante sintético 100% Kevlar Marca TM tejido</p>',
+    '<p>Guante sintético 100% KevlarTM tejido</p>', '<p>Tela sintética 100% poliéster tipo prueba</p>',
+    // Más de dos palabras, o una palabra que no es de la lista, entre el material y «100 %».
+    '<p>Hilo de nylon azul marino claro 100%</p>', '<p>Hilo de nylon pesado 100%</p>',
+    // Una afirmación después del par aunque el par tenga sus palabras de color.
+    '<p>Hilo de fibra acrílica azul rey 100% de alta visibilidad</p>', '<p>Tela de algodón puro 100% hipoalergénico</p>',
+    // «natural», «puro» y «pura» justo después de «100 %» son la afirmación «100 % natural»; «al 100% con» sigue contando.
+    '<p>Mandil de PVC 100% puro</p>', '<p>Lona de nylon al 100% con un peso sintético</p>', '<p>Guante de nitrilo 100% de galga</p>',
+  ];
+  for (const body of claims) {
+    const production = await scan({ 'pagina/index.html': page(body) });
+    assert.deepEqual([failedIds(production), warnedIds(production)], [[], ['R-RULE-06']], body);
+    assert.deepEqual(failedIds(await scan({ 'index.html': previewPage('<h1>Inicio</h1>'), 'pagina/index.html': previewPage(body) }, { preview: true })), ['R-RULE-06'], body);
+  }
+  const compositions = [
+    '<p>Forro de algodón natural 100% de galga 10</p>', '<p>Cubierta de PVC 100% virgen.</p>', '<p>Hilo de nylon azul marino 100%</p>',
+    '<p>Hilo de nylon azul marino 100%, lavable</p>', '<p>Tela sintética 100% poliéster reciclado.</p>', '<p>Guante sintético 100% nitrilo verde lima</p>',
+    '<p>Tela sintética 100% algodón azul marino y nylon</p>', '<p>Guante sintético 100% Kevlar® y nylon</p>', '<p>Guante sintético 100% Kevlar TM.</p>',
+    '<p>Guante sintético 100% Kevlar® de 12 oz</p>', '<p>Guante de nitrilo 100% de calibre 13 sintético</p>', '<p>Mandil sintético 100% PVC puro.</p>',
+    '<p>Hilo de fibra acrílica gris 100%</p>', '<p>Tela sintética 100% algodón natural</p>',
+  ];
+  for (const body of compositions) assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+});
+
+test('R-RULE-06: después del par puede ir el código de un producto, seguido del final, de un signo o de una conjunción', async () => {
+  // Una palabra con letras y cifras (con guiones dentro) en los dos órdenes del par; uno solo de cifras ya es una cifra.
+  const compositions = [
+    '<p>Guante sintético 100% poliéster SIN9629</p>', '<p>Manga sintética de algodón 100% SIN118.</p>', '<p>Guante sintético de nitrilo 100% SIN-77B, talla única</p>',
+    '<p>Tela sintética 100% algodón azul SIN4 y SIN5</p>', '<p>Manga sintética de Kevlar® 100% 4500</p>', '<ul><li>Guante sintético 100% nylon SIN12</li><li>lavable</li></ul>',
+  ];
+  for (const body of compositions) {
+    assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+    assert.deepEqual(failures(await scan({ 'index.html': previewPage('<h1>Inicio</h1>'), 'pagina/index.html': previewPage(body) }, { preview: true })), [], body);
+  }
+  // Una palabra sin cifras no es un código; un código seguido de otra palabra, sí afirma otra cosa; sin material, nada cambia.
+  const claims = [
+    '<p>Manga sintética 100% Kevlar resistente</p>', '<p>Guante sintético 100% probado</p>', '<p>Guante sintético 100% probado SIN1</p>',
+    '<p>Tela sintética 100% algodón SINX</p>', '<p>Tela sintética 100% algodón SIN1 lavable</p>', '<p>Tela sintética de PVC 100% SIN9 impermeable</p>',
+    '<p>Guante sintético SIN1 100%</p>',
+    // El código termina donde termina la palabra: pegado a un guion y otra palabra, o a una letra, ya no es un código.
+    '<p>Guante sintético 100% nitrilo SIN-77B-resistente al corte</p>', '<p>Guante sintético 100% nitrilo SIN77y resistente</p>',
+  ];
+  for (const body of claims) {
+    const production = await scan({ 'pagina/index.html': page(body) });
+    assert.deepEqual([failedIds(production), warnedIds(production)], [[], ['R-RULE-06']], body);
+  }
+});
+
+test('R-RULE-06: el punto medio con que el sitio separa el nombre de una página del suyo («Nombre · Sitio») termina el par', async () => {
+  // El nombre de una ficha que termina en la composición, o en el código después de ella, como lo pone el título de su página.
+  const compositions = [
+    '<p>Guante sintético 100% algodón · Sitio sintético</p>', '<p>Guante sintético 100% poliéster SIN9629 · Sitio sintético</p>',
+    '<p>Manga sintética de PVC 100% · Sitio sintético</p>', '<p>Guante sintético 100% nylon azul SIN-12 · Sitio sintético</p>',
+  ];
+  for (const body of compositions) assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+  // Lo que sigue al punto medio no cambia lo que va antes: una afirmación sigue contando.
+  for (const body of ['<p>Guante sintético 100% probado · Sitio sintético</p>', '<p>Guante sintético 100% algodón SIN1 lavable · Sitio sintético</p>']) {
+    const production = await scan({ 'pagina/index.html': page(body) });
+    assert.deepEqual([failedIds(production), warnedIds(production)], [[], ['R-RULE-06']], body);
+  }
+});
+
 // Las pruebas de R-RULE-14 tratan de la regla, no de los datos reales: parten del catálogo real vaciado (las mismas
 // categorías, todas en borrador, y ninguna ficha), así dan lo mismo con cualquier catálogo válido.
 const emptiedData = { ...data, catalog: emptiedCatalog(data.catalog) };
@@ -771,6 +900,138 @@ function catalogWith(...products) {
 const normsList = norms => `<ul>${norms.map(norm => `<li>${norm}</li>`).join('')}</ul>`;
 // En la vista previa, con páginas de producto, deben estar también las de todos los ejemplos (R-RULE-14).
 const examplePages = Object.fromEntries(data.examples.map(example => [`productos/${example.id}/index.html`, previewPage(exampleCard(example))]));
+
+// Listados por páginas: una categoría o una marca con más de 48 productos tiene páginas /pagina/2/ en adelante. Fichas
+// sintéticas de una sola categoría y una sola marca; los números de páginas van escritos aquí, no calculados.
+const syntheticProducts = (count, { categoryId = 'manos', brandId = 'ansell', prefix = 'guante-sintetico' } = {}) =>
+  Array.from({ length: count }, (_, index) => ({ id: `${prefix}-${index + 1}`, status: 'approved', categoryIds: [categoryId], brandId }));
+/** Las páginas de un listado: la 1 en su dirección y las demás en pagina/{n}/. */
+const listingPages = (folder, id, pageNumbers) => Object.fromEntries(pageNumbers.map(number => [
+  number === 1 ? `${folder}/${id}/index.html` : `${folder}/${id}/pagina/${number}/index.html`, page(`<h1>Página ${number}</h1>`),
+]));
+const failedFiles = result => failures(result).map(finding => [finding.id, finding.file]);
+
+test('R-RULE-14: una categoría o una marca con más de 48 productos tiene sus páginas 2 en adelante, y ninguna otra', async () => {
+  // 97 fichas en «manos», de Ansell: tres páginas en cada listado (48 + 48 + 1).
+  const ninetySeven = catalogWith(...syntheticProducts(97));
+  const complete = { ...listingPages('categorias', 'manos', [1, 2, 3]), ...listingPages('marcas', 'ansell', [1, 2, 3]) };
+  assert.deepEqual(failures(await scanEmptied(complete, { data: ninetySeven })), []);
+  // Falta una página.
+  const { 'categorias/manos/pagina/3/index.html': _third, ...withoutThird } = complete;
+  const missing = await scanEmptied(withoutThird, { data: ninetySeven });
+  assert.deepEqual(failedFiles(missing), [['R-RULE-14', 'categorias/manos/pagina/3']]);
+  assert.match(failures(missing)[0].message, /falta la página 3 de 3 de la categoría «manos»/);
+  const { 'marcas/ansell/pagina/2/index.html': _second, ...withoutBrandSecond } = complete;
+  assert.deepEqual(failedFiles(await scanEmptied(withoutBrandSecond, { data: ninetySeven })), [['R-RULE-14', 'marcas/ansell/pagina/2']]);
+  // Una página de más, la página 1 con «pagina/1/» o una dirección que no es un número de página.
+  for (const extra of ['categorias/manos/pagina/4', 'categorias/manos/pagina/1', 'categorias/manos/pagina/0', 'categorias/manos/pagina/02',
+    'categorias/manos/pagina/dos', 'categorias/manos/pagina', 'categorias/manos/otra', 'marcas/ansell/pagina/4', 'marcas/ansell/pagina/1']) {
+    const result = await scanEmptied({ ...complete, [`${extra}/index.html`]: page() }, { data: ninetySeven });
+    assert.deepEqual(failedFiles(result), [['R-RULE-14', extra]], extra);
+  }
+  // También como archivo .html suelto.
+  assert.deepEqual(failedFiles(await scanEmptied({ ...complete, 'categorias/manos/pagina/4.html': page() }, { data: ninetySeven })), [['R-RULE-14', 'categorias/manos/pagina/4']]);
+
+  // 48 fichas: una sola página, sin «pagina/2/»; 49: dos.
+  const fortyEight = catalogWith(...syntheticProducts(48));
+  const single = { ...listingPages('categorias', 'manos', [1]), ...listingPages('marcas', 'ansell', [1]) };
+  assert.deepEqual(failures(await scanEmptied(single, { data: fortyEight })), []);
+  assert.deepEqual(failedFiles(await scanEmptied({ ...single, ...listingPages('categorias', 'manos', [2]) }, { data: fortyEight })), [['R-RULE-14', 'categorias/manos/pagina/2']]);
+  assert.deepEqual(failedFiles(await scanEmptied({ ...single, ...listingPages('marcas', 'ansell', [2]) }, { data: fortyEight })), [['R-RULE-14', 'marcas/ansell/pagina/2']]);
+  const fortyNine = catalogWith(...syntheticProducts(49));
+  assert.deepEqual(failedFiles(await scanEmptied(single, { data: fortyNine })), [['R-RULE-14', 'categorias/manos/pagina/2'], ['R-RULE-14', 'marcas/ansell/pagina/2']]);
+  assert.deepEqual(failures(await scanEmptied({ ...single, ...listingPages('categorias', 'manos', [2]), ...listingPages('marcas', 'ansell', [2]) }, { data: fortyNine })), []);
+
+  // Solo cuentan las fichas aprobadas; la marca cuenta solo las suyas; una marca sin página no exige las siguientes.
+  const mixed = catalogWith(...syntheticProducts(48), ...syntheticProducts(10, { prefix: 'guante-borrador' }).map(product => ({ ...product, status: 'draft' })),
+    ...syntheticProducts(10, { brandId: 'uvex', prefix: 'guante-otra-marca' }));
+  assert.deepEqual(failures(await scanEmptied({ ...listingPages('categorias', 'manos', [1, 2]), ...listingPages('marcas', 'ansell', [1]) }, { data: mixed })), []);
+  assert.deepEqual(failures(await scanEmptied(listingPages('categorias', 'manos', [1, 2]), { data: mixed })), []);
+  // La página siguiente de una categoría que no es pública falla como su página 1.
+  assert.deepEqual(failedFiles(await scanEmptied(listingPages('categorias', 'ojos-y-cara', [2]), { data: ninetySeven })).map(([id]) => id), ['R-RULE-14']);
+  // Una marca que no existe tampoco tiene páginas siguientes.
+  assert.deepEqual(failedFiles(await scanEmptied({ ...complete, ...listingPages('marcas', 'marca-desconocida', [2]) }, { data: ninetySeven })).map(([id]) => id), ['R-RULE-14']);
+
+  // Vista previa: los ejemplos (no el retirado) cuentan en sus categorías. «manos» tiene tres ejemplos: con 46 fichas
+  // aprobadas son 49 productos y dos páginas; en producción, 46 y una.
+  const examplesInManos = data.examples.filter(example => example.retired !== true && example.categoryIds.includes('manos')).length;
+  assert.equal(examplesInManos, 3, 'los ejemplos de «manos» cambiaron: ajusta los números de esta prueba');
+  const fortySix = catalogWith(...syntheticProducts(46));
+  const home = { 'index.html': previewPage('<h1>Inicio</h1>') };
+  const previewListing = pageNumbers => Object.fromEntries(Object.entries(listingPages('categorias', 'manos', pageNumbers)).map(([file]) => [file, previewPage('<h1>Protección de manos</h1>')]));
+  const allCategoriesFirst = Object.fromEntries(emptiedData.catalog.categories.map(category => [`categorias/${category.id}/index.html`, previewPage(`<h1>${category.name}</h1>`)]));
+  assert.deepEqual(failures(await scanEmptied({ ...home, ...allCategoriesFirst, ...previewListing([1, 2]) }, { data: fortySix, preview: true })), []);
+  assert.deepEqual(failedFiles(await scanEmptied({ ...home, ...allCategoriesFirst }, { data: fortySix, preview: true })), [['R-RULE-14', 'categorias/manos/pagina/2']]);
+  assert.deepEqual(failures(await scanEmptied(listingPages('categorias', 'manos', [1]), { data: fortySix })), []);
+  assert.deepEqual(failedFiles(await scanEmptied(listingPages('categorias', 'manos', [1, 2]), { data: fortySix })), [['R-RULE-14', 'categorias/manos/pagina/2']]);
+});
+
+test('R-RULE-14: el catálogo con más de 48 productos tiene sus páginas 2 en adelante en catalogo/pagina/{n}/, y ninguna otra', async () => {
+  // Las páginas del catálogo: la 1 en catalogo/ y las demás en catalogo/pagina/{n}/.
+  const catalogPages = pageNumbers => Object.fromEntries(pageNumbers.map(number => [
+    number === 1 ? 'catalogo/index.html' : `catalogo/pagina/${number}/index.html`, page(`<h1>Catálogo, página ${number}</h1>`),
+  ]));
+  const productPagesOf = products => Object.fromEntries(products.map(product => [`productos/${product.id}/index.html`, page(`<h1>${product.id}</h1>`)]));
+  // 97 fichas aprobadas: tres páginas (48 + 48 + 1). El sitio genera sus fichas.
+  const ninetySevenProducts = syntheticProducts(97);
+  const ninetySeven = catalogWith(...ninetySevenProducts);
+  const fichas = productPagesOf(ninetySevenProducts);
+  const complete = { ...fichas, ...catalogPages([1, 2, 3]) };
+  assert.deepEqual(failures(await scanEmptied(complete, { data: ninetySeven })), []);
+  // El índice de la búsqueda no es una página.
+  assert.deepEqual(failures(await scanEmptied({ ...complete, 'catalogo/indice.json': '{"version":1}' }, { data: ninetySeven })), []);
+  // Falta una página.
+  const { 'catalogo/pagina/3/index.html': _third, ...withoutThird } = complete;
+  const missing = await scanEmptied(withoutThird, { data: ninetySeven });
+  assert.deepEqual(failedFiles(missing), [['R-RULE-14', 'catalogo/pagina/3']]);
+  assert.match(failures(missing)[0].message, /falta la página 3 de 3 del catálogo/);
+  // Desde 1,000 productos la cuenta del mensaje lleva la coma de los miles, como la escribe el sitio.
+  const thousandOne = catalogWith(...syntheticProducts(1001));
+  const pastTheLast = await scanEmptied(catalogPages([1, 22]), { data: thousandOne });
+  assert.deepEqual(failures(pastTheLast).map(finding => finding.message).filter(message => message.startsWith('el catálogo')),
+    ['el catálogo tiene 21 páginas (1,001 productos, 48 por página): la página 22 no debe existir']);
+  // El número de una página de más, también.
+  const farPast = await scanEmptied(catalogPages([1, 1234]), { data: thousandOne });
+  assert.deepEqual(failures(farPast).map(finding => finding.message).filter(message => message.startsWith('el catálogo')),
+    ['el catálogo tiene 21 páginas (1,001 productos, 48 por página): la página 1,234 no debe existir']);
+  const { 'catalogo/pagina/2/index.html': _second, ...withoutSecond } = complete;
+  assert.deepEqual(failedFiles(await scanEmptied(withoutSecond, { data: ninetySeven })), [['R-RULE-14', 'catalogo/pagina/2']]);
+  // Una página de más, la página 1 con «pagina/1/» o una dirección que no es un número de página.
+  for (const extra of ['catalogo/pagina/4', 'catalogo/pagina/1', 'catalogo/pagina/0', 'catalogo/pagina/02', 'catalogo/pagina/dos', 'catalogo/pagina', 'catalogo/otra', 'catalogo/pagina/2/otra']) {
+    const result = await scanEmptied({ ...complete, [`${extra}/index.html`]: page() }, { data: ninetySeven });
+    assert.deepEqual(failedFiles(result), [['R-RULE-14', extra]], extra);
+  }
+  assert.deepEqual(failedFiles(await scanEmptied({ ...complete, 'catalogo/pagina/4.html': page() }, { data: ninetySeven })), [['R-RULE-14', 'catalogo/pagina/4']]);
+  // 48 fichas: una sola página; 49: dos.
+  const fortyEightProducts = syntheticProducts(48);
+  const fortyEight = catalogWith(...fortyEightProducts);
+  assert.deepEqual(failures(await scanEmptied({ ...productPagesOf(fortyEightProducts), ...catalogPages([1]) }, { data: fortyEight })), []);
+  assert.deepEqual(failedFiles(await scanEmptied({ ...productPagesOf(fortyEightProducts), ...catalogPages([1, 2]) }, { data: fortyEight })), [['R-RULE-14', 'catalogo/pagina/2']]);
+  const fortyNineProducts = syntheticProducts(49);
+  const fortyNine = catalogWith(...fortyNineProducts);
+  assert.deepEqual(failedFiles(await scanEmptied({ ...productPagesOf(fortyNineProducts), ...catalogPages([1]) }, { data: fortyNine })), [['R-RULE-14', 'catalogo/pagina/2']]);
+  assert.deepEqual(failures(await scanEmptied({ ...productPagesOf(fortyNineProducts), ...catalogPages([1, 2]) }, { data: fortyNine })), []);
+  // Un sitio que todavía no genera las fichas (solo las listas) no exige las páginas siguientes, pero tampoco acepta una
+  // de más.
+  assert.deepEqual(failures(await scanEmptied(catalogPages([1]), { data: ninetySeven })), []);
+  assert.deepEqual(failedFiles(await scanEmptied(catalogPages([1, 4]), { data: ninetySeven })), [['R-RULE-14', 'catalogo/pagina/4']]);
+  // Sin productos, el catálogo es una página y no tiene siguientes.
+  assert.deepEqual(failedFiles(await scanEmptied(catalogPages([1, 2]))), [['R-RULE-14', 'catalogo/pagina/2']]);
+  // Vista previa: los ejemplos no retirados cuentan. Con 46 fichas aprobadas son 62 productos y dos páginas.
+  const listedExamples = data.examples.filter(example => example.retired !== true).length;
+  assert.equal(listedExamples, 16, 'los ejemplos cambiaron: ajusta los números de esta prueba');
+  const fortySixProducts = syntheticProducts(46);
+  const fortySix = catalogWith(...fortySixProducts);
+  const previewSite = pageNumbers => ({
+    'index.html': previewPage('<h1>Inicio</h1>'),
+    ...Object.fromEntries(Object.keys({ ...productPagesOf(fortySixProducts), ...examplePages }).map(file => [file, examplePages[file] ?? previewPage('<h1>Ficha</h1>')])),
+    ...Object.fromEntries(Object.keys(catalogPages(pageNumbers)).map(file => [file, previewPage('<h1>Catálogo</h1>')])),
+  });
+  assert.deepEqual(failures(await scanEmptied(previewSite([1, 2]), { data: fortySix, preview: true })), []);
+  assert.deepEqual(failedFiles(await scanEmptied(previewSite([1]), { data: fortySix, preview: true })), [['R-RULE-14', 'catalogo/pagina/2']]);
+  // En producción las mismas 46 fichas son una página.
+  assert.deepEqual(failedFiles(await scanEmptied({ ...productPagesOf(fortySixProducts), ...catalogPages([1, 2]) }, { data: fortySix })), [['R-RULE-14', 'catalogo/pagina/2']]);
+});
 
 test('R-RULE-04: en la página de una ficha aprobada, sus propias normas no son aviso; la misma norma en otra página sí', async () => {
   const withNorms = catalogWith(
@@ -1890,8 +2151,15 @@ test('R-RULE-13: un catálogo del fabricante publicado pasa en la página de su 
   const catalogLinks = data.brands.flatMap(brand => brand.manufacturerLinks.filter(link => link.label === PDF || link.label === ONLINE).map(link => ({ brand, link })));
   assert.ok(catalogLinks.some(({ link }) => link.label === PDF) && catalogLinks.some(({ link }) => link.label === ONLINE));
   const anchor = ({ brand, link }) => `<a href="${link.url.replaceAll('&', '&amp;')}" target="_blank" rel="noopener noreferrer">${link.label}<span class="vh">, ${brand.name} (se abre en otra pestaña)</span></a>`;
+  // La página de una marca con sus fichas en más de una página del listado lleva también las siguientes (con fichas
+  // importadas, una marca pasa de 48): el sitio de prueba es el de una compilación completa, que las tiene.
+  const brandListing = (id, html) => {
+    const products = data.catalog.products.filter(product => product.brandId === id && product.status === 'approved').length;
+    const following = Array.from({ length: Math.max(0, Math.ceil(products / PAGE_SIZE) - 1) }, (_, i) => [`marcas/${id}/pagina/${i + 2}/index.html`, page(`<h1>Página ${i + 2}</h1>`)]);
+    return { [`marcas/${id}/index.html`]: html, ...Object.fromEntries(following) };
+  };
   for (const entry of catalogLinks) {
-    assert.deepEqual(failures(await scan({ [`marcas/${entry.brand.id}/index.html`]: page(`<h1>${entry.brand.name}</h1>${anchor(entry)}`) })), [], entry.link.url);
+    assert.deepEqual(failures(await scan(brandListing(entry.brand.id, page(`<h1>${entry.brand.name}</h1>${anchor(entry)}`)))), [], entry.link.url);
   }
   assert.deepEqual(failures(await scan({ 'marcas/index.html': page(`<h1>Marcas que manejamos</h1><ul>${catalogLinks.map(entry => `<li>${anchor(entry)}</li>`).join('')}</ul>`) })), []);
   // Un catálogo del registro que no está publicado falla, en la página de su marca y en cualquier otra.
@@ -1900,16 +2168,17 @@ test('R-RULE-13: un catálogo del fabricante publicado pasa en la página de su 
   assert.ok(unpublished.length >= 2, 'el registro tiene catálogos en PDF sin publicar');
   for (const { id, url } of unpublished) {
     // Una entidad retirada del portal no tiene página: su catálogo se prueba en la página de otra marca.
-    const brandPage = data.brands.some(brand => brand.id === id) ? `marcas/${id}/index.html` : 'marcas/ansell/index.html';
-    for (const path of [brandPage, 'marcas/index.html', 'catalogo/index.html']) {
-      const result = await scan({ [path]: page(`<a href="${url}" target="_blank" rel="noopener noreferrer">${PDF}<span class="vh"> (se abre en otra pestaña)</span></a>`) });
+    const brandId = data.brands.some(brand => brand.id === id) ? id : 'ansell';
+    for (const path of [`marcas/${brandId}/index.html`, 'marcas/index.html', 'catalogo/index.html']) {
+      const html = page(`<a href="${url}" target="_blank" rel="noopener noreferrer">${PDF}<span class="vh"> (se abre en otra pestaña)</span></a>`);
+      const result = await scan(path.startsWith('marcas/') && path !== 'marcas/index.html' ? brandListing(brandId, html) : { [path]: html });
       assert.deepEqual(failedIds(result), ['R-RULE-13'], `${path}: ${url}`);
       assert.match(failures(result)[0].message, /^enlace del registro de investigación que no es un enlace del fabricante publicado en brands\.json: /);
     }
   }
   // La lista de guías de MCR Safety, que nombra el catálogo de la marca excluida, nunca pasa.
   const guides = data.registry.sources.find(source => source.entity_id === 'mcr-safety').resources.find(resource => /guias-de-recursos\/$/.test(resource.url));
-  assert.deepEqual(failedIds(await scan({ 'marcas/mcr-safety/index.html': page(`<a href="${guides.url}">Guías</a>`) })), ['R-RULE-13']);
+  assert.deepEqual(failedIds(await scan(brandListing('mcr-safety', page(`<a href="${guides.url}">Guías</a>`)))), ['R-RULE-13']);
 });
 
 test('R-RULE-13 y R-RULE-14: una marca retirada del portal no tiene página, y la dirección que publicaba falla en cualquier página', async () => {
@@ -2423,4 +2692,172 @@ test('R-RULE-13, los límites que dice --rules: fuera del valor entero de un atr
     '<a href="https://a{b}@www.fabricante.example/recursos/guias/">Guías</a>',
     "<script>location.href = 'https://www.fabricante.example/recursos/gui\tas/';</script>",
   ]) assert.deepEqual(await leakFindings(written), GUIDES_FOUND, written);
+});
+
+test('R-RULE-14: el escáner lee el catálogo unido con los archivos importados: una compilación que pierde la página de una ficha importada falla', async () => {
+  // Una carpeta de proyecto sintética: los datos del repositorio, un catálogo con una ficha escrita a mano y un archivo
+  // importado con otra. Solo lo que lee R-RULE-14 (id y estado). Datos exclusivamente de prueba.
+  const handWritten = { ...emptiedCatalog(data.catalog), products: [{ id: 'guante-escrito-a-mano', brandId: 'ansell', status: 'approved' }] };
+  const importedProducts = [{ id: 'ansell-importado-1', brandId: 'ansell', status: 'approved' }];
+  const files = {
+    'src/data/catalog.json': JSON.stringify(handWritten),
+    'src/data/importado/ansell.json': JSON.stringify({ schemaVersion: 1, brandId: 'ansell', products: importedProducts }),
+    'src/data/importado/ansell.manifiesto.json': importedManifest('ansell', importedProducts),
+  };
+  for (const path of ['src/data/business.json', 'src/data/brands.json', 'src/data/preview/example-products.json', 'research/Sercom_Active_Fuentes_Catalogos.json']) files[path] = await readText(path);
+  const root = await makeTree(files);
+  let loaded;
+  try {
+    loaded = await loadScannerData(root);
+  } finally {
+    await removeTree(root);
+  }
+  assert.deepEqual(loaded.catalog.products.map(product => product.id), ['guante-escrito-a-mano', 'ansell-importado-1']);
+  assert.deepEqual(loaded.catalog.origins, { 'ansell-importado-1': { file: 'src/data/importado/ansell.json', index: 0 } });
+  const pages = { 'productos/guante-escrito-a-mano/index.html': page(), 'productos/ansell-importado-1/index.html': page() };
+  assert.deepEqual(failures(await scan(pages, { data: loaded })), []);
+  const lost = await scan({ 'productos/guante-escrito-a-mano/index.html': page() }, { data: loaded });
+  assert.deepEqual(failures(lost).map(finding => [finding.id, finding.message]), [['R-RULE-14', 'falta la página de producto «ansell-importado-1»']]);
+});
+
+test('R-RULE-24: dos atributos seguidos no se leen como un solo número; uno con forma de teléfono sí da aviso', async () => {
+  // «Variante» de «Agregar a mi cotización» con los ids de variante que publica un fabricante: números de parte sueltos.
+  // Cada valor se lee solo: «628768» y «9961» no son el número «628768 9961».
+  const options = (...values) => `<h1>Acoples</h1><select>${values.map(value => `<option value="${value}">Pieza ${value}</option>`).join('')}</select>`;
+  assert.deepEqual((await scan({ 'pagina/index.html': page(options('628768', '9961', '62726')) })).findings, []);
+  assert.deepEqual((await scan({ 'pagina/index.html': page('<h1>Acoples</h1><img src="/a.png" alt="628768"><img src="/b.png" alt="9961">') })).findings, []);
+  // Un atributo que sí tiene forma de teléfono, o un texto visible con dos números juntos: aviso, como hoy.
+  for (const body of [options('5511223344'), options('55 1122 3344'), '<h1>Acoples</h1><p>628768 9961</p>', '<h1>Acoples</h1><p title="628768 9961">Pieza</p>']) {
+    assert.deepEqual(warnedIds(await scan({ 'pagina/index.html': page(body) })), ['R-RULE-24'], body);
+  }
+});
+
+test('R-RULE-24: el final de una opción de una lista y el principio de la siguiente no son un número; una opción con forma de teléfono sí da aviso', async () => {
+  // Una lista de variantes en la que una opción termina en un número y la siguiente es solo un número de parte: la lista
+  // las muestra una debajo de otra, así que «25» y «40012345» no son el número «25 40012345».
+  const select = (...texts) => `<h1>Repuestos</h1><select>${texts.map((text, index) => `<option value="v${index}">${text}</option>`).join('')}</select>`;
+  // Los dos bordes de una opción cortan: el texto que sigue a la lista y el que la precede tampoco se unen a una opción.
+  for (const body of [select('Mica sintética 25', '40012345'), select('Mica sintética 25', '<span>40012345</span>'), `${select('Mica sintética 25')}${select('40012345')}`,
+    `${select('Mica sintética 25')}<p>40012345</p>`, `<h1>Repuestos</h1><p>Mica sintética 25</p><select><option value="v0">40012345</option></select>`]) {
+    assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+  }
+  // Dentro de una sola opción, o en un párrafo, el mismo texto sí da aviso, como hoy.
+  for (const body of [select('Mica sintética 25 40012345'), select('Mica', '55 1122 3344'), '<h1>Repuestos</h1><p>Mica sintética 25</p><p>40012345</p>']) {
+    assert.deepEqual(warnedIds(await scan({ 'pagina/index.html': page(body) })), ['R-RULE-24'], body);
+  }
+});
+
+// R-PUB-05: cuántos archivos tiene la salida. El alojamiento propuesto para el lanzamiento admite un número de archivos
+// por despliegue (MAX_OUTPUT_FILES): más, falla; desde el 90 %, avisa. Se cuentan todos los archivos de la carpeta.
+
+/** Un sitio mínimo válido con archivos vacíos de relleno hasta tener `total` archivos; devuelve la carpeta y cómo crecer. */
+async function siteWithFiles(total, options = {}) {
+  const { mkdir, writeFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const directory = await makeTree(site({ 'robots.txt': ROBOTS, 'index.html': options.preview ? previewPage() : page() }, options));
+  await mkdir(join(directory, 'relleno'));
+  let count = 2;
+  const grow = async to => {
+    const names = [];
+    while (count < to) names.push(join(directory, 'relleno', `archivo-${String(count++).padStart(6, '0')}.bin`));
+    for (let index = 0; index < names.length; index += 500) await Promise.all(names.slice(index, index + 500).map(name => writeFile(name, '')));
+  };
+  await grow(total);
+  return { directory, grow };
+}
+
+test('R-PUB-05: el límite de archivos de la salida es 20,000, en una constante, con su motivo en --rules', async () => {
+  const { MAX_OUTPUT_FILES } = await import('../scripts/scan-dist.mjs');
+  assert.equal(MAX_OUTPUT_FILES, 20000);
+  const doc = CHECKS.filter(([id]) => id === 'R-PUB-05').map(([, text]) => text).join('\n');
+  assert.match(doc, /20,000/);
+  assert.match(doc, /Cloudflare Pages, plan gratuito, admite 20,000 archivos por despliegue/);
+  assert.match(doc, /90 %/);
+  const printed = spawnSync(process.execPath, ['scripts/scan-dist.mjs', '--rules'], { cwd: ROOT, encoding: 'utf8' }).stdout;
+  assert.match(printed, /^R-PUB-05 /m);
+});
+
+test('R-PUB-05: por debajo del 90 % no dice nada; desde el 90 % avisa; con más de 20,000 archivos falla, en los dos modos', async () => {
+  // Producción en cada borde; la vista previa (la misma regla), al avisar y al fallar.
+  for (const [preview, totals] of [[false, [17999, 18000, 20000, 20001]], [true, [18000, 20001]]]) {
+    const { directory, grow } = await siteWithFiles(totals[0], { preview });
+    try {
+      for (const total of totals) {
+        await grow(total);
+        const result = await scanDist(directory, { data, preview });
+        const where = `${total} (vista previa: ${preview})`;
+        assert.equal(result.files, total, where);
+        const found = result.findings.filter(finding => finding.id === 'R-PUB-05');
+        if (total < 18000) {
+          assert.deepEqual(found, [], where);
+          continue;
+        }
+        assert.equal(found.length, 1, where);
+        assert.equal(found[0].file, '.', where);
+        assert.match(found[0].message, new RegExp(`^la salida tiene ${total.toLocaleString('en-US')} archivos`), where);
+        assert.match(found[0].message, /Cloudflare Pages, plan gratuito, admite 20,000 archivos por despliegue/, where);
+        if (total <= 20000) {
+          assert.equal(found[0].level, 'WARN', where);
+          assert.match(found[0].message, /el 90 % o más del límite de 20,000/, where);
+          assert.deepEqual(failures(result), [], where);
+        } else {
+          assert.equal(found[0].level, 'FAIL', where);
+          assert.match(found[0].message, /más que el límite de 20,000/, where);
+          // Nada más falla: el relleno no es una página, una imagen ni un texto.
+          assert.deepEqual(failedIds(result), ['R-PUB-05'], where);
+        }
+      }
+    } finally {
+      await removeTree(directory);
+    }
+  }
+});
+
+test('R-PUB-05: el resumen dice cuántos archivos tiene la salida y el límite; el aviso no hace fallar --strict, pasar el límite sí', async () => {
+  const { directory, grow } = await siteWithFiles(17999);
+  try {
+    const cli = (...args) => spawnSync(process.execPath, ['scripts/scan-dist.mjs', directory, ...args], { cwd: ROOT, encoding: 'utf8' });
+    let run = cli('--strict');
+    assert.equal(run.status, 0, run.stdout);
+    assert.match(run.stdout, /17,999 archivos de 20,000 que admite el alojamiento/);
+    await grow(18000);
+    run = cli('--strict');
+    assert.equal(run.status, 0, run.stdout);
+    assert.match(run.stdout, /^WARN {2}R-PUB-05 /m);
+    assert.match(run.stdout, /18,000 archivos de 20,000 que admite el alojamiento/);
+    await grow(20001);
+    run = cli('--strict');
+    assert.equal(run.status, 1, run.stdout);
+    assert.match(run.stdout, /^FAIL {2}R-PUB-05 /m);
+  } finally {
+    await removeTree(directory);
+  }
+});
+
+test('R-PUB-05: el número del límite se escribe una sola vez, en MAX_OUTPUT_FILES, y su motivo lo toma de ahí; --rules dice dónde están', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const source = await readFile(join(ROOT, 'scripts', 'scan-dist.mjs'), 'utf8');
+  // Fuera de los comentarios, el número aparece una vez: en la constante.
+  const code = source.split('\n').filter(line => !/^\s*(\/\/|\/\*|\*)/.test(line)).join('\n');
+  assert.equal(code.match(/\b20,?000\b/g)?.length, 1, 'el límite se escribe una sola vez');
+  assert.match(source, /^export const MAX_OUTPUT_FILES = 20000;$/m);
+  const reason = source.match(/^const MAX_OUTPUT_FILES_REASON = (.+);$/m)?.[1] ?? '';
+  assert.match(reason, /\$\{[^}]*MAX_OUTPUT_FILES\)?\}/, 'el motivo toma el número de MAX_OUTPUT_FILES');
+  assert.doesNotMatch(reason.replace(/\$\{[^}]*\}/g, ''), /\d/, 'el motivo no escribe otro número');
+  const doc = CHECKS.filter(([id]) => id === 'R-PUB-05').map(([, text]) => text).join('\n');
+  assert.match(doc, /MAX_OUTPUT_FILES_REASON/);
+  assert.match(doc, /MAX_OUTPUT_FILES /);
+});
+
+test('el resumen escribe cada cuenta con la coma de los miles desde 1,000, como el sitio', async () => {
+  const { directory } = await siteWithFiles(1234);
+  try {
+    const run = spawnSync(process.execPath, ['scripts/scan-dist.mjs', directory], { cwd: ROOT, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.match(run.stdout, /^Reglas · .+ · modo producción: 1,234 archivos, 1 páginas HTML, 0 FAIL, 0 WARN\.$/m);
+    assert.match(run.stdout, /^Archivos de la salida \(R-PUB-05\): 1,234 archivos de /m);
+  } finally {
+    await removeTree(directory);
+  }
 });

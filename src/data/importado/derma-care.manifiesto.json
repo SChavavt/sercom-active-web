@@ -1,0 +1,1206 @@
+{
+  "schemaVersion": 1,
+  "brandId": "derma-care",
+  "records": [
+    {
+      "id": "derma-care-12-200",
+      "page": "https://dermacare.mx/guante-de-lona-doble-palma-blanco",
+      "sha256": "466ef4c21d30b1ae0fe70c408f7dcba33dc39a4bf349f94f00ca3f86b787c685"
+    },
+    {
+      "id": "derma-care-15-550-b",
+      "page": "https://dermacare.mx/guante-terry-tipo-toalla-blanco",
+      "sha256": "d3d63be12e396a8e5c97bf271b1af6adcadf009c54989cfa0a62b8a350fbc451"
+    },
+    {
+      "id": "derma-care-16-101-n",
+      "page": "https://dermacare.mx/guante-japones-c-pts-naranjas-en-palma",
+      "sha256": "0f03ec6f839871874c4d53c2aa25e3c4c124b9fa69da3899e16fe750bb4bcd5a"
+    },
+    {
+      "id": "derma-care-16-102",
+      "page": "https://dermacare.mx/guante-de-trabajo-japones-c-pts-negros-p-d",
+      "sha256": "192f44e26dbb930d6db5c2ef57d58d0009e7afcb7cc16bf7c0d2dc3c1e18e83f"
+    },
+    {
+      "id": "derma-care-16-407-bh",
+      "page": "https://dermacare.mx/guante-de-seguridad-tipo-japones-blanco-40-gramos",
+      "sha256": "e100adc9cf3dd7e6b1724b7da71454640ff91657cb831017346161d883425fd5"
+    },
+    {
+      "id": "derma-care-16-607-gh",
+      "page": "https://dermacare.mx/guante-tipo-japones-gris-60-gramos-hombre",
+      "sha256": "563437775a98bf36366b5d6cb8884a5c808380ede9efca4a45a2e59d26cb0fa6"
+    },
+    {
+      "id": "derma-care-16-607-gm",
+      "page": "https://dermacare.mx/guante-tipo-japones-gris-60-gramos",
+      "sha256": "4ab5994faebca5f2b93d56cafea906712849ac9f918ea7b4862653e6cf7d3319"
+    },
+    {
+      "id": "derma-care-16-975",
+      "page": "https://dermacare.mx/guante-tipo-japones-con-latex",
+      "sha256": "f5a8a07167e440e95a89db37d0aa2a915b8307e0b3f37d6145f71280b4191c82"
+    },
+    {
+      "id": "derma-care-43-975",
+      "page": "https://dermacare.mx/guante-de-acrilico-naranja-recubierto-de-latex-en-palma",
+      "sha256": "70d2a5847b154963c7fe0fc82f1e675f0ca1f0ad03d26277544768f53105566a"
+    },
+    {
+      "id": "derma-care-44-114",
+      "page": "https://dermacare.mx/guante-negro-con-una-inmersion-de-pvc-consoporte-de-algodon-14-pulgadas",
+      "sha256": "cc86080a09e6eb4b5c4b7189aa3bdeee2e5f65dae61b1a338ec6840e81b13128"
+    },
+    {
+      "id": "derma-care-44-118",
+      "page": "https://dermacare.mx/guante-negro-con-una-inmersion-de-pvc-consoporte-de-algodon-18-pulgadas",
+      "sha256": "ff0548c3b3551eab6ac84f3faf54736b60ce1378ce7c87ee3c8f20aac65ceda7"
+    },
+    {
+      "id": "derma-care-44-414",
+      "page": "https://dermacare.mx/guante-verde-con-doble-inmersion-de-pvc-14-pulgadas",
+      "sha256": "f4237eafb88b2f475cd396c9b66f47b1760ee2726bf5f0028cfb950e5d740a32"
+    },
+    {
+      "id": "derma-care-44-418",
+      "page": "https://dermacare.mx/guante-verde-con-doble-inmersion-de-pvc-18-pulgadas",
+      "sha256": "772b0b65779669fb678296afd82e805e185f18330057f9ffcf785e63ab4af629"
+    },
+    {
+      "id": "derma-care-50-200",
+      "page": "https://dermacare.mx/manga-anticorte-nivel-5-con-sujetador",
+      "sha256": "b2fc70b4e787b76182e7affa19b5bfe137f9fba82dea8239e520935a932df8d4"
+    },
+    {
+      "id": "derma-care-50-300-l",
+      "page": "https://dermacare.mx/guante-de-malla-de-acero-inoxidable-con-3-dedos-1-pieza",
+      "sha256": "cfe9e8433cf69a59ae68ce25bc1385a6ed8b89db32214e49d737998b36d54040"
+    },
+    {
+      "id": "derma-care-50-500",
+      "page": "https://dermacare.mx/guante-de-malla-de-acero-inoxidable-ambidiestro-1-pieza",
+      "sha256": "34e61dc703670c5d75bf8d61bc7f453b75d71df372c0e5febd094ed479dc9e92"
+    },
+    {
+      "id": "derma-care-50-614-d",
+      "page": "https://dermacare.mx/manga-anticorte-nivel-5-unitalla-14-pulgadas-1-pieza",
+      "sha256": "3e3e2becf91a1461389ffd7f5dc218f84e5d64ef9a4e3a0f1ebaa5effbfe26cf"
+    },
+    {
+      "id": "derma-care-51-100",
+      "page": "https://dermacare.mx/guante-antiestatico",
+      "sha256": "8bf0f1f0e6dc2b3be5718c15c7f3a7f4cb1bb151e6ff60c581cb2089e1e4a988"
+    },
+    {
+      "id": "derma-care-51-600",
+      "page": "https://dermacare.mx/guante-de-nylon-negro-con-palma-de-poliuretano",
+      "sha256": "b8259b2aacb695fe718b1eb00ed7803fe347d66bf8608fdf071a532710e708e2"
+    },
+    {
+      "id": "derma-care-51-610",
+      "page": "https://dermacare.mx/guante-industrial-de-nylon-gris-con-palma-de-poliuretano",
+      "sha256": "6232d0f3e2520b3b3be1df5b5eed1fed996bc0056de92322cc3900b87b829606"
+    },
+    {
+      "id": "derma-care-51-623",
+      "page": "https://dermacare.mx/guante-anticorte-nivel-3-dyneema-de-polietileno-de-alta-densidad",
+      "sha256": "668269a8901f5dc821cde458fe91513230c5d30b7ea91b8b237b19b8d6771452"
+    },
+    {
+      "id": "derma-care-51-625",
+      "page": "https://dermacare.mx/guante-anticorte-nivel-5-de-polietileno-de-alta-densidad-con-poliuretano-en-palma-marca-dermacare-51-625",
+      "sha256": "6e2e2e2b184bd3ed0e6f80a03a0404aa34c9d500d456855211c1f68f57af4e80"
+    },
+    {
+      "id": "derma-care-51-628",
+      "page": "https://dermacare.mx/guante-anticorte-nivel-5-de-polietileno-de-alta-densidad-con-carnaza-y-tejido-kevlar-en-palma",
+      "sha256": "a1794bd0b7cad857a3bdd5a933cf6505ac11da5457b5637a8ae683d7e416c431"
+    },
+    {
+      "id": "derma-care-51-630",
+      "page": "https://dermacare.mx/guante-nylon-blanco-con-poliuretano-en-dedos",
+      "sha256": "6f4c632443f8228ac393c40d96abce4ff410e6b777f30026aea386a4e0c3707e"
+    },
+    {
+      "id": "derma-care-51-633",
+      "page": "https://dermacare.mx/guante-nylon-y-poliuretano-sensible-al-tacto",
+      "sha256": "76b5f6f127f27b2fbba5ffe58ece276e0348cbf24cbf1681af42788deacc708e"
+    },
+    {
+      "id": "derma-care-51-640",
+      "page": "https://dermacare.mx/guante-de-nylon-blanco-con-poliuretano-en-palma-y-puntas-de-dedos",
+      "sha256": "125fddd6766c46582d2b05469cfa6bbc92e1017571aef415a439e8cade36fb0e"
+    },
+    {
+      "id": "derma-care-51-650-7",
+      "page": "https://dermacare.mx/guante-de-nylon-estampado-con-poliuretano",
+      "sha256": "ebff2aa748b4b96643e0c90cc0db56ae7439a95c1585f3210c8b7d1029d7f96b"
+    },
+    {
+      "id": "derma-care-51-660",
+      "page": "https://dermacare.mx/guante-anticorte-nivel-5-de-polietileno-de-alta-densidad-con-nitrilo-en-palma",
+      "sha256": "6b6cdbea951415ab3b871824305be87afe81c62fea9a02892d4a8463924edc9e"
+    },
+    {
+      "id": "derma-care-51-670",
+      "page": "https://dermacare.mx/guante-anticorte-nivel-5-de-polietileno-de-alta-densidad-con-nitrilo-en-palma-y-medio-dorso",
+      "sha256": "638e0dc7de80ed6c2e18eb219cf93b6a8ecf3ce0d1a863f1abdc344a43d979ac"
+    },
+    {
+      "id": "derma-care-51-680",
+      "page": "https://dermacare.mx/guante-anticorte-nivel-5-de-polietileno-de-alta-densidad-con-nitrilo-en-palma-y-fibra-de-vidrio",
+      "sha256": "697c8f612be6439945f2b78da3ff7f165624b9fa14ebb615e27236c7663c4c38"
+    },
+    {
+      "id": "derma-care-51-800",
+      "page": "https://dermacare.mx/guante-de-nylon-blanco-con-nitrilo-espumado",
+      "sha256": "0d2028c6485ab8e1e15d53835aa5b777c167f6d15f7cffe970e87c9fcea919d8"
+    },
+    {
+      "id": "derma-care-51-800n",
+      "page": "https://dermacare.mx/guante-de-seguridad-en-nylon-y-nitrilo-espumado",
+      "sha256": "dfa8334f3ecdb027e303c794ec6781a7c3b93f9250145524f6ce3b3e474024ff"
+    },
+    {
+      "id": "derma-care-51-801",
+      "page": "https://dermacare.mx/guante-nylon-blanco-con-nitrilo-solido",
+      "sha256": "300cf745668fa800c437321822797cb3a661a5d53ce98144dd242d2f94552b69"
+    },
+    {
+      "id": "derma-care-51-810",
+      "page": "https://dermacare.mx/guante-de-nylon-gris-con-nitrilo-espumado",
+      "sha256": "143f16697b0c227fd7e6b18c98a7f376daaf637240c9a029054b85c1ba43de00"
+    },
+    {
+      "id": "derma-care-51-810n",
+      "page": "https://dermacare.mx/guante-nylon-gris-con-nitrilo-espumado",
+      "sha256": "05baa04430f24a82fbc5f77392df74a4dfa86714f91dbf4a27f64b049c85a0ba"
+    },
+    {
+      "id": "derma-care-51-811",
+      "page": "https://dermacare.mx/guante-de-trabajo-de-nylon-negro-con-nitrilo-en-palma-51-811-dermacare",
+      "sha256": "6c59b3ecf8013a0c4f7b2d407dd8dc89b72ce2d28c599bc11cd382191b15d132"
+    },
+    {
+      "id": "derma-care-51-816",
+      "page": "https://dermacare.mx/guante-nylon-y-nitrilo-solido",
+      "sha256": "3601bd251a850916126a403a0538d8d602a54895bce806b4f7fa84069cdd93d1"
+    },
+    {
+      "id": "derma-care-51-830",
+      "page": "https://dermacare.mx/guante-nylon-rojo-con-polimeros",
+      "sha256": "92b0cb44b880b3c1b74e3f67a77bc6fff34c25a655ceb032e19f00c12f3e3620"
+    },
+    {
+      "id": "derma-care-51-832",
+      "page": "https://dermacare.mx/guante-de-nylon-con-palma-de-nitrilo-y-polimeros",
+      "sha256": "ba32040776a1a0b1108579816ab66a4a278407e150277c80da67f661c06224be"
+    },
+    {
+      "id": "derma-care-51-835",
+      "page": "https://dermacare.mx/guante-de-nylon-con-nitrilo-microporoso",
+      "sha256": "cab18fd0804c40397461f5c42e7c5e89867266006ba6ac5c45363dd597534528"
+    },
+    {
+      "id": "derma-care-51-840",
+      "page": "https://dermacare.mx/guante-de-nylon-flurescente-con-pvc-y-nitrilo",
+      "sha256": "9bcd869a671cf1dae088af01f30816e91178a7a12657bf37d1a58e3a1161f2f3"
+    },
+    {
+      "id": "derma-care-51-905",
+      "page": "https://dermacare.mx/guante-nylon-negro-con-nitrilo-solido",
+      "sha256": "bcda30e73c563387071258a5bd154d9fa1cc1f37a8ea7c52eeba99840b934a13"
+    },
+    {
+      "id": "derma-care-51-907",
+      "page": "https://dermacare.mx/guante-nylon-negro-con-recubrimiento-total-de-nitrilo-solido",
+      "sha256": "02102805405b551a71b35ed3bfbe234c3e53c78faea0dff11eca474780a60589"
+    },
+    {
+      "id": "derma-care-51-910",
+      "page": "https://dermacare.mx/guante-nylon-con-nitrilo-solido-y-espumado",
+      "sha256": "c79443f6db0364355d2b01763f432a064e1a6446d1a81e464e608ec7185b7227"
+    },
+    {
+      "id": "derma-care-51-920",
+      "page": "https://dermacare.mx/guante-nylon-gris-con-nitrilo-microporoso",
+      "sha256": "8d9559f1d762b1944824a75a3e6f5723a0561c26d5b75b0a3435f2a8511de638"
+    },
+    {
+      "id": "derma-care-51-965",
+      "page": "https://dermacare.mx/guante-anticorte-nivel-5-de-polietileno-y-latex",
+      "sha256": "dea164fa93da344890cb09f3915ab693fc346c1fccba933a801f3fd2fbbf5c52"
+    },
+    {
+      "id": "derma-care-51-975",
+      "page": "https://dermacare.mx/guante-de-nylon-negro-con-latex",
+      "sha256": "e4a73b1c464b92a6411f1630c67f7d735706fcdac11d65307f7ff592a98fdcac"
+    },
+    {
+      "id": "derma-care-56-131",
+      "page": "https://dermacare.mx/guante-de-latex-rojo-par",
+      "sha256": "f44d4c280a24564c5a2061d4736e3fb034230721002a439168b81a8fe9342fc0"
+    },
+    {
+      "id": "derma-care-56-132",
+      "page": "https://dermacare.mx/guante-de-latex-azul-par",
+      "sha256": "7339baca4511427539fd4a8bdb12c247ff9e3bd68e97e9569cefe422f918921e"
+    },
+    {
+      "id": "derma-care-56-133",
+      "page": "https://dermacare.mx/guante-de-latex-amarillo-par",
+      "sha256": "10b4fb87787fd155ebc67e547abd4e351809a773a683930e85a47a8875c819fe"
+    },
+    {
+      "id": "derma-care-56-300",
+      "page": "https://dermacare.mx/guante-negro-de-latex-13-pulgadas-contra-acidos",
+      "sha256": "25fb189861c900d99f44a8c224a4f82e794ecfa0c8ff7222dcc8170b80f83eeb"
+    },
+    {
+      "id": "derma-care-56-347",
+      "page": "https://dermacare.mx/guante-de-algodon-con-latex-amarillo-en-palma-y-medio-dorso",
+      "sha256": "580348cc350ca1064bbe35347ab824eb21c178e188465c35722dccceedfe9e61"
+    },
+    {
+      "id": "derma-care-56-450",
+      "page": "https://dermacare.mx/guante-negro-de-latex-de-18-pulgadas-contra-acidos",
+      "sha256": "0b3ee6ff02edb0189196585a8427ab5680c5c2b46515d5577815ca502f2c66a8"
+    },
+    {
+      "id": "derma-care-67-175",
+      "page": "https://dermacare.mx/guante-de-nitrilo-verde-13-pulgadas",
+      "sha256": "95fc2d6d14ea2ad35d9296394926c63b09f9ca113b0fe4aa21c6364c05e1a4ca"
+    },
+    {
+      "id": "derma-care-67-600",
+      "page": "https://dermacare.mx/guante-de-nitrilo-azul-desechable-caja-50-pares",
+      "sha256": "c8e28a1c7ab85d177567d7c41068c818c888c56e3168d8f742026e4808a93767"
+    },
+    {
+      "id": "derma-care-67-602",
+      "page": "https://dermacare.mx/guante-textil-de-seguridad-industrial-recubierto-con-nitrilo-extra-pesado",
+      "sha256": "7227133ba20ae0d1758cfac2704b57eea52afab8fb39c5af257deb0a46243d3d"
+    },
+    {
+      "id": "derma-care-67-805",
+      "page": "https://dermacare.mx/guante-de-algodon-con-recubrimiento-de-nitrilo-extra-pesado",
+      "sha256": "c99b3236242b1149b2e9ca053d6ce783abf1cb102585fa9c7b40e0cbb72da4f6"
+    },
+    {
+      "id": "derma-care-67-905",
+      "page": "https://dermacare.mx/guante-de-algodon-con-nitrilo-granulado",
+      "sha256": "c557c9213576321e1f77cd5f44670426f2cd6d9c2b24f72fc06e83a3862bf129"
+    },
+    {
+      "id": "derma-care-67-995",
+      "page": "https://dermacare.mx/guante-recubierto-de-nitrilo-negro-granulado-en-palma-y-medio-dorso",
+      "sha256": "94a464f402a60fcad10a4644a5baa3fcc5699ddcccccd7fc139ac87cd8d53c29"
+    },
+    {
+      "id": "derma-care-87-402",
+      "page": "https://dermacare.mx/guante-de-algodon-con-nitrilo-en-dorso-y-palma",
+      "sha256": "3d924223008ea4f40b4e905a39cc49030602449d11f0bd885fa6292682a212de"
+    },
+    {
+      "id": "derma-care-93-101",
+      "page": "https://dermacare.mx/mandil-de-carnaza",
+      "sha256": "576dba0ad39a2e1653e1978bbf5671f6908362386b879c0567e2faf914bfa621"
+    },
+    {
+      "id": "derma-care-93-106",
+      "page": "https://dermacare.mx/polaina-de-carnaza-par",
+      "sha256": "e3d1441d4d08a3939adae445794256efad1fce310023bab40773c0ff8d866f82"
+    },
+    {
+      "id": "derma-care-93-111",
+      "page": "https://dermacare.mx/mandil-de-carnaza-c-cordon-de-carnaza",
+      "sha256": "0a9412bcb784d4426846cd6afb058f5481011c9f41da506a7757bfed8eae3217"
+    },
+    {
+      "id": "derma-care-93-400",
+      "page": "https://dermacare.mx/guante-de-carnaza-corto-10-pulgadas",
+      "sha256": "c93b52970afae7fa397e799d83679f465a7ae4ba01903c0f82b260b4427cafd7"
+    },
+    {
+      "id": "derma-care-93-414",
+      "page": "https://dermacare.mx/guante-de-carnaza-largo-de-14-pulgadas",
+      "sha256": "ba13ea4eb5a27303984ad0d3d0cbeb697b051230513b980be6c379bcfe2fb982"
+    },
+    {
+      "id": "derma-care-93-780",
+      "page": "https://dermacare.mx/guante-tipo-operador-de-piel-de-cerdo-sin-cintilla",
+      "sha256": "969e3bb21e69d87f4be6ee015508f3eccc40c731655f3aaacd124e0b361b604e"
+    },
+    {
+      "id": "derma-care-93-781",
+      "page": "https://dermacare.mx/guante-tipo-operador-de-piel-de-cerdo-con-cintilla",
+      "sha256": "cbdd35a4de95bf917958de3bbccd79acc528b0ca79248c37c9423b368377609a"
+    },
+    {
+      "id": "derma-care-93-790",
+      "page": "https://dermacare.mx/guante-argonero-de-piel-de-cerdo-con-elastico",
+      "sha256": "07a1bd63270f66e5974301251a91d03b863d5ca47b78171640ee84ac57a044b8"
+    },
+    {
+      "id": "derma-care-93-791",
+      "page": "https://dermacare.mx/guante-argonero-de-piel-de-cerdo-con-cintilla",
+      "sha256": "bfac665ad67592e5406b04faa7e504c5dbde6fa8bb17a4a25538c8acffe3c587"
+    },
+    {
+      "id": "derma-care-93-850",
+      "page": "https://dermacare.mx/manga-de-carnaza-para-soldadura",
+      "sha256": "b1797a7f4dc07e2dc229eb36cbf8061d8a2ac2f2bfbad986624106d430b6af92"
+    },
+    {
+      "id": "derma-care-93-880",
+      "page": "https://dermacare.mx/guante-tipo-operador-de-piel-de-res-sin-cintilla",
+      "sha256": "12bb6c0999e91cd07a1775c9bf9e5d1e11181dabb4bc126dd2aec82f45bea1d2"
+    },
+    {
+      "id": "derma-care-93-881",
+      "page": "https://dermacare.mx/guante-tipo-operador-de-piel-de-res-con-cintilla",
+      "sha256": "5b409a2fe2dbcc42e7a1a2bc4cbccf6edf2bbe1e2f86e96831b25ffea85f8da5"
+    },
+    {
+      "id": "derma-care-93-890",
+      "page": "https://dermacare.mx/guante-argonero-de-piel-de-res-con-elastico",
+      "sha256": "cb603788c8a56b2ef702b9c21c42394164f6fb261245596fca317abe193d8ac4"
+    },
+    {
+      "id": "derma-care-93-891",
+      "page": "https://dermacare.mx/guante-argonero-de-piel-de-res-con-cintilla",
+      "sha256": "26ee9603ee550064b23f0bafff0e5d017bbbb608ddc8ccd24d5afb08491904ce"
+    },
+    {
+      "id": "derma-care-99-300",
+      "page": "https://dermacare.mx/guante-tipo-payaso-de-lona-doble",
+      "sha256": "821b7f66edc9d20e109134d39ed13623f2319b3c87a7433145d1a897c1f0d1b2"
+    },
+    {
+      "id": "derma-care-99-500",
+      "page": "https://dermacare.mx/guante-grisli",
+      "sha256": "8bd5959442e0b31b805dd9ac6f876801c3f4d2b2ac17a331bc6d13fe9b8f3d24"
+    },
+    {
+      "id": "derma-care-99-602",
+      "page": "https://dermacare.mx/guante-grisli-reforzado",
+      "sha256": "a529a7a28d2bfe52f316a812c6f480e60cdfc9d11a3094800b17977f987a5392"
+    },
+    {
+      "id": "derma-care-99-814",
+      "page": "https://dermacare.mx/guante-king-cobra-rojo",
+      "sha256": "983c2dcc046f66163413dcd628a949a93c6d8ad6f5832a5092ff36c17a73b2e8"
+    },
+    {
+      "id": "derma-care-99-814r",
+      "page": "https://dermacare.mx/guantes-industriales-king-cobra-rojo-derecho-1-pieza",
+      "sha256": "e66ebee579a6a0180909a7df656e8a3d2b269286b8198cbca978fd15a948cf05"
+    },
+    {
+      "id": "derma-care-99-818",
+      "page": "https://dermacare.mx/guante-king-cobra-de-carnaza-azul",
+      "sha256": "1a61e0af85ee7d158506bda13097ed78a3112cc3f8442a31db9dda711b81943e"
+    },
+    {
+      "id": "derma-care-99-820",
+      "page": "https://dermacare.mx/guante-king-cobra-gris",
+      "sha256": "03322eeca435d677569113f7a1c9027908deea3d02c2b119aaf94c606f1ba1ac"
+    },
+    {
+      "id": "derma-care-99-890",
+      "page": "https://dermacare.mx/guante-shark-tipo-argonero",
+      "sha256": "e524f60e487bf9934d5766a88f95b01d7e2b4de1f6d9a934cde652dda142c027"
+    },
+    {
+      "id": "derma-care-al-015-az",
+      "page": "https://dermacare.mx/lente-curv-azul-espejo",
+      "sha256": "aabb6402e8bbbd47cadcc88d58ab65aaa9991bb14d1b91b28f9c940b5582de2b"
+    },
+    {
+      "id": "derma-care-al-015-cl-f",
+      "page": "https://dermacare.mx/lente-curv-claro-antiempanante",
+      "sha256": "ee7aef7cfc100ea4e822d722a2ba08fb4c11e681ec61c89c4444756387ea4297"
+    },
+    {
+      "id": "derma-care-al-090-cl",
+      "page": "https://dermacare.mx/lente-zati-mica-clara-dermacare",
+      "sha256": "45231b5e4020c3282fc1acfea2e16853c33e7ee6374fd27e99d05c1581cba4e5"
+    },
+    {
+      "id": "derma-care-al-090-cl-f",
+      "page": "https://dermacare.mx/lente-zati-mica-clara-antiempanante",
+      "sha256": "14e66f8ebaba8acf3eb1cb812c11792cd64169c34b1e9aefd2538dea25ce49d2"
+    },
+    {
+      "id": "derma-care-al-090-gr",
+      "page": "https://dermacare.mx/lente-zati-mica-gris-dermacare",
+      "sha256": "df2f356c2197c14ed5d8c25d6f78b45e03595f019a810133651e8f3a2a7a2d63"
+    },
+    {
+      "id": "derma-care-al-090-in",
+      "page": "https://dermacare.mx/lente-zati-con-mica-in-out-dermacare",
+      "sha256": "30f3f75a68836d36a6e54c25711b34b4892640fa9052665e152a1d206f00b77c"
+    },
+    {
+      "id": "derma-care-al-090-mr",
+      "page": "https://dermacare.mx/lente-zati-mica-espejo-dermacare",
+      "sha256": "b1465ede273d09178d65aea94350610b827fb64285f19e57539f50f26d326272"
+    },
+    {
+      "id": "derma-care-al-220",
+      "page": "https://dermacare.mx/goggle-kratos-ventilacion-directa",
+      "sha256": "0cbe515545cc8a830fa605f2a3ff64c9623247404749e8b88bc371416246fef2"
+    },
+    {
+      "id": "derma-care-al-230",
+      "page": "https://dermacare.mx/goggle-orion-ventilacion-indirecta-2-valvulas",
+      "sha256": "5de69d6544949070309000b684b8aa600a39a90f981903761c9c0e0d9ac22845"
+    },
+    {
+      "id": "derma-care-al-230-f",
+      "page": "https://dermacare.mx/goggle-orion-ventilacion-indirecta-antiempanante-2-valvulas",
+      "sha256": "c7c6c212986c8e192bbb73ebbfc1bbef9503c20976b213e33268427965b0ab8a"
+    },
+    {
+      "id": "derma-care-al-240-f",
+      "page": "https://dermacare.mx/goggles-dc",
+      "sha256": "75037fd1772b5f571c490621c3592e6881c85e99f280c691f03d120f28c790de"
+    },
+    {
+      "id": "derma-care-al-410",
+      "page": "https://dermacare.mx/adaptador-para-casco-de-seguridad",
+      "sha256": "054cf78e49199363eea380e2d5ba854f913456ff5e15399cebe1b7db20457cb3"
+    },
+    {
+      "id": "derma-care-al-439-cl-f",
+      "page": "https://dermacare.mx/lente-tycoon-mica-clara-antiempanante",
+      "sha256": "79b0930a17fc4961a25af36108ac17868e1c471bd99ff7d79e4ca70b6d67fd99"
+    },
+    {
+      "id": "derma-care-al-439-gd",
+      "page": "https://dermacare.mx/lente-tycoon-mica-especial-gold",
+      "sha256": "7ecfe7d7ac26e948004ad0245be940752f97afef462da63539b4ac9e14634624"
+    },
+    {
+      "id": "derma-care-al-439-gr",
+      "page": "https://dermacare.mx/lente-tycoon-mica-gris",
+      "sha256": "5d8971a28649f8728d6d56cfd36e977e3f4f5987e526a002f2692f9cff92bed9"
+    },
+    {
+      "id": "derma-care-al-439-in",
+      "page": "https://dermacare.mx/lente-tycoon-mica-in-out",
+      "sha256": "23d47d2ef5fe9c9ccca356950a599abcef41d8fe8ad27d98a33013252c86442e"
+    },
+    {
+      "id": "derma-care-al-440",
+      "page": "https://dermacare.mx/cabezal-termoplastico-azul-con-mica",
+      "sha256": "327b35a699a60e60aa7cb48348b0b42296e4259200e9ca0bcefb91d9ca4e6519"
+    },
+    {
+      "id": "derma-care-al-441",
+      "page": "https://dermacare.mx/mica-clara-para-cabezal",
+      "sha256": "936671cab5cf0a74931e1a4996cc2497ef4668d7d69501155e27fdfa9dc45135"
+    },
+    {
+      "id": "derma-care-al-444",
+      "page": "https://dermacare.mx/mascara-para-soldar-dermacare",
+      "sha256": "d062b0ae654562ea121b4e81eabb2aa5c88ec217bf5bd69ac4e718798248bf4d"
+    },
+    {
+      "id": "derma-care-al-654-az",
+      "page": "https://dermacare.mx/lente-sky-armazon-negro-y-mica-azul",
+      "sha256": "6c6c9111c0efe7d83ab2edd9c2780f3ee11279c60eccfc9b74e7d9d766a80b99"
+    },
+    {
+      "id": "derma-care-al-654-cl-f",
+      "page": "https://dermacare.mx/lente-sky-armazon-negro-y-mica-clara-antiempanante",
+      "sha256": "f3851558eb229a224f9233ae54aee3bea198d4ad8a9a184d08d1ccf4e849fb58"
+    },
+    {
+      "id": "derma-care-al-654-gd",
+      "page": "https://dermacare.mx/lente-sky-armazon-negro-mica-especial-gold",
+      "sha256": "877b53e003f9b94ff4bf0551b217efb451da6014a84ab8409661fcebb4ee415f"
+    },
+    {
+      "id": "derma-care-al-654-gr",
+      "page": "https://dermacare.mx/lente-sky-armazon-negro-con-mica-gris-de-la-marca-dermacare",
+      "sha256": "a78d716486b0070bda2d9248bbb19dc2b52a09ab19ac7959a63c06c62a06948b"
+    },
+    {
+      "id": "derma-care-al-655-cl-f",
+      "page": "https://dermacare.mx/lente-sky-armazon-rojo-mica-clara-antiempanante",
+      "sha256": "9111400f0c5ad646a62ebbbf686bc4d9071914066b3464b22a401d896443d50d"
+    },
+    {
+      "id": "derma-care-al-655-gr",
+      "page": "https://dermacare.mx/lente-sky-armazon-rojo-mica-gris",
+      "sha256": "31deb3c290bb5d9e436e616708c16ee3b16eb4f40354edf85e504805b144e2a7"
+    },
+    {
+      "id": "derma-care-al-655-mr",
+      "page": "https://dermacare.mx/lente-sky-armazon-rojo-mica-espejo",
+      "sha256": "5b6c288c06e6de40bec22698bd5243bb22527590f90c905079245758c5564a52"
+    },
+    {
+      "id": "derma-care-al-655-mr-in",
+      "page": "https://dermacare.mx/lente-sky-armazon-rojo-mica-espejo-in-out",
+      "sha256": "5e3e517663e399063530f3426fdf19c55f4c0caff28b44934a8a73de58f6da95"
+    },
+    {
+      "id": "derma-care-al-9100",
+      "page": "https://dermacare.mx/mascara-para-soldar-electronica",
+      "sha256": "8e235a22b02f23e2d561b11801450f2b2bb835057d3c5c559819b2c837c3fadb"
+    },
+    {
+      "id": "derma-care-al011am",
+      "page": "https://dermacare.mx/lente-liberty-amarillo-con-ratchet",
+      "sha256": "a248072208288492983f79405ba72aae40ee75a9c224d045716d77c47ce81b2a"
+    },
+    {
+      "id": "derma-care-al011cl",
+      "page": "https://dermacare.mx/lente-liberty-claro-con-ratchet",
+      "sha256": "d337d8438b0f0c91ac4b8f42612d418f807e54d316813aeb2640f47c0f552159"
+    },
+    {
+      "id": "derma-care-al011gr",
+      "page": "https://dermacare.mx/lente-liberty-gris-con-ratchet",
+      "sha256": "be21c9616c41223f6cb616eb62741c5d4faa0af90a64cc202df0f78ae01ffa32"
+    },
+    {
+      "id": "derma-care-al012am",
+      "page": "https://dermacare.mx/lente-steel-amarillo-dermacare",
+      "sha256": "8a443ce704f24a22c6c87a2d9b2160e125f210b317687681cd76e1912ccac922"
+    },
+    {
+      "id": "derma-care-al012cl",
+      "page": "https://dermacare.mx/lente-steel-claro",
+      "sha256": "dc7447e583846f16e5b4b150af1d2916057017029bfefe34d66f1673ac3cc2cf"
+    },
+    {
+      "id": "derma-care-al012cl-f",
+      "page": "https://dermacare.mx/lente-steel-claro-antiempanante",
+      "sha256": "983abe0f602ef5e4974ee610529b9ae27b503e8e4990222223eb8a407b79db37"
+    },
+    {
+      "id": "derma-care-al012gr",
+      "page": "https://dermacare.mx/lente-steel-gris",
+      "sha256": "172848b2ccbeb4edc21d88f84e433bc478c82d874a5fb7987ce4442216086463"
+    },
+    {
+      "id": "derma-care-al012in",
+      "page": "https://dermacare.mx/lente-steel-mica-in-out-dermacare",
+      "sha256": "e430381c0fcf100a46af982aea5927cbb6da5ad22b529552c46f19d838cb0c20"
+    },
+    {
+      "id": "derma-care-al012mr",
+      "page": "https://dermacare.mx/lente-steel-espejado-dermacare",
+      "sha256": "bcebe4f1c0852b2df85e62334c899538bf93ffcd8619868c13722b2935aaab36"
+    },
+    {
+      "id": "derma-care-al013cl",
+      "page": "https://dermacare.mx/lente-steel-plus-mica-clara",
+      "sha256": "f4fe55d3511baa104014d0a11433f75cec2f6230602b338b8b0f88410b3f19d9"
+    },
+    {
+      "id": "derma-care-al013cl-f",
+      "page": "https://dermacare.mx/lente-steel-plus-claro-antiempanante",
+      "sha256": "9db8a9c33d21fee1cfa107ce11d4e71edc0dea79e968a620531965dfc2a01e49"
+    },
+    {
+      "id": "derma-care-al014cl-f",
+      "page": "https://dermacare.mx/lentes-de-seguridad-con-luz-led",
+      "sha256": "658e9bdda149ed4eeed9862733b99d2179e53257125c70e576ddc9fdc1b274f8"
+    },
+    {
+      "id": "derma-care-al026am-bk-f",
+      "page": "https://dermacare.mx/lente-expo-mica-amarilla-y-armazon-negro",
+      "sha256": "049e04429b5f8ba631c5046321f79a165937cbb4ade6122aa29f0632fdf6908c"
+    },
+    {
+      "id": "derma-care-al026cl-3c",
+      "page": "https://dermacare.mx/lente-expo-con-armazon-tricolor-y-mica-clara",
+      "sha256": "a677437cd51c033615da9741093bdce924e9e6082b4c43395210a2e2288a33cf"
+    },
+    {
+      "id": "derma-care-al026cl-3c-f",
+      "page": "https://dermacare.mx/lente-expo-claro-armazon-tricolor-antiempanante",
+      "sha256": "97e0baa8971a53a785d2077c2ff3062d9dca53319230e425b29a194e553906ec"
+    },
+    {
+      "id": "derma-care-al026cl-bk",
+      "page": "https://dermacare.mx/lente-expo-claro-armazon-negro-dermacare",
+      "sha256": "4654ae177e9c8993088a3ac3aead066a1b410bb2db1c2b1f352e102665a21e34"
+    },
+    {
+      "id": "derma-care-al026cl-bk-f",
+      "page": "https://dermacare.mx/lente-expo-claro-armazon-negro-antiempanante",
+      "sha256": "e73b008cb4e8c4453360cf57b5dbb4c0437f68efe87f33b4261fe2f3648c4780"
+    },
+    {
+      "id": "derma-care-al026gr-3c",
+      "page": "https://dermacare.mx/lente-expo-gris-armazon-tricolor",
+      "sha256": "955657d7ae72d7bfb978bfeaff9773ffb9530eba3fdbcdc7fc6c37c67f284a68"
+    },
+    {
+      "id": "derma-care-al048-am",
+      "page": "https://dermacare.mx/lente-de-seguridad-para-visitantes-amarillo",
+      "sha256": "409947884b6c438acd7d4525cd85de00e76753f1ce3b3f5820948c69570c936f"
+    },
+    {
+      "id": "derma-care-al048-cl",
+      "page": "https://dermacare.mx/lente-de-seguridad-para-visitantes-claro",
+      "sha256": "aef2fc1dd0f7386731a791e4d2e3fd1081261c865820aa3a455b7450fe72a478"
+    },
+    {
+      "id": "derma-care-al048-gr",
+      "page": "https://dermacare.mx/lente-de-seguridad-para-visitantes",
+      "sha256": "7dc1a2a900ed26b2e6d3f0b356b86aabb7b56fc9a17553632275d155abc7ae99"
+    },
+    {
+      "id": "derma-care-al184az",
+      "page": "https://dermacare.mx/lente-titan-mica-espejo-azul-dermacare",
+      "sha256": "2b39e45e07032d56793fc2a289af97fc208933d0f8bd53a8136833233e4dd540"
+    },
+    {
+      "id": "derma-care-al184cl",
+      "page": "https://dermacare.mx/lente-titan-claro-armazon-negro",
+      "sha256": "b76690f3a216bc80dc3dc35bf6195a1405e7dfca2d2b40917608a8f5f4767432"
+    },
+    {
+      "id": "derma-care-al184cl-f",
+      "page": "https://dermacare.mx/lente-titan-claro-antiempanante-dermacare",
+      "sha256": "9b02687a634da4884683b3f250d52e3a575ad28574f08affc206f68551f331e3"
+    },
+    {
+      "id": "derma-care-al184gr",
+      "page": "https://dermacare.mx/lente-titan-gris-armazon-negro",
+      "sha256": "defae0d7ce69da2c9d60cf9e62d02c2beb4f769ba1e05502eb8e20b44cb07e58"
+    },
+    {
+      "id": "derma-care-al537cl-az",
+      "page": "https://dermacare.mx/lente-radon-claro-armazon-azul-dermacare",
+      "sha256": "b4addb94b3e3ec86159a93b4fbd32b4fcd257a9203dca829aff4b7a37ec0a6be"
+    },
+    {
+      "id": "derma-care-al537cl-az-f",
+      "page": "https://dermacare.mx/lente-radon-claro-armazon-azul-antiempanante",
+      "sha256": "5171c17c04b52677f92afc695d87c61971f6689b9ac12900fb453fe31147f884"
+    },
+    {
+      "id": "derma-care-al537gr-az",
+      "page": "https://dermacare.mx/lente-radon-gris-armazon-azul",
+      "sha256": "dd5e4543911428f70d6815066723c7268772ad491053372293daf07d969d8e71"
+    },
+    {
+      "id": "derma-care-al747-gr",
+      "page": "https://dermacare.mx/lente-freedom-gris-dermacare",
+      "sha256": "4171cf8d445309503f55fa19f9e3d3619683fa86cd264d201934a7bfddf667d9"
+    },
+    {
+      "id": "derma-care-al747-mr",
+      "page": "https://dermacare.mx/lente-freedom-mica-espejo",
+      "sha256": "fff09eb5af3610e0ad08f9dd7296a5c75ba7724c25c2bc11108e59302bc40c8f"
+    },
+    {
+      "id": "derma-care-alm11cl-ro",
+      "page": "https://dermacare.mx/lente-steel-claro-dermacare",
+      "sha256": "062207dc6bd6700ac49b059357fb3308598ddff4089040057593dc4d02bbdc18"
+    },
+    {
+      "id": "derma-care-alm11gr-ro",
+      "page": "https://dermacare.mx/lente-steel-gris-rosa",
+      "sha256": "29e6a3b95910696ff38afcf4338b2870de4359cb5d6ba582d10f62e4f3ec3978"
+    },
+    {
+      "id": "derma-care-bi",
+      "page": "https://dermacare.mx/bota-industrial-de-pvc",
+      "sha256": "f6218949e3ee5813cd2666fd8f08befc4cf950f1cbdc84943a416813112cd15c"
+    },
+    {
+      "id": "derma-care-bi-c",
+      "page": "https://dermacare.mx/bota-industrial-negra-c-casquillo-suela-roja",
+      "sha256": "1cdfd76277f4920119d95d852261f569552f484aafca3d113be1a6caeb943f6d"
+    },
+    {
+      "id": "derma-care-bj-n",
+      "page": "https://dermacare.mx/bota-jardinera-negra",
+      "sha256": "9ed19c17ac64fed95b52ee80242e3b0f00469c7229228a498f98f7844bbd1f50"
+    },
+    {
+      "id": "derma-care-bs",
+      "page": "https://dermacare.mx/bota-sanitaria-blanca-suela-amarilla",
+      "sha256": "0c7da0dc8fd46740116e926f1e9cb1281cc095ec95bcdb8280857f251f605263"
+    },
+    {
+      "id": "derma-care-cl500-a",
+      "page": "https://dermacare.mx/cordon-sujeta-lentes",
+      "sha256": "b1b9eb1c639095e57947230483d9f5a963865b098183cabac4a02863c6bdbff4"
+    },
+    {
+      "id": "derma-care-cl500-n",
+      "page": "https://dermacare.mx/cordon-sujeta-lentes-2",
+      "sha256": "7ca0d39188ef4d0f522191f55e0f9c201b59b12cdd713e18795b8ccdfd8e0033"
+    },
+    {
+      "id": "derma-care-fe-4816-3",
+      "page": "https://dermacare.mx/faja-lumbar-elastica-con-triple-ajuste-unisex",
+      "sha256": "55ebae6e546c6f85537e5849ee07661f365a985a56c20fbe3e082e66d240cbe7"
+    },
+    {
+      "id": "derma-care-ff-020",
+      "page": "https://dermacare.mx/munequera-elastica",
+      "sha256": "d5f0b109cd3d10aa16ee92bd13198f28ad4dc14c66f03033479acfacc1b37eb6"
+    },
+    {
+      "id": "derma-care-ff-022",
+      "page": "https://dermacare.mx/munequera-elastica-con-dedal-4",
+      "sha256": "b7ef2346af877f979cec3f792b978a2e896a2b77f4e8a6be1f7b6ba9626d971a"
+    },
+    {
+      "id": "derma-care-ff-023",
+      "page": "https://dermacare.mx/munequera-con-dedal-de-3",
+      "sha256": "ae393c0d4fa18e3ed2a25b4831536799b48dab9c87bb3db9a78947b3e63120d5"
+    },
+    {
+      "id": "derma-care-ff-024",
+      "page": "https://dermacare.mx/rodillera",
+      "sha256": "fcdc2a608237c657c586f641cdcae2f0e840a158dbe56a4c86008be7a7cac714"
+    },
+    {
+      "id": "derma-care-ha-026",
+      "page": "https://dermacare.mx/tapon-auditivo-reusable-c-cordon-026-de-26-db-dermacare100-pares",
+      "sha256": "027d0bab20a67d5c92d64827ce9e914dfffa85f7aeafeb9c3fb582f305ee7634"
+    },
+    {
+      "id": "derma-care-ha-026-c",
+      "page": "https://dermacare.mx/tapon-auditivo-reusable-c-cordon-de-26-db-dermacare-80-piezas",
+      "sha256": "231d025473feadc9b7ebbd9b7795bce9b75874fdf69f04f53a4da435e501b7d3"
+    },
+    {
+      "id": "derma-care-ha-110",
+      "page": "https://dermacare.mx/orejeras-110-dermacare-de-23db",
+      "sha256": "1d48406d1aca5114377c029c8c8c06f322c356ef77913d8d61eeadeeb4f32f6a"
+    },
+    {
+      "id": "derma-care-ha-111",
+      "page": "https://dermacare.mx/orejeras-antiruido-111-dermacare-de-26-db",
+      "sha256": "a2586a8c4d64eadfc3f1fd868a232ace084b5121ecce4ac5d9b59099600941bd"
+    },
+    {
+      "id": "derma-care-hy-kn95",
+      "page": "https://dermacare.mx/mascarilla-desechable-kn95-hykn95-dermacare-10-pzas",
+      "sha256": "361c445e5beb33ea03eb0e80ce85757142061dfd78089f0f134ebe673de65004"
+    },
+    {
+      "id": "derma-care-hy8810",
+      "page": "https://dermacare.mx/mascarilla-desechable-n95-8810-dermacare-20-pzas",
+      "sha256": "a3874747e6b058eaa43d07bc578540e985622c626914d2c30d474a8333205f7b"
+    },
+    {
+      "id": "derma-care-i-1850",
+      "page": "https://dermacare.mx/manga-de-plastico-transparente",
+      "sha256": "a66fddfd923ee145a3b7679daa2b040e06cde2006fc41ae9c2287d58086a6fd5"
+    },
+    {
+      "id": "derma-care-i-1860",
+      "page": "https://dermacare.mx/manga-de-pvc-de-18-con-elastico",
+      "sha256": "f814a595cf73ba005212b2f1608e422ed7a89f5a146e1c7fc22f89253ba8e90f"
+    },
+    {
+      "id": "derma-care-i-4040",
+      "page": "https://dermacare.mx/impermeable-tipo-capamanga-unitalla",
+      "sha256": "9838e2c34cda903ec15bd2808ebdd0dc50a98ecbefd6312d90ba6767d2ee7f85"
+    },
+    {
+      "id": "derma-care-i-4249",
+      "page": "https://dermacare.mx/gabardina-impermeable-amarilla-de-pvc-y-poliester",
+      "sha256": "47c3019900fef0e3d5c7dfc196105ef6b15e54ffc821de269cabda244c251340"
+    },
+    {
+      "id": "derma-care-i-6002",
+      "page": "https://dermacare.mx/traje-impermeable-de-pvc-y-poliester",
+      "sha256": "8bf3709b342a3838f398b994f9142429056a13c6a9eeda9f7a386c68e58e4ab8"
+    },
+    {
+      "id": "derma-care-i-6006",
+      "page": "https://dermacare.mx/gabardina-impermeable-naranja-con-cinta-reflejante",
+      "sha256": "2f767d032fc226dfb30841e953cbe6370a464f10d5852488d7a12381d8b51f04"
+    },
+    {
+      "id": "derma-care-i-6022",
+      "page": "https://dermacare.mx/traje-impermeable-de-poliuretano-y-poliester",
+      "sha256": "d9fbd856eab05a8917d343446d9099834577e6fdae073e1ad19f7abe92f11406"
+    },
+    {
+      "id": "derma-care-i-96012",
+      "page": "https://dermacare.mx/mandil-de-pvc-transparente",
+      "sha256": "e20d0b1ea8fcb6a673ecd8500593f76db71d59d3cd16ec57bd3f7071be6bd7dd"
+    },
+    {
+      "id": "derma-care-i-96101",
+      "page": "https://dermacare.mx/mandil-de-pvc-blanco",
+      "sha256": "6f206ed24c16f84187100c7a1b6d812e1e80a94b0470b5d429e5350c8d5555f9"
+    },
+    {
+      "id": "derma-care-i-96103",
+      "page": "https://dermacare.mx/mandil-de-pvc-blanco-reforzado",
+      "sha256": "606ed07e66a691158fffe80070472364d98f3693a3d9153c6405e7d3cefdb7b5"
+    },
+    {
+      "id": "derma-care-lk-mt101",
+      "page": "https://dermacare.mx/bata-desechable",
+      "sha256": "e09644d516a0be316db3a98282afe17ffd1e6e53320ccac4a09dec32a3011997"
+    },
+    {
+      "id": "derma-care-lk-mt428",
+      "page": "https://dermacare.mx/overol-desechable-con-capucha-y-elastico",
+      "sha256": "6899bd0fb9077aa2890cf737bdc48f797840ef4f4d2cbcc2cfff25311b6ba13f"
+    },
+    {
+      "id": "derma-care-lk-mt430zz",
+      "page": "https://dermacare.mx/overol-con-cubrezapatos-derma-care-talla-m",
+      "sha256": "ce46bcd5eeff1045eff30f42dcfa75654b0d6bc020be0d5e59e888e394bc63e2"
+    },
+    {
+      "id": "derma-care-lk-mt433",
+      "page": "https://dermacare.mx/overol-derma-care-amarillo-xl",
+      "sha256": "f451567ec78e0b7d390f79d9ea941a3b808cf1bb98b5a0d182ab913d5b6855de"
+    },
+    {
+      "id": "derma-care-lk-mt601",
+      "page": "https://dermacare.mx/mandil-desechable-derma-care-rd-601-caja-100-piezas",
+      "sha256": "bb8e8cd79d892314c1556e17d7672fd78e12a7119d32d3a48abe26dba5d4a371"
+    },
+    {
+      "id": "derma-care-lk-mt850",
+      "page": "https://dermacare.mx/manga-desechable-derma-care",
+      "sha256": "1ce2cc35420bdf265e6c893d4250168609f99468d38940f9dcb4f6a22760f5d9"
+    },
+    {
+      "id": "derma-care-lk-mtl110",
+      "page": "https://dermacare.mx/bata-derma-guard-blanca-l",
+      "sha256": "caa43c48abdbda94783bfe5541ecb827ca9e820f80c7f8669a944184f49977d3"
+    },
+    {
+      "id": "derma-care-lk-mtl114",
+      "page": "https://dermacare.mx/overol-desechable-derma-guard",
+      "sha256": "288d2102bcf98d35e36c92348c5601512d7e7efdb64dca6c5eceeac12b917b87"
+    },
+    {
+      "id": "derma-care-me-1000",
+      "page": "https://dermacare.mx/mandil-de-mezclilla-60x90",
+      "sha256": "192962229d593a2faa161989fb86785675f64eb21d9ec347d15ce5f39514563e"
+    },
+    {
+      "id": "derma-care-me-1010",
+      "page": "https://dermacare.mx/mandil-de-mezclilla-con-bolsa",
+      "sha256": "910d6bf93577569517e4b303cd8edc3b67029c96644d09e9f6a290f5be04bcdf"
+    },
+    {
+      "id": "derma-care-me-1850",
+      "page": "https://dermacare.mx/manga-de-mezclilla",
+      "sha256": "f3e45862bbe2d5395a8c55b5668b1d80b8939b719b07d2f67e9ac17ab6a3b5e3"
+    },
+    {
+      "id": "derma-care-me-6000",
+      "page": "https://dermacare.mx/chaqueta-de-mezclilla",
+      "sha256": "8418f5c7adff23e23717728944ca63b0b7d1cda130afa261bb9da30a1e7b9b27"
+    },
+    {
+      "id": "derma-care-me-9710",
+      "page": "https://dermacare.mx/capucha-de-mezclilla-con-cierre",
+      "sha256": "a69e826ed66558c8869655a7ef5215cb43d27d2689e86468b56297ec50bddc9c"
+    },
+    {
+      "id": "derma-care-me-9720",
+      "page": "https://dermacare.mx/capucha-de-mezclilla-con-cordon",
+      "sha256": "ce7261f994072891c516dd55dc750a64fa62ed4d9cddf06201bb2e6722da763a"
+    },
+    {
+      "id": "derma-care-pa-30c",
+      "page": "https://dermacare.mx/arnes-de-seguridad-naranja-gris",
+      "sha256": "6c0ac0c1d74cd9756a90223ffc892f00431c29c6f5e17cd68286a72d4d945852"
+    },
+    {
+      "id": "derma-care-pa-31a",
+      "page": "https://dermacare.mx/absorbedor-de-impacto",
+      "sha256": "ba4a8bf527d5503b01fe21722f9cddde340cba92781ea812acfcab4b6e6b7af2"
+    },
+    {
+      "id": "derma-care-pa-33",
+      "page": "https://dermacare.mx/arnes-de-3-aros",
+      "sha256": "ca611b1f0fd9e11ab7f8f2f806f1c1550e1f8dd22ba78354513a201a14f0984a"
+    },
+    {
+      "id": "derma-care-pa-41",
+      "page": "https://dermacare.mx/linea-de-vida",
+      "sha256": "5433f9e9f70936747632b449d6125584bdd32dda0e31cb068dc90842292554cf"
+    },
+    {
+      "id": "derma-care-pa-51",
+      "page": "https://dermacare.mx/punto-fijo-para-anclaje",
+      "sha256": "0e64ede6c1bc0efde58ae0888f712e0f1ac23e2eacbf378092cc0ba27ca4f8c2"
+    },
+    {
+      "id": "derma-care-pa-63",
+      "page": "https://dermacare.mx/absorbedor-de-impacto-gancho-doble",
+      "sha256": "93f288d57c58aaa2449b065a99c8d4cd613265fd44cf9bba34cbd1177b976a47"
+    },
+    {
+      "id": "derma-care-pa-633",
+      "page": "https://dermacare.mx/arnes-de-3-aros-con-faja",
+      "sha256": "70b5278003c28a638941d314693a2f964838d73389b19db783b78deeed976087"
+    },
+    {
+      "id": "derma-care-rd-co08",
+      "page": "https://dermacare.mx/cofia-desechable-blanca-100-piezas",
+      "sha256": "d9a1d701710ed677bfcc1c71e6aec336e152c2fa73f129d52ac79b3d13bba022"
+    },
+    {
+      "id": "derma-care-rd-cp01",
+      "page": "https://dermacare.mx/cofia-plisada-roja",
+      "sha256": "bf9954eab9d379cfc975a6b0869333edbafc8e52c57b17adab1d513ef364b012"
+    },
+    {
+      "id": "derma-care-rd-cp02",
+      "page": "https://dermacare.mx/cofia-plisada-azul-100-piezas",
+      "sha256": "fbcf4d657e247aa83601a8758f0b7b98fe0a6c91136cc2219e1dda6630dacf45"
+    },
+    {
+      "id": "derma-care-rd-cp08",
+      "page": "https://dermacare.mx/cofia-plisada-blanca-100-piezas",
+      "sha256": "685193050a4b5d9f294e581a45d475e67e95782fd199543ce735f3bf09903d12"
+    },
+    {
+      "id": "derma-care-rd-cv08",
+      "page": "https://dermacare.mx/cofia-veneciana-des-blanca-c-50-piezas",
+      "sha256": "d665a376ab84c19281aa1132d7b9adec2472d090b0a79eac5ebebb67c4f7d9df"
+    },
+    {
+      "id": "derma-care-rd-zz02",
+      "page": "https://dermacare.mx/cubre-zapato-con-resina-antideslizante-100-pza",
+      "sha256": "164ba130d66ddd9a16d53abd50238070df02d1f17eb4be1b8aa5cda8df016066"
+    },
+    {
+      "id": "derma-care-se-ba",
+      "page": "https://dermacare.mx/barbiquejo-para-casco",
+      "sha256": "01a3d9cd81c79da3e267fc287a22de96163ae637cf4a8f4675fac56281df85a6"
+    },
+    {
+      "id": "derma-care-se-ba06-r",
+      "page": "https://dermacare.mx/banderola-de-seguridad-con-reflejante",
+      "sha256": "8d46a11bd53aca12d714828f26a99e4ab89099cdb9239da8871f6e760cb61b9f"
+    },
+    {
+      "id": "derma-care-se-bs",
+      "page": "https://dermacare.mx/baston-luminoso-de-seguridad",
+      "sha256": "b2f1f739bbd6ea9c76c18a76c739b384b8a1629dba925b0e0174e5c25a078c04"
+    },
+    {
+      "id": "derma-care-se-ca01",
+      "page": "https://dermacare.mx/casco-de-seguridad-rojo",
+      "sha256": "4009119164d9847f08a830df6bb59494d343bd04293ce29e25f695dc61356507"
+    },
+    {
+      "id": "derma-care-se-ca02",
+      "page": "https://dermacare.mx/casco-de-seguridad-azul",
+      "sha256": "482630e9c2723555f7e9a55ff0d2fcae87b078f5119c7bb32ab326642b54a54a"
+    },
+    {
+      "id": "derma-care-se-ca03",
+      "page": "https://dermacare.mx/casco-de-seguridad-amarillo",
+      "sha256": "34403bf4a7eebd744a9aa19b209f640455d046465e636b3bdd6327cea4668f88"
+    },
+    {
+      "id": "derma-care-se-ca04",
+      "page": "https://dermacare.mx/casco-de-seguridad-verde",
+      "sha256": "75aab4d9a6c0ddf3a594c175824653eaa69bc3563d42bf4c612e1d16cdff919b"
+    },
+    {
+      "id": "derma-care-se-ca06",
+      "page": "https://dermacare.mx/casco-seguridad-naranja",
+      "sha256": "f43f4d6ec6c8acf700bb58f1e2aad05f93ae8134e360323f3b4fd96ff2194571"
+    },
+    {
+      "id": "derma-care-se-ca08",
+      "page": "https://dermacare.mx/casco-de-seguridad-blanco",
+      "sha256": "6e6074ab212ea270f18e17cf79260fb7e3e28d9ef316cc2cbb8c21f6e7be1bef"
+    },
+    {
+      "id": "derma-care-se-ca09",
+      "page": "https://dermacare.mx/casco-de-seguridad-gris",
+      "sha256": "b95fa27e54acab0f994b6797350bae61cafd065ad039d5c2750ec3722ca37988"
+    },
+    {
+      "id": "derma-care-se-cadena",
+      "page": "https://dermacare.mx/cadena-plastica-amarilla-c-50-mts-6mm",
+      "sha256": "eba64d86d2c29ceb545088a1305f9a29fa3f7ccd997096c9e9a98ce1bad070b5"
+    },
+    {
+      "id": "derma-care-se-cadena-r",
+      "page": "https://dermacare.mx/cadena-plastica-roja-c-50-mts-6mm",
+      "sha256": "ca4c0a45f9cdb592a1f09b66ec47dfc6dbcf14c7683379a7c35681c936b6a723"
+    },
+    {
+      "id": "derma-care-se-ch-e03",
+      "page": "https://dermacare.mx/chaleco-de-seguridad-vial-verde-con-reflejante",
+      "sha256": "76931f519484ebed52f90c9ebd783e39eaf91f702b9b935d93bcccfd2d616eb5"
+    },
+    {
+      "id": "derma-care-se-ch-pp03",
+      "page": "https://dermacare.mx/chaleco-de-seguridad-verde-limon-c-reflejante",
+      "sha256": "822feb39d5459f6cf5f740c6cbf3b605f2f271b18f2164b4da76e05275a45d1d"
+    },
+    {
+      "id": "derma-care-se-ch-pp06",
+      "page": "https://dermacare.mx/chaleco-de-seguridad-plus-naranja-c-reflejante",
+      "sha256": "e1ab5f2c8a68485168ef04e5ce339493f2bfa9b9e7253fc6e6ed33acaa9496e5"
+    },
+    {
+      "id": "derma-care-se-ch-u02",
+      "page": "https://dermacare.mx/chaleco-seguridad-ultra-azul-c-refl",
+      "sha256": "256ad4b5194d8cc73052ffb702b19eb93bdb6a1f1af9df4a40c9a69034980d26"
+    },
+    {
+      "id": "derma-care-se-ch02-r",
+      "page": "https://dermacare.mx/chaleco-azul-con-reflejante",
+      "sha256": "fe459f0bba6a83bc152e45512ae85cd2c78c3346ded54aa8bf528af2217bdb1a"
+    },
+    {
+      "id": "derma-care-se-co45",
+      "page": "https://dermacare.mx/cono-de-seguridad-naranja-con-reflejante-45-cm",
+      "sha256": "b0b5b1585755a8bb7d4ee839a8d54f6fc1df245b4c392e0bd7b2d4e2959bd6e1"
+    },
+    {
+      "id": "derma-care-se-co45-r",
+      "page": "https://dermacare.mx/cono-reflectante-base-naranja-45-cms",
+      "sha256": "a9d8ccfe372dd4836e232476e9c8ead3b4951efb1f12cde4f3c8f34059789928"
+    },
+    {
+      "id": "derma-care-se-co71",
+      "page": "https://dermacare.mx/cono-de-seguridad-naranja-con-base-71-cm",
+      "sha256": "ab61d9998d6e63ae8d034115c7c51f55de9af192740826b9122b1f7248d37aed"
+    },
+    {
+      "id": "derma-care-se-co91",
+      "page": "https://dermacare.mx/cono-de-seguridad-naranja-sin-reflejante-91-cm",
+      "sha256": "92b7f182a81efbd4c60f482e78e560e61c6b89c51876c5a0ec6734ca66ec3351"
+    },
+    {
+      "id": "derma-care-se-co91-r",
+      "page": "https://dermacare.mx/cono-de-seguridad-naranja-con-reflejante-91-cm",
+      "sha256": "8c9c17d4d9f50e9624a45e8eaf08322c420d4ab568760df95fbde95658dc840a"
+    },
+    {
+      "id": "derma-care-se-cs",
+      "page": "https://dermacare.mx/suspension-para-casco-de-seguridad",
+      "sha256": "d6351f0aaa9d31b80a9d06a8205ce477033b1691e021bc84a3b4007da01218e8"
+    },
+    {
+      "id": "derma-care-se-del-a-n",
+      "page": "https://dermacare.mx/cinta-delimitadora-amarilla-con-negro",
+      "sha256": "355cd445447a7200b67f11f4b6c7ce5ed681aaacd330d657d867227d461f764a"
+    },
+    {
+      "id": "derma-care-se-del-am",
+      "page": "https://dermacare.mx/cinta-delimitadora-amarilla",
+      "sha256": "1829bb49c410313da369c69299fd13f8ded6efe6fd5d281c7d77445977abdac7"
+    },
+    {
+      "id": "derma-care-se-del-ro",
+      "page": "https://dermacare.mx/cinta-delimitadora-roja",
+      "sha256": "1eed0a8f1ed827e3d98eabac604e7e2cb4248fede7ec579f9c1b3650dc61fa9b"
+    },
+    {
+      "id": "derma-care-se-in-p",
+      "page": "https://dermacare.mx/indicador-de-piso-mojado",
+      "sha256": "92163ecc309d216ff1f51642b1711c22cb69b5f6544b0ed78193366ac6c76c43"
+    },
+    {
+      "id": "derma-care-se-ld",
+      "page": "https://dermacare.mx/lampara-de-destellos-se-ld",
+      "sha256": "913f32d295a4dd19de161b64c9646e290e58c017da26ffda53f104d377c0563d"
+    },
+    {
+      "id": "derma-care-se-malla-i",
+      "page": "https://dermacare.mx/malla-delimitadora-naranja-importada-1-m-x-45-m",
+      "sha256": "0eacf0f846e58dbc3846c81e7ceb3f42e1505b90f7857762911081cd9e73e8b7"
+    },
+    {
+      "id": "derma-care-se-pd",
+      "page": "https://dermacare.mx/poste-delimitador-naranja-y-reflejante-con-base",
+      "sha256": "410bb9e24f09b49762e021f546f9da215ca5275adc7d00076cd190a24775eb3a"
+    },
+    {
+      "id": "derma-care-se-pd-bs",
+      "page": "https://dermacare.mx/base-para-poste-reflejante",
+      "sha256": "133cf1e01c241479c85f302fb2c8fc60f6e0b9acf4cd2654a179451333ccf37f"
+    },
+    {
+      "id": "derma-care-se-pd-ps",
+      "page": "https://dermacare.mx/poste-delimitador-naranja-reflejante",
+      "sha256": "09861420b3338e35af24a2b46403f6b125b81fc7fc204abef3eae494e2d7340a"
+    },
+    {
+      "id": "derma-care-se-pe",
+      "page": "https://dermacare.mx/cinta-de-peligro-peligro-roja-305-mts",
+      "sha256": "1551cae7e816e8139d35b1c1410470320752b8c3a0f8b32a2f88206b4085999e"
+    },
+    {
+      "id": "derma-care-se-pp",
+      "page": "https://dermacare.mx/cinta-amarilla-prohibido-el-paso-305-mts",
+      "sha256": "b97330bd6b6ac66e2d8908e5c2a35d2f7e7c4420627cc5b81965b9d8bb723283"
+    },
+    {
+      "id": "derma-care-se-pr",
+      "page": "https://dermacare.mx/cinta-de-precaucion-amarilla-305-mts",
+      "sha256": "278c289a3f9c94fdc74c142431a477ca80c51773dc667a3e203572fc9d2f54ff"
+    },
+    {
+      "id": "derma-care-se-ref-b",
+      "page": "https://dermacare.mx/rollo-adheviso-blanco-reflectante",
+      "sha256": "1849554eb85a82e4d26d299af90d7aaad25e2c2ada8aa145b314c9ed3ba2f342"
+    },
+    {
+      "id": "derma-care-se-ref-br",
+      "page": "https://dermacare.mx/cinta-reflejante-adhesiva-blanco-rojo",
+      "sha256": "68bb2fc77881d941d2dc6380b9ab3368d72e064647ae6b0ab75088f4f3b9b3e2"
+    },
+    {
+      "id": "derma-care-se-to",
+      "page": "https://dermacare.mx/torreta-ambar-con-iman",
+      "sha256": "5aefa5105abc16766d7861a48b223cc0960a78d7ddfe5384cfae932dd79f3f44"
+    },
+    {
+      "id": "derma-care-se-tt-n",
+      "page": "https://dermacare.mx/trafitambo-naranja-sencillo",
+      "sha256": "8af263f1de744fa79eca16f32a3fb5d325d69b1c4c991c295342c9a0f31e9a6a"
+    },
+    {
+      "id": "derma-care-se-tt-n-r1",
+      "page": "https://dermacare.mx/trafitambo-c-1-reflejante",
+      "sha256": "8431d81af8dc67ff223109b16a0497d575211d43bb4ef981a7e8254ab9c21bf4"
+    },
+    {
+      "id": "derma-care-se-tt-n-r2",
+      "page": "https://dermacare.mx/trafitambo-c-2-reflejante",
+      "sha256": "1dcd88756cd0e9ed1c5a16d30c95535311b23d36bc005fe8d9ddd8c9aefe7066"
+    },
+    {
+      "id": "derma-care-se-tv-r",
+      "page": "https://dermacare.mx/triangulo-de-seguridad-vial",
+      "sha256": "192458ec0a9b7b2610c78f172a177771c000aa33bb5e6116997ecc1180d7402f"
+    },
+    {
+      "id": "derma-care-se-vr",
+      "page": "https://dermacare.mx/vialeta-plastica-amarilla-con-doble-reflejante",
+      "sha256": "e4732632504dd7401c7b453e990f4fc8ceb85880a9b3791c7b01aed8725545dc"
+    },
+    {
+      "id": "derma-care-se-wv10",
+      "page": "https://dermacare.mx/chaleco-salvavidas-naranja-con-reflejante",
+      "sha256": "ad1a39260e11619fa0a9552b4e8e99c9b7d94c9dd3976a64dfc1073fa8881e1e"
+    }
+  ]
+}

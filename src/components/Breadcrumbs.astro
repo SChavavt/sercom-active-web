@@ -9,6 +9,9 @@ export interface Crumb {
   label: string;
   /** Ruta con diagonal final. Se ignora en el último elemento. */
   href?: string;
+  /** Un gancho `data-*` para el script de la página, en el elemento de la lista (el catálogo esconde «Página n de m»
+   *  mientras muestra los resultados de una búsqueda). */
+  hook?: `data-${string}`;
 }
 
 interface Props {
@@ -20,7 +23,7 @@ const { items, class: className } = Astro.props;
 <nav class:list={['crumbs', 'label', className]} aria-label="Ruta de navegación">
   <ol class="crumbs__list">
     {items.map((item, index) => (
-      <li class="crumbs__item">{item.href && index < items.length - 1 ? <a class="crumbs__link" href={item.href}>{item.label}</a> : <span aria-current="page">{item.label}</span>}{index < items.length - 1 && <span class="crumbs__sep" aria-hidden="true">/</span>}</li>
+      <li class="crumbs__item" {...(item.hook ? { [item.hook]: '' } : {})}>{item.href && index < items.length - 1 ? <a class="crumbs__link" href={item.href}>{item.label}</a> : <span aria-current="page">{item.label}</span>}{index < items.length - 1 && <span class="crumbs__sep" aria-hidden="true">/</span>}</li>
     ))}
   </ol>
 </nav>

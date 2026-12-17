@@ -1,0 +1,1406 @@
+{
+  "schemaVersion": 1,
+  "brandId": "jyrsa",
+  "records": [
+    {
+      "id": "jyrsa-ac-1600n5",
+      "page": "https://jyrsa.com/producto/ac-1600n5",
+      "sha256": "647f7789c8e1a40623f27515b51a023283e4c3df068bc4139ef664fdc5ae5151"
+    },
+    {
+      "id": "jyrsa-ac-camn5",
+      "page": "https://jyrsa.com/producto/ac-camn5",
+      "sha256": "93d1773dd8f5e5e084081a0468b01bbfdd697bac814d223c511f78d2a9abeb22"
+    },
+    {
+      "id": "jyrsa-ac-cu5n",
+      "page": "https://jyrsa.com/producto/ac-cu5n",
+      "sha256": "a3cc873ce62630326cc1e7297436bcbf179e7a9cf4339d4d7ea778a964b63978"
+    },
+    {
+      "id": "jyrsa-ac-man5",
+      "page": "https://jyrsa.com/producto/ac-man5",
+      "sha256": "870eeccc29fb502bee7092cf70426bd171c5bd85126cf8eeb24dc3c3b0e6fbc5"
+    },
+    {
+      "id": "jyrsa-ac-mgn518in",
+      "page": "https://jyrsa.com/producto/ac-mgn518in",
+      "sha256": "7ec555f58b4a0d4a1fc48bb4f865eb7ed26e5e592458efdd908cb37401fb3fe7"
+    },
+    {
+      "id": "jyrsa-ac-pann5",
+      "page": "https://jyrsa.com/producto/ac-pann5",
+      "sha256": "fe1f5ad7e3eb8512e2c58d3046420e13bb326442322dc3a9f33ced6299aaf94c"
+    },
+    {
+      "id": "jyrsa-al-1300",
+      "page": "https://jyrsa.com/producto/al-1300",
+      "sha256": "9c0f449354170e81386a82dd055654c0d18c8dec78eb689156f9b02efe1724e6"
+    },
+    {
+      "id": "jyrsa-al-1301e",
+      "page": "https://jyrsa.com/producto/al-1301e",
+      "sha256": "c1f8b930073db2ecbd40abac5037b666a5073b7f1d7bd24ac3c66a44c2db5bf4"
+    },
+    {
+      "id": "jyrsa-al-1400",
+      "page": "https://jyrsa.com/producto/al-1400",
+      "sha256": "8be8e16f32433d71f9797b28a871bcd236744b3f2f6c438419c4a675aa81e54e"
+    },
+    {
+      "id": "jyrsa-al-1405",
+      "page": "https://jyrsa.com/producto/al-1405",
+      "sha256": "13128b0981de2b7f5b1efa43631c46ac66fe99709074cb4884a8b8db09eafce7"
+    },
+    {
+      "id": "jyrsa-al-1500",
+      "page": "https://jyrsa.com/producto/al-1500",
+      "sha256": "f6e18040f2aea9f382c15c3eeccd3fd8b61bcda1229cbafa2544c00870559b53"
+    },
+    {
+      "id": "jyrsa-al-1501",
+      "page": "https://jyrsa.com/producto/al-1501",
+      "sha256": "3eaec159954b1720b8213aeda64622550ff244a9a69930617f7c9bb20f3a1c88"
+    },
+    {
+      "id": "jyrsa-al-1600",
+      "page": "https://jyrsa.com/producto/al-1600",
+      "sha256": "a55a2ffcc34ba7edd49296a719572a195afdc588aa078901e4998fb30896ec84"
+    },
+    {
+      "id": "jyrsa-al-1601",
+      "page": "https://jyrsa.com/producto/al-1601",
+      "sha256": "411745b88243797ff18e13147aae0f367dad39e3af7e9da40ba13a3abab2bacc"
+    },
+    {
+      "id": "jyrsa-al-wpad100",
+      "page": "https://jyrsa.com/producto/al-wpad100",
+      "sha256": "bba41c96f128d99a5979032b4a5aedc13050fa4b450db68092844c989b4dedf0"
+    },
+    {
+      "id": "jyrsa-db-32",
+      "page": "https://jyrsa.com/producto/db-32",
+      "sha256": "4ab44c67892f2b2b95ee2546e4c2fe787e866e1ab867e3866189bbf37d84ba2b"
+    },
+    {
+      "id": "jyrsa-db-32disp500pr",
+      "page": "https://jyrsa.com/producto/db-32disp500pr",
+      "sha256": "75f187b7e72f484999cb7f468a920b580ecefa84b556e0474614807817cf0ea0"
+    },
+    {
+      "id": "jyrsa-db-32orng",
+      "page": "https://jyrsa.com/producto/db-32orng",
+      "sha256": "95e825a3d66e0a9dd7e9c68990086b0b522186f63e91585e193859ede8b2a326"
+    },
+    {
+      "id": "jyrsa-db-33yelw",
+      "page": "https://jyrsa.com/producto/db-33yelw",
+      "sha256": "aa2ea38a6d66594236b9971d978b6c8a878727cdd8003ba2623d1751aa9bf13a"
+    },
+    {
+      "id": "jyrsa-dd-1058",
+      "page": "https://jyrsa.com/producto/dd-1058",
+      "sha256": "673303eb9c6d5a5eb9058da7b718d92c37da03a37ce09eb362254e263e80fdd3"
+    },
+    {
+      "id": "jyrsa-dd-1058bio",
+      "page": "https://jyrsa.com/producto/dd-1058bio",
+      "sha256": "8d557ace2da5b8ba752b304f91884bd720d0818b8578285e14bd51e60f642eba"
+    },
+    {
+      "id": "jyrsa-dd-1141",
+      "page": "https://jyrsa.com/producto/dd-1141",
+      "sha256": "e45a4523e59391453f5820ae297f85827ea65c1e9334ee6d0a56f861633a45e5"
+    },
+    {
+      "id": "jyrsa-dd-1141az",
+      "page": "https://jyrsa.com/producto/dd-1141az",
+      "sha256": "98e7b26e236006f29ea09a80f7791e883d9660fefc9e58d5cc61970e561af005"
+    },
+    {
+      "id": "jyrsa-dd-1150",
+      "page": "https://jyrsa.com/producto/dd-1150",
+      "sha256": "7943f74c4af45b83d4859cab31834077c3412b0a34b7f15659425d9d99e3737f"
+    },
+    {
+      "id": "jyrsa-dd-1155",
+      "page": "https://jyrsa.com/producto/dd-1155",
+      "sha256": "3b268436df8048eccc5fd2b0680c714d3ced216bfea94e698e5fddfd19b32818"
+    },
+    {
+      "id": "jyrsa-dd-1158v",
+      "page": "https://jyrsa.com/producto/dd-1158v",
+      "sha256": "cd852ab34b1fc1f2855d0c73f8f06b68a27d3b40a1e2ab099309013f2c934eea"
+    },
+    {
+      "id": "jyrsa-dd-1219nvcr",
+      "page": "https://jyrsa.com/producto/dd-1219nvcr",
+      "sha256": "7cb29d33783cb872d4725d4fc4750c3b4771a671113a318e66c9975bb6f2c0f3"
+    },
+    {
+      "id": "jyrsa-dd-1221nvcr",
+      "page": "https://jyrsa.com/producto/dd-1221nvcr",
+      "sha256": "d12daf6a85a723d87e1c9c8a0871c38261310e33fc862100e516f2de2843ca54"
+    },
+    {
+      "id": "jyrsa-dd-1821",
+      "page": "https://jyrsa.com/producto/dd-1821",
+      "sha256": "c7a87c74485d2223b7bf8a627f785188a8b68163272b89fd19e4aa75ce7bbb72"
+    },
+    {
+      "id": "jyrsa-dd-2021v",
+      "page": "https://jyrsa.com/producto/dd-2021v",
+      "sha256": "6bed78d832c7973ff33bcce47a9fde4dc5448058d49890c398ddd4872f9750ab"
+    },
+    {
+      "id": "jyrsa-dd-3000",
+      "page": "https://jyrsa.com/producto/dd-3000",
+      "sha256": "d7a96d45a723805791b204c94fa5073d362e1c5ccdbd1a4440b0b68d3a39c22e"
+    },
+    {
+      "id": "jyrsa-eco-0998",
+      "page": "https://jyrsa.com/producto/eco-0998",
+      "sha256": "59a6a3d55e4565db3a0c9eac46613f723df8aa68d6d550b8e044f90e9127c6c5"
+    },
+    {
+      "id": "jyrsa-eco-1010cr",
+      "page": "https://jyrsa.com/producto/eco-1010cr",
+      "sha256": "963e63b12cd8a57c709f63d79adbfeb3d8566354f59a805113f1bc6062effd5d"
+    },
+    {
+      "id": "jyrsa-eco-1011cr",
+      "page": "https://jyrsa.com/producto/eco-1011cr",
+      "sha256": "94d3bc603bb71833b99343f777e6ecba0e78402fed0c5b714d241989d006eef9"
+    },
+    {
+      "id": "jyrsa-eco-1012",
+      "page": "https://jyrsa.com/producto/eco-1012",
+      "sha256": "79ea106d195d07848f37b56af6c96f6d093ece5436d9979586111b53ca25f8af"
+    },
+    {
+      "id": "jyrsa-eco-1017",
+      "page": "https://jyrsa.com/producto/eco-1017",
+      "sha256": "0e18dd175eceaef5848e5d4a123a4e13510d20f5adb3665a007d0772760a68e7"
+    },
+    {
+      "id": "jyrsa-eco-1026cr",
+      "page": "https://jyrsa.com/producto/eco-1026cr",
+      "sha256": "ee4aa2a3cb3b0c21c8bf49fc8ba6df728ae9e1958b2711ccf20da7cca07abfc4"
+    },
+    {
+      "id": "jyrsa-eco-1027",
+      "page": "https://jyrsa.com/producto/eco-1027",
+      "sha256": "5c197fa505b4c5545c5752de39510df14cdccb20986add8739713e3eb1ede213"
+    },
+    {
+      "id": "jyrsa-eco-1028",
+      "page": "https://jyrsa.com/producto/eco-1028",
+      "sha256": "62b46df7dea8c658f7f34b876d68e5d3b17fb82541bd6ffddacede70201293fc"
+    },
+    {
+      "id": "jyrsa-eco-1060",
+      "page": "https://jyrsa.com/producto/eco-1060",
+      "sha256": "9652bbf5b9c9b79f84df0cd9695a746894d10fd8b51ef667e98d487e1f224540"
+    },
+    {
+      "id": "jyrsa-eco-1060neo",
+      "page": "https://jyrsa.com/producto/eco-1060neo",
+      "sha256": "43e547c3cc08edcfc3a04e7ef2183a2dab9ea3629b355c7bcae13de9bbbfb346"
+    },
+    {
+      "id": "jyrsa-eco-1094medn90",
+      "page": "https://jyrsa.com/producto/eco-1094medn90",
+      "sha256": "8788a42e756ed84125b1d2b633313ad4357b303fff9df47e6b97931139823391"
+    },
+    {
+      "id": "jyrsa-eco-1094medn95",
+      "page": "https://jyrsa.com/producto/eco-1094medn95",
+      "sha256": "8244e8192f595451084d59a419cdb6d426953e01fcbdb4a47e6a73428fded4fc"
+    },
+    {
+      "id": "jyrsa-eco-1094medn99",
+      "page": "https://jyrsa.com/producto/eco-1094medn99",
+      "sha256": "2ff1ceb7ef98ef4844fb3d8dc8d2be7e2204c9fa899c316a228d41c3f5756d69"
+    },
+    {
+      "id": "jyrsa-eco-110cr",
+      "page": "https://jyrsa.com/producto/19753",
+      "sha256": "3f02b501b5417573f50a7a60ec51c0bfaa5dee0d6b896b93962eb3119d6384b8"
+    },
+    {
+      "id": "jyrsa-eco-1119",
+      "page": "https://jyrsa.com/producto/eco-1119",
+      "sha256": "6b9c8aca16445e98020f740b76d28165dfe78afdff20d795fc78acbbbf2f6fa4"
+    },
+    {
+      "id": "jyrsa-eco-111cr",
+      "page": "https://jyrsa.com/producto/19755",
+      "sha256": "6ea19d30633ec846c2eef38d54297bf4e04a2050ab628a9e5030636ec8872f71"
+    },
+    {
+      "id": "jyrsa-eco-1120",
+      "page": "https://jyrsa.com/producto/eco-1120",
+      "sha256": "e2ecc63ca1bde682612d52f9f560e24582e59bac403321df17d458f0d6c684f4"
+    },
+    {
+      "id": "jyrsa-eco-1121",
+      "page": "https://jyrsa.com/producto/eco-1121",
+      "sha256": "1d4907b65f8f87b6f5e352f1f769c9451d105bbd880f642c7321ba5b81f71065"
+    },
+    {
+      "id": "jyrsa-eco-1122",
+      "page": "https://jyrsa.com/producto/eco-1122",
+      "sha256": "ffdc4ffdab2f7023e162eccc5fdf47fc131e4441b5728a02ba305c6551650fc7"
+    },
+    {
+      "id": "jyrsa-eco-1123",
+      "page": "https://jyrsa.com/producto/eco-1123",
+      "sha256": "c68ead6831237c468b0b07f7b5322a06afd975b18a42c1c48a140d9fc92fe6ef"
+    },
+    {
+      "id": "jyrsa-eco-1124",
+      "page": "https://jyrsa.com/producto/eco-1124",
+      "sha256": "37b13b3781d58caee21fbc5aa2ce3ddcd26035ee5204ed9774f646e593e3c67c"
+    },
+    {
+      "id": "jyrsa-eco-1126",
+      "page": "https://jyrsa.com/producto/eco-1126",
+      "sha256": "40fa1d8a4ff5f6fdcd455282a207737ab55ebed6e98cda98570411f1cc931881"
+    },
+    {
+      "id": "jyrsa-eco-112sc",
+      "page": "https://jyrsa.com/producto/eco-112sc",
+      "sha256": "7b26f5619e2223ecb517ece8e3054fff33984aec330d829291f25799f6da77e5"
+    },
+    {
+      "id": "jyrsa-eco-1134",
+      "page": "https://jyrsa.com/producto/eco-1134",
+      "sha256": "1503f1a3169acd6372cbd32345fded722d502c50fcc3f2646cdc518e09222bd7"
+    },
+    {
+      "id": "jyrsa-eco-1139cr",
+      "page": "https://jyrsa.com/producto/eco-1139cr",
+      "sha256": "3bf52632ff9c305226ef469d66f8ccbc1e3ad6f0839ee5f985a9748693935bc9"
+    },
+    {
+      "id": "jyrsa-eco-1141cr",
+      "page": "https://jyrsa.com/producto/eco-1141cr",
+      "sha256": "578149a905273d17f614a29878ef6dcedd51697d04264276236a0fbe52ab8967"
+    },
+    {
+      "id": "jyrsa-eco-1155bio",
+      "page": "https://jyrsa.com/producto/eco-1155bio",
+      "sha256": "169cc2a6a5436991546ffbac5f9916e838ac190a0fffbf73398ebb0cc0eb66cb"
+    },
+    {
+      "id": "jyrsa-eco-1168nam",
+      "page": "https://jyrsa.com/producto/sr-1168nam",
+      "sha256": "65fd4988e1c297dcf644d1c62f618d1af2a82a41a5d29a18cd9bb563e85261cb"
+    },
+    {
+      "id": "jyrsa-eco-1169nam",
+      "page": "https://jyrsa.com/producto/sr-1169nam",
+      "sha256": "4f7f7a9099a998bfc90f83bc634da60ec7d3f2e25d63c33e952b8c24e136aa22"
+    },
+    {
+      "id": "jyrsa-eco-1187",
+      "page": "https://jyrsa.com/producto/eco-1187",
+      "sha256": "c4061de540b832f8e2a0876b53ffe391d305b7b6522c5f4da2b2398fd1828f62"
+    },
+    {
+      "id": "jyrsa-eco-1195k",
+      "page": "https://jyrsa.com/producto/eco-1195k",
+      "sha256": "53411f1939c879e2117b226e169692c917614b3f5a7888fd8da95d4b4504246d"
+    },
+    {
+      "id": "jyrsa-eco-120cr",
+      "page": "https://jyrsa.com/producto/19754",
+      "sha256": "88789a4fa882e794ef2295cceaea91be9b5fde4373f98d68349f6923a5e1b0a2"
+    },
+    {
+      "id": "jyrsa-eco-1210cr",
+      "page": "https://jyrsa.com/producto/eco-1210cr",
+      "sha256": "02d3b59558539de9d885ef50c16f9998f43001f82363ffecfd76530449793f79"
+    },
+    {
+      "id": "jyrsa-eco-1215cr",
+      "page": "https://jyrsa.com/producto/eco-1215cr",
+      "sha256": "b7595ce2093e4bc6f54b3b281b001db769b8f2518ce9ef9c223d4b8b5b5115c0"
+    },
+    {
+      "id": "jyrsa-eco-1216cr",
+      "page": "https://jyrsa.com/producto/eco-1216cr",
+      "sha256": "c41ee143195e29b8737b59c7d8900cb855e1b0d5d6af49db06ca588f82d73514"
+    },
+    {
+      "id": "jyrsa-eco-1219",
+      "page": "https://jyrsa.com/producto/eco-1219",
+      "sha256": "79f573f3a946995d394459b8b3a7d6b52bcad756df560890076662f4441ebd80"
+    },
+    {
+      "id": "jyrsa-eco-121cr",
+      "page": "https://jyrsa.com/producto/19756",
+      "sha256": "161524dee75b4ccb2a95cc9487e1a177c441f98877f0ddade7407ad5031f0562"
+    },
+    {
+      "id": "jyrsa-eco-1220",
+      "page": "https://jyrsa.com/producto/eco-1220",
+      "sha256": "03f60580ad838fb8b8f8d416c82d1487516bdb506ad92f6e5120b0b30cf7f25a"
+    },
+    {
+      "id": "jyrsa-eco-1221",
+      "page": "https://jyrsa.com/producto/eco-1221",
+      "sha256": "6954b794273ea9de538c62e1127fb1bedf7406c6653aa32c058ef1ef378a3051"
+    },
+    {
+      "id": "jyrsa-eco-1224",
+      "page": "https://jyrsa.com/producto/eco-1224",
+      "sha256": "35b9884c95adde144e89dba8c70cfafcc8e03940fcf5c1237e8ea0b5790df2b6"
+    },
+    {
+      "id": "jyrsa-eco-1280",
+      "page": "https://jyrsa.com/producto/eco-1280",
+      "sha256": "0d413248b0a4834638191b11df68e851026a6d7951819b2ed87295cb8b624ae1"
+    },
+    {
+      "id": "jyrsa-eco-1310",
+      "page": "https://jyrsa.com/producto/eco-1310",
+      "sha256": "5bdb9b8180bb75f647e5670d830193a7fed4c4e386e06804757584d02a622a5b"
+    },
+    {
+      "id": "jyrsa-eco-1310cr",
+      "page": "https://jyrsa.com/producto/eco-1310cr",
+      "sha256": "0aa32568d4762c6c42ec8bf61c85667bc174851eabc68a8d81c0ba69e5d26b9d"
+    },
+    {
+      "id": "jyrsa-eco-1310kmo",
+      "page": "https://jyrsa.com/producto/eco-1310kmo",
+      "sha256": "7ab987df678fbe75cf21620e44dc5e4c73996818cd0ad70671e39282d52e489d"
+    },
+    {
+      "id": "jyrsa-eco-1314f",
+      "page": "https://jyrsa.com/producto/eco-1314f",
+      "sha256": "669926f9f7fb86770f3c98580f5cb177aa6eab905ba55344cb667af8d6d3a0db"
+    },
+    {
+      "id": "jyrsa-eco-1320cr",
+      "page": "https://jyrsa.com/producto/eco-1320cr",
+      "sha256": "6d84bd3f1a8d30d2a3fb54af71885bbd9a65127aa2d65425bbb0ac2900b33154"
+    },
+    {
+      "id": "jyrsa-eco-1321",
+      "page": "https://jyrsa.com/producto/eco-1321",
+      "sha256": "5efe943bb11559b0387741818be0bc686ab8fd12de1469d970b22836e9cd8cf8"
+    },
+    {
+      "id": "jyrsa-eco-1324",
+      "page": "https://jyrsa.com/producto/eco-1324",
+      "sha256": "a2642c713a1b13a2828134e9a04eb8f6c1cf4a7ef33686810b95012d11640ef7"
+    },
+    {
+      "id": "jyrsa-eco-1325ncr",
+      "page": "https://jyrsa.com/producto/eco-1325ncr",
+      "sha256": "3a5abfb19f2200e5148ce3380eb75946f07f5079907ed61056b1898df48ffea5"
+    },
+    {
+      "id": "jyrsa-eco-1330cr",
+      "page": "https://jyrsa.com/producto/eco-1330cr",
+      "sha256": "f8cd88b956054b1894376e5c85e438aa8164b3ab59a46ed85c0d3b464fbcb3fa"
+    },
+    {
+      "id": "jyrsa-eco-1335ncr",
+      "page": "https://jyrsa.com/producto/eco-1335ncr",
+      "sha256": "bff3ea0e1471bd6d66e523ff654c79d000be753c5cb7a1b57ad15688cbdf477c"
+    },
+    {
+      "id": "jyrsa-eco-1340cr",
+      "page": "https://jyrsa.com/producto/eco-1340cr",
+      "sha256": "0e67db5eab5bb2da093c1905b711d122f92fb084b906b416062705d8ae5e1d32"
+    },
+    {
+      "id": "jyrsa-eco-1341ncr",
+      "page": "https://jyrsa.com/producto/eco-1341ncr",
+      "sha256": "154eb607d2e3ebbbb0294aec13d95862d75aecc070c9697ee7695b0dcce0065b"
+    },
+    {
+      "id": "jyrsa-eco-1380",
+      "page": "https://jyrsa.com/producto/eco-1380",
+      "sha256": "558212332f7382d22232bedecace780ee4884c2c2b7043e51e3ec33310171c96"
+    },
+    {
+      "id": "jyrsa-eco-1420cr",
+      "page": "https://jyrsa.com/producto/eco-1420cr",
+      "sha256": "deb12b813d8f33e7731dc92be24868033f96be5c0a303ca6db0e0c0e8e54cfb8"
+    },
+    {
+      "id": "jyrsa-eco-1521m",
+      "page": "https://jyrsa.com/producto/eco-1521m",
+      "sha256": "b7d84c16877a9878986f34709fa328dc7af36b1ce85a64303c0781ed7788f1a0"
+    },
+    {
+      "id": "jyrsa-eco-1521stk",
+      "page": "https://jyrsa.com/producto/eco-1521stk",
+      "sha256": "b32d4a7f6e6dbbfd1a7772c22a4748f150fa32bd453c2592e2f274ae8498c749"
+    },
+    {
+      "id": "jyrsa-eco-1533bcj",
+      "page": "https://jyrsa.com/producto/eco-1533bcjc",
+      "sha256": "089573957d90102700b7d688a1c1806f3cecccb1a5bf0bff431d08db2238754d"
+    },
+    {
+      "id": "jyrsa-eco-1600",
+      "page": "https://jyrsa.com/producto/eco-1600",
+      "sha256": "24b3310844952cd606a39d0a5da055c79b6837bc384cfd2bcff8150bdd85b586"
+    },
+    {
+      "id": "jyrsa-eco-1600nb",
+      "page": "https://jyrsa.com/producto/eco-1600nb",
+      "sha256": "ebb18dc4aa083f40fe5c5178da086ede8680c7f96da6de193f29a18b2139a61d"
+    },
+    {
+      "id": "jyrsa-eco-1998sp",
+      "page": "https://jyrsa.com/producto/eco-1998sp",
+      "sha256": "451d8072862142c287d2f7a02cb5f52e4f0bac657aaf271f14e0a61604d885e6"
+    },
+    {
+      "id": "jyrsa-eco-20004p",
+      "page": "https://jyrsa.com/producto/eco-20004p",
+      "sha256": "6b9eb8501af1c44e8dff7db83fc082c1e6bc2b6621c8e9e6f0d6dd8e472556ee"
+    },
+    {
+      "id": "jyrsa-eco-20004psp",
+      "page": "https://jyrsa.com/producto/eco-20004psp",
+      "sha256": "31e501173fff32e4025a2ff5794c736adaa131ea0a55343206e3b7d8b38141ab"
+    },
+    {
+      "id": "jyrsa-eco-2001",
+      "page": "https://jyrsa.com/producto/eco-2001",
+      "sha256": "21f6b97321dbb3d54d7847605c2462534780d8512102ea503e80ed28288ac0d4"
+    },
+    {
+      "id": "jyrsa-eco-2002k",
+      "page": "https://jyrsa.com/producto/eco-2002k",
+      "sha256": "722985d164515dfa34f6d18995e4315108801ada4d213280372a8dd9371db3c1"
+    },
+    {
+      "id": "jyrsa-eco-2003",
+      "page": "https://jyrsa.com/producto/eco-2003",
+      "sha256": "82ceeda9638eaba73ac8ea6b893d9967df463729c0a4fc7a8b283cfaf18ba59f"
+    },
+    {
+      "id": "jyrsa-eco-2004k",
+      "page": "https://jyrsa.com/producto/eco-2004k",
+      "sha256": "f61a3b08b7585eddeecd309c3040233ff4e6039648351d9ffb51003f4530795d"
+    },
+    {
+      "id": "jyrsa-eco-2007k",
+      "page": "https://jyrsa.com/producto/eco-2007k",
+      "sha256": "4f33ff063a1170b198f65c29c2ad2ae5fa69ef1f4fbc13af6e691ec738a1c337"
+    },
+    {
+      "id": "jyrsa-eco-2008k",
+      "page": "https://jyrsa.com/producto/eco-2008k",
+      "sha256": "ff9b57c1900aa2c9a59f78594aa81417e48e6f22c9c20607efead114a779321d"
+    },
+    {
+      "id": "jyrsa-eco-2040cr",
+      "page": "https://jyrsa.com/producto/eco-2040cr",
+      "sha256": "694e70bc702503273ecf51bcf99d8754fb1603dd538547dc95f6c24be98f223b"
+    },
+    {
+      "id": "jyrsa-eco-2047crp",
+      "page": "https://jyrsa.com/producto/eco-2047crp",
+      "sha256": "2858141419556bed6a13f992a0bc7b087f3e3c8fa2f01e58da86efb1880905ec"
+    },
+    {
+      "id": "jyrsa-eco-2048cr",
+      "page": "https://jyrsa.com/producto/eco-2048cr",
+      "sha256": "584839d2960311e8be8d42bf89a1b9c0ad7497e1dc6e9c4be5bf0ee494fbb41f"
+    },
+    {
+      "id": "jyrsa-eco-2049cr",
+      "page": "https://jyrsa.com/producto/eco-2049cr",
+      "sha256": "ad959e100bde27ccfa7f1e7e8f08a77b06dca20c127163055d7448680cd62a8e"
+    },
+    {
+      "id": "jyrsa-eco-2050cr",
+      "page": "https://jyrsa.com/producto/eco-2050cr",
+      "sha256": "459e548e151736b04efa3960d4bd59d9dc5af02454de7ffa70ddfd52b5d98ca0"
+    },
+    {
+      "id": "jyrsa-eco-2080cr",
+      "page": "https://jyrsa.com/producto/eco-2080cr",
+      "sha256": "b43a19b7a52cb4f53f626c181e7dd627735b59b98d3072a33c6ff8743058f6ef"
+    },
+    {
+      "id": "jyrsa-eco-2090cr",
+      "page": "https://jyrsa.com/producto/eco-2090cr",
+      "sha256": "b65078ec5022d7ea6e7b7b75dac147d599375a5eac18cd5dca70bdc5a09fe2ee"
+    },
+    {
+      "id": "jyrsa-eco-210",
+      "page": "https://jyrsa.com/producto/eco-210",
+      "sha256": "ee5abf53fd5cb6183463ace97dd0f2e2a60e568db949838af9eaf721cc3e82ea"
+    },
+    {
+      "id": "jyrsa-eco-3002k",
+      "page": "https://jyrsa.com/producto/eco-3002k",
+      "sha256": "296df1df613efb30b4f568d4a8d51af691528e80a537f5ff020ecad777275cd2"
+    },
+    {
+      "id": "jyrsa-eco-3040cr",
+      "page": "https://jyrsa.com/producto/eco-3040cr",
+      "sha256": "b49cd975d37b858886ed99599193ea03d562f739d25dcc7eb03f90b7acc96791"
+    },
+    {
+      "id": "jyrsa-eco-401",
+      "page": "https://jyrsa.com/producto/eco-401",
+      "sha256": "872b8eb14fbfc43434acabc5ee668baef688d6b312f15cca8b64511e29a5360f"
+    },
+    {
+      "id": "jyrsa-eco-405",
+      "page": "https://jyrsa.com/producto/eco-405",
+      "sha256": "3f7b58e62e2204631db60962865728514c7e58549cd164ab783a0a5b2fef984a"
+    },
+    {
+      "id": "jyrsa-eco-406",
+      "page": "https://jyrsa.com/producto/eco-406",
+      "sha256": "74860d6a4d1adc0a1c1b82d0b001c5fde60ef8ba28b8f5b83e5d859493c9aeef"
+    },
+    {
+      "id": "jyrsa-eco-408",
+      "page": "https://jyrsa.com/producto/eco-408",
+      "sha256": "187152259af0e2b1f149bc6877490e7a2fd7f7460fa6b39d8f8a2be7c095b202"
+    },
+    {
+      "id": "jyrsa-eco-409",
+      "page": "https://jyrsa.com/producto/eco-409",
+      "sha256": "a3dd289b1bb255060108cf9c993d61e0ba79ddba8cf26995749a9686ba5f29ab"
+    },
+    {
+      "id": "jyrsa-eco-40crt",
+      "page": "https://jyrsa.com/producto/eco-40crt",
+      "sha256": "ab555b643eb529725ab71f26d749197f290232a8e30f0fdd78cee8eef5b8c589"
+    },
+    {
+      "id": "jyrsa-eco-4121",
+      "page": "https://jyrsa.com/producto/eco-4121",
+      "sha256": "11dad3c9c15de1ef2108386155f271bf942c80906fde25bb10638676c533bb2e"
+    },
+    {
+      "id": "jyrsa-eco-4700",
+      "page": "https://jyrsa.com/producto/eco-4700",
+      "sha256": "d988306f6a25cbd91cb65025419e6cf2c41432b5c029eb2bea5c75a4d7d7ba68"
+    },
+    {
+      "id": "jyrsa-eco-4800",
+      "page": "https://jyrsa.com/producto/eco-4800",
+      "sha256": "b3e95a5ad87f677942a078f543bae850d7fbd98a9caa3f2dd9f944bb51de9f42"
+    },
+    {
+      "id": "jyrsa-eco-4805esp",
+      "page": "https://jyrsa.com/producto/eco-4805esp",
+      "sha256": "3a5a9762763e256ab4b32a4d742e36235efd25b0e65b4900639aeecbbc40ca19"
+    },
+    {
+      "id": "jyrsa-eco-5000",
+      "page": "https://jyrsa.com/producto/eco-5000",
+      "sha256": "34e281ccd5e1a99ebf41650934b548672e1712fcf77400cc2b94bb3aa79ac240"
+    },
+    {
+      "id": "jyrsa-eco-50crt",
+      "page": "https://jyrsa.com/producto/eco-50crt",
+      "sha256": "ddd772d6c4949ba8a392556875696643089eafd5fe17ad76c76756c4c9ba664c"
+    },
+    {
+      "id": "jyrsa-eco-6000",
+      "page": "https://jyrsa.com/producto/eco-6000",
+      "sha256": "52fdf4d542575c1d29e3711dc41cbc5e8b96f0937ec6980ef4ba3277dbbd5613"
+    },
+    {
+      "id": "jyrsa-eco-6001",
+      "page": "https://jyrsa.com/producto/eco-6001",
+      "sha256": "f30dd41902966bd0cf61e590a5b9eb7fe4b32305a6847279a84594344705c287"
+    },
+    {
+      "id": "jyrsa-eco-7030",
+      "page": "https://jyrsa.com/producto/eco-7030",
+      "sha256": "405022b9e7d9ea2e91501a06808b1135b6cae8ccf45390daecff927360585881"
+    },
+    {
+      "id": "jyrsa-eco-800",
+      "page": "https://jyrsa.com/producto/eco-800",
+      "sha256": "d6fccb9695a5b3860b4c718e78e863b94ff36ba989bfd07d380bfd4152f8759e"
+    },
+    {
+      "id": "jyrsa-eco-807",
+      "page": "https://jyrsa.com/producto/eco-807",
+      "sha256": "be766d183d668f0d23499db79b1eade93394c9c306585db30fe0273fa3da676d"
+    },
+    {
+      "id": "jyrsa-eco-810",
+      "page": "https://jyrsa.com/producto/eco-810",
+      "sha256": "7316faea29925d170e56f156da706813f25f74a6e79ae3603d44a295c5480eb4"
+    },
+    {
+      "id": "jyrsa-eco-814",
+      "page": "https://jyrsa.com/producto/eco-814",
+      "sha256": "bb3c9fc039b242b891acfe17d41c2fc9cc00f6b015ab01016225697273501463"
+    },
+    {
+      "id": "jyrsa-eco-815",
+      "page": "https://jyrsa.com/producto/eco-815",
+      "sha256": "6165023b7d7baad146be747ca7c44dca93b57237496de82bb303fa05065df76f"
+    },
+    {
+      "id": "jyrsa-eco-816",
+      "page": "https://jyrsa.com/producto/eco-816",
+      "sha256": "4566055a6481ee256463644c232b3dfcc61a0d371360ac1ee1a1e109bd9426d0"
+    },
+    {
+      "id": "jyrsa-eco-819hv",
+      "page": "https://jyrsa.com/producto/eco-819hv",
+      "sha256": "e4d341efec32aa66e6a9a4a458c43dc1e4a4ea19d87c6bcf34307e6e6bb89770"
+    },
+    {
+      "id": "jyrsa-eco-825",
+      "page": "https://jyrsa.com/producto/eco-825",
+      "sha256": "70c1f7785ce77952888268439d56738a1392d495638bc0fdf21419b5499e32af"
+    },
+    {
+      "id": "jyrsa-eco-826",
+      "page": "https://jyrsa.com/producto/eco-826",
+      "sha256": "1a21782d6e6918e29f0d02bb79d586f9a7e0558daee5cd8f592185b2cf9e2b0e"
+    },
+    {
+      "id": "jyrsa-eco-831",
+      "page": "https://jyrsa.com/producto/eco-831",
+      "sha256": "b36b12e7a47f0d62fa29e273900886329f17c731f9c694861ae107ff09e1efc1"
+    },
+    {
+      "id": "jyrsa-eco-938",
+      "page": "https://jyrsa.com/producto/eco-938",
+      "sha256": "3498a6e9d34955b0f25b1d7b6a38709d5e507fa317414bef229c11989e46ff4e"
+    },
+    {
+      "id": "jyrsa-eco-bcap",
+      "page": "https://jyrsa.com/producto/eco-bcapcr",
+      "sha256": "61b56accaf922dff339a7d97379ac42f49ca27b0a5417182182aab03c3d5488a"
+    },
+    {
+      "id": "jyrsa-eco-ea600",
+      "page": "https://jyrsa.com/producto/eco-ea600",
+      "sha256": "f300d17d6fd7c63bb44f2dfb4e2e51bb415390d22a490ca6d0d3dbf8682004c3"
+    },
+    {
+      "id": "jyrsa-eco-ea650",
+      "page": "https://jyrsa.com/producto/eco-ea650",
+      "sha256": "1db1c0ee1dcdef81333b0f2c0ce6b58eb773e67a60acd6b79cdb31e715e4f5cf"
+    },
+    {
+      "id": "jyrsa-eco-s10cr",
+      "page": "https://jyrsa.com/producto/eco-s10cr",
+      "sha256": "ec6cfb3c1721bc14ac834838b66473078863fa3f46cb39833babf4faa957585f"
+    },
+    {
+      "id": "jyrsa-eco-s11cr",
+      "page": "https://jyrsa.com/producto/eco-s11cr",
+      "sha256": "8147aab34ad932c50e14c7deb5c18e4b47f321100b56e3d45cae7c832d260e7b"
+    },
+    {
+      "id": "jyrsa-eco-vis210",
+      "page": "https://jyrsa.com/producto/eco-vis200",
+      "sha256": "304ae37db838de47b33139a1f47e560c10b68a7aed584cafd702e1ff695c2a23"
+    },
+    {
+      "id": "jyrsa-ekho-27am",
+      "page": "https://jyrsa.com/producto/ekho-27am",
+      "sha256": "39f41a4e59e95bbcbf2cbb3fbc0850735c34986fa7ac36eba15ffbb5a489862d"
+    },
+    {
+      "id": "jyrsa-ekho-27azbdet",
+      "page": "https://jyrsa.com/producto/ekho-27azbdet",
+      "sha256": "42f7cf92c0cac7ad7d373ed4f9411b68444f4a32031f5330b960ab92be4542cb"
+    },
+    {
+      "id": "jyrsa-ekho-32cj",
+      "page": "https://jyrsa.com/producto/ekho-32cj",
+      "sha256": "8978957eca82d3d7d5a9f2126d5079f3be1f60a10a9be4188fbc83c33709a16f"
+    },
+    {
+      "id": "jyrsa-ekho-32pink",
+      "page": "https://jyrsa.com/producto/ekho-32pink",
+      "sha256": "6a43a3332ccc67e1d70558d679aad128cf2b72aa7dd960d32396fad44eb0a377"
+    },
+    {
+      "id": "jyrsa-ekho-32rdetcj",
+      "page": "https://jyrsa.com/producto/ekho-32rdetcj",
+      "sha256": "6b2be2f7c1b35ec0ac7944926871e8d463b91b23502cc8b42a0595e403323c3f"
+    },
+    {
+      "id": "jyrsa-ekho-33cj",
+      "page": "https://jyrsa.com/producto/ekho-33cj",
+      "sha256": "3cbfaa05c8394f690d23d300461e6548da4585c9e1dada4f1f70b83ae0db3870"
+    },
+    {
+      "id": "jyrsa-jyr-0996maz",
+      "page": "https://jyrsa.com/producto/jyr-0996maz",
+      "sha256": "83e216f023eeb1a93d484351fa4b52d022c79588437deeddf99afec5cc028a03"
+    },
+    {
+      "id": "jyrsa-jyr-100n",
+      "page": "https://jyrsa.com/producto/jyr-100n",
+      "sha256": "aedce5f1d42c3ef301b278577bedc442b4aca21f3b0b46682cefa1c55d815fee"
+    },
+    {
+      "id": "jyrsa-jyr-1016mbn90",
+      "page": "https://jyrsa.com/producto/jyr-1016mbn90",
+      "sha256": "06b6ad95c83c9e6ec277f78de8081657767cf6492478d6b9a9cf31ebd69d1f54"
+    },
+    {
+      "id": "jyrsa-jyr-101n",
+      "page": "https://jyrsa.com/producto/jyr-100n-copia",
+      "sha256": "f884d67ae6982180ddbdac26e1908b258dab675204fdd816a601b81685b166f2"
+    },
+    {
+      "id": "jyrsa-jyr-1057",
+      "page": "https://jyrsa.com/producto/jyr-1057",
+      "sha256": "de0e08c1faeb39bbf81af47cc3c790368a300963cd3e052c15b3116b9b0ff598"
+    },
+    {
+      "id": "jyrsa-jyr-105amazcr",
+      "page": "https://jyrsa.com/producto/jyr-105amazcr",
+      "sha256": "a0944c6e25e1a58a941f0fd1e1e00aef041f7d68916307989ba48208dd331cd8"
+    },
+    {
+      "id": "jyrsa-jyr-105cr",
+      "page": "https://jyrsa.com/producto/jyr-105cr",
+      "sha256": "a7f8eddd753185be25491fcfd82f8f05caeccd48d9b2bedebdb6f6fc0262cd18"
+    },
+    {
+      "id": "jyrsa-jyr-1091mb",
+      "page": "https://jyrsa.com/producto/jyr-1091mb",
+      "sha256": "ad68a9a6123011efcb9885982dfd97e321251f613e2fa918082ceb8c610c132e"
+    },
+    {
+      "id": "jyrsa-jyr-10a",
+      "page": "https://jyrsa.com/producto/jyr-10a",
+      "sha256": "52904dcd909ed23db2224fe669eef09c093229bd26406dc17a8220e8500124cb"
+    },
+    {
+      "id": "jyrsa-jyr-10acd",
+      "page": "https://jyrsa.com/producto/jyr-10acd",
+      "sha256": "19a4295b38e6ba1ecfd862be1a90f844cc7c41bbbb4c63bf24afe9cc0a319e44"
+    },
+    {
+      "id": "jyrsa-jyr-10acdhd",
+      "page": "https://jyrsa.com/producto/jyr-10acdhd",
+      "sha256": "929bc5eeb6b5d19011609fb842789a133ca380eb5c4b9aa15ff33a606e448b59"
+    },
+    {
+      "id": "jyrsa-jyr-10aedpd",
+      "page": "https://jyrsa.com/producto/jyr-10aedpd",
+      "sha256": "5b03882f8dc33aae8beb8145e1ab3272ada74d5546cd9eea9bf839e2d75c7391"
+    },
+    {
+      "id": "jyrsa-jyr-10aedpdeco",
+      "page": "https://jyrsa.com/producto/jyr-10aedpdeco",
+      "sha256": "87149e50be9428aa936f1e7910c4788c99c0e665698a8aa8326ffd7de2be036e"
+    },
+    {
+      "id": "jyrsa-jyr-10amc1gm83cm",
+      "page": "https://jyrsa.com/producto/jyr-10amc1gm83cm",
+      "sha256": "917d902cb5f8cb9e1c17720a61d03e41cf15a5063a509cd7bba383405b8225b8"
+    },
+    {
+      "id": "jyrsa-jyr-10eco",
+      "page": "https://jyrsa.com/producto/jyr-10eco",
+      "sha256": "b90d693b1f765d7c4db91891378b07efe39cb683a9e54e599a3b2ff35fa632e6"
+    },
+    {
+      "id": "jyrsa-jyr-1311c",
+      "page": "https://jyrsa.com/producto/jyr-1311c",
+      "sha256": "ca7234ddb7c5f3818811cf00b333619ec2303f0cd03b896359e4bf18b6f6bc7e"
+    },
+    {
+      "id": "jyrsa-jyr-1532bcjc",
+      "page": "https://jyrsa.com/producto/jyr-1532bcjc",
+      "sha256": "7a5757aff800fd2d6b311471d1e57289a285f069c67d8e91f4473adab19124f4"
+    },
+    {
+      "id": "jyrsa-jyr-1534bcjc",
+      "page": "https://jyrsa.com/producto/jyr-1534bcj",
+      "sha256": "9054a6ea151073d1b7404bf1732e3a35645dd79a31e0f6a96cd763e90dc76227"
+    },
+    {
+      "id": "jyrsa-jyr-1545",
+      "page": "https://jyrsa.com/producto/jyr-1545",
+      "sha256": "c2703797634f49e5762f800569fc054b0b1bf0dd373318dd5c6aeb221b30b7dd"
+    },
+    {
+      "id": "jyrsa-jyr-1550",
+      "page": "https://jyrsa.com/producto/jyr-1550",
+      "sha256": "99a75a7ac274768cf73b14bf1b3f4bbac6a124d223ef0edfbc369df6eb3fe1ff"
+    },
+    {
+      "id": "jyrsa-jyr-20cvn11m83cm",
+      "page": "https://jyrsa.com/producto/jyr-20cvn11m83cm",
+      "sha256": "5fc7269fc53b48f2fe90e10026f4f903a9665fd60d7de7e11dc58b27c0ace452"
+    },
+    {
+      "id": "jyrsa-jyr-4000",
+      "page": "https://jyrsa.com/producto/jyr-4000",
+      "sha256": "5cf11e760bd946c75d60bc4b9d31a0177892e25494f20c0fd99aa31a76a26633"
+    },
+    {
+      "id": "jyrsa-jyr-4005",
+      "page": "https://jyrsa.com/producto/jyr-4005",
+      "sha256": "52242ad5a6c1224556839b09602abf9cab774f668505223883dada2ed707915f"
+    },
+    {
+      "id": "jyrsa-jyr-4007",
+      "page": "https://jyrsa.com/producto/jyr-4007",
+      "sha256": "4298d49e603d3b141d5505590397977c96aad0e93edc0813426b106ba96690f0"
+    },
+    {
+      "id": "jyrsa-jyr-5000",
+      "page": "https://jyrsa.com/producto/jyr-5000",
+      "sha256": "bf389b3ee86ef8539f7403fc59673dbac5f854c1c7e5f8231a1c9908b69e6ac6"
+    },
+    {
+      "id": "jyrsa-jyr-5001",
+      "page": "https://jyrsa.com/producto/jyr-5001",
+      "sha256": "615e87ac97dc258a7d1cb30cd1f221d9b49ef65e283760f392b67b1e092b7aa7"
+    },
+    {
+      "id": "jyrsa-jyr-600anhv",
+      "page": "https://jyrsa.com/producto/jyr-600anhv",
+      "sha256": "84b9e597935a99d9552173c7de8f32d923ea2b4d30c13cea1eb44b3cedb46ab8"
+    },
+    {
+      "id": "jyrsa-jyr-703",
+      "page": "https://jyrsa.com/producto/jyr-703",
+      "sha256": "2ef3fefed8c2a94df3d5795b28e3378d8511cef045e3fda13bc4eadbdda60dca"
+    },
+    {
+      "id": "jyrsa-jyr-704",
+      "page": "https://jyrsa.com/producto/jyr-704",
+      "sha256": "6fc7a007c93f301e5084c7fef14275d4e0c626dfe5e7d3222c52081c07b45a1a"
+    },
+    {
+      "id": "jyrsa-jyr-801",
+      "page": "https://jyrsa.com/producto/jyr-801",
+      "sha256": "815a24cebe2c3eecd92c8222a14420c2c065703a72f849a41d8a18d1d4f3fbc5"
+    },
+    {
+      "id": "jyrsa-jyr-802",
+      "page": "https://jyrsa.com/producto/jyr-802",
+      "sha256": "9707dbfdf2bb8020db60f1d1cfa4ce2f1b903a850cd7ede2d1bec49b22daa9ff"
+    },
+    {
+      "id": "jyrsa-jyr-805",
+      "page": "https://jyrsa.com/producto/jyr-805",
+      "sha256": "594f389064333e31acf1940773f285f907b9fa6eeb38c3600d979c663bb37f02"
+    },
+    {
+      "id": "jyrsa-jyr-806",
+      "page": "https://jyrsa.com/producto/jyr-806",
+      "sha256": "331d1c03e5ab4d97c20538aeafd76651a20a365efb6209b677fe40ab9aba4aab"
+    },
+    {
+      "id": "jyrsa-jyr-934",
+      "page": "https://jyrsa.com/producto/jyr-934",
+      "sha256": "c8075531068015a06eba50fdbde225ee80b78203b73673a7089c9bbae3615567"
+    },
+    {
+      "id": "jyrsa-jyr-935",
+      "page": "https://jyrsa.com/producto/jyr-935",
+      "sha256": "51c0a2ac312370140327477d587114058f8bab5b71b4d18aab3603ed54a272ee"
+    },
+    {
+      "id": "jyrsa-jyr-am2cag1m83c",
+      "page": "https://jyrsa.com/producto/jyr-am2cag1m83c",
+      "sha256": "4d2aaed23f38b4b8171c52c8683530cdf6c3f5c3f3a8ae4d9d9f8a4e624b5a9c"
+    },
+    {
+      "id": "jyrsa-jyr-amc1",
+      "page": "https://jyrsa.com/producto/jyr-amc1-1m83cm",
+      "sha256": "c2b35d2aa19cee78745d22ce54febdaa733b42fa08ea2f8d908960154768d7b6"
+    },
+    {
+      "id": "jyrsa-jyr-caaz",
+      "page": "https://jyrsa.com/producto/jyr-caaz",
+      "sha256": "3b48e8d0760a302d8737b47449d462eb377190fdb79b548eb172a6a5eb2938e2"
+    },
+    {
+      "id": "jyrsa-jyr-cam100",
+      "page": "https://jyrsa.com/producto/jyr-cam100",
+      "sha256": "bd498dac951b92a0f1285b628defc396c1bb012ae394dba4c556aa1a852d42f3"
+    },
+    {
+      "id": "jyrsa-jyr-eaaz",
+      "page": "https://jyrsa.com/producto/jyr-eaaz",
+      "sha256": "d74512b616f776d39961f0f6e7a3b6ac406956f78c3ba289349f8e3a697a0131"
+    },
+    {
+      "id": "jyrsa-jyr-maaz",
+      "page": "https://jyrsa.com/producto/jyr-maaz",
+      "sha256": "5c96c88f58319f6dae133c15cbc4d13e68bb88ab3dd176429b20ae3762d521cc"
+    },
+    {
+      "id": "jyrsa-jyr-moch01k",
+      "page": "https://jyrsa.com/producto/jyr-moch01k",
+      "sha256": "740c794a0a0f375c3f9b2ed83e918d99438d2a5f5aa988b2d2f48bee4c0a6f69"
+    },
+    {
+      "id": "jyrsa-jyr-oaaz",
+      "page": "https://jyrsa.com/producto/jyr-oaaz",
+      "sha256": "77466763bcf6b758f64cf7ff81ba61ec6c04a59cce448e29132de2a12baa4172"
+    },
+    {
+      "id": "jyrsa-jyr-paaz",
+      "page": "https://jyrsa.com/producto/jyr-paaz",
+      "sha256": "c804243b6344f7a4034cb8dd08dc41062c676cd2016af97f0e742ca42764daec"
+    },
+    {
+      "id": "jyrsa-jyr-pan100",
+      "page": "https://jyrsa.com/producto/jyr-pan100",
+      "sha256": "b4bba262a0f481441c788c415df898ddb18726a0ca47c5c38c31b390d0135953"
+    },
+    {
+      "id": "jyrsa-jyr-pf90cm",
+      "page": "https://jyrsa.com/producto/jyr-pf90cm",
+      "sha256": "d86e6bb1c7ee523998e04a265e06d7fa49c95831739d9307dbc04811674e90bc"
+    },
+    {
+      "id": "jyrsa-jyr-phcv",
+      "page": "https://jyrsa.com/producto/jyr-phcv",
+      "sha256": "566cad2ce85e062dc5f209b303c6d2dc04d652b288947222a8d3eb08c1b76026"
+    },
+    {
+      "id": "jyrsa-rex-100",
+      "page": "https://jyrsa.com/producto/rex-100",
+      "sha256": "ee296c02347af5d503bbfb693d2653826520613c8ccc8760f299461fa1680118"
+    },
+    {
+      "id": "jyrsa-rex-200",
+      "page": "https://jyrsa.com/producto/rex-200",
+      "sha256": "24d62e2e109fa835f1801f387ff0f46bc6d5f0042c8097a27cef787629d6fd00"
+    },
+    {
+      "id": "jyrsa-rex-330",
+      "page": "https://jyrsa.com/producto/rex-330",
+      "sha256": "41be67ddc7222ad02cefbebc9aa03b891aebad3dbb38fea2e8b28e3c46e49559"
+    },
+    {
+      "id": "jyrsa-rex-340",
+      "page": "https://jyrsa.com/producto/rex-340",
+      "sha256": "f1e4b33f05013f07668e406642340767822449ecb7ed69703795d576a05a96e4"
+    },
+    {
+      "id": "jyrsa-rex-350",
+      "page": "https://jyrsa.com/producto/rex-350",
+      "sha256": "b79e680fa5a7142301244c063537e66360815686a32bcf5500ff127cc112d2ea"
+    },
+    {
+      "id": "jyrsa-rex-350v",
+      "page": "https://jyrsa.com/producto/rex-350v",
+      "sha256": "4c2c0f3c97ce7c0d86b33e663034d034a6db09f00b06b950b8e7504dcb0f99b0"
+    },
+    {
+      "id": "jyrsa-rex-voga",
+      "page": "https://jyrsa.com/producto/rex-voga",
+      "sha256": "bc1a906c2a167208f79fe862aaeb2b6b3f079da5228d8e09d98807c66ea421fe"
+    },
+    {
+      "id": "jyrsa-sg-3212m",
+      "page": "https://jyrsa.com/producto/sg-3212m",
+      "sha256": "d37ef03357a28eb3452f8bbd85aabeb252ddc86a7424b037b007dd54f799a591"
+    },
+    {
+      "id": "jyrsa-sg-7200",
+      "page": "https://jyrsa.com/producto/sg-7200",
+      "sha256": "492270bf6b767d491ae130690af4148c0b2556234f5e84cdea7fa3df17bac319"
+    },
+    {
+      "id": "jyrsa-sr-1011m",
+      "page": "https://jyrsa.com/producto/sr-1011m",
+      "sha256": "654ae522664ed0793c4abaa1a7b6799d0c3bba999ca1f7af9fb5f371d16646c7"
+    },
+    {
+      "id": "jyrsa-sr-1011t",
+      "page": "https://jyrsa.com/producto/sr-1011t",
+      "sha256": "07924e7fb3349034cc3b5214e42194f9f9e5e8dca28233bfd7b47e6038c60d1c"
+    },
+    {
+      "id": "jyrsa-sr-1087cr",
+      "page": "https://jyrsa.com/producto/sr-1087cr",
+      "sha256": "f26a83f3182add6a4e30c1c7436e62af4ebbdec0823bb75d6754270ff94f73e6"
+    },
+    {
+      "id": "jyrsa-sr-1088",
+      "page": "https://jyrsa.com/producto/sr-1088",
+      "sha256": "0b2526c873fefcdc9c6d11e93e9b327778038448c1777173ebfdcd0da2581b17"
+    },
+    {
+      "id": "jyrsa-sr-1156k",
+      "page": "https://jyrsa.com/producto/sr-1156k",
+      "sha256": "ee817dce4580c7d1d014f29f55f41a3d9abedb81033381816436805b1c48ea12"
+    },
+    {
+      "id": "jyrsa-sr-1177",
+      "page": "https://jyrsa.com/producto/sr-1177",
+      "sha256": "41beb7f3074f566b71f56e794c9f7f270f64c6eaef243b5201ff245098c002cf"
+    },
+    {
+      "id": "jyrsa-sr-1191",
+      "page": "https://jyrsa.com/producto/eco-1191",
+      "sha256": "b3a94b985eea826dd573a47817ccddf27c17a980eda7443f6ab4c0db950452f5"
+    },
+    {
+      "id": "jyrsa-sr-1192",
+      "page": "https://jyrsa.com/producto/eco-1192",
+      "sha256": "b026ef642012406d8a7137612853427ef1a9e1c421adbf841c0ef0cfd1df8afd"
+    },
+    {
+      "id": "jyrsa-sr-1194",
+      "page": "https://jyrsa.com/producto/eco-1194",
+      "sha256": "d44687892ca1c9acfbf89af5aa61ec99453cd351be2b53c5ee2da7989064f733"
+    },
+    {
+      "id": "jyrsa-sr-1197k",
+      "page": "https://jyrsa.com/producto/sr-1197k",
+      "sha256": "2f0357a3422fb2d6602dbeb426f2ff15cc9e57cfbf7e2f78fd0e54f8e702256e"
+    },
+    {
+      "id": "jyrsa-sr-2020cr",
+      "page": "https://jyrsa.com/producto/sr-2020cr",
+      "sha256": "2ae10d1d41bdcac157674a6d60fd59357f7f77e76f84958bad1b4c29717d88bd"
+    },
+    {
+      "id": "jyrsa-sr-2030cr",
+      "page": "https://jyrsa.com/producto/sr-2030cr",
+      "sha256": "ca0eef6089393d756983c43e190792c482ac073af57a85024c33c0421d5d8e29"
+    },
+    {
+      "id": "jyrsa-sr-3185",
+      "page": "https://jyrsa.com/producto/sr-3185",
+      "sha256": "503a9624d7cae7ccc87f6f57f76ad97e730c38326b225c028052d436d85f8e0e"
+    },
+    {
+      "id": "jyrsa-sr-3190",
+      "page": "https://jyrsa.com/producto/sr-3190",
+      "sha256": "018b68e34a5fecc2b203e67d09a958e73b84c6d0478ea6b1cc7d5bbaa8ee89f1"
+    },
+    {
+      "id": "jyrsa-sr-4170",
+      "page": "https://jyrsa.com/producto/sr-4170",
+      "sha256": "ec57a195f3b2200cdc38be3052387ad7dc1c35162fff129429a3215532e54576"
+    },
+    {
+      "id": "jyrsa-ss-10a",
+      "page": "https://jyrsa.com/producto/ss-10a",
+      "sha256": "231dbb0d1b097c29e29bab113976b40f34ebbdab333a139b72607fb15ee8eec3"
+    },
+    {
+      "id": "jyrsa-ss-10a-d",
+      "page": "https://jyrsa.com/producto/ss-10a-d",
+      "sha256": "5e197bbdce4d484448f04db1bbde48cd838c02a79d267f6fbb5bf7b60027a50a"
+    },
+    {
+      "id": "jyrsa-ss-10a-k",
+      "page": "https://jyrsa.com/producto/ss-10a-k",
+      "sha256": "2b11dc14ed6f0120e853e89be1e41b51d4a3f0e526e8537c83abd3be5576a4e5"
+    },
+    {
+      "id": "jyrsa-ss-10ac",
+      "page": "https://jyrsa.com/producto/ss-10ac",
+      "sha256": "d2cf609f7bae3dd61b501de77ba67ec44691b4d5b800502d4b0aa3c05f82a104"
+    },
+    {
+      "id": "jyrsa-ss-10acd",
+      "page": "https://jyrsa.com/producto/ss-10acd",
+      "sha256": "829fa7fc9bd5df2355bd796063c90ca576de4e9a8812cd383679cc5cbbdfec57"
+    },
+    {
+      "id": "jyrsa-ss-10acdhd",
+      "page": "https://jyrsa.com/producto/ss-10acdhd",
+      "sha256": "fc0b67fb7e76dc5556cc645907bcc062e3147c2e27c273ac2580d5004167bf46"
+    },
+    {
+      "id": "jyrsa-ss-10achd",
+      "page": "https://jyrsa.com/producto/ss-10achd",
+      "sha256": "85976ba99c058ee3e896a6e41361d4bca6140f1fb99ed66fb5f633f10d76a4b9"
+    },
+    {
+      "id": "jyrsa-ss-10aedpd",
+      "page": "https://jyrsa.com/producto/ss-10aedpd",
+      "sha256": "2f0ceb6744a32b5aeffa3e9547bdf1d59f2c67122866945824cc9d4f7bcd349b"
+    },
+    {
+      "id": "jyrsa-ss-10aedpdeco",
+      "page": "https://jyrsa.com/producto/ss-10aedpdeco",
+      "sha256": "b046b45f6d526f7cbac7f69b117ca1edeeb819146c9d5b61ce31f0afbf6169f2"
+    },
+    {
+      "id": "jyrsa-ss-10ahd",
+      "page": "https://jyrsa.com/producto/ss-10ahd",
+      "sha256": "3f0d99f9c540bedb805eddefe98c2a56d108d84cba916a60cb377ca6f015ab11"
+    },
+    {
+      "id": "jyrsa-ss-10ankdiel",
+      "page": "https://jyrsa.com/producto/ss-10ankdiel",
+      "sha256": "18f4a93e4b1b249f7f200bbc3b13561cdd57be7895b991c669e4e8f9b6c9e300"
+    },
+    {
+      "id": "jyrsa-ss-10arp",
+      "page": "https://jyrsa.com/producto/ss-10arp",
+      "sha256": "9e3c61506ed560ff2b7a146ac6732412c8c63f73c9497f196f1a1171b6e2f828"
+    },
+    {
+      "id": "jyrsa-ss-10eco",
+      "page": "https://jyrsa.com/producto/ss-10eco",
+      "sha256": "8ff8927df66a047477873a6908de08cfece647ef7600c437c2589aff133c72ab"
+    },
+    {
+      "id": "jyrsa-ss-20cva1m83cm",
+      "page": "https://jyrsa.com/producto/ss-20cva1m83cm",
+      "sha256": "9c28cb2eca7fa0d0515ff7ea8f3b0c673ce2117431720e4cd7c8019a11543977"
+    },
+    {
+      "id": "jyrsa-ss-20cvn11m83cm",
+      "page": "https://jyrsa.com/producto/ss-20cvn11m83cm",
+      "sha256": "d5b83204f1536f51426331448450c53f905c88c2c95b366953641dedbec9069d"
+    },
+    {
+      "id": "jyrsa-ss-20cvn1m83cm",
+      "page": "https://jyrsa.com/producto/ss-20cvn1m83cm",
+      "sha256": "ff5888282456cbf5cb259352da0dc54633c39c8dc135d6934b9109a553d933b7"
+    },
+    {
+      "id": "jyrsa-ss-amc1",
+      "page": "https://jyrsa.com/producto/ss-amc1g-1m83cm",
+      "sha256": "292589bb7ab21600ecf948fcaa72ca4f37fa41769ab73070557809658845fc51"
+    },
+    {
+      "id": "jyrsa-ss-amc5",
+      "page": "https://jyrsa.com/producto/ss-amc5-1m83cm",
+      "sha256": "e3cea84452d209cf7973bcad6ec6cf2e9c63299fffe142f9c3d8eb7eea4f35e0"
+    },
+    {
+      "id": "jyrsa-ss-amca",
+      "page": "https://jyrsa.com/producto/ss-am2cag1m83cm",
+      "sha256": "4eb7d07273a209a6bdf1e23a3716da508b9e0ba34cece174898d988e0cfed0a9"
+    },
+    {
+      "id": "jyrsa-ss-aposvg90",
+      "page": "https://jyrsa.com/producto/ss-aposvg90",
+      "sha256": "1261e1443dcf19201f0269f5c31970d927c7f0178b77142bb81efcf7e18956e8"
+    },
+    {
+      "id": "jyrsa-ss-asog",
+      "page": "https://jyrsa.com/producto/ss-asog",
+      "sha256": "0933d95f85d01c6ba81069053d9144a49def521ae90a74113347dcd6b6be9307"
+    },
+    {
+      "id": "jyrsa-ss-asogacero",
+      "page": "https://jyrsa.com/producto/ss-asogacero",
+      "sha256": "b9764abad8a9c4c1886ab9a20b89a1a98ea23782081ff9d014c599f9bb190898"
+    },
+    {
+      "id": "jyrsa-ss-ba",
+      "page": "https://jyrsa.com/producto/ss-ba1m60cm",
+      "sha256": "7939c1add84eee63acfe8e0321b62ebc239d1435b6f9edf3a59f55f136758daa"
+    },
+    {
+      "id": "jyrsa-ss-cad",
+      "page": "https://jyrsa.com/producto/ss-cad",
+      "sha256": "181fd0da0ca144bd590723290637260f05d0d1fe2e7ab84cbcc0506c604bb308"
+    },
+    {
+      "id": "jyrsa-ss-carabinero2",
+      "page": "https://jyrsa.com/producto/ss-carabinero2",
+      "sha256": "bddf9d7537d4cbd5d7aba55e28091ae0f82821dd25d0df6b0567a26f4071d4e7"
+    },
+    {
+      "id": "jyrsa-ss-carcd",
+      "page": "https://jyrsa.com/producto/ss-carcd",
+      "sha256": "8b7960febb6869c065abc83c8e4d2081d7854cf15b749b134a6c563b4993d040"
+    },
+    {
+      "id": "jyrsa-ss-caredcd",
+      "page": "https://jyrsa.com/producto/ss-caredcd",
+      "sha256": "04eb8120932f225eed1e8593484cd49bbdd833a5470db4cc7f40ba4a89969b01"
+    },
+    {
+      "id": "jyrsa-ss-lv",
+      "page": "https://jyrsa.com/producto/ss-lv-30m",
+      "sha256": "2923a38786ae3a427cc01cbd3d297f0a061fab9703b6c5c2184a9d1a0e389a86"
+    },
+    {
+      "id": "jyrsa-ss-moch02k",
+      "page": "https://jyrsa.com/producto/ss-moch02k",
+      "sha256": "5619417001f286a3a6029dc9d39b00e422176f2c23dbd8a1a8e54d6c26457dc5"
+    },
+    {
+      "id": "jyrsa-ss-moch03k",
+      "page": "https://jyrsa.com/producto/ss-moch03k",
+      "sha256": "aec306f71e38689c0eb2f811b36368faa016680b9dd26a537feaaf9b23966ff0"
+    },
+    {
+      "id": "jyrsa-ss-p10a",
+      "page": "https://jyrsa.com/producto/ss-p10a",
+      "sha256": "dd80c3c9dee0b64912c366d4f3483226b75c946229a22f335e88eb20ffa978bc"
+    },
+    {
+      "id": "jyrsa-ss-p10ax",
+      "page": "https://jyrsa.com/producto/ss-p10ax",
+      "sha256": "86d141c07d7dfbd7f2fa2685d276bd6b1e871bc8c4c798ede8974a660d988480"
+    },
+    {
+      "id": "jyrsa-ss-p10ay",
+      "page": "https://jyrsa.com/producto/ss-p10ay",
+      "sha256": "858ca24130cc92022327dc7661f0441ba04f26d2620e04dfb376184fa4282a80"
+    },
+    {
+      "id": "jyrsa-ss-p10eco",
+      "page": "https://jyrsa.com/producto/ss-p10eco",
+      "sha256": "9b3b8e2fe920a9992e8c16f414a7fe52861e8b8f256b5d8138e5641e63ddbe93"
+    },
+    {
+      "id": "jyrsa-ss-pamc1",
+      "page": "https://jyrsa.com/producto/ss-pamc1-1m83",
+      "sha256": "d179473f19b356aa0a7a04326bd4ff3229322477423ef7dd6d15b2d40ba93a17"
+    },
+    {
+      "id": "jyrsa-ss-pf",
+      "page": "https://jyrsa.com/producto/ss-pf90cm",
+      "sha256": "2495ebae830cb904d94e3c0af2d413776191e292a63daf461517d8ccb9c73e3b"
+    },
+    {
+      "id": "jyrsa-ss-pfr90cm",
+      "page": "https://jyrsa.com/producto/ss-pfr90cm",
+      "sha256": "f07fa16416f02443281aed5440f3dc09d3e7fab6733e68c1e525c2cda9a22618"
+    },
+    {
+      "id": "jyrsa-ss-ppf90cm",
+      "page": "https://jyrsa.com/producto/ss-ppf90cm",
+      "sha256": "25adeca1af59f22c976430d68b0f95420bc42bec63f904abafd83238cc966701"
+    },
+    {
+      "id": "jyrsa-ss-retac",
+      "page": "https://jyrsa.com/producto/ss-retac",
+      "sha256": "c6387bc777d76682f4c1e3e70c15c649a53fec67f994f53c5994a0565154b74f"
+    },
+    {
+      "id": "jyrsa-ss-retal",
+      "page": "https://jyrsa.com/producto/ss-retal-7ft",
+      "sha256": "004a065f80e0b6cdc0670262a24a3ac5edee66713540192583e5d838d155d43d"
+    },
+    {
+      "id": "jyrsa-ss-srlalc",
+      "page": "https://jyrsa.com/producto/ss-srlalc7ft",
+      "sha256": "d34e81b57e37f3f25858ba4cdc913d64e7d66217f0a5c91f5fb6f13356a8badc"
+    },
+    {
+      "id": "jyrsa-ss-srlic",
+      "page": "https://jyrsa.com/producto/ss-srlic20ft",
+      "sha256": "f61e6daf0c32252bc0391e04a9239a0fd21b88e869d1eb42f035e94f3987d28f"
+    },
+    {
+      "id": "jyrsa-ss-srlpc",
+      "page": "https://jyrsa.com/producto/ss-srlpc7ft",
+      "sha256": "dda4f15f801eb76f717bdc424642e3a621b906373361bb97525d203c9d920012"
+    },
+    {
+      "id": "jyrsa-stk-0996maz",
+      "page": "https://jyrsa.com/producto/stk-0996maz",
+      "sha256": "044c840b3175cb1f15720d65fde55f0a0aab4accdb2c74d6828c0b86e178cc05"
+    },
+    {
+      "id": "jyrsa-stk-5040",
+      "page": "https://jyrsa.com/producto/stk-5040",
+      "sha256": "26554f32d76d149b55bb90438108c4c05b86e825e5eb81fd5ee6775634f5d9a1"
+    },
+    {
+      "id": "jyrsa-stk-6010",
+      "page": "https://jyrsa.com/producto/stk-6010",
+      "sha256": "3c1269cec14ac7a6b21f3c56b64054e579a55755875ecb8532e4775c4a5a47be"
+    },
+    {
+      "id": "jyrsa-stk-6020",
+      "page": "https://jyrsa.com/producto/stk-6020",
+      "sha256": "a455cb59a66091e33360bdd22322960db7936e259d60dd3f265964ba74e9b624"
+    },
+    {
+      "id": "jyrsa-ww-1100s6",
+      "page": "https://jyrsa.com/producto/ww-1100s6",
+      "sha256": "042d2dd37f7d8297b7482550431afdb78f3def276b05de7cd15c4181213109ad"
+    },
+    {
+      "id": "jyrsa-ww-1117",
+      "page": "https://jyrsa.com/producto/ww-1117",
+      "sha256": "5a1fcf39759c57ef61d5382283ff905e391984e728c498eca4325b0f66a6f29e"
+    },
+    {
+      "id": "jyrsa-ww-1118",
+      "page": "https://jyrsa.com/producto/ww-1118",
+      "sha256": "9a017bfadd9d96ee94cb79f7e0fce04284f876f809f1341de560653f38cd33ac"
+    },
+    {
+      "id": "jyrsa-ww-1300",
+      "page": "https://jyrsa.com/producto/ww-1300",
+      "sha256": "c13daf3d49d7d8dd26fa58b4e0eefbd6d28994b6c1e5b86bb4c410933415b994"
+    },
+    {
+      "id": "jyrsa-ww-1301ma",
+      "page": "https://jyrsa.com/producto/ww-1301ma",
+      "sha256": "37c7f71449067c035d6541dd0fe9b2e97ff648d9edad15c6f915ef76a873ec31"
+    },
+    {
+      "id": "jyrsa-ww-1998",
+      "page": "https://jyrsa.com/producto/ww-1998",
+      "sha256": "78d2efc390e7e1312dffb78f81b65368e47a17a8f61931fd582f835eca921872"
+    },
+    {
+      "id": "jyrsa-ww-1999",
+      "page": "https://jyrsa.com/producto/ww-1999",
+      "sha256": "1f9bb16aca568b3e3ddf2782cf54c8097ff2bf24e5594f859dbbce0c284bfbe5"
+    },
+    {
+      "id": "jyrsa-ww-1999sp",
+      "page": "https://jyrsa.com/producto/ww-1999sp",
+      "sha256": "c2a6115df9d23b6c470ef98b8136ceb88f94c7480cf982091d32a2be1dd72ef8"
+    },
+    {
+      "id": "jyrsa-ww-2000",
+      "page": "https://jyrsa.com/producto/ww-2000",
+      "sha256": "5a1282edba9e020132082e34bf01d99e475d8ef09dab14cf205400673825a9f5"
+    },
+    {
+      "id": "jyrsa-ww-2006",
+      "page": "https://jyrsa.com/producto/ww-2006",
+      "sha256": "182f17956d3dcfe64367d36ac0b5b81dfd28df8de4b242639796db2c25e80f3b"
+    },
+    {
+      "id": "jyrsa-ww-2009k",
+      "page": "https://jyrsa.com/producto/ww-2009k",
+      "sha256": "8be00b587fd0d91f33011e51a789815d622b89759b62b7b821f4b1804e76f2cd"
+    },
+    {
+      "id": "jyrsa-ww-2011c",
+      "page": "https://jyrsa.com/producto/ww-2011c",
+      "sha256": "47b132fb5a8dcda7280a4daae59a8d9a9cb75ce6b674306ad28aeeb63b82bfef"
+    },
+    {
+      "id": "jyrsa-ww-2018eco",
+      "page": "https://jyrsa.com/producto/ww-2018eco",
+      "sha256": "b0a80f7376780c8a68b5f938d6b05a209f78ad9ea8c79c8f2400420cfa842eac"
+    },
+    {
+      "id": "jyrsa-ww-lamp1klm",
+      "page": "https://jyrsa.com/producto/ww-lamp1klm",
+      "sha256": "ede94494961505fed822b6fd55a123e464b1ba353b46a0beb76c689482822056"
+    }
+  ]
+}

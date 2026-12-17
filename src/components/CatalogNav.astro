@@ -3,7 +3,9 @@
 // /catalogo/, /categorias/{id}/ y /marcas/{id}/ por medio de CatalogListing, para que las tres páginas no se separen.
 // En /catalogo/ va con `no-js-only`: con JavaScript, en su lugar están los filtros combinables (CatalogFilters).
 //   - Computadora (1100 px o más): dos grupos con título, «Categorías» y «Marcas», en una celda de 3 columnas;
-//     las marcas se pliegan después de la octava con «Ver todas las marcas».
+//     las marcas se pliegan después de la octava con «Ver todas las marcas». Van en el orden en que llegan: las
+//     páginas de categoría y de marca las ordenan de la que más productos tiene a la que menos (brandsByCount de
+//     product-order.mjs); el catálogo, en el de brands.json.
 //   - Tableta y celular: dos filas plegables (<details>, cerradas al cargar) sobre las tarjetas.
 // Las dos formas están en el HTML y el CSS muestra una; la oculta no llega a los lectores de pantalla.
 // Un grupo sin filas no se imprime (en producción hoy no hay categorías).

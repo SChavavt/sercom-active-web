@@ -2,8 +2,10 @@
 // Tarjeta de producto (`.product`) a partir de un PublicProduct:
 //   fotografía (ProductPhoto; o, sin ella, el pictograma de la categoría sobre el rayado), etiqueta «Ejemplo» si es un
 //   ejemplo de la vista previa, categoría, nombre, marca y código, «Ver ficha» (toda la tarjeta lleva a la
-//   ficha) y «Cotizar», que abre WhatsApp con el mensaje de producto de contactLinks.product (el mismo de «Cotizar
-//   este producto» en la ficha: con una sola variante, la línea «Variante» ya la nombra, onlyVariantText).
+//   ficha) y «Cotizar», que abre WhatsApp con el mensaje de producto (el mismo de «Cotizar este producto» en la
+//   ficha: con una sola variante, la línea «Variante» ya la nombra, onlyVariantText).
+// Todo lo que imprime sale de `cardFields` (src/lib/product-card.mjs), la misma función con que la búsqueda del
+// catálogo arma en el navegador la tarjeta de un resultado a partir de la entrada del índice.
 // El separador «·» va unido a la marca con un espacio de no separación (dentro de su elemento, que el celular
 // oculta junto con él): el renglón solo puede partirse después del separador, nunca empezar con «·».
 // Las dos acciones llevan su nombre completo en aria-label («Ver ficha: {nombre}», «Cotizar: {nombre}»): leído de
@@ -13,10 +15,21 @@
 // Mientras el sitio no tenga dirección pública (SITE_URL), el mensaje se arma sin la línea «Enlace» y el
 // script compartido PageLinkScript la agrega al cargar la página, con la dirección de la ficha en el sitio donde
 // se está viendo (la ficha de producto usa el mismo script para sus enlaces).
+//
+// `template` (CatalogTemplates, solo el catálogo): la plantilla de la tarjeta de un resultado. Es esta misma tarjeta
+// con todas sus partes y sin datos: la foto (un <img> sin foto) junto al recuadro del pictograma (vacío), la etiqueta
+// «Ejemplo» solo si la lista tiene ejemplos (`exampleTag`), la categoría, el nombre y el código vacíos, «Ver ficha» al
+// catálogo y «Cotizar» con el enlace general de WhatsApp, cuya primera línea es la del mensaje de producto. Cada parte
+// está donde la tarjeta la imprime y con los mismos espacios alrededor (una parte que sobra se quita y los espacios
+// se juntan: `normalize()`), así que la tarjeta que arma el navegador (`fillCard`, card-template.mjs) es igual nodo por
+// nodo a la compilada; la revisión del marcado lo comprueba en cada página del catálogo (R-TARJETA-02).
+// La plantilla no lleva PageLinkScript: ningún script va dentro de un <template> (R-RULE-30b), y CatalogTemplates lo
+// imprime fuera de la plantilla.
 import type { PublicProduct } from '../types/site.ts';
-import { absoluteUrl, contactLinks } from '../lib/contact.mjs';
-import { onlyVariantText } from '../lib/quote-list.mjs';
-import { EXAMPLE_TAG } from '../lib/site-data.mjs';
+import { contactLinks, messages } from '../lib/contact.mjs';
+import { cardFields, cardProduct } from '../lib/product-card.mjs';
+import { resolvePhoto } from '../lib/product-photo-files.ts';
+import { EXAMPLE_TAG, routes } from '../lib/site-data.mjs';
 import { categoryIcon } from '../lib/icons.ts';
 import Icon from './Icon.astro';
 import PageLinkScript from './PageLinkScript.astro';
@@ -24,38 +37,47 @@ import ProductPhoto from './ProductPhoto.astro';
 import Tag from './Tag.astro';
 
 interface Props {
-  product: PublicProduct;
+  product?: PublicProduct;
   /** Nivel del nombre del producto; 3 por omisión (bajo el H2 de la sección). */
   headingLevel?: 2 | 3 | 4;
   /** Clases de columna, por ejemplo `span-3` (ProductGrid las pone). */
   class?: string;
+  /** La tarjeta va en una fila de cuatro sobre toda la lámina (ProductGrid y «Más productos…» de la ficha), no en una
+   *  lista junto a la barra lateral (CatalogGrid): desde 1360 px su marco es más ancho, y la foto lo dice en `sizes`.
+   *  No cambia nada más de la tarjeta. */
+  row?: boolean;
+  /** La plantilla de la tarjeta de un resultado del catálogo (sin `product`). */
+  template?: boolean;
+  /** En la plantilla: imprime la etiqueta «Ejemplo» (la lista tiene ejemplos). */
+  exampleTag?: boolean;
 }
 
-const { product, headingLevel = 3, class: className } = Astro.props;
+const { product, headingLevel = 3, class: className, row = false, template = false, exampleTag = false } = Astro.props;
 const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
-const pageUrl = absoluteUrl(product.url, Astro.site);
-const quote = contactLinks.product({ brandName: product.brandName, code: product.code, name: product.name, url: pageUrl, variant: onlyVariantText(product) });
-const categoryName = product.categoryNames[0];
-const categoryId = product.categoryIds[0];
+const place = row ? 'card-row' : 'card';
+const context = { whatsapp: contactLinks.general().whatsapp, opening: messages.general(), site: Astro.site };
+const photo = product && !template ? await resolvePhoto(product.image, place, product.id) : null;
+const fields = product && !template ? cardFields(cardProduct(product, photo), context, place) : null;
 ---
 <article class:list={['product', className]}>
-  <div class:list={['product__media', { 'product__media--photo': product.image }]}>
-    {product.isExample && <Tag>{EXAMPLE_TAG}</Tag>}
-    {product.image ? (
-      <ProductPhoto image={product.image} place="card" class="product__img" productId={product.id} />
+  <div class:list={['product__media', { 'product__media--photo': fields?.photo }]}>
+    {(template ? exampleTag : fields?.example) && <Tag>{EXAMPLE_TAG}</Tag>}
+    {template ? (
+      <Fragment><ProductPhoto template place={place} class="product__img" /><span class="product__plate"></span></Fragment>
+    ) : fields?.photo ? (
+      <ProductPhoto photo={photo} place={place} class="product__img" />
     ) : (
-      <span class="product__plate"><Icon name={categoryIcon(categoryId ?? '')} class="icon--fine" /></span>
+      <span class="product__plate"><Icon name={categoryIcon(fields?.plate ?? '')} class="icon--fine" /></span>
     )}
   </div>
   <div class="product__body">
-    {categoryName && <p class="product__cat label">{categoryName}</p>}
-    <Heading class="product__name t-h3">{product.name}</Heading>
-    <p class="product__meta t-small">{product.brandName}<span class="sep" aria-hidden="true">&nbsp;·</span> <span class="t-code">{product.code}</span></p>
+    {(template || fields?.category) && <p class="product__cat label">{fields?.category}</p>}
+    <Heading class="product__name t-h3">{fields?.name}</Heading>
+    <p class="product__meta t-small">{fields?.brandName}{/* Un producto importado sin código propio (`code: ''`): la marca sola, sin separador. */ (template || fields?.code) && <Fragment><span class="sep" aria-hidden="true">&nbsp;·</span> <span class="t-code">{fields?.code}</span></Fragment>}</p>
   </div>
   <div class="product__actions">
-    <a class="product__action product__action--sheet" href={product.url} aria-label={`Ver ficha: ${product.name}`}><span>Ver ficha<span class="vh">: {product.name}</span></span><Icon name="arrow-right" class="icon--18" /></a>
-    <a class="product__action product__action--quote" href={quote.whatsapp} data-page-link={pageUrl ? undefined : product.url} aria-label={`Cotizar: ${product.name}`}><span>Cotizar<span class="vh">: {product.name}</span></span><Icon name="whatsapp" class="icon--18" /></a>
+    <a class="product__action product__action--sheet" href={fields?.sheet.href ?? routes.catalog} aria-label={fields?.sheet.label ?? 'Ver ficha'}><span>Ver ficha<span class="vh">: {fields?.name}</span></span><Icon name="arrow-right" class="icon--18" /></a>
+    <a class="product__action product__action--quote" href={fields?.quote.href ?? context.whatsapp} data-page-link={fields?.quote.pageLink} aria-label={fields?.quote.label ?? 'Cotizar'}><span>Cotizar<span class="vh">: {fields?.name}</span></span><Icon name="whatsapp" class="icon--18" /></a>
   </div>
 </article>
-
-<PageLinkScript />
+{!template && <PageLinkScript />}

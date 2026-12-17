@@ -7,6 +7,7 @@
  * @import { BrandRecord, ExampleProductRecord, PublicBrand, PublicCategory, PublicProduct, PublicRetiredProduct, SiteData, SiteSources } from '../types/site.ts'
  */
 import { addressError, BLOCKED_RESOURCE_TYPES, getPublishedProducts, getRetiredProducts, invisibleAt, isPublishableResource, isWithdrawn, mentionsExcludedBrand, placeIn, validDate, WITHDRAWN_STATUS } from './catalog-policy.mjs';
+import { createMoreProducts, orderBrandListing, orderCatalog, orderCategoryListing, pickDistinct } from './product-order.mjs';
 import { routes } from './routes.mjs';
 import { cleanQuery, normalizeText } from './text.mjs';
 
@@ -69,8 +70,11 @@ const LABEL_LIST = `«${MANUFACTURER_LINK_LABELS.pdf}», «${MANUFACTURER_LINK_L
 /** @param {unknown} value @returns {value is string} */
 const isCleanLine = value => typeof value === 'string' && value.trim() !== '' && cleanQuery(value) === value && !/\p{DI}/u.test(value);
 
-/** Una edición que ya empieza con la palabra «edición» (en cualquier forma de mayúsculas) se escribe como está. */
-const NAMED_EDITION = /^edición(?![\p{L}\p{N}])/iu;
+/**
+ * Una edición que ya empieza con la palabra «edición» (en cualquier forma de mayúsculas, con su acento o sin él) se
+ * escribe como está: «Edición» delante la repetiría.
+ */
+const NAMED_EDITION = /^edici[oó]n(?![\p{L}\p{N}])/iu;
 
 /**
  * Lo que la página imprime junto a un catálogo en PDF: la edición y el tamaño que se conocen, unidos con « · »
@@ -456,7 +460,8 @@ export function assertDistinctProductIds(products, retiredProducts) {
  *   Un ejemplo con `retired: true` va a `retiredProducts`, nunca a `products`.
  * - El alcance de marcas sale de `brands.json` (el validador comprueba que coincide con el registro de investigación).
  *
- * Todo lo que devuelve está congelado: para ordenar o filtrar, copia antes (`[...products]`).
+ * Todo lo que devuelve está congelado: para ordenar o filtrar, copia antes (`[...products]`). `productsByCategory`,
+ * `productsByBrand`, `featuredProducts` y `moreProducts` entregan listas nuevas.
  * @param {SiteSources} sources
  * @returns {SiteData}
  */
@@ -494,7 +499,7 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
   });
 
   /** @type {PublicProduct[]} */
-  const products = [
+  const unordered = [
     ...published.map(product => {
       const brandName = brandNames.get(product.brandId);
       if (brandName === undefined) throw new Error(`${product.id}: la marca «${product.brandId}» no está en la lista pública de marcas.`);
@@ -514,6 +519,8 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
         variants: product.variants.map(variant => ({ id: variant.id, label: variant.label, code: variant.manufacturerCode ?? '' })),
         // Solo el texto de cada norma: la ficha las muestra en «Normas» y ninguna otra parte del sitio las usa.
         standards: [...product.standards],
+        // Cada fila con su nombre y su valor: la ficha las muestra en «Especificaciones».
+        specifications: product.specifications.map(row => ({ name: row.name, value: row.value })),
         // Solo lo que muestra la página: el archivo o la dirección con sus medidas, el texto alternativo y la página de
         // donde viene la foto (el crédito bajo la foto). Sin foto, `null`: la página muestra el pictograma de la categoría.
         image: product.image === null ? null : 'file' in product.image
@@ -537,11 +544,28 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
       saleUnit: example.saleUnit,
       variants: example.variants.map(variant => ({ id: variant.id, label: variant.label, code: variant.code })),
       standards: [],
+      specifications: [],
       image: null,
       documents: [],
       isExample: true,
     })),
   ];
+  // El orden de cada listado se calcula una vez por compilación (product-order.mjs): la lista pública, y el listado de
+  // cada categoría y de cada marca, que las páginas leen con productsByCategory y productsByBrand sin recorrer el
+  // catálogo cada vez. Los ejemplos van al final de cada uno, en el orden de su archivo.
+  const brandOrder = brandRecords.map(brand => brand.id);
+  const categoryOrder = visibleCategories.map(category => category.id);
+  const products = orderCatalog(unordered, { brandIds: brandOrder, categoryIds: categoryOrder });
+  /** @type {Map<string, PublicProduct[]>} */
+  const inCategory = new Map(categoryOrder.map(id => [id, []]));
+  /** @type {Map<string, PublicProduct[]>} */
+  const inBrand = new Map(brandOrder.map(id => [id, []]));
+  for (const product of unordered) {
+    for (const id of product.categoryIds) inCategory.get(id)?.push(product);
+    if (product.brandId !== null) inBrand.get(product.brandId)?.push(product);
+  }
+  const categoryListings = new Map([...inCategory].map(([id, list]) => [id, orderCategoryListing(list, brandOrder)]));
+  const brandListings = new Map([...inBrand].map(([id, list]) => [id, orderBrandListing(list, categoryOrder)]));
   const productById = new Map(products.map(product => [product.id, product]));
   if (productById.size !== products.length) throw new Error('Hay identificadores de producto repetidos entre el catálogo y los ejemplos.');
 
@@ -570,10 +594,12 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
   assertDistinctProductIds(products, retiredProducts);
   const retiredById = new Map(retiredProducts.map(product => [product.id, product]));
 
+  // Cada llamada entrega una copia del listado ya ordenado (una lista nueva que se puede cambiar sin afectar a nadie):
+  // cuesta lo que mide ese listado, nunca un recorrido del catálogo.
   /** @param {string} id */
-  const productsByCategory = id => products.filter(product => product.categoryIds.includes(id));
+  const productsByCategory = id => [...(categoryListings.get(id) ?? [])];
   /** @param {string} id */
-  const productsByBrand = id => products.filter(product => product.brandId === id);
+  const productsByBrand = id => [...(brandListings.get(id) ?? [])];
 
   /** @type {PublicCategory[]} */
   const categories = visibleCategories.map(category => ({
@@ -603,21 +629,59 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
   const categoryById = new Map(categories.map(category => [category.id, category]));
   const brandById = new Map(publicBrands.map(brand => [brand.id, brand]));
 
+  // Destacados de la portada: un producto de cada categoría por turnos, las categorías en el orden del catálogo. En
+  // cada turno, entre los que todavía no salieron y en el orden del listado de la categoría: el primero con foto y de
+  // una marca que todavía no salió; si no hay, el primero con foto; si no, el primero de una marca nueva; si no, el
+  // primero. Un producto sin marca (un ejemplo de la vista previa) nunca cuenta como marca nueva. Sin azar: los mismos
+  // datos dan la misma lista. Lo que ya salió se lleva en conjuntos, y cada turno recorre una vez su listado.
   /** @param {number} [limit] */
   const featuredProducts = (limit = 8) => {
     const max = Math.min(Math.max(0, Math.trunc(Number(limit)) || 0), products.length);
     /** @type {PublicProduct[]} */
     const picked = [];
-    const queues = categories.map(category => productsByCategory(category.id));
+    /** @type {Set<string>} */
+    const taken = new Set();
+    /** @type {Set<string>} */
+    const brandsTaken = new Set();
+    const queues = categories.map(category => categoryListings.get(category.id) ?? []);
+    /** @param {readonly PublicProduct[]} queue */
+    const choose = queue => {
+      /** @type {(PublicProduct | undefined)[]} foto y marca nueva, foto, marca nueva, el primero */
+      const tiers = [undefined, undefined, undefined, undefined];
+      for (const product of queue) {
+        if (taken.has(product.id)) continue;
+        const newBrand = product.brandId !== null && !brandsTaken.has(product.brandId);
+        const photo = product.image !== null;
+        if (photo && newBrand) return product;
+        if (photo) tiers[1] ??= product;
+        if (newBrand) tiers[2] ??= product;
+        tiers[3] ??= product;
+      }
+      return tiers[1] ?? tiers[2] ?? tiers[3];
+    };
     while (picked.length < max) {
       const before = picked.length;
       for (const queue of queues) {
-        const next = queue.find(product => !picked.includes(product));
-        if (next && picked.length < max) picked.push(next);
+        if (picked.length >= max) break;
+        const next = choose(queue);
+        if (!next) continue;
+        picked.push(next);
+        taken.add(next.id);
+        if (next.brandId !== null) brandsTaken.add(next.brandId);
       }
       if (picked.length === before) break;
     }
     return picked;
+  };
+
+  // «Más productos…» de cada ficha: los anillos de cada categoría y la posición de cada producto se arman aquí una vez
+  // (createMoreProducts). Sin otro producto en su categoría, una selección variada del catálogo: los destacados y
+  // después el resto, sin el producto mismo.
+  const chooseMore = createMoreProducts(categoryListings, (product, limit) => pickDistinct([featuredProducts(limit + 1), products], limit, product.id));
+  /** @param {string} id @param {number} [limit] */
+  const moreProducts = (id, limit = 4) => {
+    const item = productById.get(id) ?? retiredById.get(id);
+    return item ? chooseMore(item, limit) : { fromCategory: false, items: [] };
   };
 
   /** @type {SiteData} */
@@ -640,6 +704,7 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
     productsByCategory,
     productsByBrand,
     featuredProducts,
+    moreProducts,
   };
   return Object.freeze(site);
 }

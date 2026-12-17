@@ -1,0 +1,140 @@
+---
+// Catálogo (/catalogo/) y, con más de 48 productos, sus páginas siguientes (/catalogo/pagina/{n}/, de la 2 a la última):
+// todas salen de este archivo, como las de una categoría. Lo que muestra se decide con los datos, nunca con el modo de
+// compilación:
+//   - Con productos: fila de búsqueda (CatalogSearch); con JavaScript, filtros combinables por categoría y por marca
+//     (CatalogFilters) y, sin él, la barra lateral de enlaces; retícula de tarjetas con los 48 productos de la página
+//     (CatalogListing), el paginador (Pager, «Páginas del catálogo») si hay más de una página, el estado «sin
+//     resultados» y la banda de solicitud especial. La línea de resultados y los números de la barra lateral y de los
+//     filtros son los de todo el catálogo en cada página, no los de sus 48 tarjetas.
+//     El estado sin resultados se imprime oculto con el texto de la búsqueda sin resultados (lo que veía la página
+//     sin filtros); sus tres versiones (solo texto, solo filtros, texto y filtros) van en atributos data-empty-* del
+//     contenedor y el script de CatalogSearch escribe la que corresponde. Con filtros marcados ofrece también
+//     «Limpiar filtros» (un segundo [data-filter-clear]).
+//     Con una búsqueda o un filtro, la búsqueda lee el índice del catálogo (/catalogo/indice.json) y muestra los
+//     resultados en su área ([data-catalog-results], oculta hasta entonces), con las tarjetas y el paginador que arma
+//     con la plantilla (CatalogTemplates); la región viva [data-catalog-live] dice la frase de ese paginador al cambiar
+//     de página. Si el índice no llega, el bloque «No se pudo cargar la búsqueda» ([data-catalog-failure], oculto) con
+//     «Reintentar». Desde la página 2, el área lleva el título y la entrada de la página 1 (`data-title-first`,
+//     `data-lead-first`) y la ruta marca «Página n de m» (`data-catalog-page-crumb`): en modo resultados el documento es
+//     la página 1 del catálogo, sin la frase del paginador de su página fija.
+//   - Página 2 en adelante: el título «Catálogo, página 2 de 42», la ruta Inicio / Catálogo (enlace a la página 1) /
+//     «Página 2 de 42», el mismo bloque de título con la frase del paginador donde la página 1 lleva su entrada (en un
+//     celular la ruta no muestra su último elemento), la misma fila de búsqueda y la misma barra lateral, sus 48
+//     tarjetas, el paginador y la banda.
+//   - Sin productos: una sola página, sin búsqueda, barra ni retícula. Aviso de que el catálogo se está preparando con
+//     las dos acciones útiles, las categorías como navegación si las hubiera, «Marcas que manejamos» y la banda.
+// El orden de los productos es el del catálogo (`products` de la capa de datos, ordenado una vez por compilación).
+// Textos: brief 6.3 y brief de páginas de listado.
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ActionRow from '../../components/ActionRow.astro';
+import CatalogBand from '../../components/CatalogBand.astro';
+import BrandCells from '../../components/BrandCells.astro';
+import CatalogListing from '../../components/CatalogListing.astro';
+import CatalogSearch from '../../components/CatalogSearch.astro';
+import CatalogTemplates from '../../components/CatalogTemplates.astro';
+import CategoryRegister from '../../components/CategoryRegister.astro';
+import EmptyState from '../../components/EmptyState.astro';
+import Button from '../../components/Button.astro';
+import Note from '../../components/Note.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import { buildFacetGroups } from '../../lib/catalog-filters.mjs';
+import { pageCount, pageSlice, pagerSentence } from '../../lib/pagination.mjs';
+import { contactDetails } from '../../lib/contact.mjs';
+import Icon from '../../components/Icon.astro';
+import { brands, categories, products, routes } from '../../lib/site-data.mjs';
+import '../../styles/pages/catalogo.css';
+
+// Una ruta por página: la 1 sin `pagina` (/catalogo/) y las demás con «pagina/{n}», sacado de routes.
+export const getStaticPaths = (() => Array.from({ length: pageCount(products.length) }, (_, index) => {
+  const page = index + 1;
+  return { params: { pagina: routes.catalogPage(page).slice(routes.catalog.length, -1) || undefined }, props: { page } };
+})) satisfies GetStaticPaths;
+
+const { page } = Astro.props as { page: number };
+const hasProducts = products.length > 0;
+const count = pageCount(products.length);
+const first = page === 1;
+const facetGroups = buildFacetGroups(products, { categories, brands });
+// Las tres versiones del estado sin resultados: título, texto y acción principal.
+const emptyQuery = { title: 'No encontramos productos con esa búsqueda.', text: 'Puedes pedirnos este producto y lo buscamos por ti.', action: 'Solicitar este producto' };
+const emptyFilters = { title: 'No hay productos con esos filtros.', text: 'Quita algún filtro o dinos qué necesitas y lo buscamos por ti.', action: 'Ayúdame a encontrarlo' };
+const emptyBoth = { title: 'No encontramos productos con esa búsqueda y esos filtros.', text: 'Quita algún filtro, o pídenos este producto y lo buscamos por ti.', action: 'Solicitar este producto' };
+const pageLabel = `Página ${page} de ${count}`;
+const breadcrumbs = [
+  { label: 'Inicio', href: routes.home },
+  ...(first ? [{ label: 'Catálogo' }] : [{ label: 'Catálogo', href: routes.catalog }, { label: pageLabel, hook: 'data-catalog-page-crumb' as const }]),
+];
+// El título de la página 1 tal como lo escribe BaseLayout («{título} · {negocio}»): desde la página 2, mientras muestra
+// los resultados de una búsqueda, el documento es el catálogo y el script de CatalogSearch se lo pone.
+const firstTitle = `Catálogo · ${contactDetails.businessName}`;
+const lead = hasProducts
+  ? 'Explora por categoría o por marca. Los productos se muestran sin precio: la cotización se prepara según lo que necesitas.'
+  : 'Estamos preparando el catálogo. Mientras tanto, dinos qué necesitas y te ayudamos a cotizarlo.';
+const pager = { page, count, total: products.length, href: (n: number) => routes.catalogPage(n), name: 'Catálogo', label: 'Páginas del catálogo' };
+---
+<BaseLayout title={first ? 'Catálogo' : `Catálogo, página ${page} de ${count}`} description={`${lead} ${contactDetails.locationLabel}.`}>
+  {hasProducts ? (
+    <Fragment>
+      <PageHeader title="Catálogo" breadcrumbs={breadcrumbs} lead={first ? lead : pagerSentence(page, products.length)} />
+      <CatalogSearch total={products.length} />
+      <CatalogListing products={pageSlice(products, page)} categories={categories} brands={brands} facets={facetGroups} pager={pager}>
+        <div class="catalog-results" role="region" aria-label="Resultados" tabindex="-1" data-catalog-results data-title-first={first ? undefined : firstTitle} data-lead-first={first ? undefined : lead} hidden></div>
+        <p class="vh" role="status" data-catalog-live></p>
+        <div
+          class="catalog-body__empty"
+          data-catalog-empty
+          data-empty-title-query={emptyQuery.title} data-empty-text-query={emptyQuery.text} data-empty-action-query={emptyQuery.action}
+          data-empty-title-filters={emptyFilters.title} data-empty-text-filters={emptyFilters.text} data-empty-action-filters={emptyFilters.action}
+          data-empty-title-both={emptyBoth.title} data-empty-text-both={emptyBoth.text} data-empty-action-both={emptyBoth.action}
+          hidden
+        >
+          <EmptyState
+            icon="search"
+            title={emptyQuery.title}
+            text={emptyQuery.text}
+            action={{ href: routes.specialRequest, label: emptyQuery.action }}
+            headingLevel={3}
+          >
+            <Button slot="extra" type="button" variant="outline" class="empty__action" icon="close" data-filter-clear hidden>Limpiar filtros</Button>
+          </EmptyState>
+        </div>
+        <div class="catalog-body__empty" data-catalog-failure hidden>
+          <div class="empty">
+            <Icon name="alert-circle" class="empty__icon icon--fine" />
+            <div class="empty__body">
+              <h3 class="empty__title">No se pudo cargar la búsqueda</h3>
+              <p class="empty__text">Revisa tu conexión y vuelve a intentarlo. También puedes recorrer el catálogo por categorías.</p>
+            </div>
+            <Button type="button" class="empty__action" icon="rotate-ccw" data-catalog-retry>Reintentar</Button>
+          </div>
+        </div>
+        <CatalogTemplates categories={categories} total={products.length} exampleTag={products.some(product => product.isExample)} />
+      </CatalogListing>
+    </Fragment>
+  ) : (
+    <Fragment>
+      <PageHeader title="Catálogo" breadcrumbs={breadcrumbs} lead={lead}>
+        <ActionRow href={routes.quoteList} primary>Cotizar mi lista</ActionRow>
+        <ActionRow href={routes.specialRequest}>Ayúdame a encontrarlo</ActionRow>
+      </PageHeader>
+
+      {categories.length > 0 && (
+        <section class="section" aria-labelledby="categorias-title">
+          <SectionHead title="Explora nuestras categorías" id="categorias-title" />
+          <CategoryRegister categories={categories} />
+        </section>
+      )}
+
+      <section class="section" aria-labelledby="marcas-title">
+        <SectionHead title="Marcas que manejamos" id="marcas-title" />
+        <BrandCells brands={brands} allLink={{ href: routes.brands, label: 'Ver todas las marcas' }} />
+        <Note>Disponibilidad por marca y modelo sujeta a confirmación al cotizar.</Note>
+      </section>
+    </Fragment>
+  )}
+
+  <CatalogBand />
+</BaseLayout>

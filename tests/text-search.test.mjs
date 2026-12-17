@@ -296,3 +296,11 @@ test('cleanQuery quita sin dejar espacio los rellenos del hangul U+115F, U+1160,
   // La prueba de lo visible sigue sin contar lo que se ignora por omisión: solo selectores de variante es vacía.
   assert.equal(cleanQuery('️︎\u{E0100}'), '');
 });
+
+test('un producto sin código propio no agrega ninguna palabra ni forma compacta vacía al texto de búsqueda', () => {
+  const family = { name: 'Respirador sintético de prueba', brandName: 'Marca sintética', code: '', categoryNames: ['Protección respiratoria'], variants: [{ code: 'AB-1' }, { code: '' }] };
+  assert.equal(searchText(family), 'respirador sintetico de prueba marca sintetica ab-1 proteccion respiratoria ab1');
+  assert.doesNotMatch(searchText(family), / {2}|^ | $/);
+  assert.equal(matchesSearchText(searchText(family), 'ab1'), true);
+  assert.equal(matchesSearchText(searchText({ ...family, variants: [] }), 'respirador'), true);
+});

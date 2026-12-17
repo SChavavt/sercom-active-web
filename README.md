@@ -4,19 +4,19 @@ Sitio de presentación y catálogo de Sercom Active, con atención comercial en 
 
 ## Estado
 
-**Los pasos 1 (diseño y navegación completa) y 2 (buscador, filtros y «Mi cotización») están aprobados e integrados en `main`. El paso 3 (el catálogo con productos reales) está en curso: su primera entrega está en revisión en la solicitud de cambios n.º 3. Nada está publicado:** no hay alojamiento, dominio, cuenta ni pago.
+**Los pasos 1 (diseño y navegación completa) y 2 (buscador, filtros y «Mi cotización») están aprobados e integrados en `main`. El paso 3 (el catálogo con productos reales) está en curso: su primera entrega se integró en `main` el 15 de diciembre de 2026 (solicitud de cambios n.º 3), y la segunda, el catálogo completo, se propone en la solicitud de cambios n.º 4. Nada está publicado:** no hay alojamiento, dominio, cuenta ni pago.
 
 | Paso | Contenido | Estado |
 | --- | --- | --- |
 | 1 | Diseño y navegación completa | Aprobado el 22 de noviembre de 2026 (solicitud de cambios n.º 1) |
 | 2 | Buscador, filtros y «Mi cotización» | Aprobado el 23 de noviembre de 2026 (solicitud de cambios n.º 2) |
-| **3** | **Catálogo con los productos de los proveedores** | **En curso. Primera entrega en revisión (solicitud de cambios n.º 3): 46 productos reales aprobados, el catálogo de cada fabricante a la vista y quince marcas. Después, todos los productos que los proveedores publican en Internet** |
+| **3** | **Catálogo con los productos de los proveedores** | **En curso. Primera entrega integrada el 15 de diciembre de 2026 (solicitud de cambios n.º 3): 46 productos reales aprobados, el catálogo de cada fabricante a la vista y quince marcas. Segunda entrega (solicitud de cambios n.º 4): el catálogo en páginas, la búsqueda sobre un índice y el importador de los catálogos de los fabricantes** |
 | 4 | Publicación y QR | Pendiente |
 
 - Todas las páginas existen con el diseño «Lámina técnica» que eligió el propietario: portada, catálogo, categorías, marcas, ficha de producto, «Cotizar mi lista», solicitud especial, contacto, privacidad y la página de error.
 - Con el paso 2, el catálogo se filtra por categoría y por marca, combinadas entre sí y con la búsqueda, que encuentra también plurales y algunos sinónimos; desde la ficha se regresa a los mismos resultados. Cada ficha tiene «Agregar a mi cotización», con talla o color, cantidad y unidad. La lista se guarda solo en el navegador del visitante (no hay servidor, cuenta ni cookies) y en «Cotizar mi lista» se cambia, se completa y se convierte en un mensaje que el visitante envía por WhatsApp o por correo, o copia con «Copiar solicitud»; si el mensaje es demasiado largo para un enlace, la página pide copiarlo y pegarlo. La solicitud especial arma su mensaje con cinco campos. Sin JavaScript, cada página sigue funcionando como en el paso 1.
 - Con la primera entrega del paso 3, la versión que se publicaría muestra las diez categorías y 46 productos reales de 14 marcas: 24 con la foto que publica su fabricante, con su crédito, y 22 con el pictograma de su categoría. Cada marca enlaza el catálogo que publica su fabricante, en PDF o en línea, y «Marcas que manejamos» lista quince nombres. La búsqueda lee también las tallas y los colores de cada producto. Una versión de revisión aparte muestra además productos de ejemplo marcados como «Ejemplo», que no son artículos reales.
-- El 23 de noviembre de 2026 quien dirige el proyecto cambió la meta del paso 3: ya no es un piloto de 30 a 50 productos, sino todos los que los proveedores publican en Internet (cerca de 1,850 en los sitios de ocho fabricantes), por categorías. Esa carga la hace un programa, marca por marca, en una solicitud de cambios posterior.
+- El 23 de noviembre de 2026 quien dirige el proyecto cambió la meta del paso 3: ya no es un piloto de 30 a 50 productos, sino todos los que los proveedores publican en Internet, por categorías. Los carga el importador, marca por marca: con lo que se bajó en noviembre de 2026 de los sitios de ocho fabricantes (1,891 páginas de producto), escribe 1,397 fichas, y el sitio compilado con ellas tiene 1,443 productos, 1,401 con foto. Cómo se importa una marca y cómo llega al sitio publicado: [`docs/importar-un-catalogo.md`](docs/importar-un-catalogo.md); las fichas importadas van en `src/data/importado/`, una por marca.
 - Lo que el negocio debe confirmar, lo verificado y lo pendiente: [`docs/ESTADO.md`](docs/ESTADO.md). El plan de los cuatro pasos: [`docs/plan-de-trabajo.md`](docs/plan-de-trabajo.md).
 
 El sitio es de Sercom Active en su identidad. Técnicamente es un proyecto aparte: nunca modifica `sercomactive.com` ni supone acceso a ese dominio.
@@ -48,7 +48,7 @@ Antes de proponer cualquier cambio: `npm run check`, `npm test` y `npm run verif
 
 ## Las dos versiones del sitio
 
-Cada vez que se genera el sitio (una *compilación*) sale una de dos versiones. **Producción** (`npm run build`) es la que se publicará: solo muestra categorías y productos aprobados (hoy, las diez categorías y 46 productos), y hasta el lanzamiento lleva en cada página el aviso «Sitio en preparación · Versión inicial para revisión». **Vista previa** (`npm run build:preview` o `npm run dev`) sirve para revisar el diseño: muestra las diez categorías y productos de ejemplo, con su propio aviso y la etiqueta «Ejemplo»; nunca se publica ni es la dirección del QR. Hoy ninguna de las dos se deja indexar por buscadores como Google; producción lo hará a partir del lanzamiento. Que la vista previa siga sin indexarse después del lanzamiento requiere un ajuste técnico que todavía está pendiente ([`docs/publicacion.md`](docs/publicacion.md#4-lista-de-lanzamiento)). Guía completa: [`docs/datos-y-modos.md`](docs/datos-y-modos.md).
+Cada vez que se genera el sitio (una *compilación*) sale una de dos versiones. **Producción** (`npm run build`) es la que se publicará: solo muestra categorías y productos aprobados (hoy, las diez categorías, los 46 productos escritos a mano y los importados que estén en `src/data/importado/`), y hasta el lanzamiento lleva en cada página el aviso «Sitio en preparación · Versión inicial para revisión». **Vista previa** (`npm run build:preview` o `npm run dev`) sirve para revisar el diseño: muestra las diez categorías y productos de ejemplo, con su propio aviso y la etiqueta «Ejemplo»; nunca se publica ni es la dirección del QR. Hoy ninguna de las dos se deja indexar por buscadores como Google; producción lo hará a partir del lanzamiento. Que la vista previa siga sin indexarse después del lanzamiento requiere un ajuste técnico que todavía está pendiente ([`docs/publicacion.md`](docs/publicacion.md#4-lista-de-lanzamiento)). Guía completa: [`docs/datos-y-modos.md`](docs/datos-y-modos.md).
 
 ## Archivos principales
 
@@ -60,19 +60,21 @@ Cada vez que se genera el sitio (una *compilación*) sale una de dos versiones. 
 | `docs/diseno.md` | Guía del diseño «Lámina técnica»: variables, retícula, componentes, páginas, accesibilidad |
 | `docs/datos-y-modos.md` | Archivos de datos, las dos versiones, los borradores de contacto, las protecciones y cómo cambiar el contacto, una marca o una categoría |
 | `docs/catalogo-y-actualizaciones.md` | Cómo agregar, aprobar y retirar productos |
+| `docs/importar-un-catalogo.md` | Cómo se importa el catálogo de un fabricante y cómo llega al sitio publicado |
 | `docs/arquitectura.md` | Plataforma, costos, estructura del código y evolución de datos |
 | `docs/publicacion.md` | Comprobaciones, alojamiento y lista de lanzamiento |
 | `docs/licencias-de-terceros.md` | Licencias de la fuente, de los iconos y de las dependencias, y de dónde vienen las fotos de producto |
 | `docs/Sercom_Active_Plan_Maestro_Web_y_Catalogo.pdf` | Plan maestro v1.2 |
 | `research/Sercom_Active_Fuentes_Catalogos.json` | Registro de investigación: 19 entidades (4 retiradas del portal) y 40 referencias; no es un catálogo de productos |
 | `src/data/business.json` | Contacto, horario y datos del negocio |
-| `src/data/catalog.json` | Categorías y productos; solo los aprobados se muestran |
+| `src/data/catalog.json` | Categorías y productos escritos a mano; solo los aprobados se muestran |
+| `src/data/importado/` | Las fichas que escribe el importador, un archivo por marca con su manifiesto ([`docs/importar-un-catalogo.md`](docs/importar-un-catalogo.md)) |
 | `src/assets/productos/` | Las fotos de los productos aprobados, tomadas del sitio de cada fabricante |
 | `src/data/brands.json` | «Marcas que manejamos» y los enlaces al catálogo de cada fabricante |
 | `src/data/preview/example-products.json` | Productos de ejemplo, solo para la vista previa |
 | `src/pages/`, `src/components/`, `src/styles/` | Páginas, componentes y estilos |
 | `src/lib/` | Validación, datos públicos, contacto, búsqueda, filtros, la lista de cotización y su almacén en el navegador |
-| `scripts/` | Validador, modo de vista previa y revisiones del sitio generado |
+| `scripts/` | Validador, modo de vista previa, revisiones del sitio generado y el importador (`importar-catalogo.mjs` y `importar/`) |
 | `tests/` | Pruebas automáticas |
 | `.github/workflows/quality.yml` | Comprobaciones en GitHub al proponer cambios, sin publicar nada ni tareas programadas |
 

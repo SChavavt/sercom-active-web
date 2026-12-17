@@ -1,7 +1,9 @@
 ---
 // Script compartido de los enlaces de cotización: agrega la línea «Enlace» con la dirección de la ficha al
 // mensaje de WhatsApp o de correo cuando la compilación no la conocía (sin SITE_URL, `absoluteUrl()` es
-// `undefined`). Lo usan ProductCard y la ficha de producto; Astro lo incluye una sola vez por página.
+// `undefined`). Lo usan ProductCard y la ficha de producto; Astro lo incluye una sola vez por página. Cada enlace se
+// completa con `completePageLink` (src/lib/page-link.mjs), la misma función con que la búsqueda del catálogo completa
+// la tarjeta de un resultado antes de ponerla en la página.
 //
 // Uso: imprime <PageLinkScript /> en el componente o la página y pon en cada enlace de cotización
 //   data-page-link={pageUrl ? undefined : product.url}
@@ -14,15 +16,10 @@
 // Abrir WhatsApp o el correo no es un envío: el script no muestra ninguna confirmación.
 ---
 <script>
-  import { withPageLink } from '../lib/contact-core.mjs';
+  import { completePageLink } from '../lib/page-link.mjs';
 
   /** Escribe la dirección de la ficha en el mensaje del enlace y quita el atributo: cada enlace se completa una vez. */
-  function complete(link: HTMLAnchorElement) {
-    const path = link.dataset.pageLink;
-    if (!path) return;
-    link.href = withPageLink(link.href, new URL(path, window.location.href).href);
-    delete link.dataset.pageLink;
-  }
+  const complete = (link: HTMLAnchorElement) => completePageLink(link, window.location.href);
 
   // El script de módulo corre cuando la página ya está leída: todos los enlaces existen.
   for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-page-link]')) complete(link);

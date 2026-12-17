@@ -11,9 +11,8 @@
 //      acciones quedan a la vista sin bajar. El mismo orden en todos los anchos. Un bloque sin datos no se imprime. En tableta y celular las
 //      dos partes se apilan, la imagen primero y baja.
 //   3. Banda compacta de ayuda («¿Necesitas otra talla, color o presentación?»).
-//   4. Hasta cuatro productos: los que tienen la categoría de la página (la primera del producto), primero los que la
-//      tienen como primera (sameCategoryProducts de related-products.mjs), o, si no hay otros, del catálogo; sin
-//      ninguno, nada.
+//   4. Hasta cuatro productos: los que le siguen en el anillo de su primera categoría (moreProducts) o, si ningún otro
+//      producto tiene esa categoría, del catálogo; sin ninguno, nada.
 //   «Agregar a mi cotización» (QuoteAdd, solo con JavaScript) va bajo las dos acciones de cotizar y antes del aviso
 //   de disponibilidad, en todos los anchos: variante (si hay más de una), cantidad y unidad, el botón y su línea de
 //   estado. Lo que el visitante elige ahí completa también los mensajes de las dos acciones (data-quote-direct). Con
@@ -52,11 +51,9 @@ import StepperScript from '../../components/StepperScript.astro';
 import Tag from '../../components/Tag.astro';
 import { categoryIcon } from '../../lib/icons.ts';
 import { isLongProductName } from '../../lib/product-title.mjs';
-import { sameCategoryProducts } from '../../lib/related-products.mjs';
 import { absoluteUrl, contactDetails, contactLinks } from '../../lib/contact.mjs';
 import { onlyVariantText } from '../../lib/quote-list.mjs';
-import { EXAMPLE_TAG, featuredProducts, getBrand, getCategory, getProduct, getRetiredProduct, paths, products, retiredProducts, routes } from '../../lib/site-data.mjs';
-import type { PublicProduct } from '../../types/site.ts';
+import { EXAMPLE_TAG, getBrand, getCategory, getProduct, getRetiredProduct, moreProducts, paths, retiredProducts, routes } from '../../lib/site-data.mjs';
 // Después de la plantilla, para que la hoja de la página vaya detrás de la hoja global.
 import '../../styles/pages/producto.css';
 
@@ -85,27 +82,32 @@ const datasheet = contactLinks.datasheet(reference);
 // Producto retirado: el mensaje pide una alternativa, con la misma regla para la línea «Enlace».
 const alternatives = contactLinks.retired(reference);
 const title = product ? product.name : `${item.name} (producto retirado)`;
-const description = product ? product.summary : `Este producto ya no forma parte del catálogo. ${contactDetails.locationLabel} para revisar alternativas.`;
+// Un producto importado sin descripción (`summary: ''`) deja el texto del sitio que pone BaseLayout, nunca uno vacío.
+const description = product ? product.summary || undefined : `Este producto ya no forma parte del catálogo. ${contactDetails.locationLabel} para revisar alternativas.`;
 
 // Variantes: una fila por variante en computadora, cuatro celdas por fila en tableta y dos en celular. La
 // celda final pinta de blanco lo que falte de la última fila en tableta y celular (nunca queda azul a la vista).
 const variantCount = product?.variants.length ?? 0;
 const variantFill = { 'data-fill-2': (2 - (variantCount % 2)) % 2, 'data-fill-4': (4 - (variantCount % 4)) % 4 };
 // Un código largo no cabe en una celda de tableta o celular sin partirse: entonces las variantes siguen en filas.
-// Una variante sin código propio (`code: ''`) muestra solo su etiqueta, sin elemento de código.
+// Una variante sin código propio (`code: ''`) muestra solo su etiqueta, sin elemento de código, y también la que lleva
+// su código como etiqueta (el importador lo hace cuando la del fabricante no sirve): el código se lee una vez.
+// Una etiqueta larga hace lo mismo que un código largo: con la letra al 200 %, una de 33 caracteres (la más larga de
+// las fichas escritas a mano) ocupa 6 renglones en una celda de tableta (768 px) y 5 en una de celular (360 px); las
+// de 34 a 42 caracteres medidas, de 4 a 8. Desde 34, las variantes van en filas (docs/diseno.md 11.4).
 const CHIP_CODE_MAX = 14;
-const variantRows = product?.variants.some(variant => variant.code.length > CHIP_CODE_MAX) ?? false;
+const CHIP_LABEL_MAX = 33;
+const shownCode = (variant: { label: string; code: string }) => (variant.code === variant.label ? '' : variant.code);
+const variantRows = product?.variants.some(variant => shownCode(variant).length > CHIP_CODE_MAX || [...variant.label].length > CHIP_LABEL_MAX) ?? false;
 
-// Más productos: los de la categoría de la página (la de la ruta y la que va sobre el título), primero los que la tienen
-// como primera; si no hay otros, una selección variada del catálogo.
+// Más productos (moreProducts, product-order.mjs: createMoreProducts): solo de la categoría de la ficha, la primera
+// del producto. Los cuatro que le siguen en su anillo (los productos cuya primera categoría es esa), volviendo al
+// principio; si el anillo da menos, los que tienen esa categoría como otra de las suyas. Así cada ficha muestra otros
+// vecinos y ninguno se repite en todas. Un retirado empieza por el principio del anillo. Si ningún otro producto tiene
+// esa categoría, una selección variada del catálogo.
 const MORE_LIMIT = 4;
-// En un retirado, su categoría es la primera de las públicas en el modo; él nunca está en las listas.
-const sameCategory = sameCategoryProducts(products, { productId: item.id, categoryId, limit: MORE_LIMIT });
-const unique = (list: readonly PublicProduct[]) => list.filter((entry, index) => entry.id !== item.id && list.findIndex(other => other.id === entry.id) === index);
-const fromCatalog = unique([...featuredProducts(MORE_LIMIT + 1), ...products]).slice(0, MORE_LIMIT);
-const more = sameCategory.length > 0
-  ? { title: 'Más productos de esta categoría', items: sameCategory }
-  : { title: 'Más productos del catálogo', items: fromCatalog };
+const nearby = moreProducts(item.id, MORE_LIMIT);
+const more = { title: nearby.fromCategory ? 'Más productos de esta categoría' : 'Más productos del catálogo', items: nearby.items };
 // Cuatro tarjetas por fila en computadora (3 columnas cada una) y dos en tableta y celular: la celda final
 // completa la fila en blanco (en tableta y celular solo hace falta con un número impar de tarjetas).
 const moreFillSpan = (MORE_LIMIT - more.items.length) * 3;
@@ -161,10 +163,12 @@ const moreOdd = more.items.length % 2 === 1;
             )}
           </dd>
         </div>
-        <div class="data__row">
-          <dt class="data__key label">Código</dt>
-          <dd class="data__value"><span class="producto__code t-code">{product.code}</span></dd>
-        </div>
+        {/* Un producto importado sin código propio (`code: ''`) no lleva la fila. */ product.code && (
+          <div class="data__row">
+            <dt class="data__key label">Código</dt>
+            <dd class="data__value"><span class="producto__code t-code">{product.code}</span></dd>
+          </div>
+        )}
         {product.saleUnit && (
           <div class="data__row">
             <dt class="data__key label">Unidad de venta</dt>
@@ -198,7 +202,22 @@ const moreOdd = more.items.length % 2 === 1;
         </section>
       )}
 
-      {product.standards.length > 0 && (
+      {/* Especificaciones: la tabla que publica el fabricante, una fila por dato con su nombre y su valor. Sin filas, no va.
+          Va pegada a «Normas», sin espacio entre las dos expresiones: así una ficha sin especificaciones sale igual que antes. */
+      product.specifications.length > 0 && (
+        <section class="producto__part" aria-labelledby="especificaciones-title">
+          <h2 class="producto__part-title t-h3" id="especificaciones-title">Especificaciones</h2>
+          <dl class="producto__specs">
+            {product.specifications.map(row => (
+              <div class="producto__spec">
+                <dt class="producto__spec-name">{row.name}</dt>
+                <dd class="producto__spec-value">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <Note>Según la información publicada por el fabricante.</Note>
+        </section>
+      )}{product.standards.length > 0 && (
         <section class="producto__part" aria-labelledby="normas-title">
           <h2 class="producto__part-title t-h3" id="normas-title">Normas</h2>
           <ul class="producto__norms">
@@ -215,7 +234,7 @@ const moreOdd = more.items.length % 2 === 1;
             {product.variants.map(variant => (
               <li class="producto__chip">
                 <span class="producto__chip-label">{variant.label}</span>
-                {variant.code && <span class="producto__chip-code t-code"><span class="vh">Código </span>{variant.code}</span>}
+                {shownCode(variant) && <span class="producto__chip-code t-code"><span class="vh">Código </span>{variant.code}</span>}
               </li>
             ))}
             {!variantRows && <li class="producto__chip-fill" aria-hidden="true"></li>}
@@ -266,7 +285,7 @@ const moreOdd = more.items.length % 2 === 1;
     <section class="section" aria-labelledby="mas-title">
       <SectionHead title={more.title} id="mas-title" more={{ href: routes.catalog, label: 'Ver todo el catálogo' }} />
       <div class="products grid12">
-        {more.items.map(item => <ProductCard product={item} class="span-3" />)}
+        {more.items.map(item => <ProductCard product={item} class="span-3" row />)}
         {moreFillSpan > 0 && <div class:list={['producto__more-fill', 'cell', `span-${moreFillSpan}`, { 'producto__more-fill--odd': moreOdd }]} aria-hidden="true"></div>}
       </div>
     </section>
@@ -277,19 +296,20 @@ const moreOdd = more.items.length % 2 === 1;
 </BaseLayout>
 
 <script>
-  // Volver a los resultados: la ficha abierta desde el catálogo con una búsqueda o filtros. La dirección anterior es
-  // texto que no controla el sitio: solo pasa por `new URL`, la comparación con el origen de la página y las dos
-  // funciones del catálogo, que reescriben la dirección completa con los parámetros conocidos.
-  import { catalogHref, parseCatalogState } from '../../lib/catalog-filters.mjs';
+  // Volver a donde estaba el visitante: la ficha abierta desde el catálogo vuelve con «Catálogo» a los resultados que
+  // veía, con su página (/catalogo/?q=…&pagina=3), o a la página fija de donde venía (/catalogo/pagina/7/)
+  // (`catalogReturnHref`). La dirección anterior es texto que no controla el sitio: solo pasa por `new URL`, la
+  // comparación con el origen de la página y esa función, que reescribe la dirección completa con los parámetros
+  // conocidos.
+  import { catalogReturnHref } from '../../lib/catalog-filters.mjs';
   import { routes } from '../../lib/routes.mjs';
 
   const catalogLink = [...document.querySelectorAll<HTMLAnchorElement>('.producto__crumbs a')].find(link => link.getAttribute('href') === routes.catalog);
   if (catalogLink && document.referrer) {
     try {
       const previous = new URL(document.referrer);
-      if (previous.origin === window.location.origin && previous.pathname === routes.catalog && previous.search) {
-        catalogLink.href = catalogHref(parseCatalogState(previous.search));
-      }
+      const back = previous.origin === window.location.origin ? catalogReturnHref(previous.pathname, previous.search) : null;
+      if (back) catalogLink.href = back;
     } catch {
       // Una dirección que no se puede leer: el enlace queda como se imprimió.
     }
