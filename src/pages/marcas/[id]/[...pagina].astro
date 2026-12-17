@@ -18,7 +18,8 @@
 // productos 49 a 96 de 454»: en un celular la ruta no muestra su último elemento; la columna de los enlaces del
 // fabricante y de WhatsApp es de la página 1), la misma barra lateral y la retícula con los productos de esa página.
 // Con más de una página, el paginador (Pager) va bajo la retícula en todas. El orden de los productos es el de su
-// listado (productsByBrand: por categoría).
+// listado (productsByBrand: por categoría). En la barra lateral, las marcas van de la que más productos tiene a la que
+// menos (brandsByCount), y las que no tienen ninguno al final.
 // Ninguna frase sobre la disponibilidad del portafolio de la marca ni sobre una relación con ella (R-CAT-12);
 // un proveedor (`kind: supplier`) no recibe un texto distinto. Al final, la banda de solicitud especial.
 import type { GetStaticPaths } from 'astro';
@@ -34,6 +35,7 @@ import PageHeader from '../../../components/PageHeader.astro';
 import SectionHead from '../../../components/SectionHead.astro';
 import { contactDetails, contactLinks } from '../../../lib/contact.mjs';
 import { pageCount, pageSlice, pagerSentence } from '../../../lib/pagination.mjs';
+import { brandsByCount } from '../../../lib/product-order.mjs';
 import { brands, categories, getBrand, paths, productsByBrand, routes } from '../../../lib/site-data.mjs';
 import '../../../styles/pages/catalogo.css';
 
@@ -54,6 +56,9 @@ const list = productsByBrand(brand.id);
 const count = pageCount(list.length);
 const first = page === 1;
 const hasProducts = list.length > 0;
+// La barra lateral: primero las marcas con más productos en el catálogo (el número que muestra cada fila); las que no
+// tienen ninguno, al final. Sin esto, en la página de una marca todas las demás tendrían cero en su listado.
+const navBrands = brandsByCount(brands, entry => entry.productCount);
 const whatsapp = contactLinks.brand(brand.name).whatsapp;
 const description = `${brand.name}, una de las marcas que manejamos. ${contactDetails.locationLabel}.`;
 const hasLinks = brand.manufacturerLinks.length > 0;
@@ -84,7 +89,7 @@ const pager = { page, count, total: list.length, href: (n: number) => routes.bra
   )}
 
   {hasProducts ? (
-    <CatalogListing products={pageSlice(list, page)} categories={categories} brands={brands} currentBrandId={brand.id} pager={pager} />
+    <CatalogListing products={pageSlice(list, page)} categories={categories} brands={navBrands} currentBrandId={brand.id} pager={pager} />
   ) : (
     <Fragment>
       <EmptyState

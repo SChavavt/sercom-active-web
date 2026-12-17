@@ -965,6 +965,44 @@ test('en un listado de dos páginas la barra lateral marca la fila del listado: 
   }
 });
 
+test('la barra lateral de una categoría pone primero las marcas con más productos en ella, y la de una marca, las que más tienen en el catálogo; sin productos, al final', () => {
+  const build = 'norms';
+  const index = parseCatalogIndex(builds[build].files.get('catalogo/indice.json'));
+  assert.ok(index.ok, index.reason);
+  const byName = (a, b) => a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' }) || (a.id < b.id ? -1 : 1);
+  /** Las marcas de brands.json de más a menos productos según `count`, y por nombre con el mismo número. */
+  const expected = count => [...data.brands].sort((a, b) => count(b.id) - count(a.id) || byName(a, b)).map(brand => `/marcas/${brand.id}/`);
+  const total = id => index.products.filter(product => product.brandId === id).length;
+  const pages = [
+    ...data.catalog.categories.map(category => [`categorias/${category.id}/index.html`, id => index.products.filter(product => product.brandId === id && product.categoryIds.includes(category.id)).length]),
+    [`marcas/${PAGED_BRAND.id}/index.html`, total], [`marcas/${BRAND.id}/index.html`, total],
+  ].filter(([path]) => builds[build].files.has(path));
+  assert.ok(pages.length >= 3, 'la copia tiene páginas de categoría y de marca con productos');
+  for (const [path, count] of pages) {
+    const elements = pageElements(build, path);
+    // La forma de computadora (.catalog-nav__groups): sus filas de marca, visibles y plegadas, en el orden de la página.
+    const groups = elements.find(element => hasClass(element, 'catalog-nav__groups'));
+    if (!groups) continue;
+    const rows = allElements(groups).filter(element => element.name === 'a' && hasClass(element, 'catalog-nav__link') && (element.attributes.get('href') ?? '').startsWith('/marcas/'));
+    // La fila de la marca actual puede adelantarse al pliegue; en la página de una categoría no hay marca actual.
+    if (path.startsWith('marcas/')) continue;
+    assert.deepEqual(rows.map(row => row.attributes.get('href')), expected(count), `${path}: las marcas de la barra lateral`);
+  }
+  // En la página de una marca, la barra lateral lleva el mismo orden que el catálogo completo, con la fila de la marca en su lugar.
+  for (const [path] of pages.filter(([path]) => path.startsWith('marcas/'))) {
+    const groups = pageElements(build, path).find(element => hasClass(element, 'catalog-nav__groups'));
+    assert.ok(groups, `${path}: la barra lateral`);
+    const rows = allElements(groups).filter(element => element.name === 'a' && hasClass(element, 'catalog-nav__link') && (element.attributes.get('href') ?? '').startsWith('/marcas/'));
+    const order = expected(total);
+    const own = `/${path.replace(/index\.html$/, '')}`;
+    const shown = rows.map(row => row.attributes.get('href'));
+    // La propia marca nunca queda plegada: si estaba después de la octava, se muestra justo después de las visibles.
+    const visible = order.slice(0, 8);
+    const wanted = visible.includes(own) ? order : [...visible, own, ...order.slice(8).filter(href => href !== own)];
+    assert.deepEqual(shown, wanted, `${path}: las marcas de la barra lateral`);
+  }
+});
+
 test('el catálogo de la copia sale en páginas de 48 con su índice: cada página lleva su tramo del índice, sin data-search, con la plantilla de los resultados', () => {
   for (const build of ['norms', 'importedPreview']) {
     const { files } = builds[build];

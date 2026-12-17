@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compareProducts, createMoreProducts, following, groupInOrder, orderBrandListing, orderCatalog, orderCategoryListing, pickDistinct, roundRobin } from '../src/lib/product-order.mjs';
+import { brandsByCount, compareProducts, createMoreProducts, following, groupInOrder, orderBrandListing, orderCatalog, orderCategoryListing, pickDistinct, roundRobin } from '../src/lib/product-order.mjs';
 
 // Productos sintéticos de prueba: solo lo que lee el orden. Las marcas y las categorías son las de un catálogo
 // inventado («marca-a», «cascos»…), no las del sitio.
@@ -301,4 +301,22 @@ test('compareProducts: dos nombres que solo cambian en mayúsculas o acentos van
   const spanish = [item('p-nandu', 'marca-a', ['cascos'], { name: 'Ñandú' }), item('p-nube', 'marca-a', ['cascos'], { name: 'Nube' }), item('p-oso', 'marca-a', ['cascos'], { name: 'Oso' })];
   assert.deepEqual(ids([...spanish].sort(compareProducts)), ['p-nube', 'p-nandu', 'p-oso']);
   assert.deepEqual(ids([...spanish].reverse().sort(compareProducts)), ['p-nube', 'p-nandu', 'p-oso']);
+});
+
+test('brandsByCount: de la marca con más productos a la que menos; con el mismo número, por nombre; sin productos, al final', () => {
+  const brands = [
+    { id: 'zeta', name: 'Zeta' }, { id: 'alfa', name: 'Alfa' }, { id: 'beta', name: 'beta' }, { id: 'nada', name: 'Ñandú' },
+    { id: 'omega', name: 'Omega' }, { id: 'acme', name: 'Ácme' },
+  ];
+  const counts = { zeta: 3, alfa: 12, beta: 3, nada: 0, omega: 0, acme: 7 };
+  // Alfa 12, Ácme 7, beta y Zeta con 3 (por nombre, sin mayúsculas), y al final las dos sin productos por nombre: Ñandú
+  // antes que Omega, como en español.
+  assert.deepEqual(brandsByCount(brands, brand => counts[brand.id]).map(brand => brand.id), ['alfa', 'acme', 'beta', 'zeta', 'nada', 'omega']);
+  // Un número que no es un número cuenta como cero; la lista de entrada no cambia.
+  const copy = [...brands];
+  assert.deepEqual(brandsByCount(brands, brand => (brand.id === 'omega' ? Number.NaN : brand.id === 'zeta' ? 1 : 0)).map(brand => brand.id), ['zeta', 'acme', 'alfa', 'beta', 'nada', 'omega']);
+  assert.deepEqual(brands, copy);
+  // El mismo nombre: decide el id.
+  assert.deepEqual(brandsByCount([{ id: 'b', name: 'Uno' }, { id: 'a', name: 'uno' }], () => 1).map(brand => brand.id), ['a', 'b']);
+  assert.deepEqual(brandsByCount([], () => 1), []);
 });
