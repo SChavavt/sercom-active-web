@@ -784,6 +784,20 @@ test('R-RULE-06: después del par puede ir el código de un producto, seguido de
   }
 });
 
+test('R-RULE-06: el punto medio con que el sitio separa el nombre de una página del suyo («Nombre · Sitio») termina el par', async () => {
+  // El nombre de una ficha que termina en la composición, o en el código después de ella, como lo pone el título de su página.
+  const compositions = [
+    '<p>Guante sintético 100% algodón · Sitio sintético</p>', '<p>Guante sintético 100% poliéster SIN9629 · Sitio sintético</p>',
+    '<p>Manga sintética de PVC 100% · Sitio sintético</p>', '<p>Guante sintético 100% nylon azul SIN-12 · Sitio sintético</p>',
+  ];
+  for (const body of compositions) assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+  // Lo que sigue al punto medio no cambia lo que va antes: una afirmación sigue contando.
+  for (const body of ['<p>Guante sintético 100% probado · Sitio sintético</p>', '<p>Guante sintético 100% algodón SIN1 lavable · Sitio sintético</p>']) {
+    const production = await scan({ 'pagina/index.html': page(body) });
+    assert.deepEqual([failedIds(production), warnedIds(production)], [[], ['R-RULE-06']], body);
+  }
+});
+
 // Las pruebas de R-RULE-14 tratan de la regla, no de los datos reales: parten del catálogo real vaciado (las mismas
 // categorías, todas en borrador, y ninguna ficha), así dan lo mismo con cualquier catálogo válido.
 const emptiedData = { ...data, catalog: emptiedCatalog(data.catalog) };
