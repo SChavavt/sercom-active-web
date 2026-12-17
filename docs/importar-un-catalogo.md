@@ -260,7 +260,9 @@ Antes de transformar nada, el importador cuenta. **Se detiene** con:
   repite el par en cada tabla que corre); un nombre que lleva dos filas o más («Material: Lona Ancho: 40 mm», el valor
   de la fila de antes); o una fila de normas de la configuración (`normSpecs`) cuyo valor no lleva una cifra. Un par de
   verdad que la revisión señala («Tipo: Repuesto», cuando «Repuesto» es también el nombre de una fila de otro
-  producto) se revisa en su página y se reconoce por sus productos en `acknowledged`;
+  producto) se revisa en su página y se reconoce por sus productos en `acknowledged`. Lo que esta revisión no puede
+  ver: en una marca que repite un mismo nombre de fila en casi todas sus tablas (MR Seguridad), una tabla corrida da
+  pares que esta revisión no distingue de los de verdad, y las tablas se importan como se bajaron;
 - más del 5 % de las páginas que no respondieron 200 (`paginas-sin-200`);
 - dos productos con el mismo código principal (`codigo-principal-repetido`).
 
