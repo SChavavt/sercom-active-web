@@ -702,3 +702,33 @@ test('después de donde se detiene la descripción, cada línea rota (brokenText
   assert.equal(description, 'Primera frase sintética.');
   assert.deepEqual(dropped(report), ['descripción · texto roto en la página del fabricante (brokenTexts) · 2']);
 });
+
+test('«nombra otro modelo»: cada lado de una palabra con «/» es un código que se busca, y el código de otro producto en uno de los lados la nombra', () => {
+  const rows = [{ codes: [{ label: 'Código', value: 'SIN-100' }] }, { codes: [{ label: 'Código', value: 'SIN-200' }] }];
+  const mine = otherModelsOf(rows)(rows[0], 'SIN-100');
+  // La palabra entera («SIN-200/AZ», «XL/SIN-200») no es un código de lo bajado: lo es uno de sus lados.
+  assert.equal(mine('Repuesto sintético SIN-200/AZ de ensayo.'), 'SIN-200');
+  assert.equal(mine('Repuesto sintético XL/SIN-200 de ensayo.'), 'SIN-200');
+  // El lado que es el suyo no cuenta; un lado que no es un código de lo bajado, tampoco.
+  assert.equal(mine('Repuesto sintético SIN-100/AZ de ensayo.'), '');
+  assert.equal(mine('Repuesto sintético SIN-300/AZ de ensayo.'), '');
+});
+
+test('«nombra otro modelo»: los códigos salen solo de los campos de código de lo bajado, nunca del texto libre de una fila', () => {
+  // Una palabra con forma de código en el título, el resumen, la descripción, las características, la tabla, las normas,
+  // las etiquetas de variante o los documentos de otro producto no es un código: solo `codes` y los códigos de las variantes.
+  const free = 'SIN-777';
+  const rows = [
+    { codes: [{ label: 'Código', value: 'SIN-100' }] },
+    {
+      title: `Guante sintético ${free}`, codes: [{ label: 'Código', value: 'SIN-200' }], summary: `Resumen sintético ${free} de ensayo.`,
+      description: [`Párrafo sintético ${free} de ensayo.`], features: [`Línea sintética ${free}`], specs: [{ name: 'Modelo', value: free }],
+      norms: [`NORMA ${free}`], variants: [{ label: free, code: 'SIN-200-CH' }], documents: [{ label: free, url: 'https://fabricante-sintetico.invalid/f.pdf' }],
+    },
+  ];
+  const mine = otherModelsOf(rows)(rows[0], 'SIN-100');
+  assert.equal(mine(`Guante sintético compatible con ${free}.`), '');
+  // Los de los campos de código de esa misma fila, sí.
+  assert.equal(mine('Guante sintético compatible con SIN-200.'), 'SIN-200');
+  assert.equal(mine('Talla sintética SIN-200-CH de ensayo.'), 'SIN-200-CH');
+});

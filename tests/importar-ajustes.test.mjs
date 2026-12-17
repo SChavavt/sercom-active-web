@@ -49,6 +49,7 @@ test('un tipo equivocado es un error con la clave', () => {
     [{ modelWords: 'modelo' }, /settings\.modelWords: debe ser una lista de textos/],
     [{ nounsBeforeName: { 'SIN-1': '' } }, /settings\.nounsBeforeName\["SIN-1"\]: debe ser el sustantivo, un texto/],
     [{ names: { 'SIN-1': 'Nombre sintético' }, nounsBeforeName: { 'SIN-1': 'Peto' } }, /settings\.nounsBeforeName\["SIN-1"\]: el producto también está en names/],
+    [{ nouns: { 'SIN-1': 'Manga sintética' }, nounsBeforeName: { 'SIN-1': 'Peto' } }, /settings\.nounsBeforeName\["SIN-1"\]: el producto también está en nouns/],
     [{ modelLabels: 'Código' }, /settings\.modelLabels: debe ser una lista de textos/],
     [{ approvedOn: '2026-02-30' }, /settings\.approvedOn: falta o no es una fecha/],
     [{ nameFrom: 'titulo' }, /settings\.nameFrom: debe ser «title» o «noun»/],

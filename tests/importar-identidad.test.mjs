@@ -248,3 +248,13 @@ test('un nombre que nombra otra marca del sitio, como palabra entera y como la e
     assert.equal(run([row(1, { title })]).records.length, 1, title);
   }
 });
+
+test('el nombre que da la configuración (names) va sin el sustantivo de nounsBeforeName, aunque los dos nombren el producto', () => {
+  // La configuración que los lleva a los dos la rechaza su revisión (importar-ajustes); aquí, que names gana entero.
+  const page = row(1, { title: 'Línea sintética Pro', summary: 'Peto sintético de ensayo. Línea sintética de guantes.' });
+  const both = run([page], { names: { 'SIN-100': 'Línea sintética de guantes' }, nounsBeforeName: { 'SIN-100': 'Peto' } });
+  assert.deepEqual(both.stops, []);
+  assert.equal(both.records[0].name, 'Línea sintética de guantes SIN-100');
+  // Sin names, el sustantivo va delante del título.
+  assert.equal(run([page], { nounsBeforeName: { 'SIN-100': 'Peto' } }).records[0].name, 'Peto Línea sintética Pro SIN-100');
+});

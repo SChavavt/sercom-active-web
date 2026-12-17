@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { transformRows } from '../scripts/importar/transformar.mjs';
-import { PRODUCT_PAGE_LABEL, foundIn, pageText, proveOrigin } from '../scripts/importar/origen.mjs';
+import { PRODUCT_PAGE_LABEL, foundIn, pageText, proveOrigin, siblingTexts } from '../scripts/importar/origen.mjs';
 import { readJson } from './helpers.mjs';
 
 // La prueba de origen (scripts/importar/origen.mjs): cada texto de una ficha que se supone del fabricante está en la
@@ -748,4 +748,35 @@ test('las piezas del título: el título partido en el separador, y lo que sigue
   assert.deepEqual(titlePieces({ title: 'Funda SIN-1 de ensayo' }, separator, 'SIN-1'), ['Funda SIN-1 de ensayo']);
   assert.deepEqual(titlePieces({ title: 'SIN-1 Funda de ensayo' }, separator, 'SIN-1'), ['SIN-1 Funda de ensayo', 'Funda de ensayo']);
   assert.deepEqual(titlePieces({ title: 'SIN-1 Funda de ensayo' }, {}, 'SIN-1'), []);
+});
+
+test('las páginas hermanas son las que llevan la última categoría del fabricante de la página, no la primera', () => {
+  const page = (n, categories, summary) => row({ url: `${SITE}/producto-sintetico/?p=${n}`, codes: [{ label: 'Código', value: `SIN-${n}00` }], title: `Producto sintético ${n}`, categories, summary });
+  const own = page(1, ['Familia sintética', 'Subfamilia uno'], 'Frase sintética de ensayo. Otra frase sintética.');
+  const sameFirst = page(2, ['Familia sintética', 'Subfamilia dos'], 'Faja sintética de la familia. Otra frase sintética.');
+  const sameLast = page(3, ['Otra familia sintética', 'Subfamilia uno'], 'Peto sintético de la subfamilia. Otra frase sintética.');
+  const siblings = siblingTexts([own, sameFirst, sameLast])(own);
+  assert.equal(siblings.length, 1);
+  assert.match(siblings[0], /peto sintético de la subfamilia/);
+  assert.doesNotMatch(siblings[0], /faja/);
+  // En la importación: el sustantivo de la página que comparte la última categoría pasa; el de la que solo comparte la primera, no.
+  const categories = { 'Familia sintética': { categoryIds: ['manos'] }, 'Otra familia sintética': { categoryIds: ['manos'] }, 'Subfamilia uno': null, 'Subfamilia dos': null };
+  const withNoun = noun => run([own, sameFirst, sameLast], undefined, { categories, nounsBeforeName: { 'SIN-100': noun } });
+  assert.deepEqual(withNoun('Peto').stops, []);
+  assert.equal(withNoun('Peto').records.find(record => record.model === 'SIN-100').name, 'Peto Producto sintético 1 SIN-100');
+  assert.match(withNoun('Faja').stops.join('\n'), /el nombre de golden-eagle-sin-100 .*«Faja Producto sintético 1 SIN-100»/);
+});
+
+test('con un sustantivo antes del nombre publicado (nounsBeforeName), lo que sigue al sustantivo se prueba como un nombre publicado: no lo excusa el sustantivo de una categoría ni el del producto', () => {
+  const page = row({ title: 'Línea Sintética Pro', summary: 'Peto sintético de ensayo con un guante de la línea. Otra frase sintética.' });
+  const record = name => ({ id: 'golden-eagle-sin-100', model: 'SIN-100', name, source: { url: URL } });
+  const nameFailures = (name, extra) => proveOrigin(record(name), page, { ...settings, ...extra }).filter(failure => failure.field === 'el nombre');
+  // Sin sustantivo antes, el sustantivo de la categoría seguido del código se excusa («Guante SIN-100»).
+  assert.deepEqual(nameFailures('Guante SIN-100', {}), []);
+  // Con el sustantivo antes, lo que sigue es el nombre publicado y tiene que estar en la página: «Guante» no es una pieza.
+  assert.deepEqual(nameFailures('Peto Guante SIN-100', { nounsBeforeName: { 'SIN-100': 'Peto' } }), [{ field: 'el nombre', text: 'Peto Guante SIN-100' }]);
+  // Tampoco lo excusa el sustantivo del producto (nouns), aunque su página lo lleve como palabra («guante»).
+  assert.deepEqual(nameFailures('Peto Guante SIN-100', { nounsBeforeName: { 'SIN-100': 'Peto' }, nouns: { 'SIN-100': 'Guante' } }), [{ field: 'el nombre', text: 'Peto Guante SIN-100' }]);
+  // Lo que sí está en la página después del sustantivo pasa.
+  assert.deepEqual(nameFailures('Peto Línea Sintética Pro SIN-100', { nounsBeforeName: { 'SIN-100': 'Peto' } }), []);
 });
