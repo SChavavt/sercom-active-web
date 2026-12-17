@@ -26,7 +26,6 @@ import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { allElements, checkMarkup, hasClass, parseHtml, textOf } from '../scripts/check-markup.mjs';
@@ -254,7 +253,11 @@ let site;
 const builds = {};
 
 before(async () => {
-  temporary = await mkdtemp(join(tmpdir(), 'sercom-sonda-'));
+  // Dentro del repositorio (tmp/, que git ignora) y no en la carpeta temporal del sistema: Astro mueve archivos de
+  // .astro/ a la carpeta de salida con un rename, que falla (EXDEV) si las dos están en discos distintos, como en la
+  // compilación de Vercel, donde /tmp es otro disco.
+  await mkdir(join(ROOT, 'tmp'), { recursive: true });
+  temporary = await mkdtemp(join(ROOT, 'tmp', 'sercom-sonda-'));
   // Trampa: un archivo .env que Vite sí lee, con la bandera activada. No debe cambiar el modo.
   await writeFile(join(PROBE, '.env'), 'CATALOG_PREVIEW=1\nPUBLIC_PROBE_ENV_FILE=leido\n');
   const plan = [
