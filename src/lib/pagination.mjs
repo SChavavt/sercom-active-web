@@ -2,8 +2,9 @@
 // Páginas de un listado: cuántas necesita, qué productos lleva cada una, qué dice su línea («productos 49 a 96 de
 // 512») y qué números muestra el paginador. Aritmética pura, sin datos, sin importaciones y sin APIs de Node o de
 // Astro: la usan al compilar las páginas de categoría y de marca (y su paginador, Pager.astro), el escáner
-// (R-RULE-14) y el verificador de marcado, y puede llegar a un script del navegador (entonces se agrega a
-// BROWSER_MODULES de tests/build-mode.test.mjs).
+// (R-RULE-14) y el verificador de marcado, `formatCount` en todos los mensajes que dan una cuenta, y en el navegador
+// la búsqueda del catálogo (CatalogSearch.astro, por sí y a través de search.mjs): está en BROWSER_MODULES de
+// tests/build-mode.test.mjs.
 //
 // Las direcciones de las páginas no están aquí: las escribe `routes` (routes.categoryPage, routes.brandPage).
 //

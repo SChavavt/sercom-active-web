@@ -2,8 +2,9 @@
 // Medidas de la fotografía de un producto en sus tres lugares: la tarjeta de una lista con barra lateral (`card`: el
 // catálogo, una categoría, una marca), la tarjeta de una fila de cuatro sobre toda la lámina (`card-row`: la portada y
 // «Más productos…» de la ficha) y la ficha (`page`). Da los anchos de sus archivos y `sizes`, el ancho que ocupa la foto
-// en su marco. Aritmética pura, sin datos ni APIs de Node o de Astro: la usa ProductPhoto.astro al compilar y puede
-// usarla un script del navegador (si uno la importa, se agrega a BROWSER_MODULES de tests/build-mode.test.mjs).
+// en su marco. Aritmética pura, sin datos ni APIs de Node o de Astro: la usa ProductPhoto.astro al compilar y, en el
+// navegador, product-card.mjs y catalog-index.mjs, con los que la búsqueda arma la tarjeta de cada resultado: está en
+// BROWSER_MODULES de tests/build-mode.test.mjs.
 //
 // Archivos: cada foto se publica solo en WebP (todos los navegadores compatibles lo leen, docs/diseno.md sección 12),
 // en tres anchos: 320, 640 y 1000 px. La ficha nombra los tres; las dos tarjetas, 320 y 640: una lista que no nombra el

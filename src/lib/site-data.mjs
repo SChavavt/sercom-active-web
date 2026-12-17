@@ -7,10 +7,11 @@
 //
 // SOLO PARA COMPILACIÓN (frontmatter de archivos .astro). Un <script> de navegador no debe alcanzarlo, ni
 // directamente ni a través de otro módulo: arrastraría los archivos de datos completos al JavaScript público. Los
-// scripts del navegador solo alcanzan los módulos sin datos de `BROWSER_MODULES` (tests/build-mode.test.mjs): hoy
-// `text.mjs`, `search.mjs`, `routes.mjs`, `contact-core.mjs`, `catalog-filters.mjs`, `quote-list.mjs`,
-// `quote-store.mjs` y `message-page.mjs`. Lo que una página necesita en el navegador viaja en el HTML (`data-*` o un
-// bloque `<script type="application/json">`, como el índice público de «Cotizar mi lista»).
+// scripts del navegador solo alcanzan los módulos sin datos de `BROWSER_MODULES` (tests/build-mode.test.mjs, que es la
+// lista: la prueba falla si un script alcanza otro módulo o si sobra uno). Lo que una página necesita en el navegador
+// viaja en el HTML (`data-*` o un bloque `<script type="application/json">`, como el índice de «Cotizar mi lista») o en
+// un archivo que la compilación escribe y el script pide: el índice del catálogo, `/catalogo/indice.json`, que la
+// búsqueda pide con la primera señal de que el visitante va a buscar o filtrar.
 //
 // Modos (ver docs/datos-y-modos.md):
 //   - producción: categorías aprobadas y fichas aprobadas, nada más;
