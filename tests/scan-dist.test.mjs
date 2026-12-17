@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { CHECKS, loadProjectData as loadScannerData, RULES, SOON_EXPRESSIONS, decodeEntities, scanDist } from '../scripts/scan-dist.mjs';
 import { DEVELOPMENT_NOTICE, EXAMPLE_TAG, PREVIEW_NOTICE } from '../src/lib/site-data-core.mjs';
+import { PAGE_SIZE } from '../src/lib/pagination.mjs';
 import { emptiedCatalog, importedManifest, loadProjectData, makeTree, readText, removeTree, ROOT } from './helpers.mjs';
 
 const data = await loadProjectData();
@@ -2045,8 +2046,15 @@ test('R-RULE-13: un catálogo del fabricante publicado pasa en la página de su 
   const catalogLinks = data.brands.flatMap(brand => brand.manufacturerLinks.filter(link => link.label === PDF || link.label === ONLINE).map(link => ({ brand, link })));
   assert.ok(catalogLinks.some(({ link }) => link.label === PDF) && catalogLinks.some(({ link }) => link.label === ONLINE));
   const anchor = ({ brand, link }) => `<a href="${link.url.replaceAll('&', '&amp;')}" target="_blank" rel="noopener noreferrer">${link.label}<span class="vh">, ${brand.name} (se abre en otra pestaña)</span></a>`;
+  // La página de una marca con sus fichas en más de una página del listado lleva también las siguientes (con fichas
+  // importadas, una marca pasa de 48): el sitio de prueba es el de una compilación completa, que las tiene.
+  const brandListing = (id, html) => {
+    const products = data.catalog.products.filter(product => product.brandId === id && product.status === 'approved').length;
+    const following = Array.from({ length: Math.max(0, Math.ceil(products / PAGE_SIZE) - 1) }, (_, i) => [`marcas/${id}/pagina/${i + 2}/index.html`, page(`<h1>Página ${i + 2}</h1>`)]);
+    return { [`marcas/${id}/index.html`]: html, ...Object.fromEntries(following) };
+  };
   for (const entry of catalogLinks) {
-    assert.deepEqual(failures(await scan({ [`marcas/${entry.brand.id}/index.html`]: page(`<h1>${entry.brand.name}</h1>${anchor(entry)}`) })), [], entry.link.url);
+    assert.deepEqual(failures(await scan(brandListing(entry.brand.id, page(`<h1>${entry.brand.name}</h1>${anchor(entry)}`)))), [], entry.link.url);
   }
   assert.deepEqual(failures(await scan({ 'marcas/index.html': page(`<h1>Marcas que manejamos</h1><ul>${catalogLinks.map(entry => `<li>${anchor(entry)}</li>`).join('')}</ul>`) })), []);
   // Un catálogo del registro que no está publicado falla, en la página de su marca y en cualquier otra.
@@ -2055,16 +2063,17 @@ test('R-RULE-13: un catálogo del fabricante publicado pasa en la página de su 
   assert.ok(unpublished.length >= 2, 'el registro tiene catálogos en PDF sin publicar');
   for (const { id, url } of unpublished) {
     // Una entidad retirada del portal no tiene página: su catálogo se prueba en la página de otra marca.
-    const brandPage = data.brands.some(brand => brand.id === id) ? `marcas/${id}/index.html` : 'marcas/ansell/index.html';
-    for (const path of [brandPage, 'marcas/index.html', 'catalogo/index.html']) {
-      const result = await scan({ [path]: page(`<a href="${url}" target="_blank" rel="noopener noreferrer">${PDF}<span class="vh"> (se abre en otra pestaña)</span></a>`) });
+    const brandId = data.brands.some(brand => brand.id === id) ? id : 'ansell';
+    for (const path of [`marcas/${brandId}/index.html`, 'marcas/index.html', 'catalogo/index.html']) {
+      const html = page(`<a href="${url}" target="_blank" rel="noopener noreferrer">${PDF}<span class="vh"> (se abre en otra pestaña)</span></a>`);
+      const result = await scan(path.startsWith('marcas/') && path !== 'marcas/index.html' ? brandListing(brandId, html) : { [path]: html });
       assert.deepEqual(failedIds(result), ['R-RULE-13'], `${path}: ${url}`);
       assert.match(failures(result)[0].message, /^enlace del registro de investigación que no es un enlace del fabricante publicado en brands\.json: /);
     }
   }
   // La lista de guías de MCR Safety, que nombra el catálogo de la marca excluida, nunca pasa.
   const guides = data.registry.sources.find(source => source.entity_id === 'mcr-safety').resources.find(resource => /guias-de-recursos\/$/.test(resource.url));
-  assert.deepEqual(failedIds(await scan({ 'marcas/mcr-safety/index.html': page(`<a href="${guides.url}">Guías</a>`) })), ['R-RULE-13']);
+  assert.deepEqual(failedIds(await scan(brandListing('mcr-safety', page(`<a href="${guides.url}">Guías</a>`)))), ['R-RULE-13']);
 });
 
 test('R-RULE-13 y R-RULE-14: una marca retirada del portal no tiene página, y la dirección que publicaba falla en cualquier página', async () => {
