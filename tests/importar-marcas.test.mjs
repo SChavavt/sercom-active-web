@@ -104,3 +104,30 @@ test('Derma Care: la descripción sale del primer párrafo y nunca del resumen c
   assert.deepEqual(lamp.categoryIds, ['vial-y-senalizacion']);
   assert.equal(lamp.description, undefined);
 });
+
+test('JYRSA: el código es el título, el nombre es la primera línea del resumen, la descripción la sección «Función:» y las viñetas hacen los elementos', async () => {
+  const page = 'https://jyrsa.com/producto/sin-100/';
+  const row = {
+    url: page, title: 'SIN-100', codes: [{ label: 'SKU', value: 'SIN-100-X' }], categories: ['Prendas resistentes al corte', 'Protección para manos'],
+    summary: 'Guante sintético para ensayos.\nSynthetic glove for tests.',
+    description: ['Función:', 'Protege la mano en ensayos sintéticos.', 'Uso en laboratorio', 'sintético.', 'Características:', '• Puño sintético.', '• Banda sintética de 19 mm', '(3/4”) de ancho.', 'Descarga las fichas técnicas aquí:', 'SIN-100'],
+    features: ['• Banda sintética de 19 mm', '(3/4”) de ancho.', '• Puño sintético.'],
+    specs: [{ name: 'Talla', value: 'Elige una opción Chica Grande' }, { name: 'Color', value: 'Gris' }],
+    documents: [{ label: 'SIN-100.pdf', url: 'https://jyrsa.com/fichas/sin-100.pdf' }, { label: '', url: 'https://jyrsa.com/fichas/SIN-100-B.pdf' }],
+  };
+  const { stops, records: [record], report } = await transform('jyrsa', [row]);
+  assert.deepEqual(stops, []);
+  assert.equal(record.id, 'jyrsa-sin-100');
+  assert.equal(record.model, 'SIN-100');
+  assert.equal(record.name, 'Guante sintético para ensayos SIN-100');
+  assert.deepEqual(record.categoryIds, ['manos']);
+  assert.equal(record.description, 'Protege la mano en ensayos sintéticos. Uso en laboratorio sintético.');
+  assert.deepEqual(record.characteristics, ['Banda sintética de 19 mm (3/4”) de ancho.', 'Puño sintético.']);
+  assert.deepEqual(record.specifications, [{ name: 'Color', value: 'Gris' }]);
+  assert.deepEqual(record.documents.map(document => document.label), ['Ficha técnica del fabricante: SIN-100 (PDF)', 'Ficha técnica del fabricante: SIN-100-B (PDF)', 'Página del producto en el sitio del fabricante']);
+  assert.deepEqual(report.held, []);
+  // Una página sin «Función:» no tiene descripción; un producto solo en «Accesorios» no tiene categoría que decida.
+  const bare = await transform('jyrsa', [{ ...row, description: ['Características:', 'Puño sintético.'], categories: ['Accesorios', 'Protección para la cabeza'] }]);
+  assert.equal(bare.records[0].description, undefined);
+  assert.deepEqual(bare.records[0].categoryIds, ['cabeza']);
+});
