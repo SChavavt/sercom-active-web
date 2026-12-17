@@ -317,7 +317,7 @@ function inspectImage(image, productPath, errors, line) {
   if (image.alt === undefined) errors.push(`${path}.alt: falta; describe la foto en una línea.`);
   else {
     line('image.alt', image.alt, false, 'está vacío; describe la foto en una línea.');
-    if (typeof image.alt === 'string' && [...image.alt].length > MAX_IMAGE_ALT) errors.push(`${path}.alt: tiene ${[...image.alt].length} caracteres y el máximo es ${MAX_IMAGE_ALT}; describe la foto en una línea más corta.`);
+    if (typeof image.alt === 'string' && [...image.alt].length > MAX_IMAGE_ALT) errors.push(`${path}.alt: tiene ${formatCount([...image.alt].length)} caracteres y el máximo es ${formatCount(MAX_IMAGE_ALT)}; describe la foto en una línea más corta.`);
   }
   const sourceError = addressError(`${path}.sourceUrl`, image.sourceUrl, 'escribe la página de donde viene la foto.');
   if (sourceError) errors.push(sourceError);
@@ -338,7 +338,7 @@ function inspectStandards(standards, productPath, errors, line) {
     return;
   }
   if (standards.length === 0) errors.push(`${path}: está vacía; si el producto no tiene normas, quita la clave.`);
-  if (standards.length > MAX_STANDARDS) errors.push(`${path}: tiene ${standards.length} normas y el máximo es ${MAX_STANDARDS}; deja las principales.`);
+  if (standards.length > MAX_STANDARDS) errors.push(`${path}: tiene ${formatCount(standards.length)} normas y el máximo es ${formatCount(MAX_STANDARDS)}; deja las principales.`);
   // Norma ya vista (con `normalizeText`) → su posición.
   const seen = new Map();
   const where = 'escribe la página o el documento del fabricante donde consta esta norma para este producto.';
@@ -356,7 +356,7 @@ function inspectStandards(standards, productPath, errors, line) {
       // Se cuenta como lo lee una persona: una letra acentuada es un carácter, escrita compuesta o descompuesta (NFC), y
       // también un carácter fuera del plano básico.
       const length = [...text.normalize('NFC')].length;
-      if (length > MAX_STANDARD_LENGTH) errors.push(`${entry}.text: tiene ${length} caracteres y el máximo es ${MAX_STANDARD_LENGTH}; escribe solo la designación de la norma.`);
+      if (length > MAX_STANDARD_LENGTH) errors.push(`${entry}.text: tiene ${formatCount(length)} caracteres y el máximo es ${formatCount(MAX_STANDARD_LENGTH)}; escribe solo la designación de la norma.`);
       // Una designación lleva número o varias palabras: una sigla sola («ANSI») no dice qué norma es, y en la página de la
       // ficha descontaría cualquier mención de esa sigla, también la de otra norma.
       if (!/\s/.test(text.trim()) && !/\p{N}/u.test(text)) errors.push(`${entry}.text: «${text.trim()}» es una sola palabra y no lleva número; escribe la designación completa de la norma como la imprime el fabricante, por ejemplo «EN 388:2016 4131A».`);
@@ -383,7 +383,7 @@ function inspectSpecifications(specifications, productPath, errors, line) {
     return;
   }
   if (specifications.length === 0) errors.push(`${path}: está vacía; si el producto no tiene especificaciones, quita la clave.`);
-  if (specifications.length > MAX_SPECIFICATIONS) errors.push(`${path}: tiene ${specifications.length} filas y el máximo es ${MAX_SPECIFICATIONS}; deja las principales.`);
+  if (specifications.length > MAX_SPECIFICATIONS) errors.push(`${path}: tiene ${formatCount(specifications.length)} filas y el máximo es ${formatCount(MAX_SPECIFICATIONS)}; deja las principales.`);
   // Nombre ya visto (con `normalizeText`) → su posición.
   const seen = new Map();
   specifications.forEach((row, i) => {
@@ -397,7 +397,7 @@ function inspectSpecifications(specifications, productPath, errors, line) {
       const text = row[key];
       if (text === undefined) errors.push(`${entry}.${key}: falta; escribe ${what} como lo publica el fabricante.`);
       else line(`specifications[${i}].${key}`, text, false, `está vacío; escribe ${what} o quita la fila.`);
-      if (isText(text) && readLength(text) > maximum) errors.push(`${entry}.${key}: tiene ${readLength(text)} caracteres y el máximo es ${maximum}; escribe ${what} más corto.`);
+      if (isText(text) && readLength(text) > maximum) errors.push(`${entry}.${key}: tiene ${formatCount(readLength(text))} caracteres y el máximo es ${formatCount(maximum)}; escribe ${what} más corto.`);
     }
     if (isText(row.name)) {
       const key = normalizeText(row.name);
@@ -457,7 +457,7 @@ export function validateCatalog(catalog, registry) {
     for (const key of Object.keys(p)) if (!productKeys.has(key)) errors.push(`${path}.${key}: campo no definido.`);
     if (!isId(p.id) || ids.has(p.id)) errors.push(`${path}: id inválido o duplicado.`);
     // El id es la dirección de la página y lo que guarda «Mi cotización», que no guarda uno más largo.
-    else if (p.id.length > MAX_ID_LENGTH) errors.push(`${path}.id: tiene ${p.id.length} caracteres y el máximo es ${MAX_ID_LENGTH}; escribe un id más corto: la lista de cotización no guarda uno más largo.`);
+    else if (p.id.length > MAX_ID_LENGTH) errors.push(`${path}.id: tiene ${formatCount(p.id.length)} caracteres y el máximo es ${formatCount(MAX_ID_LENGTH)}; escribe un id más corto: la lista de cotización no guarda uno más largo.`);
     ids.add(p.id);
     const brand = brands.get(p.brandId);
     if (withdrawn.has(p.brandId)) errors.push(`${path}: la marca ${p.brandId} está retirada del portal; un producto suyo no se carga.`);
@@ -518,7 +518,7 @@ export function validateCatalog(catalog, registry) {
     } else {
       if (imported && Array.isArray(p.characteristics)) {
         if (p.characteristics.length === 0) errors.push(`${path}.characteristics: está vacía; si el producto no tiene características, quita la clave.`);
-        if (p.characteristics.length > MAX_IMPORTED_CHARACTERISTICS) errors.push(`${path}.characteristics: tiene ${p.characteristics.length} características y el máximo es ${MAX_IMPORTED_CHARACTERISTICS}.`);
+        if (p.characteristics.length > MAX_IMPORTED_CHARACTERISTICS) errors.push(`${path}.characteristics: tiene ${formatCount(p.characteristics.length)} características y el máximo es ${formatCount(MAX_IMPORTED_CHARACTERISTICS)}.`);
       }
       (p.characteristics ?? []).forEach((value, i) => line(`characteristics[${i}]`, value, required));
     }
@@ -559,7 +559,7 @@ export function validateCatalog(catalog, registry) {
       const bare = first.replace(EDGE_SIGNS, '');
       // Una unidad demasiado larga recibe solo ese mensaje: `unitKey` la recorta al máximo antes de compararla, y una
       // primera palabra más larga que el máximo parecería estar en plural.
-      if (length > MAX_UNIT_LENGTH) errors.push(`${path}.saleUnit: tiene ${length} caracteres y el máximo es ${MAX_UNIT_LENGTH}; escribe una unidad corta, como «par» o «caja con 100 piezas».`);
+      if (length > MAX_UNIT_LENGTH) errors.push(`${path}.saleUnit: tiene ${formatCount(length)} caracteres y el máximo es ${formatCount(MAX_UNIT_LENGTH)}; escribe una unidad corta, como «par» o «caja con 100 piezas».`);
       else if (bare !== first && isUnitWord(bare)) errors.push(`${path}.saleUnit: la primera palabra lleva un signo pegado («${first}»); escríbela sola y en singular, «${singularUnit(bare)}», para que la lista de cotización la escriba según la cantidad.`);
       else if (unitKey(first) !== normalizeText(first)) errors.push(`${path}.saleUnit: la primera palabra va en singular; cambia «${first}» por «${singularUnit(first)}».`);
     }
@@ -578,8 +578,8 @@ export function validateCatalog(catalog, registry) {
         line(`variants[${i}].label`, v.label, true);
         // Una etiqueta se lee entera en la ficha y en la lista de cotización: de 120 caracteres como máximo, contados
         // como los lee una persona.
-        if (isText(v.label) && readLength(v.label) > MAX_VARIANT_LABEL_LENGTH) errors.push(`${path}.variants[${i}].label: tiene ${readLength(v.label)} caracteres y el máximo es ${MAX_VARIANT_LABEL_LENGTH}; escribe una etiqueta más corta.`);
-        if (typeof v.id === 'string' && v.id.length > MAX_ID_LENGTH) errors.push(`${path}.variants[${i}].id: tiene ${v.id.length} caracteres y el máximo es ${MAX_ID_LENGTH}; escribe un id más corto: la lista de cotización no guarda uno más largo.`);
+        if (isText(v.label) && readLength(v.label) > MAX_VARIANT_LABEL_LENGTH) errors.push(`${path}.variants[${i}].label: tiene ${formatCount(readLength(v.label))} caracteres y el máximo es ${formatCount(MAX_VARIANT_LABEL_LENGTH)}; escribe una etiqueta más corta.`);
+        if (typeof v.id === 'string' && v.id.length > MAX_ID_LENGTH) errors.push(`${path}.variants[${i}].id: tiene ${formatCount(v.id.length)} caracteres y el máximo es ${formatCount(MAX_ID_LENGTH)}; escribe un id más corto: la lista de cotización no guarda uno más largo.`);
         // El código de la variante es opcional (muchos fabricantes publican las tallas sin un código para cada una);
         // si la clave está, lleva un código: vacía no significa «sin código».
         if (Object.hasOwn(v, 'manufacturerCode')) line(`variants[${i}].manufacturerCode`, v.manufacturerCode, false,

@@ -180,6 +180,9 @@ test('el resumen de las marcas dice cuántas tienen algún enlace, cuántas un c
   const brand = (...labels) => ({ manufacturerLinks: labels.map(label => ({ label, url: 'https://example.invalid/' })) });
   assert.equal(brandSummary([brand(), brand(SITE), brand(ONLINE), brand(PDF, SITE), brand(PDF, ONLINE, SITE)]),
     'Marcas públicas: 5 / 4 con algún enlace del fabricante / 3 con catálogo del fabricante (2 en PDF).');
+  // Desde 1,000, cada cuenta con la coma de los miles: 1,000 con PDF, 100 solo con su sitio y 100 sin enlaces.
+  const many = [...Array.from({ length: 1000 }, () => brand(PDF)), ...Array.from({ length: 100 }, () => brand(SITE)), ...Array.from({ length: 100 }, () => brand())];
+  assert.equal(brandSummary(many), 'Marcas públicas: 1,200 / 1,100 con algún enlace del fabricante / 1,000 con catálogo del fabricante (1,000 en PDF).');
   // Con los datos del repositorio, la línea contada a mano desde la tabla de enlaces acordada.
   const { lines } = await validate(catalogOf());
   assert.ok(lines.includes('Marcas públicas: 15 / 14 con algún enlace del fabricante / 14 con catálogo del fabricante (6 en PDF).'), lines.join('\n'));

@@ -192,3 +192,27 @@ test('el informe lista por código los productos que pierden un texto con «100 
     `- SIN-2 — Guante sintético 100% hipoalergénico, nombre (retenido): «Guante sintético 100% hipoalergénico» (${URL}2)`,
   ]);
 });
+
+test('el importador escribe cada cuenta con la coma de los miles desde 1,000, como el sitio: el resumen, el informe y lo que lo detiene', async () => {
+  const report = sample();
+  Object.assign(report, { pagesRead: 1500, written: 1234 });
+  for (let n = 0; n < 1000; n += 1) report.held.push({ title: `Guante sintético retenido ${n}`, url: `${URL}r${n}`, reason: 'el fabricante no publica un código para este producto' });
+  report.blocks = countBlocks(Array.from({ length: 1100 }, () => ({ description: 'x' })));
+  assert.deepEqual(renderSummary(report, { simulate: true, photos: 1001 }).slice(0, 3), [
+    'Golden Eagle (golden-eagle): 1,500 páginas leídas.',
+    'Fichas escritas: 1,234 (con foto: 1,001; conservadas de antes: 0; reemplazadas: 0; retiradas: 0).',
+    'Omitidas: 1 · fuera de las diez categorías del sitio: 1 · retenidas: 1,002 · avisos de la revisión: 1.',
+  ]);
+  const text = renderReport(report, []);
+  assert.match(text, /- Páginas leídas: 1,500 /);
+  assert.match(text, /- Retenidas: 1,002\n/);
+  assert.match(text, /descripción 1,100 · /);
+  // Una descarga que da muchas menos fichas que las 1,250 del archivo se detiene; el mensaje lleva la coma.
+  const existing = { products: Array.from({ length: 1250 }, (_, n) => ({ id: `golden-eagle-sin-${n}`, name: `Guante sintético ${n}`, source: { url: `${URL}${n}` } })) };
+  const { stops } = transformRows({
+    brand: { id: 'golden-eagle', name: 'Golden Eagle' }, module: { settings: { approvedOn: '2026-11-23', modelLabels: ['Código'], categories: { 'Guantes sintéticos': { categoryIds: ['manos'] } } } }, rows: [],
+    registry: await readJson('research/Sercom_Active_Fuentes_Catalogos.json'), brands: await readJson('src/data/brands.json'),
+    handWritten: { schemaVersion: 1, categories: (await readJson('src/data/catalog.json')).categories, products: [] }, existing,
+  });
+  assert.ok(stops.some(stop => stop.startsWith('La descarga parece incompleta: esta vez salen 0 fichas de lo bajado y el archivo de golden-eagle tiene 1,250.')), stops.join('\n'));
+});

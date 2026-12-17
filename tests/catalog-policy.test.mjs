@@ -825,6 +825,9 @@ test('las especificaciones son de 1 a 24 filas, cada una con name y value y ning
     assert.deepEqual(specErrors([], status), ['products[0].specifications: está vacía; si el producto no tiene especificaciones, quita la clave.'], status);
     assert.deepEqual(specErrors(ROWS(25), status), ['products[0].specifications: tiene 25 filas y el máximo es 24; deja las principales.'], status);
   }
+  // Desde 1,000 la cuenta lleva la coma de los miles, como la escribe el sitio; también el largo de un texto.
+  assert.deepEqual(specErrors(ROWS(1234)), ['products[0].specifications: tiene 1,234 filas y el máximo es 24; deja las principales.']);
+  assert.deepEqual(errorsOf({ status: 'draft', saleUnit: 'x'.repeat(1500) }), ['products[0].saleUnit: tiene 1,500 caracteres y el máximo es 60; escribe una unidad corta, como «par» o «caja con 100 piezas».']);
   assert.deepEqual(specErrors({ name: 'Material', value: 'Nylon' }), ['products[0].specifications: debe ser una lista de filas, cada una con name y value.']);
   assert.deepEqual(specErrors(['Material: Nylon']), ['products[0].specifications[0]: debe ser un objeto con name y value.']);
   assert.deepEqual(specErrors([{ name: 'Material', value: 'Nylon', unit: 'mm' }]), ['products[0].specifications[0].unit: campo no definido.']);

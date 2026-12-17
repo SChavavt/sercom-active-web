@@ -181,8 +181,8 @@ export async function checkProductPhotos(catalog, folder, label = PHOTO_FOLDER) 
   }
   for (const [source, files] of missingByFile) {
     const brandId = source.split(/[\\/]/).pop().replace(/\.json$/u, '');
-    const shown = files.slice(0, 3).map(file => `«${file}»`).join(', ') + (files.length > 3 ? ` y ${files.length - 3} más` : '');
-    errors.push(`${importedFileLabel(source)}: ${files.length === 1 ? 'falta 1 foto de sus fichas en' : `faltan ${files.length} fotos de sus fichas en`} ${label}/ (${shown}). Una importación que se cortó mientras escribía las fotos deja la marca así: vuelve a correr su importación (node scripts/importar-catalogo.mjs ${brandId} <carpeta>) y escribe las que faltan; no las agregues a mano.`);
+    const shown = files.slice(0, 3).map(file => `«${file}»`).join(', ') + (files.length > 3 ? ` y ${formatCount(files.length - 3)} más` : '');
+    errors.push(`${importedFileLabel(source)}: ${files.length === 1 ? 'falta 1 foto de sus fichas en' : `faltan ${formatCount(files.length)} fotos de sus fichas en`} ${label}/ (${shown}). Una importación que se cortó mientras escribía las fotos deja la marca así: vuelve a correr su importación (node scripts/importar-catalogo.mjs ${brandId} <carpeta>) y escribe las que faltan; no las agregues a mano.`);
   }
 
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {

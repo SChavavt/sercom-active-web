@@ -13,6 +13,7 @@
 // Nada más. El detalle de cada clave, con un ejemplo, está en docs/importar-un-catalogo.md.
 import { validDate, validateCatalog } from '../../src/lib/catalog-policy.mjs';
 import { AUDIT_CHECKS } from './auditoria.mjs';
+import { formatCount } from '../../src/lib/pagination.mjs';
 
 /** Lo que puede exportar el módulo de una marca. */
 export const MODULE_EXPORTS = Object.freeze(['settings', 'reader', 'pageKey']);
@@ -233,7 +234,7 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
       if (!(typeof entry.sha256 === 'string' && /^[0-9a-f]{64}$/.test(entry.sha256))) say(`${key}.sha256`, 'debe ser la huella sha256 del texto limpio, 64 cifras hexadecimales en minúsculas.');
       if (!isTextList(entry.products) || !entry.products?.length) say(`${key}.products`, 'debe ser una lista de códigos o direcciones de los productos que llevan ese texto.');
       if (!isText(entry.reason)) say(`${key}.reason`, 'falta el motivo; escribe qué está roto en ese texto, sin copiarlo.');
-      else if (!isReason(entry.reason)) say(`${key}.reason`, `el motivo debe decir qué está roto: ${MIN_REASON_LENGTH} caracteres o más, no solo signos.`);
+      else if (!isReason(entry.reason)) say(`${key}.reason`, `el motivo debe decir qué está roto: ${formatCount(MIN_REASON_LENGTH)} caracteres o más, no solo signos.`);
     });
   }
   if ('englishTexts' in settings) {
@@ -245,7 +246,7 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
       if (!(typeof entry.sha256 === 'string' && /^[0-9a-f]{64}$/.test(entry.sha256))) say(`${key}.sha256`, 'debe ser la huella sha256 del texto como se publicaría, 64 cifras hexadecimales en minúsculas.');
       if ('products' in entry && (!isTextList(entry.products) || !entry.products.length)) say(`${key}.products`, 'debe ser una lista de códigos o direcciones de los productos que llevan ese texto.');
       if (!isText(entry.reason)) say(`${key}.reason`, 'falta el motivo; escribe qué texto es y por qué se deja fuera, sin copiarlo.');
-      else if (!isReason(entry.reason)) say(`${key}.reason`, `el motivo debe decir qué texto es: ${MIN_REASON_LENGTH} caracteres o más, no solo signos.`);
+      else if (!isReason(entry.reason)) say(`${key}.reason`, `el motivo debe decir qué texto es: ${formatCount(MIN_REASON_LENGTH)} caracteres o más, no solo signos.`);
     });
   }
   if ('documentLabels' in settings) {
@@ -295,7 +296,7 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
       if (!('products' in entry) && !('max' in entry)) say(key, 'lleva products (los productos que cubre) o max (cuántas filas como máximo); sin ellos cubriría el hallazgo de cualquier tamaño.');
       if ('products' in entry && 'max' in entry) say(key, 'lleva products o max, uno de los dos.');
       if (!isText(entry.reason)) say(`${key}.reason`, 'falta el motivo; escribe qué se revisó y por qué está bien.');
-      else if (!isReason(entry.reason)) say(`${key}.reason`, `el motivo debe decir qué se revisó y por qué está bien: ${MIN_REASON_LENGTH} caracteres o más, no solo signos.`);
+      else if (!isReason(entry.reason)) say(`${key}.reason`, `el motivo debe decir qué se revisó y por qué está bien: ${formatCount(MIN_REASON_LENGTH)} caracteres o más, no solo signos.`);
     });
   }
   return errors;

@@ -16,6 +16,7 @@ import { MAX_IMPORTED_CHARACTERISTICS, MAX_SPECIFICATION_NAME_LENGTH, MAX_SPECIF
 import { listOf, pageAddress, textOf } from './entrada.mjs';
 import { textFindings } from '../scan-dist.mjs';
 import { bulletJoins, cleanLines, codeWordKey, groupsFlow, hasPageCode, isEnglish, joinOptions, lineGroups, modelKey, readText, repairText, sentenceEndsAt, textLines, textProblems, wordCount } from './texto.mjs';
+import { formatCount } from '../../src/lib/pagination.mjs';
 
 /** El largo máximo de la descripción de una ficha importada: sus frases enteras hasta ese largo. */
 export const MAX_DESCRIPTION_LENGTH = 300;
@@ -330,7 +331,7 @@ export function descriptionOf(row, settings, context) {
     if (!context.passes(FIELD, sentence.text)) break;
     const next = [...taken, sentence.text].join(' ');
     if (readLength(next) > MAX_DESCRIPTION_LENGTH) {
-      if (!taken.length) context.drop(FIELD, `frase de más de ${MAX_DESCRIPTION_LENGTH} caracteres`, sentence.text);
+      if (!taken.length) context.drop(FIELD, `frase de más de ${formatCount(MAX_DESCRIPTION_LENGTH)} caracteres`, sentence.text);
       break;
     }
     taken.push(sentence.text);
@@ -389,14 +390,14 @@ export function characteristicsOf(row, settings, description, context) {
     if (isBroken) { context.drop(FIELD, BROKEN_TEXT_RULE, text); continue; }
     if (!context.passes(FIELD, text)) continue;
     if (context.otherModel(text)) { context.drop(FIELD, OTHER_MODEL_RULE, text); continue; }
-    if (readLength(text) > MAX_CHARACTERISTIC_LENGTH) { context.drop(FIELD, `más de ${MAX_CHARACTERISTIC_LENGTH} caracteres`, text); continue; }
+    if (readLength(text) > MAX_CHARACTERISTIC_LENGTH) { context.drop(FIELD, `más de ${formatCount(MAX_CHARACTERISTIC_LENGTH)} caracteres`, text); continue; }
     const key = normalizeText(text);
     if (seen.has(key)) { context.drop(FIELD, 'repite una frase de la descripción o una línea anterior', text); continue; }
     seen.add(key);
     out.push(text);
   }
   const read = groups.length + broken;
-  for (const text of out.slice(MAX_IMPORTED_CHARACTERISTICS)) context.drop(FIELD, `más de ${MAX_IMPORTED_CHARACTERISTICS} en la ficha`, text);
+  for (const text of out.slice(MAX_IMPORTED_CHARACTERISTICS)) context.drop(FIELD, `más de ${formatCount(MAX_IMPORTED_CHARACTERISTICS)} en la ficha`, text);
   const written = out.slice(0, MAX_IMPORTED_CHARACTERISTICS);
   tallyText(context.report, FIELD, { read, written: written.length });
   return written.length ? written : undefined;
@@ -451,14 +452,14 @@ export function specificationsOf(row, settings, variantAttributes, context) {
     if (settings.specNames && !listOf(settings.specNames).includes(name)) { context.drop(FIELD, 'nombre de fila fuera de la lista de la marca', shown); continue; }
     if (listOf(settings.dropSpecValuesStartingWith).some(start => value.startsWith(start))) { context.drop(FIELD, 'texto de un control del formulario', shown); continue; }
     if (!context.passes(FIELD, name) || !context.passes(FIELD, value)) continue;
-    if (readLength(name) > MAX_SPECIFICATION_NAME_LENGTH) { context.drop(FIELD, `nombre de más de ${MAX_SPECIFICATION_NAME_LENGTH} caracteres`, shown); continue; }
-    if (readLength(value) > MAX_SPECIFICATION_VALUE_LENGTH) { context.drop(FIELD, `valor de más de ${MAX_SPECIFICATION_VALUE_LENGTH} caracteres`, shown); continue; }
+    if (readLength(name) > MAX_SPECIFICATION_NAME_LENGTH) { context.drop(FIELD, `nombre de más de ${formatCount(MAX_SPECIFICATION_NAME_LENGTH)} caracteres`, shown); continue; }
+    if (readLength(value) > MAX_SPECIFICATION_VALUE_LENGTH) { context.drop(FIELD, `valor de más de ${formatCount(MAX_SPECIFICATION_VALUE_LENGTH)} caracteres`, shown); continue; }
     const key = normalizeText(name);
     if (names.has(key)) { context.drop(FIELD, 'nombre de fila repetido', shown); continue; }
     names.add(key);
     out.push({ name, value });
   }
-  for (const spec of out.slice(MAX_SPECIFICATIONS)) context.drop(FIELD, `más de ${MAX_SPECIFICATIONS} en la ficha`, `${spec.name}: ${spec.value}`);
+  for (const spec of out.slice(MAX_SPECIFICATIONS)) context.drop(FIELD, `más de ${formatCount(MAX_SPECIFICATIONS)} en la ficha`, `${spec.name}: ${spec.value}`);
   const written = out.slice(0, MAX_SPECIFICATIONS);
   tallyText(context.report, FIELD, { read, written: written.length });
   return { ...(written.length && { specifications: written }), norms };
@@ -480,13 +481,13 @@ export function standardsOf(row, fromSpecs, url, context) {
     if (!text) continue;
     if (!/\p{N}/u.test(text)) { context.drop(FIELD, 'no lleva una cifra', text); continue; }
     if (!context.passes(FIELD, text, 'standard')) continue;
-    if (readLength(text) > MAX_STANDARD_LENGTH) { context.drop(FIELD, `más de ${MAX_STANDARD_LENGTH} caracteres`, text); continue; }
+    if (readLength(text) > MAX_STANDARD_LENGTH) { context.drop(FIELD, `más de ${formatCount(MAX_STANDARD_LENGTH)} caracteres`, text); continue; }
     const key = normalizeText(text);
     if (seen.has(key)) { context.drop(FIELD, 'norma repetida', text); continue; }
     seen.add(key);
     out.push({ text, sourceUrl: url });
   }
-  for (const standard of out.slice(MAX_STANDARDS)) context.drop(FIELD, `más de ${MAX_STANDARDS} en la ficha`, standard.text);
+  for (const standard of out.slice(MAX_STANDARDS)) context.drop(FIELD, `más de ${formatCount(MAX_STANDARDS)} en la ficha`, standard.text);
   const written = out.slice(0, MAX_STANDARDS);
   tallyText(context.report, FIELD, { read: texts.length, written: written.length });
   tallyIncluded(context.report, FIELD, ['es una designación de una fila de normas de la tabla (normSpecs)', 'son designaciones de las filas de normas de la tabla (normSpecs)'], fromSpecs.length);

@@ -11,6 +11,7 @@ import { DROP_VALUE_RULE, readLength, tallyIncluded, tallyText } from './conteni
 import { fixAddress, listOf, textOf } from './entrada.mjs';
 import { PRODUCT_PAGE_LABEL } from './origen.mjs';
 import { readText, slugOf, textProblems } from './texto.mjs';
+import { formatCount } from '../../src/lib/pagination.mjs';
 
 const isRecord = value => typeof value === 'object' && value !== null && !Array.isArray(value);
 const BROKEN = 'caracteres rotos que no se pueden reparar';
@@ -72,7 +73,7 @@ export function variantsOf(row, settings, context) {
     // Por qué no se puede usar la etiqueta: se cuenta en la variante si se deja fuera, o en «etiqueta de variante» si
     // su código la reemplaza.
     const labelProblem = !label ? (labelRead.broken ? BROKEN : 'sin etiqueta')
-      : context.problem(label) || (readLength(label) > MAX_VARIANT_LABEL_LENGTH ? `etiqueta de más de ${MAX_VARIANT_LABEL_LENGTH} caracteres` : '');
+      : context.problem(label) || (readLength(label) > MAX_VARIANT_LABEL_LENGTH ? `etiqueta de más de ${formatCount(MAX_VARIANT_LABEL_LENGTH)} caracteres` : '');
     if (labelProblem) {
       if (settings.codeAsLabel === true && code && usable(code)) {
         if (label || labelRead.broken) context.drop('etiqueta de variante', `${labelProblem}: se usa su código`, label || labelRead.before);
@@ -86,7 +87,7 @@ export function variantsOf(row, settings, context) {
     }
     const id = slugOf(code || label);
     if (!id || ids.has(id)) { context.drop(FIELD, 'id vacío o repetido', label); continue; }
-    if (id.length > MAX_ID_LENGTH) { context.drop(FIELD, `id de más de ${MAX_ID_LENGTH} caracteres`, label); continue; }
+    if (id.length > MAX_ID_LENGTH) { context.drop(FIELD, `id de más de ${formatCount(MAX_ID_LENGTH)} caracteres`, label); continue; }
     labels.add(normalizeText(label));
     ids.add(id);
     out.push({ id, label, ...(code && { manufacturerCode: code }) });

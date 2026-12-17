@@ -4,6 +4,7 @@ import { mkdir, symlink, truncate, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { crc32 } from 'node:zlib';
 import { checkProductPhotos, PHOTO_MAX_BYTES, PHOTO_MAX_SIDE, PHOTO_MIN_SIDE } from '../scripts/product-photos.mjs';
+import { mergeCatalog } from '../src/lib/catalog-merge.mjs';
 import sharp from 'sharp';
 import { jpegHeader, makeTree, png, removeTree, webpHeader } from './helpers.mjs';
 
@@ -321,4 +322,14 @@ test('una foto con metadatos EXIF, XMP o C2PA dentro del archivo no pasa, en JPE
   assert.deepEqual(await at('guante-de-prueba.png', withPngChunk(plain, 'tEXt', Buffer.from('Comment\0texto de prueba', 'latin1'))), []);
   assert.deepEqual(await at('guante-de-prueba.jpg', await base().jpeg().withIccProfile('srgb').toBuffer()), []);
   assert.deepEqual(await at('guante-de-prueba.webp', await base().webp().withIccProfile('srgb').toBuffer()), []);
+});
+
+test('las fotos que faltan de un archivo importado se cuentan con la coma de los miles desde 1,000, como las escribe el sitio', async () => {
+  // 1,003 fichas importadas sintéticas cuyas fotos no están en la carpeta.
+  const products = Array.from({ length: 1003 }, (_, index) => ({ ...product(index + 1, 'approved', `marca-sintetica-${index + 1}.webp`), id: `marca-sintetica-${index + 1}`, brandId: 'marca-sintetica' }));
+  const merged = mergeCatalog(catalogOf(), [{ file: 'src/data/importado/marca-sintetica.json', data: { schemaVersion: 1, brandId: 'marca-sintetica', products } }]);
+  assert.deepEqual(merged.errors, []);
+  const errors = await check(merged.catalog, {});
+  assert.equal(errors.length, 1, errors.join('\n'));
+  assert.ok(errors[0].startsWith('importado/marca-sintetica.json: faltan 1,003 fotos de sus fichas en src/assets/productos/ («marca-sintetica-1.webp», «marca-sintetica-2.webp», «marca-sintetica-3.webp» y 1,000 más).'), errors[0]);
 });

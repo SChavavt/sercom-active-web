@@ -127,6 +127,8 @@ test('siempre: el renglón de los productos que no ubica, la línea de estado y 
       [{ ...base, 'cotizar/index.html': page({ unknown: 2 }) }, /\[data-quote-unknown\]\) aparece 2 veces; va una sola vez/],
       [{ ...base, 'cotizar/index.html': page({ statusRow: 2 }) }, /\[data-quote-status-row\]\) aparece 2 veces/],
       [{ ...base, 'cotizar/index.html': page({ writeFailed: 3 }) }, /\[data-quote-write-failed\]\) aparece 3 veces/],
+      // Desde 1,000 la cuenta lleva la coma de los miles, como la escribe el sitio.
+      [{ ...base, 'cotizar/index.html': page({ writeFailed: 1234 }) }, /\[data-quote-write-failed\]\) aparece 1,234 veces; va una sola vez/],
       // Dentro de una plantilla no está en el documento: el script no lo encuentra.
       [{ ...base, 'cotizar/index.html': page({ writeFailed: 0, extra: '<template><p data-quote-write-failed></p></template>' }) }, /^falta el aviso de que el navegador no guardó/],
     ]);

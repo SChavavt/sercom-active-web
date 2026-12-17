@@ -990,6 +990,10 @@ test('R-RULE-14: el catálogo con más de 48 productos tiene sus páginas 2 en a
   const pastTheLast = await scanEmptied(catalogPages([1, 22]), { data: thousandOne });
   assert.deepEqual(failures(pastTheLast).map(finding => finding.message).filter(message => message.startsWith('el catálogo')),
     ['el catálogo tiene 21 páginas (1,001 productos, 48 por página): la página 22 no debe existir']);
+  // El número de una página de más, también.
+  const farPast = await scanEmptied(catalogPages([1, 1234]), { data: thousandOne });
+  assert.deepEqual(failures(farPast).map(finding => finding.message).filter(message => message.startsWith('el catálogo')),
+    ['el catálogo tiene 21 páginas (1,001 productos, 48 por página): la página 1,234 no debe existir']);
   const { 'catalogo/pagina/2/index.html': _second, ...withoutSecond } = complete;
   assert.deepEqual(failedFiles(await scanEmptied(withoutSecond, { data: ninetySeven })), [['R-RULE-14', 'catalogo/pagina/2']]);
   // Una página de más, la página 1 con «pagina/1/» o una dirección que no es un número de página.

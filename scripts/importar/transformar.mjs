@@ -354,7 +354,7 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
   const before = listOf(existing?.products).length;
   const fresh = records.length - kept.length;
   if (before && fresh < before * MIN_PRODUCED_SHARE && !acceptDrop) {
-    stops.push(`La descarga parece incompleta: esta vez salen ${fresh} fichas de lo bajado y el archivo de ${brandId} tiene ${before}. Revisa la descarga. --aceptar-baja solo deja seguir la importación: las fichas que no salen se conservan como estaban, no se retiran ni se borran; para retirar un producto, agrégalo a retired en la configuración de la marca.`);
+    stops.push(`La descarga parece incompleta: esta vez salen ${formatCount(fresh)} fichas de lo bajado y el archivo de ${brandId} tiene ${formatCount(before)}. Revisa la descarga. --aceptar-baja solo deja seguir la importación: las fichas que no salen se conservan como estaban, no se retiran ni se borran; para retirar un producto, agrégalo a retired en la configuración de la marca.`);
   }
 
   // Cada ficha, sola, frente al validador del catálogo: lo que rechace se retiene con su mensaje.

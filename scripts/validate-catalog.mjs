@@ -86,7 +86,7 @@ export function brandSummary(brands) {
   const withLink = brands.filter(brand => brand.manufacturerLinks.length).length;
   const withCatalog = brands.filter(brand => labels(brand).some(label => catalogLabels.includes(label))).length;
   const withPdf = brands.filter(brand => labels(brand).includes(MANUFACTURER_LINK_LABELS.pdf)).length;
-  return `Marcas públicas: ${brands.length} / ${withLink} con algún enlace del fabricante / ${withCatalog} con catálogo del fabricante (${withPdf} en PDF).`;
+  return `Marcas públicas: ${formatCount(brands.length)} / ${formatCount(withLink)} con algún enlace del fabricante / ${formatCount(withCatalog)} con catálogo del fabricante (${formatCount(withPdf)} en PDF).`;
 }
 
 /**

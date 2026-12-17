@@ -750,7 +750,7 @@ function cardFieldProblems(card, fields) {
   const withClass = name => inCard.filter(element => hasClass(element, name));
   const one = (name, what) => {
     const found = withClass(name);
-    if (found.length !== 1) problems.push(`lleva ${found.length} ${what} (.${name}); lleva uno`);
+    if (found.length !== 1) problems.push(`lleva ${formatCount(found.length)} ${what} (.${name}); lleva uno`);
     return found.length === 1 ? found[0] : null;
   };
   const same = (what, shown, wanted) => {
@@ -762,7 +762,7 @@ function cardFieldProblems(card, fields) {
   if (name) same('el nombre', rawText(name), fields.name);
   const categories = withClass('product__cat');
   if (fields.category) {
-    if (categories.length !== 1) problems.push(`lleva ${categories.length} categorías (.product__cat) y lleva una, «${fields.category}»`);
+    if (categories.length !== 1) problems.push(`lleva ${formatCount(categories.length)} categorías (.product__cat) y lleva una, «${fields.category}»`);
     else same('la categoría', rawText(categories[0]), fields.category);
   } else if (categories.length) problems.push(`lleva la categoría «${rawText(categories[0])}» y el producto no tiene categoría: la tarjeta no la imprime`);
   const meta = one('product__meta', 'renglones de marca');
@@ -774,7 +774,7 @@ function cardFieldProblems(card, fields) {
     if (fields.code) {
       same('el renglón de marca y código', rawText(meta), `${fields.brandName}\u00a0· ${fields.code}`);
       if (problems.length === before) {
-        if (codes.length !== 1) problems.push(`lleva ${codes.length} códigos (.t-code); lleva uno, «${fields.code}»`);
+        if (codes.length !== 1) problems.push(`lleva ${formatCount(codes.length)} códigos (.t-code); lleva uno, «${fields.code}»`);
         else same('el código', rawText(codes[0]), fields.code);
         if (separators.length !== 1 || separators[0].attributes.get('aria-hidden') !== 'true') problems.push('el separador «·» entre la marca y el código va una vez, con aria-hidden="true"');
       }
@@ -785,13 +785,13 @@ function cardFieldProblems(card, fields) {
   }
   const action = (name, label, field, extra) => {
     const links = linksOfCard(card, name);
-    if (links.length !== 1) { problems.push(`lleva ${links.length} enlaces «${label}» (a.${name}); lleva uno`); return; }
+    if (links.length !== 1) { problems.push(`lleva ${formatCount(links.length)} enlaces «${label}» (a.${name}); lleva uno`); return; }
     const [link] = links;
     const href = link.attributes.get('href') ?? '';
     if (href !== field.href) problems.push(`la dirección de «${label}» no es la de sus campos: ${firstDifference(href, field.href)}`);
     same(`el nombre de «${label}» (aria-label)`, link.attributes.get('aria-label'), field.label);
     const hidden = allElements(link).filter(element => hasClass(element, 'vh'));
-    if (hidden.length !== 1) problems.push(`«${label}» lleva ${hidden.length} sufijos ocultos (.vh); lleva uno con el nombre`);
+    if (hidden.length !== 1) problems.push(`«${label}» lleva ${formatCount(hidden.length)} sufijos ocultos (.vh); lleva uno con el nombre`);
     else same(`el sufijo oculto de «${label}»`, rawText(hidden[0]), `: ${fields.name}`);
     extra?.(link);
   };
@@ -811,7 +811,7 @@ function cardFieldProblems(card, fields) {
     if (hasClass(media, 'product__media--photo') !== Boolean(fields.photo)) problems.push(fields.photo ? 'el marco de la foto no lleva .product__media--photo y el producto tiene foto' : 'el marco lleva .product__media--photo y el producto no tiene foto');
     if (fields.photo) {
       if (plates.length) problems.push('lleva el pictograma (.product__plate) y el producto tiene foto');
-      if (images.length !== 1) problems.push(`lleva ${images.length} <img> y el producto tiene una foto`);
+      if (images.length !== 1) problems.push(`lleva ${formatCount(images.length)} <img> y el producto tiene una foto`);
       else {
         const [img] = images;
         const wanted = fields.photo.url
@@ -824,9 +824,9 @@ function cardFieldProblems(card, fields) {
         }
       }
     } else {
-      if (images.length) problems.push(`lleva ${images.length === 1 ? 'un <img>' : `${images.length} <img>`} y el producto no tiene foto: lleva el pictograma de su categoría`);
+      if (images.length) problems.push(`lleva ${images.length === 1 ? 'un <img>' : `${formatCount(images.length)} <img>`} y el producto no tiene foto: lleva el pictograma de su categoría`);
       const svgs = plates.flatMap(plate => allElements(plate).filter(element => element.name === 'svg'));
-      if (plates.length !== 1 || svgs.length !== 1) problems.push(`sin foto lleva un pictograma (.product__plate con un <svg>); lleva ${plates.length} recuadros y ${svgs.length} <svg>`);
+      if (plates.length !== 1 || svgs.length !== 1) problems.push(`sin foto lleva un pictograma (.product__plate con un <svg>); lleva ${formatCount(plates.length)} recuadros y ${formatCount(svgs.length)} <svg>`);
       else {
         const iconName = plateIconName(fields.plate);
         const icon = ICONS[iconName];
@@ -922,7 +922,7 @@ function nodeDifference(compiled, built, path = nodeLabel(compiled)) {
     return `${path}: el atributo ${name} es «${shortValue(a)}» en la compilada y «${shortValue(b)}» en la armada`;
   }
   if (compiled.content.length !== built.content.length) {
-    return `${path}: la compilada lleva ${compiled.content.length} partes (${compiled.content.map(partLabel).join(', ')}) y la armada ${built.content.length} (${built.content.map(partLabel).join(', ')})`;
+    return `${path}: la compilada lleva ${formatCount(compiled.content.length)} partes (${compiled.content.map(partLabel).join(', ')}) y la armada ${formatCount(built.content.length)} (${built.content.map(partLabel).join(', ')})`;
   }
   for (const [at, part] of compiled.content.entries()) {
     const other = built.content[at];
@@ -1545,7 +1545,7 @@ export const CHECKS = [
         if (nav.name !== 'nav' || !hasClass(nav, 'crumbs')) continue;
         const inNav = allElements(nav);
         const items = inNav.filter(element => element.name === 'li' && hasClass(element, 'crumbs__item'));
-        if (items.length < 2) problems.push(`la ruta tiene ${items.length} elementos; lleva al menos la portada y la página actual`);
+        if (items.length < 2) problems.push(`la ruta tiene ${formatCount(items.length)} elementos; lleva al menos la portada y la página actual`);
         items.forEach((item, index) => {
           const inItem = allElements(item);
           const separators = inItem.filter(element => hasClass(element, 'crumbs__sep'));
@@ -1557,7 +1557,7 @@ export const CHECKS = [
             return;
           }
           if (current.length) problems.push(`${label} lleva aria-current y no es el último`);
-          if (separators.length !== 1) { problems.push(`${label} lleva ${separators.length} diagonales (span.crumbs__sep); lleva una`); return; }
+          if (separators.length !== 1) { problems.push(`${label} lleva ${formatCount(separators.length)} diagonales (span.crumbs__sep); lleva una`); return; }
           const [separator] = separators;
           if (separator.attributes.get('aria-hidden') !== 'true') problems.push(`la diagonal de ${label} no lleva aria-hidden="true": un lector de pantalla la lee`);
           if (textOf(separator) !== '/') problems.push(`el separador de ${label} no es una diagonal`);
@@ -1579,7 +1579,7 @@ export const CHECKS = [
       const brandPrefix = prefix(routes.brand);
       const onBrandPage = page.route.startsWith(brandPrefix) && page.route.length > brandPrefix.length;
       const own = cells.filter(cell => cell.attributes.get('href') === page.route);
-      if (onBrandPage && cells.length && own.length !== 1) problems.push(`${own.length} celdas de marca llevan a esta página; debe haber exactamente una`);
+      if (onBrandPage && cells.length && own.length !== 1) problems.push(`${formatCount(own.length)} celdas de marca llevan a esta página; debe haber exactamente una`);
       for (const cell of cells) {
         const value = cell.attributes.get('aria-current') ?? null;
         const mark = leadingMark(cell, 'brand__mark');
@@ -1652,7 +1652,7 @@ export const CHECKS = [
       const problems = [];
       const main = inMain(page);
       const cells = main.filter(element => hasClass(element, 'producto__retired'));
-      if (cells.length !== 1) return [`la página lleva ${cells.length} celdas del aviso (.producto__retired); lleva una`];
+      if (cells.length !== 1) return [`la página lleva ${formatCount(cells.length)} celdas del aviso (.producto__retired); lleva una`];
       const [cell] = cells;
       const inCell = allElements(cell);
       const label = inCell.find(element => ownText(element) === notice);
@@ -1664,13 +1664,13 @@ export const CHECKS = [
       if (label && paragraphs.indexOf(sentences[0]) !== -1 && paragraphs.indexOf(sentences[0]) > paragraphs.indexOf(sentences[1])) problems.push('las dos frases del aviso van en otro orden');
       const whatsapp = linksWithText(main, alternatives);
       const mail = linksWithText(main, alternativesMail);
-      if (whatsapp.length !== 1) problems.push(`la página lleva ${whatsapp.length} acciones «${alternatives}»; lleva una`);
+      if (whatsapp.length !== 1) problems.push(`la página lleva ${formatCount(whatsapp.length)} acciones «${alternatives}»; lleva una`);
       else {
         if (!(whatsapp[0].attributes.get('href') ?? '').startsWith('https://wa.me/')) problems.push(`«${alternatives}» no abre WhatsApp (https://wa.me/…)`);
         if (!hasClass(whatsapp[0], 'action--primary')) problems.push(`«${alternatives}» no es la acción sólida (.action--primary)`);
         if (whatsapp[0].order < cell.order) problems.push(`«${alternatives}» va antes del aviso`);
       }
-      if (mail.length !== 1) problems.push(`la página lleva ${mail.length} acciones «${alternativesMail}»; lleva una`);
+      if (mail.length !== 1) problems.push(`la página lleva ${formatCount(mail.length)} acciones «${alternativesMail}»; lleva una`);
       else {
         if (!/^mailto:/i.test(mail[0].attributes.get('href') ?? '')) problems.push(`«${alternativesMail}» no abre el correo (mailto:)`);
         if (hasClass(mail[0], 'action--primary')) problems.push(`«${alternativesMail}» no es la acción principal y va sólida`);
@@ -1686,7 +1686,7 @@ export const CHECKS = [
       if (!isRetiredPage(page)) return [];
       const problems = [];
       const headings = page.elements.filter(element => element.name === 'h1');
-      if (headings.length !== 1) return [`la página lleva ${headings.length} H1; lleva uno`];
+      if (headings.length !== 1) return [`la página lleva ${formatCount(headings.length)} H1; lleva uno`];
       const [h1] = headings;
       if (!textOf(h1)) problems.push('el H1 está vacío');
       if (!closest(h1, element => hasClass(element, 'producto__head'))) problems.push('el H1 no está en el bloque del título de la hoja (.producto__head)');
@@ -1928,7 +1928,7 @@ export const CHECKS = [
   // Sin paginador, fuera de un listado de varias páginas: la retícula lleva PAGE_SIZE o menos, también en /catalogo/.
   {
     id: 'R-PAGINA-01',
-    title: `Un listado se mide contra las páginas que hay en la compilación (N: la mayor «pagina/{n}/» bajo su dirección, o 1; sus productos: la suma de sus tarjetas): las páginas de la 2 a la N existen; con N > 1 cada página lleva el paginador, también la 1, y con N = 1 ninguna; el paginador marca un número actual igual a la página, va del 1 al N, lleva Anterior y Siguiente donde corresponde y cada número a su página, oculta cada «…» a las tecnologías de apoyo y sin foco, y su frase es la de pagerSentence con esa suma; ${PAGE_SIZE} productos en cada página menos la última; desde la página 2 el bloque de título lleva la misma frase que el paginador; en la barra lateral solo la fila del listado lleva aria-current, "page" en la página 1 y "true" en las siguientes, y lleva a la página 1 (en el catálogo, /catalogo/ y /catalogo/pagina/{n}/, ninguna fila); un listado sin paginador lleva ${PAGE_SIZE} o menos`,
+    title: `Un listado se mide contra las páginas que hay en la compilación (N: la mayor «pagina/{n}/» bajo su dirección, o 1; sus productos: la suma de sus tarjetas): las páginas de la 2 a la N existen; con N > 1 cada página lleva el paginador, también la 1, y con N = 1 ninguna; el paginador marca un número actual igual a la página, va del 1 al N, lleva Anterior y Siguiente donde corresponde y cada número a su página, oculta cada «…» a las tecnologías de apoyo y sin foco, y su frase es la de pagerSentence con esa suma; ${formatCount(PAGE_SIZE)} productos en cada página menos la última; desde la página 2 el bloque de título lleva la misma frase que el paginador; en la barra lateral solo la fila del listado lleva aria-current, "page" en la página 1 y "true" en las siguientes, y lleva a la página 1 (en el catálogo, /catalogo/ y /catalogo/pagina/{n}/, ninguna fila); un listado sin paginador lleva ${formatCount(PAGE_SIZE)} o menos`,
     page(page, options) {
       const problems = [];
       // La plantilla del paginador de los resultados del catálogo (CatalogTemplates) no es un paginador de la página.
@@ -1962,7 +1962,7 @@ export const CHECKS = [
       if (!pager) {
         if (listing && survey && survey.count > 1) problems.push(`la página ${formatCount(listing.page)} de un listado no lleva el paginador (nav.pager): el listado tiene ${formatCount(survey.count)} páginas en la compilación, y sin paginador las demás no se alcanzan con enlaces`);
         if (!grid) return problems;
-        if (cards > PAGE_SIZE) problems.push(`el listado lleva ${formatCount(cards)} productos y no lleva paginador: lleva ${PAGE_SIZE} por página`);
+        if (cards > PAGE_SIZE) problems.push(`el listado lleva ${formatCount(cards)} productos y no lleva paginador: lleva ${formatCount(PAGE_SIZE)} por página`);
         return problems;
       }
       if (!listing || !survey) return [`${describe(pager)}: paginador en una página que no es de un listado por páginas (LISTING_ROUTES)`];
@@ -1974,19 +1974,19 @@ export const CHECKS = [
       const numbers = inPager.filter(element => hasClass(element, 'pager__number'));
       const shown = numbers.map(numberOf).filter(Number.isFinite);
       const marked = inPager.filter(element => element.attributes.has('aria-current'));
-      if (marked.length !== 1) problems.push(`el paginador marca ${marked.length} números con aria-current; marca uno, el de la página actual`);
+      if (marked.length !== 1) problems.push(`el paginador marca ${formatCount(marked.length)} números con aria-current; marca uno, el de la página actual`);
       for (const element of marked) {
         if (element.attributes.get('aria-current') !== 'page' || !hasClass(element, 'pager__number--current') || element.name === 'a') problems.push(`${describe(element)} lleva aria-current y no es el número actual (span.pager__number--current con aria-current="page")`);
-        else if (numberOf(element) !== current) problems.push(`el número actual del paginador es ${numberOf(element)} y la ruta es la página ${current}`);
+        else if (numberOf(element) !== current) problems.push(`el número actual del paginador es ${formatCount(numberOf(element))} y la ruta es la página ${formatCount(current)}`);
       }
-      if (shown.length && shown[0] !== 1) problems.push(`el paginador empieza en el número ${shown[0]}; empieza en el 1`);
+      if (shown.length && shown[0] !== 1) problems.push(`el paginador empieza en el número ${formatCount(shown[0])}; empieza en el 1`);
       const last = shown.length ? shown[shown.length - 1] : 0;
       if (last !== count) problems.push(`el paginador llega a la página ${formatCount(last)} y el listado tiene ${formatCount(count)} páginas en la compilación: su último número es el ${formatCount(count)}`);
       for (const link of numbers.filter(element => element.name === 'a')) {
         const number = numberOf(link);
         const href = link.attributes.get('href') ?? '';
         if (!Number.isFinite(number) || number < 1 || number > count) problems.push(`el número «${textOf(link)}» del paginador no es una página del listado`);
-        else if (href !== address(number)) problems.push(`el número ${number} del paginador lleva a ${href || '(sin dirección)'} y no a ${address(number)}`);
+        else if (href !== address(number)) problems.push(`el número ${formatCount(number)} del paginador lleva a ${href || '(sin dirección)'} y no a ${address(number)}`);
       }
       for (const gap of inPager.filter(element => hasClass(element, 'pager__gap'))) {
         if (gap.attributes.get('aria-hidden') !== 'true') problems.push(`«…» del paginador (${describe(gap)}) no lleva aria-hidden="true": las tecnologías de apoyo lo leerían`);
@@ -2002,8 +2002,8 @@ export const CHECKS = [
       };
       step('prev', 'Anterior', current > 1, address(current - 1));
       step('next', 'Siguiente', current < count, address(current + 1));
-      if (current < count && cards !== PAGE_SIZE) problems.push(`la página ${formatCount(current)} de ${formatCount(count)} lleva ${formatCount(cards)} productos; cada página menos la última lleva ${PAGE_SIZE}`);
-      if (current === count && (cards < 1 || cards > PAGE_SIZE)) problems.push(`la última página lleva ${formatCount(cards)} productos; lleva de 1 a ${PAGE_SIZE}`);
+      if (current < count && cards !== PAGE_SIZE) problems.push(`la página ${formatCount(current)} de ${formatCount(count)} lleva ${formatCount(cards)} productos; cada página menos la última lleva ${formatCount(PAGE_SIZE)}`);
+      if (current === count && (cards < 1 || cards > PAGE_SIZE)) problems.push(`la última página lleva ${formatCount(cards)} productos; lleva de 1 a ${formatCount(PAGE_SIZE)}`);
       const status = inPager.find(element => hasClass(element, 'pager__status'));
       const said = status ? textOf(status) : '';
       if (survey.complete) {
@@ -2016,7 +2016,7 @@ export const CHECKS = [
       const headSentence = survey.complete ? pagerSentence(current, total) : said;
       if (current > 1 && headSentence) {
         const head = page.elements.find(element => element.name === 'section' && hasClass(element, 'page-head'));
-        if (!head || !allElements(head).some(element => element !== head && textOf(element) === headSentence)) problems.push(`el bloque de título de la página ${current} no lleva la frase del paginador («${headSentence}»): el bloque dice en qué página está`);
+        if (!head || !allElements(head).some(element => element !== head && textOf(element) === headSentence)) problems.push(`el bloque de título de la página ${formatCount(current)} no lleva la frase del paginador («${headSentence}»): el bloque dice en qué página está`);
       }
       return problems;
     },
@@ -2036,7 +2036,7 @@ export const CHECKS = [
   // dañado o ausente falla en la página 1 y no se compara nada más.
   {
     id: 'R-TARJETA-01',
-    title: `Cada tarjeta de las páginas del catálogo (/catalogo/ y /catalogo/pagina/{n}/) lleva lo que cardFields da para su entrada del índice del catálogo (${CATALOG_INDEX_FILE}), en la misma posición (${PAGE_SIZE} por página): nombre, categoría, marca, código, «Ver ficha», la dirección de «Cotizar» letra por letra y su data-page-link, la foto (src, srcset, sizes, width, height, alt) o el pictograma de su primera categoría, y la etiqueta «Ejemplo»; el índice existe, se lee (parseCatalogIndex) y lleva tantos productos como tarjetas suman las páginas del catálogo`,
+    title: `Cada tarjeta de las páginas del catálogo (/catalogo/ y /catalogo/pagina/{n}/) lleva lo que cardFields da para su entrada del índice del catálogo (${CATALOG_INDEX_FILE}), en la misma posición (${formatCount(PAGE_SIZE)} por página): nombre, categoría, marca, código, «Ver ficha», la dirección de «Cotizar» letra por letra y su data-page-link, la foto (src, srcset, sizes, width, height, alt) o el pictograma de su primera categoría, y la etiqueta «Ejemplo»; el índice existe, se lee (parseCatalogIndex) y lleva tantos productos como tarjetas suman las páginas del catálogo`,
     page(page, options) {
       const listing = listingOf(page.route);
       if (!listing?.catalog) return [];
@@ -2093,7 +2093,7 @@ export const CHECKS = [
       const items = gridItemsOf(page);
       if (!index?.ok || items.length === 0) return [];
       const templates = page.elements.filter(element => element.name === 'template' && element.attributes.has('data-catalog-templates'));
-      if (templates.length !== 1) return [`lleva ${templates.length} plantillas de los resultados (template[data-catalog-templates]) y lleva una: la búsqueda arma con ella la tarjeta de cada resultado`];
+      if (templates.length !== 1) return [`lleva ${formatCount(templates.length)} plantillas de los resultados (template[data-catalog-templates]) y lleva una: la búsqueda arma con ella la tarjeta de cada resultado`];
       const model = readCardTemplate(treeDom, templates[0]);
       if (!model) return ['la plantilla de los resultados no lleva la tarjeta modelo (li.catalog-grid__item): la búsqueda no podría armar ninguna tarjeta'];
       const problems = [];
@@ -2390,9 +2390,9 @@ export const CHECKS = [
       /** `what` lleva su artículo; `note` dice por qué va o no va. */
       const expect = (found, wanted, what, note) => {
         if (found === wanted) return;
-        if (wanted === 0) problems.push(`la página lleva ${what}${found > 1 ? ` (${found} veces)` : ''} y ${note}`);
+        if (wanted === 0) problems.push(`la página lleva ${what}${found > 1 ? ` (${formatCount(found)} veces)` : ''} y ${note}`);
         else if (found === 0) problems.push(`falta ${what}: ${note}`);
-        else problems.push(`${what} aparece ${found} veces; va una sola vez (el script de la página usa el primero)`);
+        else problems.push(`${what} aparece ${formatCount(found)} veces; va una sola vez (el script de la página usa el primero)`);
       };
       const always = 'va siempre: aun sin productos, la página quita de una lista guardada los que no ubica, lo deja deshacer y avisa si el navegador no guarda el cambio';
       expect(withHook(QUOTE_PAGE_HOOKS.unknown).length, 1, 'el renglón de los productos que la página no ubica ([data-quote-unknown])', always);
