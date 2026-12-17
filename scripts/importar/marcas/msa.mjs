@@ -14,9 +14,14 @@
 // Una página con el título en inglés se retiene, y también la de unos visores cuya lista de variantes el escaneo del
 // sitio lee como un teléfono. 37 direcciones del mapa del sitio responden 404: productos que MSA retiró y todavía
 // lista. Dos páginas son la misma cuando tienen el mismo número después de «/p/», aunque la ruta cambie de idioma.
+// Las características y los valores de la tabla que la página publica en inglés se dejan fuera por su huella
+// (`englishTexts`); los nombres de producto y de marca en inglés quedan.
 
 const ENGLISH_TITLE = 'Su título está en inglés: el nombre no se puede publicar.';
 const PAGE = 'https://mx.msasafety.com/';
+/** Los motivos de los textos en inglés (`englishTexts`), sin copiarlos. */
+const ENGLISH_FEATURE = 'Una característica que la página publica en inglés.';
+const englishValue = row => `El valor de la fila «${row}» está en inglés, entero o en uno de sus elementos.`;
 
 export const settings = {
   approvedOn: '2026-11-23',
@@ -30,6 +35,78 @@ export const settings = {
   variantsNotOffered: [{ attribute: 'Estado', value: 'Descontinuado' }],
   codeAsLabel: true,
   documentLabelsAsPublished: true,
+  // Lo que la página publica en inglés (una característica, o el valor de una fila de la tabla entero o en uno de sus
+  // elementos) se deja fuera entero por su huella, en todas las páginas de la marca: el sitio está en español.
+  englishTexts: [
+    ...[
+      'fba1280f41a99dcb8ddd59db56fa1ce91ceeb6ea2e1c6c649d251d2cd6cd5146',
+      '6d230ad6725a894b2f0d6ab6075fb759b0678a4f4b7fa60110bd436e8469d9aa',
+      'b954b25d8570d46f41092dc2176638c192767161a487b01b1e31679fa2c63856',
+      '11ea6f942ca433f6fcc8575d3472ee1653873b7daf31ac3f70da397b88420484',
+      '523a239d9e8887a4784228fd7a93e6e0d182962a95e6b974d6bc4bc1486778de',
+      'f9ca09e7b2e63db5f61e7932e7c48042251a6efba9b5b0a4ce75ca8850489395',
+      '8ded2b384940a83eb986da575b9efa40f1b03fd1d626bd91964cbb11502e0b42',
+      '3530faacc0fe75e2e6bf855cc2673458f24d7e1665b130b346b3eeded3b3847c',
+      'eedf5837450b9f72386252ac0c877af92ff8a7c8c322bcae153b64f1548cd4ff',
+      'b8c491ae2866ad27d244ede760caf71d0ca2088792e344463450f25de6d78863',
+      '4b367e1cd146b7de9de29d0313444a9118d770b68d4226a73a52cf4e02256a54',
+      'b89d9605e1a92b436bfba3bc6bdb0b0da16160927a8186e0a665addccda637b0',
+      '9379a6f45a46acee5afa0a708cf880c7253835a1d414db3565206ecac6327ad5',
+      '4709200741cab206950d27c2635dc1ac0b01871dd762fe781643518072f4adeb',
+      '2d6e8d6ebad614b117ed679edb7b832dd817e40d5eb7fd6505035daca5b31736',
+      '0f05e577d8ad4eeebd4ad09100981da4d75389f8b3b04c27b87d69d70bc0d9b7',
+      '8523f33141534f6fa3da54583d04a6896397ef54958564596d1a65c8e4013a50',
+      '5e74c6cb53c76863f1f665125e45ba24f0aba5df303975bb5b37aca2e137002c',
+    ].map(sha256 => ({ sha256, reason: ENGLISH_FEATURE })),
+    ...[
+      'd02721848a6b228d8c73c0e766ca95909abefbcbeae6d41287d0a508e4b41edf',
+      'f003840d3fceb121d9a110f52f624b98930b7ac442ae559bd2821d4b434a07d8',
+      '9dc7e90e56b2f2635e18b04c731ea09762e1acd223b106df46e0013851b532b1',
+      '6973e9ec96196bce7fede39f889c4e4f49c73a14de15cf2e964466e45cf50903',
+      '7d835f148a730dd6ec845327ba39dc33fe66ca3f4426906cf7152946a870db0b',
+      'f3758ff7edae8e8f82ffe4330d099fe7ff4e6241c769ebc7ca8f4948ca7ebc0a',
+      '344ee722516fcd13477497dd9d9174a3b2e52709d3c22e92e135a70d6fa97e49',
+    ].map(sha256 => ({ sha256, reason: englishValue('Mercados') })),
+    ...[
+      '3615e7ff1cc8dcdfada0ff0ba8bb6efcddef2d57e4a9f74eabfcfe438996adb3',
+      'ec1d8e27c064a6fab704e5b6a5ab4b523d453dbf66117e28378273faa9ff4ffe',
+      '0c7415c90fec4e9ba3e79ce62b1e35275a71c34609f8a4b837b11c4eb2134f73',
+      '6214c7d121de0e61b62f4b3c7c9b3b2ae5fc95d40c0f9d0fc254c0b4e8e26a43',
+      '659616281e2efe2785859089a6dd58b5d30a1fa63d8ae3e61dedb48267ee58bf',
+      'f2cc234b59f6f11668c4f216db23c370a1943603881a6e9913ea28cfaf95d9d4',
+      'ae6bdf3722bb15b6a286c104f13c61d53bcf122713e8e92af684e51bcc8db03b',
+      '77903d0a173d581c9b9377cd49263a8e7aef0c19e0b2a24101bd84a0476f7ffe',
+      '4927a031f8619b7493d97cb80f73cca8d186c63642db6dda898adbd8f0156839',
+    ].map(sha256 => ({ sha256, reason: englishValue('Aplicaciones') })),
+    ...[
+      '2ca04e90d4478bd3c4fcf5da7d557c2af70a07f98045db3f88644759ee3ebc20',
+      'f68468b2c87219c5bf14fce798dca336e48ce23fc80cb484d91633ba429fe3ad',
+      '46bfd4c802d939a55540cad1a1f61c61949a25b27f31d0dcd6d6941d48a99991',
+      '756e20af61b76bb31c6f25657365693a8e0e56f539ce9186e94ac6702c9646cd',
+      '0c10f13325b51072929a764a66c5815a200f494dfdf82ee6c8407e29075aedab',
+      'bf9e3c902767e64ed9e9e23244d5978532eb850a0c63556392626994f991aed7',
+      '3be4390872846821bef1a80aa85ae8116212085b61b667e418d7dd3222e6ada0',
+      '4d8ecaad9928f93754af93d7eead81c7ea80c84de14e09a9b268b15e01d23b4d',
+      '0afe35543fb7efc65b9738c197210b564a24b765bd0f188564ce8c697f890b9b',
+      '8e6088340677eec29a2725bbfc4f1719642b8ffe992d8cd7482caaef9a00ab15',
+      '4267d995e830f93fef2bc379657ac0997281a94823befe3222e64e7462d4e508',
+      'c79b520d9d836d8f44d82c61235c4e78adafd94a7cca0cd64646ed5692e5d2f7',
+      'b936bd75ec2d8577782af20ee2e447ff1572cbf04c947c1918e475abd6622520',
+      '59196053f40ba85adb768850f7823443edd7eec372d36df94f7b0749ffcda595',
+    ].map(sha256 => ({ sha256, reason: englishValue('Opciones') })),
+    ...[
+      '8a2cbe38e27cfd7acf90e2520b98c44b4b6fae3bf32586d3b78d0ea6f06b9dc7',
+    ].map(sha256 => ({ sha256, reason: englishValue('Protección dieléctrica') })),
+    ...[
+      '0adc227b7ea59bcb013104dedb3ebd386dc41492b103bbce9e67ed7321c0400c',
+      '90310618c7e738e69149e3520732d879953f9fe720e9ec0493aa82b0c40007b2',
+      '2545178fdec2a9acd7f5c96bc22c2a2fd502446178e4a528794c7088d745bb00',
+    ].map(sha256 => ({ sha256, reason: englishValue('Tipo de arnés') })),
+    ...[
+      '06efe38b9b7f12d8da8adc9f581b76c6ef108331c2d2c14bf3e386e0733bf49a',
+      '43216ba443f07feca3fb75f5411e69951363c2a42829d50413c4113735a443cc',
+    ].map(sha256 => ({ sha256, reason: englishValue('Material') })),
+  ],
   hold: [
     `${PAGE}Equipos-de-suministro-de-aire/Piezas-y-accesorios-para-ERA/p/000010001400003300?locale=es`,
     `${PAGE}Equipos-de-suministro-de-aire/Piezas-y-accesorios-para-ERA/p/000010000500003000?locale=es`,

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { brokenTextsFor, characteristicsOf, descriptionOf, otherModelsOf, sentencesOf, specificationsOf, standardsOf, textContext } from '../scripts/importar/contenido.mjs';
+import { brokenTextsFor, characteristicsOf, descriptionOf, englishTextsFor, otherModelsOf, sentencesOf, specificationsOf, standardsOf, textContext } from '../scripts/importar/contenido.mjs';
 import { emptyReport } from '../scripts/importar/transformar.mjs';
 import { continuesLine, hasPageCode, lineGroups, readText, repairText, sellerVoice } from '../scripts/importar/texto.mjs';
 import { registryLeaks } from '../scripts/scan-dist.mjs';
@@ -622,4 +622,42 @@ test('una descripción o una característica que nombra otro código de lo bajad
   assert.deepEqual(dropped(report), ['descripción · nombra otro modelo · 1', 'característica · nombra otro modelo · 1']);
   // Sin la función, el mismo texto pasa.
   assert.equal(descriptionOf({ summary: description, description: [] }, {}, context), description);
+});
+
+test('un texto que la configuración dice en inglés (englishTexts, por su huella) se deja fuera entero, en los productos que nombra o en todos', () => {
+  const hash = text => createHash('sha256').update(text, 'utf8').digest('hex');
+  const feature = 'Synthetic glove for the test bench';
+  const value = 'Taller sintético; Synthetic bench';
+  const settings = { englishTexts: [
+    { sha256: hash(feature), reason: 'Una característica sintética en inglés.' },
+    { sha256: hash(value), products: ['SIN-1', 'https://fabricante-sintetico.invalid/p/2'], reason: 'Un valor sintético con un elemento en inglés.' },
+  ] };
+  // Sin products, la entrada vale para todos los productos; con products, solo para los que nombra, por código o por página.
+  assert.deepEqual([...englishTextsFor(settings, 'SIN-1', 'https://fabricante-sintetico.invalid/p/1')].sort(), [hash(feature), hash(value)].sort());
+  assert.deepEqual([...englishTextsFor(settings, 'SIN-2', 'https://fabricante-sintetico.invalid/p/2')].sort(), [hash(feature), hash(value)].sort());
+  assert.deepEqual([...englishTextsFor(settings, 'SIN-3', 'https://fabricante-sintetico.invalid/p/3')], [hash(feature)]);
+  assert.deepEqual([...englishTextsFor({}, 'SIN-1', URL)], []);
+  const run = englishTexts => {
+    const report = emptyReport({ id: 'golden-eagle', name: 'Golden Eagle' });
+    const context = textContext({ report, leaks, title: 'Producto sintético', url: URL, englishTexts });
+    const row = { summary: 'Guante sintético para la prueba de banco.', features: [feature, 'Línea sintética que sí va.'], specs: [{ name: 'Uso', value }, { name: 'Peso', value: '200 g' }] };
+    const description = descriptionOf(row, {}, context);
+    return { description, characteristics: characteristicsOf(row, {}, description, context), specifications: specificationsOf(row, {}, new Set(), context).specifications, report };
+  };
+  const mine = run(englishTextsFor(settings, 'SIN-1', URL));
+  assert.equal(mine.description, 'Guante sintético para la prueba de banco.');
+  assert.deepEqual(mine.characteristics, ['Línea sintética que sí va.']);
+  assert.deepEqual(mine.specifications, [{ name: 'Peso', value: '200 g' }]);
+  assert.deepEqual(dropped(mine.report), ['característica · en inglés (englishTexts) · 1', 'especificación · en inglés (englishTexts) · 1']);
+  // Se anota qué huellas dejaron fuera algo, una vez cada una.
+  assert.deepEqual([...mine.report.englishTextsUsed].sort(), [hash(feature), hash(value)].sort());
+  // Otro producto: la característica se deja fuera (la entrada no nombra productos), el valor queda.
+  const other = run(englishTextsFor(settings, 'SIN-3', URL));
+  assert.deepEqual(other.characteristics, ['Línea sintética que sí va.']);
+  assert.deepEqual(other.specifications, [{ name: 'Uso', value }, { name: 'Peso', value: '200 g' }]);
+  assert.deepEqual(other.report.englishTextsUsed, [hash(feature)]);
+  // Sin la configuración, los dos textos se publican: la prueba común del inglés no los ve.
+  const none = run(new Set());
+  assert.deepEqual(none.characteristics, [feature, 'Línea sintética que sí va.']);
+  assert.equal(none.report.englishTextsUsed, undefined);
 });

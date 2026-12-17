@@ -191,6 +191,12 @@ export function renderReport(report, rows) {
   if (!unused.length) lines.push('Ninguno.');
   for (const entry of unused) lines.push(`- brokenTexts ${md(entry.sha256)} (${md(entry.products.join(', '))}): ya no está en la página: revisar el ajuste`);
 
+  // Una entrada de englishTexts que no dejó fuera nada esta vez: la página cambió, o el producto no se escribió.
+  lines.push('', '## Textos en inglés de la configuración que no dejaron fuera nada', '');
+  const unusedEnglish = report.unusedEnglishTexts ?? [];
+  if (!unusedEnglish.length) lines.push('Ninguno.');
+  for (const entry of unusedEnglish) lines.push(`- englishTexts ${md(entry.sha256)} (${md(entry.products.length ? entry.products.join(', ') : 'todos los productos')}): no dejó fuera ningún texto: revisar el ajuste`);
+
   lines.push('', '## Productos distintos con la misma foto o el mismo documento', '');
   const shared = report.shared ?? { photos: [], documents: [] };
   if (!shared.photos.length && !shared.documents.length) lines.push('Ninguno.');

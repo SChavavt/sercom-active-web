@@ -97,6 +97,10 @@ export const settings = {
     { sha256: '1c2ae6cb5a9a78fa8f4362e949bc81062bb9d05f1144ca3b52f5bae6d02b249c', products: ['SR1035'], reason: 'La primera línea del resumen y de las características trae una palabra cortada y pegada a la siguiente.' },
     { sha256: '6bcd099123486b7fad3179888dc3e552da712b9b036bc430f9618d12d994299b', products: ['SR1021'], reason: 'Una línea del resumen y de las características da una cifra de horas que no puede ser.' },
   ],
+  // Una característica que la página publica en inglés: se deja fuera por su huella; el sitio está en español.
+  englishTexts: [
+    { sha256: 'aadeba5181a955095dda9d5f5ab1f24a1ea000d11d08cb0d5d9bf000f18faf4a', products: ['SQ1005'], reason: 'Una característica de una sola palabra en inglés.' },
+  ],
   nameFrom: 'title',
   variantSpecs: ['Color', 'Talla', 'Color / Talla', 'Sabor', 'Longitud', 'Capacidad'],
   dropSpecValuesStartingWith: ['Elige una opción'],

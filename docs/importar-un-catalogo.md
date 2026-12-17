@@ -131,7 +131,12 @@ del fabricante trae rota (una palabra cortada y pegada a la siguiente, una cifra
 configuración nombra por la huella de la línea limpia (`brokenTexts`) no se publica en ninguna parte: ni sola, ni unida
 a la línea que la sigue, ni partida en frases, en la descripción, en las características o en la tabla. Se cuenta bajo
 «texto roto en la página del fabricante»: no se completa ni se corrige. Una entrada cuya huella no está en ninguna
-línea de lo bajado de sus productos va al informe con «ya no está en la página: revisar el ajuste».
+línea de lo bajado de sus productos va al informe con «ya no está en la página: revisar el ajuste». Un texto en
+inglés que la prueba común no puede decir (una línea de menos de ocho palabras, una lista de la tabla con un elemento en
+inglés) y que la configuración nombra por la huella del texto como se publicaría (`englishTexts`) se deja fuera entero y
+se cuenta bajo «en inglés (englishTexts)»: no se traduce ni se le quita el elemento en inglés. Los nombres de producto y
+de marca en inglés no son texto en inglés. Una entrada que esta vez no dejó fuera ningún texto va al informe con «no dejó
+fuera ningún texto: revisar el ajuste».
 
 **La voz del vendedor.** Un texto en el que la tienda habla de sí misma o vende («nuestros guantes», «ofrecemos»,
 «tenemos», «el más vendido», «el favorito de…», «muy popular», «tienda en línea», «adquirir en línea», «comprar en línea», «pedir en línea», «compra ahora», «envíos», «no busque
@@ -210,6 +215,7 @@ que la prueba de origen nombra una por una.
 | `variantsNotOffered` | las variantes que no se ofrecen, por el valor de un atributo | `[{ attribute: 'Estado', value: 'Descontinuado' }]` |
 | `dropValues` | valores publicados que no son del producto (una talla que una hoja de cálculo volvió un número de fecha), por su texto exacto y, si hace falta, solo para los productos que nombra por código o por dirección: la fila de la tabla o la variante (por su etiqueta o un atributo) con ese valor se deja fuera entera y se cuenta en su propia línea del informe; si no queda ninguna variante, el producto no tiene variantes | `[{ value: '99999', products: ['SIN-7'] }]` |
 | `brokenTexts` | líneas que la página del fabricante publica rotas, por la huella sha256 de la línea limpia (para no copiarla en la configuración), los productos que la llevan, por código o por dirección, y el motivo (20 caracteres o más): esa línea no se publica en ninguna parte (ni unida a la siguiente ni partida en frases) y se cuenta como texto roto, también cuando la descripción se detiene antes de llegar a ella; una huella que no está en ninguna línea de lo bajado de sus productos se dice en el informe | `[{ sha256: '<64 cifras>', products: ['SIN-9'], reason: 'La línea trae una palabra cortada y pegada.' }]` |
+| `englishTexts` | textos que la página del fabricante publica en inglés y que la prueba común no puede decir (una línea corta, una lista de la tabla con un elemento en inglés), por la huella sha256 del texto como se publicaría (para no copiarlo en la configuración), los productos que lo llevan, por código o por dirección (sin `products`, todos los de la marca), y el motivo (20 caracteres o más): ese texto se deja fuera entero (una característica, una frase de la descripción, el valor o el nombre de una fila de la tabla, la etiqueta de una variante, que con `codeAsLabel` pasa a ser su código) y se cuenta bajo «en inglés (englishTexts)»; una entrada que no deja fuera nada se dice en el informe | `[{ sha256: '<64 cifras>', reason: 'Una característica en inglés.' }]` |
 | `documentLabels` | la etiqueta de la ficha técnica: `one` cuando el producto tiene un documento; `several`, con `{nombre}` (el nombre publicado del documento sin «.pdf», o el del archivo de su dirección), cuando tiene varios | `{ one: 'Ficha técnica del producto (PDF)', several: 'Ficha técnica del producto: {nombre} (PDF)' }` |
 | `documentLabelsAsPublished` | las etiquetas de los documentos se usan como las publica el fabricante (no va con `documentLabels`) | `true` |
 | `saleUnits` | categoría del sitio → unidad de venta, para los productos cuyas categorías están todas en la tabla | `{ calzado: 'par' }` |
@@ -403,7 +409,7 @@ descarga. En este orden:
 8. por código, los productos que pierden un texto con «100 %» (abajo), también el que se retiene porque su nombre lo
    lleva;
 9. las entradas de `brokenTexts` cuya huella ya no está en ninguna línea de lo bajado de sus productos: «ya no está en
-   la página: revisar el ajuste»;
+   la página: revisar el ajuste», y las de `englishTexts` que esta vez no dejaron fuera ningún texto: «no dejó fuera ningún texto: revisar el ajuste»;
 10. los productos distintos que comparten los mismos bytes de foto o la dirección de un documento (sin contar la página
    de cada producto), como los publica el fabricante, para revisar que sean productos distintos;
 11. los caracteres rotos reparados (antes → después);

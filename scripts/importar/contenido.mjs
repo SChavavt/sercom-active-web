@@ -81,6 +81,26 @@ export function brokenTextsFor(settings, model, url) {
   return out;
 }
 
+/** La regla con que se cuenta un texto que la configuración dice en inglés (`englishTexts`). */
+export const ENGLISH_TEXT_RULE = 'en inglés (englishTexts)';
+
+/**
+ * Las huellas de los textos que la configuración dice en inglés (`englishTexts`) para un producto: las de las entradas
+ * sin `products` y las de las que nombran su código o su página. El sitio está en español: un texto en inglés (o una
+ * lista con un elemento en inglés) se deja fuera entero, no se traduce ni se recorta. La configuración lo nombra por su
+ * huella, como `brokenTexts`, para no copiar el texto.
+ * @returns {Set<string>}
+ */
+export function englishTextsFor(settings, model, url) {
+  const out = new Set();
+  for (const entry of listOf(settings.englishTexts)) {
+    const products = listOf(entry?.products);
+    const mine = !products.length || products.some(product => (String(product).startsWith('https://') ? pageAddress(product) === pageAddress(url) : model !== undefined && modelKey(product) === modelKey(model)));
+    if (mine && typeof entry?.sha256 === 'string') out.add(entry.sha256);
+  }
+  return out;
+}
+
 /** La regla del escáner con la que «100 %» se deja fuera cuando no es la composición de una lista cerrada de materiales. */
 export const COMPOSITION_RULE = 'R-RULE-06, certificación o distintivo';
 /** ¿Lleva el texto un «100 %» que el escáner no lee como la composición del producto (R-RULE-06)? */
@@ -159,13 +179,15 @@ export function otherModelsOf(rows, settings = {}) {
 
 /**
  * Lo que la transformación de una ficha necesita para leer sus textos y contar lo que deja fuera.
- * @param {{ report: any, leaks: { urls: string[], notes: string[] }, title: string, url: string, code?: string, dropValues?: Set<string>, brokenTexts?: Set<string>, english?: boolean, otherModel?: (text: string) => string }} where
+ * @param {{ report: any, leaks: { urls: string[], notes: string[] }, title: string, url: string, code?: string, dropValues?: Set<string>, brokenTexts?: Set<string>, englishTexts?: Set<string>, english?: boolean, otherModel?: (text: string) => string }} where
  *   `code`: el código del producto, para el informe; `dropValues`: los valores que la configuración deja fuera para este
  *   producto (`valuesToDrop`); `brokenTexts`: las huellas de las líneas que dice rotas en su página (`brokenTextsFor`);
+ *   `englishTexts`: las huellas de los textos que dice en inglés (`englishTextsFor`): el informe anota cuáles dejaron
+ *   fuera algo (`report.englishTextsUsed`);
  *   `english`: la página está en inglés y la configuración dice `englishPages` (`englishPage`): todo texto se deja fuera,
  *   menos las normas; `otherModel`: el código de otro producto de la marca que lleva un texto, o '' (`otherModelsOf`)
  */
-export function textContext({ report, leaks, title, url, code, dropValues = new Set(), brokenTexts = new Set(), english = false, otherModel = () => '' }) {
+export function textContext({ report, leaks, title, url, code, dropValues = new Set(), brokenTexts = new Set(), englishTexts = new Set(), english = false, otherModel = () => '' }) {
   const drop = (field, rule, example) => {
     dropText(report, field, rule, example);
     if (rule === COMPOSITION_RULE && compositionClaim(example)) noteComposition(report, { code, title, url, field, text: String(example) });
@@ -181,9 +203,14 @@ export function textContext({ report, leaks, title, url, code, dropValues = new 
       if (result.repaired) noteRepair(report, { field, title, url, before: result.before, after: result.text });
       return result.text;
     },
-    /** La primera regla que detiene el texto, o '' si pasa. No cuenta nada. */
+    /** La primera regla que detiene el texto, o '' si pasa. No cuenta nada; anota la huella de `englishTexts` que lo detiene. */
     problem(text, kind = 'text') {
       if (brokenTexts.size && brokenTexts.has(textChecksum(text))) return BROKEN_TEXT_RULE;
+      if (englishTexts.size && englishTexts.has(textChecksum(text))) {
+        const used = (report.englishTextsUsed ??= []);
+        if (!used.includes(textChecksum(text))) used.push(textChecksum(text));
+        return ENGLISH_TEXT_RULE;
+      }
       if (hasPageCode(text)) return 'código de la página';
       const [first] = textProblems(text, kind, leaks);
       if (first) return first.rule;

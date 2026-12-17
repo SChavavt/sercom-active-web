@@ -73,6 +73,11 @@ export const settings = {
   specNames: ['Textura primaria', 'Destreza', 'Condición de Temperatura', 'Exposición líquida', 'Cantidad por Caja', 'Hecho en México',
     'Condiciones de Uso', 'Disponible con TCR', 'Nivel de Resistencia al Corte'],
   normSpecs: ['Certificación NOM'],
+  // Una característica que la página publica en inglés (el nombre de un tejido, solo): se deja fuera por su huella; el
+  // sitio está en español. Las que lo nombran en una frase en español quedan.
+  englishTexts: [
+    { sha256: '7fcb1f71c03ec6474d249a1e367d01525bfc90da0813c09d85e26851e685325e', products: ['9475M'], reason: 'Una característica que es solo el nombre en inglés de un tejido.' },
+  ],
   categories: {
     'Protección de brazos y manos': { categoryIds: ['manos'] },
     'Usos Generales': { categoryIds: ['manos'] },

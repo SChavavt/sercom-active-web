@@ -22,7 +22,7 @@ import { MAX_ID_LENGTH, validateCatalog } from '../../src/lib/catalog-policy.mjs
 import { registryLeaks } from '../scan-dist.mjs';
 import { answered, fixAddress, listOf, pageAddress, rowName, textOf } from './entrada.mjs';
 import { byCodeOrPage, categoriesOf, claimOf, idOf, modelOf, nameOf, otherBrandIn } from './identidad.mjs';
-import { COMPOSITION_RULE, brokenTextsFor, characteristicsOf, compositionClaim, descriptionOf, dropText, englishPage, noteComposition, noteRepair, otherModelsOf, specificationsOf, standardsOf, textChecksum, textContext, valuesToDrop } from './contenido.mjs';
+import { COMPOSITION_RULE, brokenTextsFor, characteristicsOf, compositionClaim, descriptionOf, dropText, englishPage, englishTextsFor, noteComposition, noteRepair, otherModelsOf, specificationsOf, standardsOf, textChecksum, textContext, valuesToDrop } from './contenido.mjs';
 import { checkPhotoPages, photoJobFor } from './fotos.mjs';
 import { pageLines, proveOrigin, siblingTexts } from './origen.mjs';
 import { documentsOf, variantsOf } from './variantes.mjs';
@@ -266,7 +266,8 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     }
     // El texto: lo que el fabricante publica y pasa, o nada.
     const context = textContext({ report, leaks, title: candidate.title, url: candidate.url, code: record.model, dropValues: valuesToDrop(settings, record.model, candidate.url),
-      brokenTexts: brokenTextsFor(settings, record.model, candidate.url), english: settings.englishPages === true && englishPage(candidate.raw),
+      brokenTexts: brokenTextsFor(settings, record.model, candidate.url), englishTexts: englishTextsFor(settings, record.model, candidate.url),
+      english: settings.englishPages === true && englishPage(candidate.raw),
       otherModel: otherModels(candidate.raw, record.model) });
     const title = readText(candidate.row.name ?? candidate.row.title);
     if (title.repaired && !candidate.nameBase.fromNoun) noteRepair(report, { field: 'nombre', title: candidate.title, url: candidate.url, before: title.before, after: title.text });
@@ -285,6 +286,13 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     records.push(record);
     rawById.set(record.id, candidate.raw);
     rowById.set(record.id, candidate.row);
+  }
+  // Una entrada de `englishTexts` que esta vez no dejó fuera ningún texto: la página cambió, o el producto no se
+  // escribió. El informe la nombra para que alguien revise el ajuste.
+  const usedEnglish = new Set(listOf(report.englishTextsUsed));
+  delete report.englishTextsUsed;
+  for (const entry of listOf(settings.englishTexts)) {
+    if (!usedEnglish.has(entry?.sha256)) (report.unusedEnglishTexts ??= []).push({ sha256: String(entry?.sha256), products: listOf(entry?.products).map(String), reason: String(entry?.reason ?? '') });
   }
   // Una ficha conservada cuya página no respondió se dice solo con esa página (y que se conserva su ficha).
   const failedByPage = new Map(report.failedPages.map(page => [pageAddress(page.url), page]));

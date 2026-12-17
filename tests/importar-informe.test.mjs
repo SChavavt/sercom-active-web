@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { countBlocks, renderReport, renderSummary, sharedGroups } from '../scripts/importar/informe.mjs';
 import { characteristicsOf, dropText, standardsOf, textContext } from '../scripts/importar/contenido.mjs';
 import { documentsOf } from '../scripts/importar/variantes.mjs';
@@ -39,6 +40,7 @@ test('el informe lleva sus partes en el orden que se lee', () => {
     '## Lo que se dejó fuera, por campo y regla',
     '## Productos que pierden un texto con «100 %», por código',
     '## Textos rotos de la configuración que ya no están en lo bajado',
+    '## Textos en inglés de la configuración que no dejaron fuera nada',
     '## Productos distintos con la misma foto o el mismo documento',
     '## Caracteres rotos reparados',
     '## Categorías del fabricante y lo que hace la tabla de la marca',
@@ -152,6 +154,24 @@ test('el informe dice cada huella de brokenTexts que ya no está en ninguna lín
     `- brokenTexts ${'a'.repeat(64)} (SIN-1): ya no está en la página: revisar el ajuste`,
   ]);
   assert.match(await imported([page(1, { features: ['Línea sintética sana.'] })]), /## Textos rotos de la configuración que ya no están en lo bajado\n\nNinguno\./);
+});
+
+test('el informe dice cada entrada de englishTexts que esta vez no dejó fuera ningún texto, y no la que sí', async () => {
+  const hash = text => createHash('sha256').update(text, 'utf8').digest('hex');
+  const englishTexts = [
+    { sha256: hash('Synthetic line for the bench'), reason: 'Una característica sintética en inglés.' },
+    { sha256: 'e'.repeat(64), products: ['SIN-1'], reason: 'Un valor sintético que ya no está.' },
+  ];
+  const text = await imported([page(1, { features: ['Synthetic line for the bench', 'Línea sintética sana.'] })], { englishTexts });
+  assert.deepEqual(sectionLines(text, '## Textos en inglés de la configuración que no dejaron fuera nada'), [
+    `- englishTexts ${'e'.repeat(64)} (SIN-1): no dejó fuera ningún texto: revisar el ajuste`,
+  ]);
+  assert.match(text, /- característica · en inglés \(englishTexts\): 1/);
+  const all = await imported([page(1, { features: ['Línea sintética sana.'] })], { englishTexts: englishTexts.slice(0, 1) });
+  assert.deepEqual(sectionLines(all, '## Textos en inglés de la configuración que no dejaron fuera nada'), [
+    `- englishTexts ${hash('Synthetic line for the bench')} (todos los productos): no dejó fuera ningún texto: revisar el ajuste`,
+  ]);
+  assert.match(await imported([page(1, { features: ['Línea sintética sana.'] })]), /## Textos en inglés de la configuración que no dejaron fuera nada\n\nNinguno\./);
 });
 
 test('el informe lista por código los productos que pierden un texto con «100 %», también el retenido por su nombre', async () => {

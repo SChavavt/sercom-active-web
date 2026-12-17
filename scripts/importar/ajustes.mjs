@@ -55,6 +55,7 @@ export const SETTINGS_KEYS = Object.freeze({
   variantsNotOffered: 'las variantes que no se ofrecen, por el valor de un atributo ({ attribute, value })',
   dropValues: 'valores publicados que no son del producto (una talla que una hoja de cálculo volvió fecha): { value, products? }; la fila o la variante que lleva ese valor exacto se deja fuera',
   brokenTexts: 'textos que la página del fabricante publica rotos (una palabra cortada y pegada, una cifra que no puede ser), por la huella sha256 del texto limpio y los productos que lo llevan: { sha256, products, reason }; ese texto se deja fuera y se cuenta como texto roto, sin copiarlo en la configuración',
+  englishTexts: 'textos que la página del fabricante publica en inglés (o una lista con un elemento en inglés), por la huella sha256 del texto como se publicaría, con los productos que lo llevan o sin ellos (todos los de la marca): { sha256, products?, reason }; ese texto se deja fuera entero, sin copiarlo en la configuración',
   documentLabels: 'la etiqueta de la ficha técnica: { one, several }, y several lleva «{nombre}»',
   documentLabelsAsPublished: 'las etiquetas de los documentos se admiten como las publica el fabricante',
   saleUnits: 'categoría del sitio → unidad de venta, para los productos cuyas categorías están todas en la tabla',
@@ -231,6 +232,18 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
       if (!isTextList(entry.products) || !entry.products?.length) say(`${key}.products`, 'debe ser una lista de códigos o direcciones de los productos que llevan ese texto.');
       if (!isText(entry.reason)) say(`${key}.reason`, 'falta el motivo; escribe qué está roto en ese texto, sin copiarlo.');
       else if (!isReason(entry.reason)) say(`${key}.reason`, `el motivo debe decir qué está roto: ${MIN_REASON_LENGTH} caracteres o más, no solo signos.`);
+    });
+  }
+  if ('englishTexts' in settings) {
+    if (!Array.isArray(settings.englishTexts)) say('englishTexts', 'debe ser una lista de { sha256, products?, reason }.');
+    else settings.englishTexts.forEach((entry, i) => {
+      const key = `englishTexts[${i}]`;
+      if (!isRecord(entry)) return say(key, 'debe ser un objeto { sha256, products?, reason }.');
+      for (const name of Object.keys(entry)) if (!['sha256', 'products', 'reason'].includes(name)) say(`${key}.${name}`, 'clave desconocida; usa sha256, products y reason.');
+      if (!(typeof entry.sha256 === 'string' && /^[0-9a-f]{64}$/.test(entry.sha256))) say(`${key}.sha256`, 'debe ser la huella sha256 del texto como se publicaría, 64 cifras hexadecimales en minúsculas.');
+      if ('products' in entry && (!isTextList(entry.products) || !entry.products.length)) say(`${key}.products`, 'debe ser una lista de códigos o direcciones de los productos que llevan ese texto.');
+      if (!isText(entry.reason)) say(`${key}.reason`, 'falta el motivo; escribe qué texto es y por qué se deja fuera, sin copiarlo.');
+      else if (!isReason(entry.reason)) say(`${key}.reason`, `el motivo debe decir qué texto es: ${MIN_REASON_LENGTH} caracteres o más, no solo signos.`);
     });
   }
   if ('documentLabels' in settings) {
