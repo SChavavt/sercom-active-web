@@ -397,7 +397,9 @@ cada producto que pierde uno, por código. Si falta un material en esa lista, se
 se reescribe. Con las descargas de noviembre de 2026, Golden Eagle pierde así una frase de la descripción de K118, K218, KB218,
 9200, SAP-D, SAP-D-ULT, SAP-DG, SAP-DG-ULT, SAR-D, SAR-DG, SAW-AD, SAW-DG, SAW-DGLD, SAW-ZD, SAW-ZDG, SAW-ZDGD,
 SAW-ZDGLD, SAW-ZDLD, SAW-ZNDD, SAX-D y SAX-DG, y MR Seguridad pierde una línea de SR1013, SR1014, SR1014-R, SR1038,
-SR1042, SR1043, SR1060 y SR1075 y retiene SR1073 y SR1074, cuyo nombre lleva «100 %».
+SR1042, SR1043, SR1060 y SR1075 y retiene SR1073 y SR1074, cuyo nombre lleva «100 %». MCR Safety pierde una frase de
+la descripción de 39142, 39418, 39423, SXA9378T y SXA9378TE y una característica de 8600C, y retiene 9662, SX39136CL,
+SX9627, SX9633 y SX9633X, cuyo nombre lleva «100 %».
 
 **Qué hacer con una retenida.** O se corrige el módulo de la marca (una categoría que falta en la tabla, un código por
 dirección, una etiqueta del diccionario) y se vuelve a correr la orden, o se acepta que ese producto no entra. Nunca se

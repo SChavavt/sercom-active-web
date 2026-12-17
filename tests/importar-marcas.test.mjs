@@ -131,3 +131,57 @@ test('JYRSA: el código es el título, el nombre es la primera línea del resume
   assert.equal(bare.records[0].description, undefined);
   assert.deepEqual(bare.records[0].categoryIds, ['cabeza']);
 });
+
+test('MCR Safety: el nombre y las características salen de las piezas del título, la descripción del primer párrafo de prosa, y las páginas de las líneas hechas en México se retienen', async () => {
+  const page = code => `https://www.mcrsafety.com.mx/${code.toLowerCase()}`;
+  // Una pieza del título que es una frase de más de 80 caracteres y que la descripción repite: no es el párrafo de prosa.
+  const LONG_PIECE = 'Palma sintética de nitrilo con un largo de laboratorio que pasa de ochenta caracteres en total.';
+  const base = code => ({ url: page(code), codes: [{ label: 'SKU', value: code }], categories: ['Protección de brazos y manos', 'Guantes'] });
+  const row = {
+    ...base('SIN-100'), title: `SIN-100 - Guante™ sintético para ensayos - Puño sintético tejido de - ${LONG_PIECE}`,
+    description: [LONG_PIECE, 'Guante sintético para ensayos', 'Características', 'Frase corta sintética.',
+      'Párrafo sintético largo que empieza con mayúscula y que no termina con ningún signo de frase al final',
+      'El guante sintético para ensayos lleva un puño tejido y una palma de nitrilo para trabajos de laboratorio. Es ligero.',
+      'Otro párrafo sintético de prosa que no se usa, porque solo cuenta el primero que cumple la regla.'],
+    specs: [{ name: 'Glove Size', value: 'Large' }, { name: 'Destreza', value: 'Alta' }, { name: 'Clasificación', value: 'Línea sintética' }],
+    variants: [{ label: 'Chica / 7', attributes: { 'Glove Size': 'Chica / 7' }, code: '' }, { label: 'Grande / 9', attributes: { 'Glove Size': 'Grande / 9' }, code: '' }],
+    norms: ['EN 388'],
+  };
+  const { stops, records: [record], report } = await transform('mcr-safety', [row]);
+  assert.deepEqual(stops, []);
+  assert.equal(record.id, 'mcr-safety-sin-100');
+  assert.equal(record.name, 'Guante sintético para ensayos SIN-100');
+  assert.deepEqual(record.categoryIds, ['manos']);
+  // Cada pieza es una característica entera, aunque termine en «de».
+  assert.deepEqual(record.characteristics, ['Puño sintético tejido de', 'Palma sintética de nitrilo con un largo de laboratorio que pasa de ochenta caracteres en total.']);
+  assert.equal(record.description, 'El guante sintético para ensayos lleva un puño tejido y una palma de nitrilo para trabajos de laboratorio. Es ligero.');
+  assert.deepEqual(record.specifications, [{ name: 'Destreza', value: 'Alta' }]);
+  assert.deepEqual(record.variants.map(variant => variant.label), ['Chica / 7', 'Grande / 9']);
+  assert.deepEqual(record.standards.map(standard => standard.text), ['EN 388']);
+  assert.deepEqual(report.held, []);
+
+  // El código con el separador sin un espacio, o sin separador; una primera pieza que no empieza con el código se
+  // quita entera; un título que es solo el código no da nombre.
+  const others = await transform('mcr-safety', [
+    { ...base('SIN-101'), title: 'SIN-101 -Guante sintético dos' },
+    { ...base('SIN-102'), title: 'SIN-102 Manga sintética tres.' },
+    { ...base('SIN-103'), title: 'Serie SIN-103 - Lentes sintéticos cuatro - Mica sintética clara', categories: ['Protección ocular y facial'] },
+    { ...base('SIN-104'), title: 'SIN-104' },
+  ]);
+  assert.deepEqual(others.stops, []);
+  assert.deepEqual(others.records.map(item => [item.name, item.characteristics]), [
+    ['Guante sintético dos SIN-101', undefined], ['Manga sintética tres SIN-102', undefined], ['Lentes sintéticos cuatro SIN-103', ['Mica sintética clara']],
+  ]);
+  assert.deepEqual(others.report.held.map(entry => entry.reason), ['el fabricante no publica un nombre']);
+
+  // Dos selectores: ninguna variante, y el informe las cuenta.
+  const two = await transform('mcr-safety', [{ ...row, variants: [...row.variants, { label: 'Azul sintético', attributes: { Color: 'Azul sintético' }, code: '' }] }]);
+  assert.equal(two.records[0].variants, undefined);
+  assert.deepEqual([...two.report.dropped.values()].filter(entry => entry.field === 'variante').map(entry => [entry.rule, entry.count]),
+    [['opciones de dos selectores o más: sus combinaciones no se publican', 3]]);
+
+  // Una página con la plantilla de las líneas hechas en México se retiene, con su motivo.
+  const mexican = await transform('mcr-safety', [{ ...row, description: ['BENEFICIOS', 'OPERACIÓN', 'LIMITACIONES DE USO'] }]);
+  assert.deepEqual(mexican.records, []);
+  assert.match(mexican.report.held[0].reason, /^la página es de las líneas hechas en México/);
+});
