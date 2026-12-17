@@ -24,7 +24,13 @@
 //      cual a la página, y el navegador no lo dibujaría. Es una sola imagen, no una animación (la compilación apilaría
 //      sus cuadros en la copia PNG). Su lado más largo mide de 400 a 4000 px, y pesa como máximo 1.5 MB. No se
 //      decodifica la imagen entera: eso lo hace la compilación.
-//   4. Cada cosa de la carpeta es un archivo o una subcarpeta (que es un error, regla 2), nunca un enlace simbólico,
+//   4. Una foto lleva solo su imagen: ningún bloque de metadatos EXIF (datos de la cámara, a veces el lugar y la
+//      fecha), XMP (datos del programa que la editó) ni C2PA (la firma de quién la creó o la pasó). En WebP, los
+//      bloques `EXIF`, `XMP ` y `C2PA`; en JPEG, un segmento APP1 que empieza con `Exif` o con el espacio de nombres
+//      de XMP, y un segmento APP11 con una caja JUMBF (donde va C2PA); en PNG, los bloques `eXIf` y `caBX` y un bloque
+//      de texto (`iTXt`, `tEXt` o `zTXt`) con la clave `XML:com.adobe.xmp`. El repositorio es público y la compilación
+//      no los necesita (las copias que publica no los llevan); se quitan sin volver a comprimir la imagen.
+//   5. Cada cosa de la carpeta es un archivo o una subcarpeta (que es un error, regla 2), nunca un enlace simbólico,
 //      apunte a donde apunte: la foto se copia en la carpeta. La carpeta misma tampoco es un archivo ni un enlace.
 //      Cada problema se dice con un mensaje; la revisión nunca se detiene con un error.
 // Una ficha que no está aprobada puede nombrar ya su archivo aunque todavía no esté en la carpeta.
@@ -75,6 +81,56 @@ function endOf(data, format) {
     return declared === data.length ? null : { extra: data.length - declared };
   }
   return null;
+}
+
+const XMP_KEYWORD = 'XML:com.adobe.xmp';
+const XMP_NAMESPACES = ['http://ns.adobe.com/xap/1.0/\0', 'http://ns.adobe.com/xmp/extension/\0'];
+
+/**
+ * Los metadatos que lleva el archivo de una imagen completa (regla 4), en este orden y sin repetir: 'EXIF', 'XMP',
+ * 'C2PA'. Solo recorre los bloques o segmentos de la cabecera; nunca decodifica la imagen.
+ * @param {Buffer} data
+ * @param {'jpg' | 'png' | 'webp'} format
+ * @returns {string[]}
+ */
+export function photoMetadata(data, format) {
+  const found = new Set();
+  if (format === 'webp') {
+    const end = Math.min(data.length, data.readUInt32LE(4) + 8);
+    for (let offset = 12; offset + 8 <= end;) {
+      const type = data.toString('latin1', offset, offset + 4);
+      const size = data.readUInt32LE(offset + 4);
+      if (type === 'EXIF') found.add('EXIF');
+      else if (type === 'XMP ') found.add('XMP');
+      else if (type === 'C2PA') found.add('C2PA');
+      offset += 8 + size + (size & 1);
+    }
+  } else if (format === 'png') {
+    for (let offset = 8; offset + 8 <= data.length;) {
+      const size = data.readUInt32BE(offset);
+      const type = data.toString('latin1', offset + 4, offset + 8);
+      if (type === 'eXIf') found.add('EXIF');
+      else if (type === 'caBX') found.add('C2PA');
+      else if (['iTXt', 'tEXt', 'zTXt'].includes(type) && data.toString('latin1', offset + 8, offset + 8 + XMP_KEYWORD.length + 1) === `${XMP_KEYWORD}\0`) found.add('XMP');
+      if (type === 'IEND') break;
+      offset += 12 + size;
+    }
+  } else if (format === 'jpg') {
+    // Los segmentos van uno tras otro desde la marca de inicio hasta el comienzo de los datos de la imagen (SOS).
+    for (let offset = 2; offset + 4 <= data.length;) {
+      if (data[offset] !== 0xff) break;
+      const marker = data[offset + 1];
+      if (marker === 0xff) { offset += 1; continue; }
+      if (marker === 0xda || marker === 0xd9) break;
+      const size = data.readUInt16BE(offset + 2);
+      const body = data.subarray(offset + 4, offset + 2 + size);
+      if (marker === 0xe1 && body.toString('latin1', 0, 5) === 'Exif\0') found.add('EXIF');
+      else if (marker === 0xe1 && XMP_NAMESPACES.some(name => body.toString('latin1', 0, name.length) === name)) found.add('XMP');
+      else if (marker === 0xeb && body.toString('latin1', 0, 2) === 'JP') found.add('C2PA');
+      offset += 2 + size;
+    }
+  }
+  return ['EXIF', 'XMP', 'C2PA'].filter(kind => found.has(kind));
 }
 
 /**
@@ -192,6 +248,10 @@ async function inspectPhoto(path, shown) {
       } catch {
         errors.push(`${shown}: la compilación no puede leer esta imagen; ábrela y guárdala de nuevo con un editor de imágenes.`);
       }
+    }
+    if (!end || 'extra' in end) {
+      const metadata = photoMetadata(data, format);
+      if (metadata.length > 0) errors.push(`${shown}: lleva metadatos dentro del archivo (${metadata.join(', ')}), que no son parte de la imagen y viajarían con ella en un repositorio público; quítalos sin volver a comprimir la foto y revisa que se vea igual.`);
     }
     if (built && built.pages > 1) errors.push(`${shown}: es una animación de ${bytesText(built.pages)} cuadros; una foto de producto es una sola imagen: guarda un solo cuadro.`);
   }
