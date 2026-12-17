@@ -37,8 +37,9 @@
 //     entradas nuevas en el historial. Cambiar la búsqueda o un filtro vuelve a la página 1.
 //   - Mientras llega el índice con un estado que mostrar, la línea de resultados dice «Buscando en el catálogo…» y el
 //     área no muestra nada que parezca un resultado. Escribir no espera: al llegar el índice se aplica lo que hay en el
-//     campo. Al escribir se aplica 150 ms después de la última tecla (la región viva anuncia solo la frase final);
-//     enviar la búsqueda o marcar una casilla aplica en el acto.
+//     campo, con la misma espera que una tecla si hubo una en los últimos 150 ms. Al escribir se aplica 150 ms después
+//     de la última tecla (la región viva anuncia solo la frase final y no se piden las fotos de una consulta a medio
+//     escribir); enviar la búsqueda o marcar una casilla aplica en el acto.
 //   - Sin parpadeo de la lista completa: un script en línea, después de la línea de resultados y antes del listado,
 //     marca el documento (`data-catalog-pending` en <html>) cuando la dirección trae un estado, y la hoja oculta con esa
 //     marca las tarjetas y el paginador de la página antes de pintarlas. El mismo script, antes de la primera pintura,
@@ -288,7 +289,10 @@ const loadingLine = 'Buscando en el catálogo…';
         indexStatus = 'error';
       })
       .finally(() => {
-        apply({ restoreScroll: true });
+        // Con una tecla en los últimos 150 ms (la espera de applySoon sigue pendiente), los resultados esperan a esa
+        // espera, como cualquier tecla: la región viva no dice la frase de una consulta a medio escribir ni se piden las
+        // fotos de sus resultados. Si no, se aplica en el acto.
+        if (typing === 0) apply({ restoreScroll: true });
         // Después de «Reintentar» el foco va a los resultados (o al campo, si no hay ninguno), o vuelve al botón si
         // tampoco esta vez llegó el índice.
         if (focusAfterLoad) {
@@ -506,6 +510,7 @@ const loadingLine = 'Buscando en el catálogo…';
    */
   function apply({ restoreScroll = false }: { restoreScroll?: boolean } = {}) {
     window.clearTimeout(typing);
+    typing = 0;
     const query = input?.value ?? '';
     const filters = checkedFilters();
     const active = isActiveQuery(query);
@@ -600,6 +605,7 @@ const loadingLine = 'Buscando en el catálogo…';
 
   // Al escribir, se aplica después de la última tecla: la región viva dice la frase final y las fotos de los resultados
   // intermedios no se piden.
+  // `typing` es el temporizador pendiente, o 0 si no hay ninguno (apply lo cancela y lo vuelve a 0).
   const TYPING_DELAY = 150;
   let typing = 0;
   const applySoon = () => {
