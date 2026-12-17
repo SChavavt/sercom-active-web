@@ -324,13 +324,15 @@ test('una norma es una designación entera de la página o un elemento entero de
 test('un campo después de «:» es entero solo si su rótulo no lleva una negación', () => {
   const page = row({
     summary: '', features: ['No recomendado para: soldadura sintética de arco', 'Advertencia: no resiste a: ácidos sintéticos de ensayo',
-      'NUNCA usar con: chispa sintética', 'Sín forro: tela sintética de ensayo', 'Uso: tareas sintéticas de taller', 'Relación sintética 3:1 de ensayo'],
+      'NUNCA usar con: chispa sintética', 'Sín forro: tela sintética de ensayo', 'Uso: tareas sintéticas de taller', 'Relación sintética 3:1 de ensayo',
+      'Sin forro sintético. Color: gris sintético de ensayo'],
     norms: [], specs: [],
   });
   assert.deepEqual(run([page]).stops, []);
   const stops = text => run([page], item => ({ ...item, features: [text] })).stops.join('\n');
   // Pasan: el campo de un rótulo sin negación, también el que lleva la negación dentro del campo.
-  for (const text of ['tareas sintéticas de taller', 'no resiste a: ácidos sintéticos de ensayo']) assert.equal(stops(text), '', text);
+  // El rótulo empieza donde empieza su frase: la negación de la frase de antes no es del rótulo («Color»).
+  for (const text of ['tareas sintéticas de taller', 'no resiste a: ácidos sintéticos de ensayo', 'gris sintético de ensayo']) assert.equal(stops(text), '', text);
   // Se detienen: el campo de un rótulo con «No», «no», «NUNCA» o «Sín», en cualquier caso y con o sin acento.
   for (const text of ['soldadura sintética de arco', 'ácidos sintéticos de ensayo', 'chispa sintética', 'tela sintética de ensayo']) {
     assert.match(stops(text), new RegExp(`la característica 1 de golden-eagle-sin-100 .*«${text}»`), text);
