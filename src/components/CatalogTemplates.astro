@@ -4,8 +4,9 @@
 // dentro del área de productos. Un solo <template data-catalog-templates> (nada de él está en el documento hasta que el
 // script lo clona) con:
 //   - la retícula de los resultados con la plantilla de la tarjeta (CatalogGrid con `template`, que imprime ProductCard
-//     con `template`): la tarjeta con todas sus partes y sin datos. El script la llena con `cardFields` sobre la entrada
-//     del índice (los mismos campos que imprime ProductCard al compilar) y quita lo que sobra;
+//     con `template`): la tarjeta con todas sus partes y sin datos. El script la llena con `fillCard`
+//     (card-template.mjs) y `cardFields` sobre la entrada del índice (los mismos campos que imprime ProductCard al
+//     compilar) y quita lo que sobra; la revisión del marcado hace lo mismo y compara (R-TARJETA-02);
 //   - el paginador de los resultados (Pager con `template`, «Páginas de resultados»);
 //   - el pictograma de cada categoría del catálogo y el de un producto sin categoría (`[data-plate]`, la regla de
 //     `categoryIcon`): el pictograma de una tarjeta sin foto sale de la página, nunca del índice.

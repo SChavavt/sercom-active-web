@@ -3,8 +3,10 @@
 // al compilar, con la forma pública de cada producto, y en el navegador, con la entrada del índice del catálogo
 // (catalog-index.mjs), cuando la búsqueda arma la tarjeta de un resultado a partir de la plantilla que imprime
 // ProductCard. Las dos tarjetas salen de los mismos campos (`cardFields`) y del mismo marcado (la plantilla es la misma
-// tarjeta con todas sus partes): por eso son iguales nodo por nodo. La revisión del marcado lo comprueba en cada
-// compilación (scripts/check-markup.mjs, R-TARJETA-01) y una sonda en el navegador lo midió con isEqualNode.
+// tarjeta con todas sus partes, que llena `fillCard` de card-template.mjs): por eso son iguales nodo por nodo. La
+// revisión del marcado lo comprueba en cada compilación (scripts/check-markup.mjs): R-TARJETA-01, que cada tarjeta
+// compilada lleva los campos de su entrada del índice, y R-TARJETA-02, que la tarjeta que arma `fillCard` con la
+// plantilla de la página es igual nodo por nodo a la compilada.
 // Apto para el navegador y para node:test: sin datos ni APIs de Node o de Astro; importa `contact-core.mjs` (el mensaje
 // de «Cotizar»), `photo-sizes.mjs` (los anchos y `sizes` de la foto) y `quote-list.mjs` (la variante escrita).
 /** @import { CardPhoto, CardProduct } from '../types/catalog-filters.ts' */

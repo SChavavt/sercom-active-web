@@ -26,8 +26,10 @@
 //   - Aplicar en modo resultados: `applyCatalogState` sobre todo el índice (también los números de cada opción de los
 //     filtros), los que coinciden en el orden de `orderResults` (primero los que la búsqueda nombra exactamente), la
 //     página `clampPage` de `pageCount` páginas y sus tarjetas (`pageSlice`). Cada tarjeta se arma una vez por producto
-//     con la plantilla (`cardFields`, la misma función de ProductCard; textos con textContent y atributos con
-//     setAttribute, nunca HTML) y se vuelve a usar mientras siga en pantalla, así una foto que ya está no se vuelve a
+//     con la plantilla: `fillCard` (card-template.mjs) llena la tarjeta modelo con `cardFields`, la misma función de
+//     ProductCard (textos con textContent y atributos con setAttribute, nunca HTML), y la revisión del marcado arma con
+//     el mismo código la de cada producto de las páginas compiladas y la compara nodo por nodo con la compilada
+//     (R-TARJETA-02). La tarjeta se vuelve a usar mientras siga en pantalla, así una foto que ya está no se vuelve a
 //     pedir. El «Cotizar» de cada una se completa (`completePageLink`) antes de ponerla en la página.
 //   - La dirección: en modo resultados siempre /catalogo/?… (`catalogHref`, con `pagina` al final solo de la 2 en
 //     adelante), también desde una página fija; en modo listado, la de la página. Siempre con history.replaceState: sin
@@ -127,7 +129,7 @@ const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
     FACET_PARAMS, applyCatalogState, catalogHref, clampPage, emptyFilters, emptySituation, facetText, hasActiveFilters, parseCatalogState,
     restrictFilters, selectedLabel,
   } from '../lib/catalog-filters.mjs';
-  import { messageOf } from '../lib/contact-core.mjs';
+  import { type CardDom, fillCard, readCardTemplate } from '../lib/card-template.mjs';
   import { completePageLink } from '../lib/page-link.mjs';
   import { formatCount, pageCount, pageSlice, pagerItemClass, pagerSentence, pagerSequence } from '../lib/pagination.mjs';
   import { cardFields } from '../lib/product-card.mjs';
@@ -186,15 +188,26 @@ const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
   const templates = document.querySelector<HTMLTemplateElement>('template[data-catalog-templates]');
   const indexUrl = templates?.dataset.catalogIndex ?? '';
   const gridModel = templates?.content.querySelector<HTMLElement>('.catalog-grid') ?? null;
-  const cardModel = gridModel?.querySelector<HTMLLIElement>('li.catalog-grid__item') ?? null;
   const fillModel = gridModel?.querySelector<HTMLLIElement>('li.catalog-grid__fill') ?? null;
   const pagerModel = templates?.content.querySelector<HTMLElement>('nav.pager') ?? null;
-  const plates = new Map<string, Element>();
-  for (const plate of templates?.content.querySelectorAll<HTMLElement>('[data-plate]') ?? []) if (plate.firstElementChild) plates.set(plate.dataset.plate ?? '', plate.firstElementChild);
-  // Lo que la tarjeta necesita del sitio, leído de la plantilla: el enlace general de WhatsApp de su «Cotizar», la
-  // primera línea de su mensaje y la dirección pública del sitio, si la compilación la tenía.
-  const generalQuote = cardModel?.querySelector<HTMLAnchorElement>('a.product__action--quote')?.getAttribute('href') ?? '';
-  const context = { whatsapp: generalQuote, opening: messageOf(generalQuote).split('\n')[0] ?? '', site: templates?.dataset.site || null };
+  // El DOM con la interfaz de card-template.mjs: la revisión del marcado (R-TARJETA-02) llena la misma tarjeta modelo
+  // con el mismo código sobre la página compilada y la compara con la tarjeta compilada.
+  const dom: CardDom<Element> = {
+    elements: node => [...(node instanceof HTMLTemplateElement ? node.content : node).querySelectorAll('*')],
+    getAttribute: (node, name) => node.getAttribute(name),
+    setAttribute: (node, name, value) => node.setAttribute(name, value),
+    removeAttribute: (node, name) => node.removeAttribute(name),
+    setText: (node, text) => { node.textContent = text; },
+    replaceChildren: (node, parts) => node.replaceChildren(...parts),
+    prepend: (node, text) => node.prepend(text),
+    append: (node, child) => node.append(child),
+    remove: node => node.remove(),
+    clone: node => node.cloneNode(true) as Element,
+    normalize: node => node.normalize(),
+  };
+  // La tarjeta modelo, los pictogramas y lo que la tarjeta necesita del sitio (el enlace general de WhatsApp de su
+  // «Cotizar», la primera línea de su mensaje y la dirección pública del sitio, si la compilación la tenía).
+  const cardTemplate = templates ? readCardTemplate(dom, templates) : null;
 
   /** Los grupos que ofrece la página, armados con sus casillas (el parámetro es su `name` y la opción su `value`). */
   const groups: FacetGroup[] = FACET_PARAMS.map(param => ({
@@ -260,50 +273,16 @@ const stateParams = [SEARCH_PARAM, ...FACET_PARAMS];
     }
   }
 
-  /** La tarjeta de un producto del índice: la plantilla llena con `cardFields` y sin las partes que el producto no lleva. */
+  /**
+   * La tarjeta de un producto del índice: la tarjeta modelo llena con `cardFields` por `fillCard` (card-template.mjs), sin
+   * las partes que el producto no lleva.
+   */
   function buildCard(product: CardProduct): HTMLLIElement | null {
-    if (!cardModel) return null;
-    const fields = cardFields(product, context, 'card');
-    const item = cardModel.cloneNode(true) as HTMLLIElement;
-    const media = item.querySelector('.product__media');
-    if (!fields.example) item.querySelector('.product__media .tag')?.remove();
-    const img = item.querySelector('img.product__img');
-    const plate = item.querySelector('.product__plate');
-    if (fields.photo) {
-      plate?.remove();
-      media?.classList.add('product__media--photo');
-      const photo = fields.photo;
-      if (photo.url) setAttributes(img, { src: photo.src, alt: photo.alt, width: photo.width, height: photo.height, referrerpolicy: 'no-referrer' });
-      else setAttributes(img, { src: photo.src, srcset: photo.srcset, alt: photo.alt, sizes: photo.sizes, width: photo.width, height: photo.height });
-    } else {
-      img?.remove();
-      const icon = plates.get(fields.plate) ?? plates.get('');
-      if (icon) plate?.append(icon.cloneNode(true));
-    }
-    const category = item.querySelector('.product__cat');
-    if (fields.category && category) category.textContent = fields.category;
-    else category?.remove();
-    const name = item.querySelector('.product__name');
-    if (name) name.textContent = fields.name;
-    const meta = item.querySelector('.product__meta');
-    if (meta) {
-      if (fields.code) {
-        const code = meta.querySelector('.t-code');
-        if (code) code.textContent = fields.code;
-        if (fields.brandName) meta.prepend(fields.brandName);
-      } else {
-        meta.replaceChildren(...(fields.brandName ? [fields.brandName] : []));
-      }
-    }
-    const sheet = item.querySelector<HTMLAnchorElement>('a.product__action--sheet');
-    setAttributes(sheet, { href: fields.sheet.href, 'aria-label': fields.sheet.label });
-    const quote = item.querySelector<HTMLAnchorElement>('a.product__action--quote');
-    setAttributes(quote, { href: fields.quote.href, 'aria-label': fields.quote.label, 'data-page-link': fields.quote.pageLink });
-    for (const hidden of item.querySelectorAll('.product__action .vh')) hidden.textContent = `: ${fields.name}`;
+    if (!cardTemplate) return null;
+    const item = fillCard(dom, cardTemplate, cardFields(product, cardTemplate.context, 'card')) as HTMLLIElement;
     // Como en una tarjeta compilada, «Cotizar» lleva la dirección de la ficha antes de que alguien pueda copiarlo.
+    const quote = item.querySelector<HTMLAnchorElement>('a.product__action--quote');
     if (quote) completePageLink(quote, window.location.href);
-    // Las partes quitadas dejan espacios sueltos juntos: se unen, como en la tarjeta compilada.
-    item.normalize();
     return item;
   }
 

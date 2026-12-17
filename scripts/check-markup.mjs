@@ -5,8 +5,9 @@
 // (que cada uno tenga una función nativa o un script de su página que lo nombre, y que ningún script vaya dentro de
 // un <template>), de la página de cotizar (que lleve lo que su script necesita según las páginas de producto de la
 // compilación) y de las tarjetas del catálogo (que cada una diga lo mismo que su entrada del índice del catálogo, con
-// el que la búsqueda arma las suyas), que se leen en el HTML, en las hojas de estilo, en el código de cada página y en
-// el índice, sin navegador.
+// el que la búsqueda arma las suyas, y que la tarjeta que arma la búsqueda con la plantilla de la página sea igual nodo
+// por nodo a la compilada), que se leen en el HTML, en las hojas de estilo, en el código de cada página y en el índice,
+// sin navegador.
 //
 // Uso:  node scripts/check-markup.mjs [carpeta] [--preview] [--rules]
 //   carpeta     carpeta compilada; por omisión `dist`, o `dist-preview` con --preview
@@ -35,6 +36,7 @@ import { resultSummary } from '../src/lib/search.mjs';
 import { parseCatalogIndex } from '../src/lib/catalog-index.mjs';
 import { contactLinks, messages } from '../src/lib/contact.mjs';
 import { cardFields } from '../src/lib/product-card.mjs';
+import { fillCard, readCardTemplate } from '../src/lib/card-template.mjs';
 import { EXAMPLE_TAG } from '../src/lib/site-data-core.mjs';
 import { thousands } from './numbers.mjs';
 
@@ -838,6 +840,112 @@ function cardFieldProblems(card, fields) {
     } else if (tags.length) problems.push(`lleva la etiqueta «${rawText(tags[0])}» (.tag) y el producto no es un ejemplo`);
   }
   return problems;
+}
+// La tarjeta que arma la búsqueda con la plantilla, comparada con la compilada (R-TARJETA-02).
+const isElement = part => typeof part !== 'string';
+/** Copia profunda de un elemento del árbol de `parseHtml`, colgada de `parent`. */
+function cloneTree(element, parent) {
+  const copy = { ...element, attributes: new Map(element.attributes), parent, text: [...element.text], children: [], content: [] };
+  for (const part of element.content) {
+    if (!isElement(part)) { copy.content.push(part); continue; }
+    const child = cloneTree(part, copy);
+    copy.content.push(child);
+    copy.children.push(child);
+  }
+  return copy;
+}
+/** Rehace `children` y `text` de un elemento a partir de su `content`. */
+function syncParts(element) {
+  element.children = element.content.filter(isElement);
+  for (const child of element.children) child.parent = element;
+  element.text = element.content.filter(part => !isElement(part) && part.trim() !== '');
+}
+/** Saca un elemento de su padre. */
+function detach(element) {
+  const parent = element.parent;
+  if (!parent) return;
+  parent.content = parent.content.filter(part => part !== element);
+  syncParts(parent);
+  element.parent = null;
+}
+/**
+ * El árbol de `parseHtml` con la interfaz de src/lib/card-template.mjs (`CardDom`): la revisión arma la tarjeta de un
+ * resultado con el mismo código que el navegador, sobre la página compilada. `normalize` hace lo del DOM: junta los
+ * textos vecinos y quita los vacíos.
+ */
+export const treeDom = {
+  elements: node => allElements(node),
+  getAttribute: (node, name) => node.attributes.get(name) ?? null,
+  setAttribute: (node, name, value) => { node.attributes.set(name, value); },
+  removeAttribute: (node, name) => { node.attributes.delete(name); },
+  setText: (node, text) => { node.content = [text]; syncParts(node); },
+  replaceChildren: (node, parts) => {
+    for (const part of parts) if (isElement(part)) detach(part);
+    node.content = [...parts];
+    syncParts(node);
+  },
+  prepend: (node, text) => { node.content.unshift(text); syncParts(node); },
+  append: (node, child) => { detach(child); node.content.push(child); syncParts(node); },
+  remove: node => detach(node),
+  clone: node => cloneTree(node, null),
+  normalize: function normalize(node) {
+    const merged = [];
+    for (const part of node.content) {
+      if (isElement(part)) { normalize(part); merged.push(part); }
+      else if (part === '') continue;
+      else if (merged.length && !isElement(merged.at(-1))) merged[merged.length - 1] += part;
+      else merged.push(part);
+    }
+    node.content = merged;
+    syncParts(node);
+  },
+};
+/** Un elemento para un mensaje: su nombre y sus clases («a.product__action.product__action--quote»). */
+const nodeLabel = element => [element.name, ...classesOf(element)].join('.');
+/** Una parte del contenido para un mensaje: un elemento por su nombre, un texto entre comillas (corto). */
+const partLabel = part => (isElement(part) ? nodeLabel(part) : `«${part.length > 30 ? `${part.slice(0, 30)}…` : part}»`);
+/** Un valor de atributo para un mensaje, corto. */
+const shortValue = value => (value.length > 80 ? `${value.slice(0, 80)}…` : value);
+/**
+ * La primera diferencia entre la tarjeta compilada y la armada, recorridas a la par: el nombre de cada elemento, sus
+ * atributos con sus valores (en cualquier orden, como compara el DOM) y su contenido en orden (los textos letra por
+ * letra, también los espacios). `null` si son iguales.
+ */
+function nodeDifference(compiled, built, path = nodeLabel(compiled)) {
+  if (compiled.name !== built.name) return `${path}: la compilada lleva <${compiled.name}> y la armada <${built.name}>`;
+  const names = [...new Set([...compiled.attributes.keys(), ...built.attributes.keys()])].sort();
+  for (const name of names) {
+    const a = compiled.attributes.get(name);
+    const b = built.attributes.get(name);
+    if (a === b) continue;
+    if (b === undefined) return `${path}: la compilada lleva ${name}="${shortValue(a)}" y la armada no lo lleva`;
+    if (a === undefined) return `${path}: la armada lleva ${name}="${shortValue(b)}" y la compilada no lo lleva`;
+    return `${path}: el atributo ${name} es «${shortValue(a)}» en la compilada y «${shortValue(b)}» en la armada`;
+  }
+  if (compiled.content.length !== built.content.length) {
+    return `${path}: la compilada lleva ${compiled.content.length} partes (${compiled.content.map(partLabel).join(', ')}) y la armada ${built.content.length} (${built.content.map(partLabel).join(', ')})`;
+  }
+  for (const [at, part] of compiled.content.entries()) {
+    const other = built.content[at];
+    if (isElement(part) !== isElement(other)) return `${path}: la parte ${at + 1} es ${partLabel(part)} en la compilada y ${partLabel(other)} en la armada`;
+    if (!isElement(part)) {
+      if (part !== other) return `${path}: el texto ${at + 1} es «${part}» en la compilada y «${other}» en la armada`;
+      continue;
+    }
+    const found = nodeDifference(part, other, `${path} > ${nodeLabel(part)}`);
+    if (found) return found;
+  }
+  return null;
+}
+/**
+ * El renglón compilado tal como lo compara R-TARJETA-02: una copia sin los <script> que lleva como hijos (Astro imprime
+ * PageLinkScript una vez por página, dentro del primer renglón de la retícula; la tarjeta armada no lo lleva).
+ */
+function compiledItem(item) {
+  const copy = cloneTree(item, null);
+  copy.content = copy.content.filter(part => !isElement(part) || part.name !== 'script');
+  treeDom.normalize(copy);
+  return copy;
 }
 /** Los listados de cada compilación, medidos una sola vez para todas sus páginas (`surveyListings`). */
 const surveys = new WeakMap();
@@ -1960,6 +2068,42 @@ export const CHECKS = [
           return;
         }
         for (const message of cardFieldProblems(card, cardFields(entry, context, 'card'))) problems.push(`${where}: ${message}`);
+      });
+      return problems;
+    },
+  },
+  // R-TARJETA-02 · La tarjeta que arma la búsqueda en el navegador es la compilada, nodo por nodo. La búsqueda clona la
+  // tarjeta modelo de la plantilla de los resultados (template[data-catalog-templates], CatalogTemplates) y la llena con
+  // `fillCard` (src/lib/card-template.mjs) y los campos de `cardFields` de la entrada del índice, con el contexto que lee
+  // de la plantilla (su «Cotizar» y su data-site). Aquí se hace lo mismo, con el mismo código, sobre el árbol de cada
+  // página del catálogo (`treeDom`): para la tarjeta de la posición i, la entrada (n − 1) × 48 + i del índice. La tarjeta
+  // armada y el renglón compilado (sin el <script> de PageLinkScript que Astro deja en el primero de la página) deben
+  // ser iguales: los mismos elementos, en el mismo orden, con los mismos atributos y valores y los mismos textos,
+  // espacios incluidos. Así falla una plantilla que se separa del componente (un atributo que solo lleva una de las dos,
+  // otro «Cotizar» en la plantilla) aunque cada tarjeta compilada diga lo de su entrada (R-TARJETA-01). Sin índice que se
+  // lea no compara (R-TARJETA-01 lo dice), ni una tarjeta que no está en el lugar de su entrada.
+  {
+    id: 'R-TARJETA-02',
+    title: 'En cada página del catálogo, la tarjeta que arma la búsqueda en el navegador para la entrada del índice de cada posición (la tarjeta modelo de template[data-catalog-templates] llena con fillCard de card-template.mjs y los campos de cardFields) es igual nodo por nodo a la tarjeta compilada de esa posición: los mismos elementos, atributos con sus valores y textos; la página lleva una plantilla con su tarjeta modelo',
+    page(page, options) {
+      const listing = listingOf(page.route);
+      if (!listing?.catalog) return [];
+      const index = options?.catalogIndex;
+      const items = gridItemsOf(page);
+      if (!index?.ok || items.length === 0) return [];
+      const templates = page.elements.filter(element => element.name === 'template' && element.attributes.has('data-catalog-templates'));
+      if (templates.length !== 1) return [`lleva ${templates.length} plantillas de los resultados (template[data-catalog-templates]) y lleva una: la búsqueda arma con ella la tarjeta de cada resultado`];
+      const model = readCardTemplate(treeDom, templates[0]);
+      if (!model) return ['la plantilla de los resultados no lleva la tarjeta modelo (li.catalog-grid__item): la búsqueda no podría armar ninguna tarjeta'];
+      const problems = [];
+      const start = (listing.page - 1) * PAGE_SIZE;
+      items.forEach((item, position) => {
+        const entry = index.products[start + position];
+        const sheet = linksOfCard(item, 'product__action--sheet');
+        if (!entry || sheet.length !== 1 || sheet[0].attributes.get('href') !== entry.url) return;
+        const built = fillCard(treeDom, model, cardFields(entry, model.context, 'card'));
+        const difference = nodeDifference(compiledItem(item), built);
+        if (difference) problems.push(`la tarjeta ${position + 1} (posición ${start + position + 1} del índice, ${entry.url}): la que arma la búsqueda con la plantilla no es la compilada: ${difference}`);
       });
       return problems;
     },

@@ -2,6 +2,8 @@
 // del catálogo dice lo mismo que su entrada del índice (/catalogo/indice.json), y el índice lleva exactamente los
 // productos de las páginas, en su orden. Los productos son sintéticos de prueba. Las tarjetas se escriben aquí como las
 // imprime ProductCard.astro, con sus textos y sus mensajes escritos a mano, no con `cardFields`, que es lo que se prueba.
+// También la comparación nodo por nodo (R-TARJETA-02): la tarjeta que arma `fillCard` con la plantilla de la página es la
+// compilada; la plantilla y las tarjetas compiladas se escriben aquí como las imprime Astro, con sus espacios.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
@@ -226,4 +228,138 @@ test('la plantilla de los resultados (CatalogTemplates) no es una tarjeta ni un 
   // Las mismas piezas fuera de una plantilla sí se revisan.
   const outside = { ...withTemplate, 'catalogo/index.html': withTemplate['catalogo/index.html'].replace(/<\/?template[^>]*>/g, '') };
   assert.deepEqual([...new Set(await run(outside))].sort(), ['A-02c', 'R-FOTO-01', 'R-PAGINA-01', 'V-06']);
+});
+
+// R-TARJETA-02 · La tarjeta que arma la búsqueda en el navegador con la plantilla de los resultados (CatalogTemplates),
+// llenada con card-template.mjs como en el navegador, es igual nodo por nodo a la compilada. Las tarjetas y la plantilla
+// se escriben aquí con los espacios con que Astro imprime ProductCard (copiados de una compilación), no con el módulo que
+// se prueba: una parte que la tarjeta no lleva deja sus dos espacios vecinos.
+const BUILT_CHECKS = CHECKS.filter(check => check.id === 'R-TARJETA-02');
+
+/** La tarjeta compilada, con los espacios de Astro. `change`: `article` (atributos de más), `script` (el de PageLinkScript). */
+function astroCard(item, site, change = {}) {
+  const tag = item.isExample ? '<span class="tag">Ejemplo</span>' : '';
+  let media;
+  if (item.photo && 'url' in item.photo) {
+    media = `<img class="product__img" src="${item.photo.url}" alt="${escape(item.photo.alt)}" width="${item.photo.width}" height="${item.photo.height}" decoding="async" referrerpolicy="no-referrer" loading="lazy">`;
+  } else if (item.photo) {
+    const [small, large] = item.photo.files;
+    media = `<img src="${large}" srcset="${small} 320w, ${large} 640w" alt="${escape(item.photo.alt)}" sizes="${photoSizes('card', item.photo.width / item.photo.height)}" decoding="async" loading="lazy" width="${item.photo.width}" height="${item.photo.height}" class="product__img">`;
+  } else {
+    const plate = item.categoryIds[0] && icons[`cat-${item.categoryIds[0]}`] ? `cat-${item.categoryIds[0]}` : 'package';
+    media = `<span class="product__plate">${svg(plate, 'icon--fine')}</span>`;
+  }
+  const category = item.categoryNames[0] ? `<p class="product__cat label">${escape(item.categoryNames[0])}</p>` : '';
+  const meta = item.code ? `${escape(item.brandName)}<span class="sep" aria-hidden="true">&nbsp;·</span> <span class="t-code">${escape(item.code)}</span>` : escape(item.brandName);
+  return `<li class="catalog-grid__item"><article class="product"${change.article ?? ''}> <div class="product__media${item.photo ? ' product__media--photo' : ''}"> ${tag} ${media} </div>`
+    + ` <div class="product__body"> ${category} <h3 class="product__name t-h3">${escape(item.name)}</h3> <p class="product__meta t-small">${meta}</p> </div>`
+    + ` <div class="product__actions"> <a class="product__action product__action--sheet" href="${escape(item.url)}" aria-label="Ver ficha: ${escape(item.name)}"><span>Ver ficha<span class="vh">: ${escape(item.name)}</span></span>${svg('arrow-right', 'icon--18')}</a>`
+    + ` <a class="product__action product__action--quote" href="${escape(quoteHref(item, site))}"${site ? '' : ` data-page-link="${escape(item.url)}"`} aria-label="Cotizar: ${escape(item.name)}"><span>Cotizar<span class="vh">: ${escape(item.name)}</span></span>${svg('whatsapp', 'icon--18')}</a> </div> </article>`
+    + `${change.script ? ' <script type="module" src="/_astro/PageLinkScript.js"></script>' : ' '}</li>`;
+}
+
+/** La plantilla de los resultados como la imprime CatalogTemplates. `change`: `img` (el <img> modelo), `quote` (el «Cotizar» modelo), `plates`, `card`. */
+function astroTemplate({ site, exampleTag = true, total = 49, change = {} } = {}) {
+  const img = change.img ?? '<img alt="" decoding="async" loading="lazy" class="product__img">';
+  const quote = change.quote === undefined ? contactLinks.general().whatsapp : change.quote;
+  const card = change.card ?? `<li class="catalog-grid__item"><article class="product"> <div class="product__media"> ${exampleTag ? '<span class="tag">Ejemplo</span>' : ''} ${img}<span class="product__plate"></span> </div>`
+    + ' <div class="product__body"> <p class="product__cat label"></p> <h3 class="product__name t-h3"></h3> <p class="product__meta t-small"><span class="sep" aria-hidden="true">&nbsp;·</span> <span class="t-code"></span></p> </div>'
+    + ` <div class="product__actions"> <a class="product__action product__action--sheet" href="/catalogo/" aria-label="Ver ficha"><span>Ver ficha<span class="vh">: </span></span>${svg('arrow-right', 'icon--18')}</a>`
+    + ` <a class="product__action product__action--quote"${quote === null ? '' : ` href="${escape(quote)}"`} aria-label="Cotizar"><span>Cotizar<span class="vh">: </span></span>${svg('whatsapp', 'icon--18')}</a> </div> </article> </li>`;
+  const plates = change.plates ?? ['manos', 'soldadura'].map(id => `<span data-plate="${id}">${svg(`cat-${id}`, 'icon--fine')}</span>`).join(' ') + ` <span data-plate="">${svg('package', 'icon--fine')}</span>`;
+  return `<template data-catalog-templates data-catalog-index="/catalogo/indice.json" data-catalog-total="${total}"${site ? ` data-site="${site}/"` : ''}> <div class="catalog-grid"> <ul class="catalog-grid__list"> ${card} <li class="catalog-grid__fill" aria-hidden="true" data-fill4="0" data-fill3="0" data-fill2="0"></li> </ul> </div> ${plates} </template>`;
+}
+
+/** El catálogo de dos páginas, con sus tarjetas compiladas y la plantilla en cada página. */
+function builtTree({ site = SITE, list = catalog(), changes = {}, template = {}, index = buildCatalogIndex(list) } = {}) {
+  const html = list.map((item, position) => astroCard(item, site, changes[position]));
+  const grid = items => `<div class="catalog-grid" data-catalog-grid> <ul class="catalog-grid__list"> ${items.join(' ')} </ul> </div>`;
+  const page = (title, items, path) => doc(title, `<h1>Catálogo</h1>${grid(items)}${astroTemplate({ site, total: list.length, ...template })}`, site && `${site}${path}`);
+  const out = {
+    'catalogo/index.html': page('Catálogo', html.slice(0, 48), '/catalogo/'),
+    'catalogo/pagina/2/index.html': page('Catálogo, página 2 de 2', html.slice(48), '/catalogo/pagina/2/'),
+  };
+  if (index !== null) out[CATALOG_INDEX_FILE] = JSON.stringify(index);
+  return out;
+}
+
+async function checkBuilt(files, checks = BUILT_CHECKS) {
+  const directory = await makeTree(files);
+  try {
+    return (await checkMarkup(directory, { checks })).problems.map(problem => `${problem.file}: ${problem.message}`);
+  } finally {
+    await removeTree(directory);
+  }
+}
+
+test('R-TARJETA-02 está en CHECKS, documentada en el script y en --rules', async () => {
+  assert.deepEqual(BUILT_CHECKS.map(entry => entry.id), ['R-TARJETA-02']);
+  const source = await readFile(join(ROOT, 'scripts', 'check-markup.mjs'), 'utf8');
+  assert.match(source, /\/\/ R-TARJETA-02 · /);
+  const { stdout } = await promisify(execFile)(process.execPath, [join(ROOT, 'scripts', 'check-markup.mjs'), '--rules']);
+  assert.match(stdout, /^R-TARJETA-02 {2}En cada página del catálogo, la tarjeta que arma la búsqueda/m);
+});
+
+test('R-TARJETA-02: la tarjeta armada con la plantilla es la compilada (con foto de archivo y de dirección, sin código, sin categoría, de ejemplo, con dos categorías y con una variante), con dirección pública y sin ella', async () => {
+  assert.deepEqual(await checkBuilt(builtTree()), []);
+  assert.deepEqual(await checkBuilt(builtTree({ site: null })), []);
+  // Sin ejemplos, la plantilla no lleva la etiqueta.
+  const list = catalog().map(item => ({ ...item, isExample: false, brandId: item.brandId ?? 'marca-alfa', brandName: item.isExample ? 'Marca Alfa' : item.brandName }));
+  assert.deepEqual(await checkBuilt(builtTree({ list, template: { exampleTag: false } })), []);
+  // Las mismas tarjetas pasan R-TARJETA-01.
+  assert.deepEqual(await checkBuilt(builtTree(), CARD_CHECKS), []);
+});
+
+test('R-TARJETA-02: el script de PageLinkScript que Astro imprime en el primer renglón de la página no cuenta', async () => {
+  assert.deepEqual(await checkBuilt(builtTree({ changes: { 0: { script: true }, 48: { script: true } } })), []);
+});
+
+test('R-TARJETA-02: el <img> de la plantilla sin decoding falla en cada tarjeta con foto', async () => {
+  const problems = await checkBuilt(builtTree({ template: { change: { img: '<img alt="" loading="lazy" class="product__img">' } } }));
+  assert.equal(problems.length, 2, problems.join('\n'));
+  assert.match(problems[0], /^catalogo\/index\.html: la tarjeta 1 \(posición 1 del índice, \/productos\/producto-sintetico-1\/\): la que arma la búsqueda con la plantilla no es la compilada: .*img\.product__img: la compilada lleva decoding="async" y la armada no lo lleva/);
+  assert.match(problems[1], /la tarjeta 2 \(posición 2 del índice, \/productos\/producto-sintetico-2\/\)/);
+});
+
+test('R-TARJETA-02: un «Cotizar» de la plantilla con otra dirección, o sin dirección, falla en todas las tarjetas', async () => {
+  const mail = await checkBuilt(builtTree({ template: { change: { quote: contactLinks.general().mailto } } }));
+  assert.equal(mail.length, 49, mail.slice(0, 3).join('\n'));
+  assert.match(mail[0], /a\.product__action\.product__action--quote: el atributo href es «https:\/\/wa\.me\/.*» en la compilada y «mailto:.*» en la armada/);
+  const none = await checkBuilt(builtTree({ template: { change: { quote: null } } }));
+  assert.equal(none.length, 49, none.slice(0, 3).join('\n'));
+  assert.match(none[0], /a\.product__action\.product__action--quote: el atributo href es «https:\/\/wa\.me\/.*» en la compilada y «» en la armada/);
+});
+
+test('R-TARJETA-02: un atributo que solo lleva la tarjeta compilada falla en esa tarjeta', async () => {
+  const problems = await checkBuilt(builtTree({ changes: { 9: { article: ' data-codigo="SP-10"' } } }));
+  assert.deepEqual(problems, ['catalogo/index.html: la tarjeta 10 (posición 10 del índice, /productos/producto-sintetico-10/): la que arma la búsqueda con la plantilla no es la compilada: li.catalog-grid__item > article.product: la compilada lleva data-codigo="SP-10" y la armada no lo lleva']);
+});
+
+test('R-TARJETA-02: una parte de más, un texto o un pictograma distintos en la plantilla fallan', async () => {
+  const extra = await checkBuilt(builtTree({ template: { change: { img: '<img alt="" decoding="async" loading="lazy" class="product__img"><span class="nuevo"></span>' } } }));
+  assert.equal(extra.length, 49);
+  assert.match(extra[0], /div\.product__media\.product__media--photo: la compilada lleva 3 partes \(.*\) y la armada 4 \(.*span\.nuevo.*\)/);
+  const plates = await checkBuilt(builtTree({ template: { change: { plates: `<span data-plate="manos">${svg('cat-soldadura', 'icon--fine')}</span> <span data-plate="">${svg('package', 'icon--fine')}</span>` } } }));
+  // Las 45 tarjetas sin foto de «manos» llevan otro pictograma, y la de «soldadura» el de un producto sin categoría.
+  assert.equal(plates.length, 46, plates.slice(0, 2).join('\n'));
+  assert.match(plates[0], /la tarjeta 3 .*span\.product__plate > svg\.icon/);
+});
+
+test('R-TARJETA-02: una página del catálogo con tarjetas y sin plantilla, o con una plantilla sin tarjeta modelo, falla una vez por página', async () => {
+  const files = builtTree();
+  files['catalogo/index.html'] = files['catalogo/index.html'].replace(/<template[\s\S]*<\/template>/, '');
+  assert.deepEqual(await checkBuilt(files), ['catalogo/index.html: lleva 0 plantillas de los resultados (template[data-catalog-templates]) y lleva una: la búsqueda arma con ella la tarjeta de cada resultado']);
+  const empty = await checkBuilt(builtTree({ template: { change: { card: '' } } }));
+  assert.deepEqual(empty, [
+    'catalogo/index.html: la plantilla de los resultados no lleva la tarjeta modelo (li.catalog-grid__item): la búsqueda no podría armar ninguna tarjeta',
+    'catalogo/pagina/2/index.html: la plantilla de los resultados no lleva la tarjeta modelo (li.catalog-grid__item): la búsqueda no podría armar ninguna tarjeta',
+  ]);
+});
+
+test('R-TARJETA-02: sin índice, o con uno que no se lee, no compara (R-TARJETA-01 lo dice); una tarjeta fuera de su lugar tampoco', async () => {
+  assert.deepEqual(await checkBuilt(builtTree({ index: null })), []);
+  const list = catalog();
+  const swapped = [...list];
+  [swapped[10], swapped[11]] = [swapped[11], swapped[10]];
+  assert.deepEqual(await checkBuilt(builtTree({ list: swapped, index: buildCatalogIndex(list) })), []);
 });
