@@ -762,6 +762,28 @@ test('R-RULE-06: con el material después de «100 %», después del par tampoco
   for (const body of compositions) assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
 });
 
+test('R-RULE-06: después del par puede ir el código de un producto, seguido del final, de un signo o de una conjunción', async () => {
+  // Una palabra con letras y cifras (con guiones dentro), o solo de tres cifras o más, en los dos órdenes del par.
+  const compositions = [
+    '<p>Guante sintético 100% poliéster SIN9629</p>', '<p>Manga sintética de algodón 100% SIN118.</p>', '<p>Guante sintético de nitrilo 100% SIN-77B, talla única</p>',
+    '<p>Tela sintética 100% algodón azul SIN4 y SIN5</p>', '<p>Manga sintética de Kevlar® 100% 4500</p>', '<ul><li>Guante sintético 100% nylon SIN12</li><li>lavable</li></ul>',
+  ];
+  for (const body of compositions) {
+    assert.deepEqual((await scan({ 'pagina/index.html': page(body) })).findings, [], body);
+    assert.deepEqual(failures(await scan({ 'index.html': previewPage('<h1>Inicio</h1>'), 'pagina/index.html': previewPage(body) }, { preview: true })), [], body);
+  }
+  // Una palabra sin cifras no es un código; un código seguido de otra palabra, sí afirma otra cosa; sin material, nada cambia.
+  const claims = [
+    '<p>Manga sintética 100% Kevlar resistente</p>', '<p>Guante sintético 100% probado</p>', '<p>Guante sintético 100% probado SIN1</p>',
+    '<p>Tela sintética 100% algodón SINX</p>', '<p>Tela sintética 100% algodón SIN1 lavable</p>', '<p>Tela sintética de PVC 100% SIN9 impermeable</p>',
+    '<p>Guante sintético SIN1 100%</p>',
+  ];
+  for (const body of claims) {
+    const production = await scan({ 'pagina/index.html': page(body) });
+    assert.deepEqual([failedIds(production), warnedIds(production)], [[], ['R-RULE-06']], body);
+  }
+});
+
 // Las pruebas de R-RULE-14 tratan de la regla, no de los datos reales: parten del catálogo real vaciado (las mismas
 // categorías, todas en borrador, y ninguna ficha), así dan lo mismo con cualquier catálogo válido.
 const emptiedData = { ...data, catalog: emptiedCatalog(data.catalog) };
