@@ -1,0 +1,996 @@
+{
+  "schemaVersion": 1,
+  "brandId": "msa",
+  "records": [
+    {
+      "id": "msa-accesorios-optimair-3000",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Equipos-respiratorios-filtrantes-asistidos-%28PAPR%29/Accesorios-OptimAir%C2%AE-3000/p/000100003000002630?locale=es",
+      "sha256": "61d808a107602bacf6c33b3fdb85efe33a5cb46d220d21a1922d694679cf1742"
+    },
+    {
+      "id": "msa-accesorios-para-advantage-3000",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Accesorios-para-m%C3%A1scaras/Accesorios-para-Advantage-3000/p/000100000300002300?locale=es",
+      "sha256": "1056d600ae956d951cdb4aaaea42819e71500ffb7fe54a89bac45c4ae42195e7"
+    },
+    {
+      "id": "msa-accesorios-para-era",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Piezas-y-accesorios-para-ERA/Accesorios-para-ERA/p/000010000500002000?locale=es",
+      "sha256": "ebdc623224698f26a0721b644aba5957daedb4d9d745a22f50edafbbf6cbe0ef"
+    },
+    {
+      "id": "msa-accesorios-para-mascara-3s",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Accesorios-para-m%C3%A1scaras/Accesorios-para-m%C3%A1scara-3S-/p/000010001800002002?locale=es",
+      "sha256": "0120c0d14e6eeda09c24dad0947648346c7dda4f0211d5f8b4ffc92a31b0625f"
+    },
+    {
+      "id": "msa-accesorios-para-respiradores",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Accesorios-para-m%C3%A1scaras/Accesorios-para-respiradores/p/000050000700002100?locale=es",
+      "sha256": "282fed14a92a7c3cc70dc45eb02ba9abfbebf1f95406f6d58470fe99c70eed5e"
+    },
+    {
+      "id": "msa-accesorios-para-ultra-elite",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Accesorios-para-m%C3%A1scaras/Accesorios-para-Ultra-Elite/p/000010001800002003?locale=es",
+      "sha256": "704d3ee7f7257f117c477da491a901158555b872a8598eb4315546d16db23567"
+    },
+    {
+      "id": "msa-accesorios-y-complementos-para-equipo-de-proteccion-personal-para-trabajo-en-alturas",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Accesorios/Accesorios/p/000230000200002001?locale=es",
+      "sha256": "49fe293402b6c5470d1e7e2057d8c5f66e8c2f8e3c0b9109d982d0b444718f83"
+    },
+    {
+      "id": "msa-acopeles-para-respiradores-de-linea-de-aire-y-capuchas-de-suministro-de-aire",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Componentes-y-accesorios-para-l%C3%ADnea-de-aire/Acopeles-para-respiradores-de-l%C3%ADnea-de-aire-y-capuchas-de-suministro-de-aire/p/000010001200003300?locale=es",
+      "sha256": "67803ff2974bdb4be42c38f78324eb925b3240df2b40149ae10ee1cbb355652a"
+    },
+    {
+      "id": "msa-adaptadores-para-fit-test",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Accesorios-para-prueba-de-ajuste/Adaptadores-para-%22Fit-Test%22/p/000100007500001121?locale=es",
+      "sha256": "99919b83bb7af1560638d38eea99fa85185b32a4e6cb2d71429ba4a4eebb42b1"
+    },
+    {
+      "id": "msa-airelite-4h-equipo-de-respiracion-de-circuito-cerrado",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Equipos-de-protecci%C3%B3n-respiratoria-aut%C3%B3nomos-de-circuito-cerrado/AirElite-4h---Equipo-de-respiraci%C3%B3n-de-circuito-cerrado/p/000010000300001102?locale=es",
+      "sha256": "b505c755fd7361c7f308982b6e239dff4cb41e0491f4d76da911ac3e23545e86"
+    },
+    {
+      "id": "msa-airhawk-air-mask",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Equipos-de-protecci%C3%B3n-respiratoria-aut%C3%B3nomos-%28ERA%29/p/000010000400001002?locale=es",
+      "sha256": "0ebcedd87750dbdd10e0b957ae5401f0db6ef2aa32081c53498f2df7a27578ca"
+    },
+    {
+      "id": "msa-ancla-de-limpieza-de-ventana-pushlock",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Sistemas-de-Ingenier%C3%ADa/Ancla-de-limpieza-de-Ventana-PushLock%C2%AE/p/000460001100001001?locale=es",
+      "sha256": "a7d11aee2144757822efa3c587905ddb07980cce83ce1b26c95a9f91ad8bf193"
+    },
+    {
+      "id": "msa-anclajes-para-techos-y-cubiertas",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Conectores-de-anclaje/Anclajes-para-techos-y-cubiertas/p/000230001300001001?locale=es",
+      "sha256": "8eb93ef60e839febfe75aa50cb220538f6c8a378b7b8a0298cdf095d8033b9cd"
+    },
+    {
+      "id": "msa-anteojo-de-seguridad-alaska",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Anteojo-de-Seguridad-Alaska/p/000030000500001479?locale=es",
+      "sha256": "c8892d13609a1de006a4db55767adc8ccaa39e38d8227c588cc19351348df231"
+    },
+    {
+      "id": "msa-armazon-para-cascos-tipo-gorra-v-gard",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-facial/Portavisores/Armaz%C3%B3n-para-cascos-tipo-gorra-V-Gard%C2%AE/p/00006000700000120W?locale=es",
+      "sha256": "0d84a87195295e2d053ee47b222b6a60d4706c1b70be659eb60a6036167f026c"
+    },
+    {
+      "id": "msa-arnes-de-cuerpo-completo-gravity-suspension",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Arneses-de-cuerpo-completo/ARN%C3%89S-DE-CUERPO-COMPLETO-GRAVITY-SUSPENSION/p/000230000200001081?locale=es",
+      "sha256": "524075605521acba20a31da429b637e664b00f085827d25f0906be1c41ccac51"
+    },
+    {
+      "id": "msa-arnes-de-cuerpo-entero-para-soldadura-v-form",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Arneses-de-cuerpo-completo/Arn%C3%A9s-de-cuerpo-entero-para-soldadura-V-FORM%C2%AE/p/000200010400001021?locale=es",
+      "sha256": "fd279daa233d6fbfec2789f8ec0980406cf8e2ead1d1753ee397faf0663dfd17"
+    },
+    {
+      "id": "msa-arnes-de-cuerpo-entero-v-fit-arc-flash",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Arneses-de-cuerpo-completo/Arn%C3%A9s-de-cuerpo-entero-V-FIT%C2%AE-Arc-Flash/p/000200010400001020?locale=es",
+      "sha256": "85afe884235e00f1057d5307e40e0ad05dc760c0ffa8db2efc5d47b18019972f"
+    },
+    {
+      "id": "msa-arnes-de-cuerpo-entero-v-form-arc-flash",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Arneses-de-cuerpo-completo/Arn%C3%A9s-de-cuerpo-entero-V-FORM%C2%AE-Arc-Flash/p/000200010400001022?locale=es",
+      "sha256": "cedd8194fd839419696eee3589b5e65ad2abfa6fad359dd779a7c147a9d12499"
+    },
+    {
+      "id": "msa-arnes-de-seguridad-v-fit",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Arneses-de-cuerpo-completo/Arn%C3%A9s-de-seguridad-V-FIT%E2%84%A2/p/000230000200001120?locale=es",
+      "sha256": "47c03007919073e1364d563780449ac0a5ad5de618d25cce886a2a6487cc6e43"
+    },
+    {
+      "id": "msa-arnes-de-seguridad-v-flex",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Arneses-de-cuerpo-completo/Arn%C3%A9s-de-Seguridad-V-FLEX%E2%84%A2/p/0002300002W0001080?locale=es",
+      "sha256": "3ae44697eaa5862a0182cca5c022e27cf9de34ff48efb1ce2f8661332991553f"
+    },
+    {
+      "id": "msa-arnes-de-seguridad-v-form-plus",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Arneses-de-cuerpo-completo/Arn%C3%A9s-de-seguridad-V-FORM%2B%E2%84%A2%28Plus%29/p/000230000200081110?locale=es",
+      "sha256": "f02256ae83d8548a343066bb11b18643ae358e4cba4720db6b5773a0f6bd69f6"
+    },
+    {
+      "id": "msa-autorrescatador-savox",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Autorrescatadores/SavOX/p/000270000100001002?locale=es",
+      "sha256": "f16cde7f144150d175d94dfae5218ecb9cb9a92376d7cef01a2f340a54e15d2b"
+    },
+    {
+      "id": "msa-autorrescatador-w65",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Equipos-respiratorios-de-escape/Autorrescatador-W65/p/000270000500001501?locale=es",
+      "sha256": "a3c3e83b505e73740044e4650b5ac0052e792e568e6c41330f6da0a4a8f7f5bd"
+    },
+    {
+      "id": "msa-autorrescatador-w95",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Equipos-respiratorios-de-escape/Autorrescatador-W95/p/000270000500001503?locale=es",
+      "sha256": "bafdfb407d04a57c2fba038ead3ac7261d2c0979c07b503b5d0c14470b08996e"
+    },
+    {
+      "id": "msa-bandas-de-sudor-terri-band",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Accesorios-para-cascos/Bandas-de-sudor-%E2%80%9CTerri-Band%E2%80%9D/p/000060000200001100?locale=es",
+      "sha256": "64d9b50e5cbec42b34c30c94b96f61a7e0654ef32afda30bf7403f2f67d983b6"
+    },
+    {
+      "id": "msa-bandolas-de-conexion-para-anclaje",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Conectores-de-anclaje/Bandolas-de-conexi%C3%B3n-para-anclaje/p/000230001300001004?locale=es",
+      "sha256": "ff25e6850b1f71b097c59e6beae35f324876acd0609c76a05e202e598bc9d49c"
+    },
+    {
+      "id": "msa-barboquejos",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Accesorios-para-cascos/Barboquejos/p/000060000200001001?locale=es",
+      "sha256": "f3e8d866e623fe4658680a779d4a03b64888a5f559b71aef837e16bb8158cb05"
+    },
+    {
+      "id": "msa-bateria-recargable-scba-g1-de-msa",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Piezas-y-accesorios-para-ERA/Bater%C3%ADa-Recargable-SCBA-G1-de-MSA/p/000010001900003100?locale=es",
+      "sha256": "183f256a30b5fff065c645a854d9b9894e205a52ba1d79a800c2b852ed5f6af3"
+    },
+    {
+      "id": "msa-cabo-salvavidas-autorretractil-v-edge-para-trabajos-en-bordes",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Retr%C3%A1ctiles/Cabo-salvavidas-autorretr%C3%A1ctil-V-EDGE%E2%84%A2-para-trabajos-en-bordes-/p/000460000400001032?locale=es",
+      "sha256": "8e5c77477e93e4f7e94f885a26950a88204aa0b11bd0d7c25dc2557062f54fef"
+    },
+    {
+      "id": "msa-caja-de-filtracion-del-sistema-de-distribucion-de-aire-respirable",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Componentes-y-accesorios-para-l%C3%ADnea-de-aire/Caja-de-filtraci%C3%B3n-del-sistema-de-distribuci%C3%B3n-de-aire-respirable/p/000010001200002300?locale=es",
+      "sha256": "ea19268c72080b1ed6116c4fa1ee34b3008428b781c78c359327b2f80dca8175"
+    },
+    {
+      "id": "msa-capucha-guard-globe-de-msa",
+      "page": "https://mx.msasafety.com/Trajes-de-Protecci%C3%B3n-para-Bomberos//Capucha-Guard%E2%84%A2-Globe-de-MSA/p/globeGuardHood?locale=es",
+      "sha256": "b716f1fde4fead6a93acc4f3db0fd93e89f457826f69e68ced14a92e85235585"
+    },
+    {
+      "id": "msa-capucha-s-cap-air",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Equipos-respiratorios-de-escape/S-Cap-Air/p/000010001600001306?locale=es",
+      "sha256": "be3965226193f1edda1e1fd5de769ca9840083e57187a3470b2712a4d07b9f4c"
+    },
+    {
+      "id": "msa-capucha-smokehood",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Equipos-respiratorios-de-escape/Smokehood/p/000100002100001560?locale=es",
+      "sha256": "3ee062ba3a37d57c577bb79a6eba01bf0b87be6f149feb6fafc277ca643cad83"
+    },
+    {
+      "id": "msa-capuchas-para-invierno-winter-liners",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Accesorios-para-cascos/CAPUCHAS-PARA-INVIERNO-%E2%80%9CWINTER-LINERS%E2%80%9D/p/000060000500001480?locale=es",
+      "sha256": "39040788325e2fb4bad8e7c5ce5507b49a28b2566523dc8eb7af8e7bdf8b7c3c"
+    },
+    {
+      "id": "msa-carro-industrial-linea-de-aire",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Componentes-y-accesorios-para-l%C3%ADnea-de-aire/Carro-Industrial---L%C3%ADnea-de-Aire/p/000010001400002300?locale=es",
+      "sha256": "cb7d9022f517cff4060790749a2e20346715aab094cb9329239277f946680fd2"
+    },
+    {
+      "id": "msa-cartuchos-advantage-quimicos-y-combinados",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Filtros-y-cartuchos/Advantage-Qu%C3%ADmicos-y-Combinados/p/000100001100001210?locale=es",
+      "sha256": "fbdebf7237c84997bcc545335c6d99826204b30370e89f5b7cd7fd31e4017250"
+    },
+    {
+      "id": "msa-casco-cairns-xf1",
+      "page": "https://mx.msasafety.com/Los-cascos-de-bomberos/Cascos-estilo-jet/CASCO-CAIRNS-XF1/p/000360008000001010?locale=es",
+      "sha256": "191d178e5cb3285fe36d1240b77ccaa2fa05ca78a75a3277117629d83efa8add"
+    },
+    {
+      "id": "msa-casco-contra-incendios-compuesto-tradicional-1836-cairns",
+      "page": "https://mx.msasafety.com/Los-cascos-de-bomberos/Cascos-tradicionales/Casco-contra-Incendios-Compuesto-Tradicional-1836-Cairns%C2%AE/p/000360000200001007?locale=es",
+      "sha256": "7f6e223ac2c2a38ae10cd99575a51f17e8598e328cfd393b661f0fd297d35053"
+    },
+    {
+      "id": "msa-casco-de-seguridad-v-gard-h1",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/Casco-de-seguridad-V-Gard-H1-/p/000060003700001001?locale=es",
+      "sha256": "dfdf664304d9cb03479b43ea75b53ac7d4fb5039afc45495908a8ba6d5385c56"
+    },
+    {
+      "id": "msa-casco-gallet-f2xr",
+      "page": "https://mx.msasafety.com/Los-cascos-de-bomberos/Los-cascos-de-bomberos/p/000360009500001000?locale=es",
+      "sha256": "f72ebfe6d952b6ef4d4249a7918369f42e542b78373f4e6e09fc43d7775bc4b8"
+    },
+    {
+      "id": "msa-casco-moderno-cairns-360s",
+      "page": "https://mx.msasafety.com/Los-cascos-de-bomberos/Cascos-modernos-para-bomberos-y-socorristas/Casco-Moderno-Cairns%C2%AE-360S/p/000360000300001005?locale=es",
+      "sha256": "f9b81e03fd4cb17ef76ce591f133c9c35fd99b947235b996d85c66767e128d07"
+    },
+    {
+      "id": "msa-casco-moderno-cairns-660c-metro",
+      "page": "https://mx.msasafety.com/Los-cascos-de-bomberos/Cascos-modernos-para-bomberos-y-socorristas/Casco-Moderno-Cairns%C2%AE-660C-Metro/p/000360000300001001?locale=es",
+      "sha256": "f34c36db507ff2f81f3e8f52cfd030419974f5413b5aaf387efaf3f865126849"
+    },
+    {
+      "id": "msa-casco-moderno-cairns-664-invader",
+      "page": "https://mx.msasafety.com/Los-cascos-de-bomberos/Cascos-modernos-para-bomberos-y-socorristas/CASCO-MODERNO-CAIRNS-664-INVADER/p/000360000300001002?locale=es",
+      "sha256": "5d9bcba7aa309efd8fcd918ab7a1465b9fcb99cf63bba1499ebbf7debf980e35"
+    },
+    {
+      "id": "msa-casco-tradicional-cairns-1010",
+      "page": "https://mx.msasafety.com/Los-cascos-de-bomberos/Cascos-tradicionales/Casco-Tradicional-Cairns%C2%AE-1010/p/000360000200001002?locale=es",
+      "sha256": "e2d9af2ec2c6332570f5e0ad6218c574f4f248027503b6dd22f8098efb99569a"
+    },
+    {
+      "id": "msa-casco-tradicional-cairns-1044",
+      "page": "https://mx.msasafety.com/Los-cascos-de-bomberos/Cascos-tradicionales/Casco-Tradicional-Cairns%C2%AE-1044/p/000360000200001003?locale=es",
+      "sha256": "bd39b4d6293bb214f4b8c90837fe526509afd38e4d8de4133d5e39c7ae8b4f02"
+    },
+    {
+      "id": "msa-casco-v-gard-500-en-estilos-no-ventilado",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/Casco-V-Gard-500%26reg%3B-en-estilos-no-ventilado/p/000060002100001010?locale=es",
+      "sha256": "673e9c17dc246424f2a7d93edc1c84c483f833563fd82064710a4a99c1a9e520"
+    },
+    {
+      "id": "msa-casco-v-gard-500-en-estilos-ventilado",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/Casco-V-Gard-500%C2%AE-en-estilos-ventilado/p/000060002100001000?locale=es",
+      "sha256": "72c601ec194b5acf6bb1fa56b48366ca06513e6e515e1698be82af29bf63d2f9"
+    },
+    {
+      "id": "msa-casco-v-gard-c1-ala-completa",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/Casco-V-Gard-C1%E2%84%A2-Ala-Completa/p/000060003900001001?locale=es",
+      "sha256": "0db6ad03391533653a42c1a5afc0179c2ed1d735ca5a76fa8e7ce69396440f3d"
+    },
+    {
+      "id": "msa-cascos-comfo-cap-tipo-cachucha",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/Cascos-Comfo-Cap%C2%AE-Tipo-Cachucha/p/000060001500001000?locale=es",
+      "sha256": "4f369523765a3149ce8c62c7e4fbe87f3fb4771100b988cf40b1ade34ea6fa48"
+    },
+    {
+      "id": "msa-cascos-de-ala-completa-v-gard",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/Cascos-de-ala-completa-V-Gard/p/000060001300001010?locale=es",
+      "sha256": "23d11adb77179bcac0c5594c0eb5d4a57a696ba4263f9dd5edfdb2e10e008432"
+    },
+    {
+      "id": "msa-cascos-especiales-v-gard",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/Cascos-especiales-V-Gard/p/000060001700001140?locale=es",
+      "sha256": "fa931127e69ad6e114d408b64f2a08805b424d92b0ee759b7ba54d0fa1ad75ed"
+    },
+    {
+      "id": "msa-cascos-skullgard",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/Cascos-Skullgard%C2%AE/p/000060000100001000?locale=es",
+      "sha256": "414c15463ed6cafe6ef0c4cc39548e4989a1e5cb789d5391e46212145694d298"
+    },
+    {
+      "id": "msa-cascos-skullgard-ala-completa",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/Cascos-Skullgard%C2%AE-Ala-Completa/p/000060000100001010?locale=es",
+      "sha256": "1cf4e1c7ac10c275dd15376225197fd617d4825e25c7ead815b209a3bedea94d"
+    },
+    {
+      "id": "msa-cascos-super-v-tipo-gorra",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/Cascos-Super-V%C2%AE-Tipo-Gorra/p/000060001100001000?locale=es",
+      "sha256": "cad9bd7cf3f129a61d5d4b72c8feba6b67bcf745ea8f526d65138d524dc42d8e"
+    },
+    {
+      "id": "msa-cascos-thermalgard-tipo-gorra",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/Cascos-Thermalgard%C2%AE-Tipo-Gorra/p/000060000800001000?locale=es",
+      "sha256": "65f4f53a7edb3e1e534a3d5b0ea48260b2b36098038baea47f523bce8d59ea92"
+    },
+    {
+      "id": "msa-cascos-topgard",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/Cascos-Topgard%26reg%3B/p/000060001200001000?locale=es",
+      "sha256": "5f5e4a1d6fd72700ec83bfdcd6440d6e40f2357caf4c1af934824ea2508ec787"
+    },
+    {
+      "id": "msa-cascos-topgard-ala-completa",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/Cascos-Topgard-Ala-Completa/p/000060001200001010?locale=es",
+      "sha256": "bebcc9fcb1dde465dcc6631dc61f1d45d525da96a0bb4f372ad195328ad15a76"
+    },
+    {
+      "id": "msa-cascos-v-gard-tipo-cachucha-con-portalampara-y-portacable",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/Cascos-V-Gard-Tipo-Cachucha-%28con-Portal%C3%A1mpara-y-Portacable%29/p/000060001300006020?locale=es",
+      "sha256": "28d23d0cc304871e485af89c5eee2756059f85b4da8de9e4da7e922884508335"
+    },
+    {
+      "id": "msa-chaqueta-b-tech",
+      "page": "https://mx.msasafety.com/Trajes-de-Protecci%C3%B3n-para-Bomberos//p/B-Tech?locale=es",
+      "sha256": "c62eb8971bb47dd73f4d90c992e53b6b7fb3aa3a7fa45eabebc19da9110dc827"
+    },
+    {
+      "id": "msa-cilindros-scba-g1",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Botellas/Cilindros-SCBA-G1-/p/000010000800002001?locale=es",
+      "sha256": "f947e9ad667d7e06f650d7fef7c98d6de5d39918bdf794c0b0beefd77efae4a9"
+    },
+    {
+      "id": "msa-cinturones-para-trabajo",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Accesorios/Cinturones-para-Trabajo/p/000230000200001016?locale=es",
+      "sha256": "9f3f11699e1d584da6e02176ec377336ddc8fed23c417ce98054e9cd8051e005"
+    },
+    {
+      "id": "msa-componentes-para-rescate",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Productos-para-rescate-descenso/Componentes-para-Rescate/p/000230001200001009?locale=es",
+      "sha256": "5f71c5afdfb95261eb2be6278f3c8bad0d91153671554057a16295b17c40595c"
+    },
+    {
+      "id": "msa-conector-de-anclaje-beamgrip-y-workman-stryder",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Conectores-de-anclaje/Conector-de-anclaje-BeamGrip%E2%84%A2-y-Workman-Stryder%E2%84%A2/p/000230001300001008?locale=es",
+      "sha256": "559502eebe95c05a43d1f3f3c824d4b435ef6f27fec96f826f68b6196748dad6"
+    },
+    {
+      "id": "msa-conectores-de-anclaje-anillos-d",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Conectores-de-anclaje/Conectores-de-Anclaje---Anillos-D/p/000230001300001009?locale=es",
+      "sha256": "5caf6e99dcf1ca2c49146207a640ebf4a4a1b36fb8acb604f4ff86ad0277129d"
+    },
+    {
+      "id": "msa-conectores-de-anclaje-de-cable-y-cadena",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Conectores-de-anclaje/Conectores-de-Anclaje-de-Cable-y-Cadena/p/000230001300001003?locale=es",
+      "sha256": "a8c14af28f40b436db48d6997d34995ae3af31689fc8da7cb69a3ba5a1c16e62"
+    },
+    {
+      "id": "msa-cuerdas-de-rescate-msa",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Productos-para-rescate-descenso/Cuerdas-de-Rescate-MSA/p/000230001200001001?locale=es",
+      "sha256": "50277ab4efa92eb8f518f9dd66621498b61064c9bbc016141c8407b123e15855"
+    },
+    {
+      "id": "msa-descensor-anthron",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Productos-para-rescate-descenso/Descensor-Anthron/p/000230001200001006?locale=es",
+      "sha256": "8cb8ae4c0c9842fd6662be959549322ffcb8de8edd6b31780a9271c60b860a8c"
+    },
+    {
+      "id": "msa-equipo-de-respiracion-autonoma-g1-industrial",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Equipos-de-protecci%C3%B3n-respiratoria-aut%C3%B3nomos-%28ERA%29/Equipo-de-Respiraci%C3%B3n-Aut%C3%B3noma-G1-Industrial/p/000010000400001005?locale=es",
+      "sha256": "121843c25120153587b43c3ab81afccf57bd70c948356e9296886bff1bab3a40"
+    },
+    {
+      "id": "msa-equipo-de-respiracion-firehawk-m7",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Equipos-de-protecci%C3%B3n-respiratoria-aut%C3%B3nomos-%28ERA%29/Equipo-de-Respiraci%C3%B3n-FireHawk-M7/p/000010000500001003?locale=es",
+      "sha256": "4c249f081c5944b220b0fe5c02ed9c05e5aebd765b9ccba48646c5777c843d1b"
+    },
+    {
+      "id": "msa-equipo-filtrante-miniscape",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Equipos-respiratorios-de-escape/Equipo-filtrante-miniSCAPE/p/000100002000001510?locale=es",
+      "sha256": "27e377986dead48f33ebbe7f07e61a1285bca97ea36b2298361b38c369b830f6"
+    },
+    {
+      "id": "msa-equipo-filtrante-s-cap",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Equipos-respiratorios-de-escape/Equipo-filtrante-S-CAP/p/000100002100001550?locale=es",
+      "sha256": "6a8f76ced7bde6555ca680b1138b673da89ba35e93fafca7eb403e71ebaac185"
+    },
+    {
+      "id": "msa-equipo-optimair-3000",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Equipos-respiratorios-filtrantes-asistidos-%28PAPR%29/OptimAir%C2%AE-3000/p/000100003000001630?locale=es",
+      "sha256": "97565f735cc3da05cfd466dbefbee9b397516bef4e35b0fa5b4f3536e89befad"
+    },
+    {
+      "id": "msa-equipo-para-rescate-suretyman",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Productos-para-rescate-descenso/Equipo-para-Rescate-Suretyman/p/000230001200001003?locale=es",
+      "sha256": "67ee4a7184d34336387151a9cd08515d0af23f6a4c8dbd54b59f501f7ed9024a"
+    },
+    {
+      "id": "msa-filtros-combinados",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Filtros-y-cartuchos/Filtros-Combinados/p/000050000200001130?locale=es",
+      "sha256": "2a72592679c4374ead5462181e4def3a4a077fb86d8e552fbc82fadc21f7d322"
+    },
+    {
+      "id": "msa-filtros-de-particulas-advantage",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Filtros-y-cartuchos/Filtros-de-part%C3%ADculas-Advantage%C2%AE/p/000100001000001231?locale=es",
+      "sha256": "1c36cff58696f41d2354053465d651e00bc55fb63dfb2821495f16e709fd129b"
+    },
+    {
+      "id": "msa-filtros-optimair-3000",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Equipos-respiratorios-filtrantes-asistidos-%28PAPR%29/Filtros-OptimAir-3000/p/000100003200001640?locale=es",
+      "sha256": "5bce4993c9687ed6bbce0ce25c2164490ea528f78f4c6e338b29fe191c07169c"
+    },
+    {
+      "id": "msa-filtros-tabtec-para-advantage",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Filtros-y-cartuchos/Filtros-TabTec-para-Advantage%C2%AE-/p/000100001100001220?locale=es",
+      "sha256": "1ee98c136dbb627bc8988de120f0dc54cea3681c8df769d65ba7f8d5fbe2dc06"
+    },
+    {
+      "id": "msa-filtros-y-cartuchos-comfo",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Filtros-y-cartuchos/Filtros-y-Cartuchos-Comfo/p/000100001100001200?locale=es",
+      "sha256": "290c1ddce804ec1e4a0404dd097a0a3b75611fbb2ef1194295f81f617b98cdf1"
+    },
+    {
+      "id": "msa-flexi-filter-para-linea-advantage",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Filtros-y-cartuchos/Flexi-Filter%C2%AE-para-L%C3%ADnea-Advantage/p/000100001000001241?locale=es",
+      "sha256": "fbcc6bae6b4d19ea91493291788822ab3db14019bb8125cead0307f80e63ceae"
+    },
+    {
+      "id": "msa-fonos-left-right-tipo-cintillo",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-auditiva/Arn%C3%A9s-de-cabeza%2C-orejeras-pasivas/Fonos-left-RIGHT%E2%84%A2-tipo-cintillo/p/000090007800001055?locale=es",
+      "sha256": "9c27ab6aa33816693bc21674651fdbc20d64c179c69cb5eb1472c6b7d29be8a8"
+    },
+    {
+      "id": "msa-g1-itic-camara-de-imagen-termica-integrada",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Piezas-y-accesorios-para-ERA/G1-iTIC-%28C%C3%A1mara-de-Imagen-T%C3%A9rmica-Integrada%29/p/000010001900003110?locale=es",
+      "sha256": "137ea3affdaf7dfad115b10e9fd5d5a82b662be2528d3b3fd69c02396b572d31"
+    },
+    {
+      "id": "msa-goggles-para-cascos-cairns",
+      "page": "https://mx.msasafety.com/Los-cascos-de-bomberos/Accesorios-de-los-cascos-para-bomberos/Goggles-para-cascos-CAIRNS/p/000360000400003002?locale=es",
+      "sha256": "a0752e2912f3fa7cbbe3c97ad5ab35c31f706b0d9c682aa227949aa3812a8358"
+    },
+    {
+      "id": "msa-goggles-proteccion-visual-sightgard-iv",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-integrales-de-seguridad/Protecci%C3%B3n-Visual-Sightgard%C2%AE-iV/p/000030000700001151?locale=es",
+      "sha256": "1c63ea55a8b98c4f0697e1a81956e04192ef511f6a97dd36318c62255279a9ae"
+    },
+    {
+      "id": "msa-kit-de-higiene-para-orejeras-leftright-cutoff",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-auditiva/Accesorios/Kit-de-Higiene-para-orejeras-LeftRIGHT-CutOff/p/000090006000001030?locale=es",
+      "sha256": "33fe483d5c281c78d63a9dc00cbfb83b6fec0ca8cb87cbf039cc5f8f825cefa1"
+    },
+    {
+      "id": "msa-kit-de-limpieza",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Accesorios/Kit-de-limpieza/p/000030000400002301?locale=es",
+      "sha256": "3cc14380141ee5c944f4e4449dcc39b09cd2b1ed2b0f057b2a5126c23008ab54"
+    },
+    {
+      "id": "msa-kit-para-escaleras-verticales-latchways-msa",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Sistemas-de-Ingenier%C3%ADa/Kit-para-escaleras-verticales-Latchways%C2%AE-MSA/p/000460001700001001?locale=es",
+      "sha256": "0d82bb5b4c53577ba792451df9a507249808a58f78f82f23de81fbeb04388f9f"
+    },
+    {
+      "id": "msa-kit-para-ingreso-a-espacios-confinados",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Productos-para-espacios-confinados/Kit-para-Ingreso-a-Espacios-Confinados/p/000230000100001008?locale=es",
+      "sha256": "e8383892f7cecdbfe331ddb05a4abc6e11686e19e580ef5d560b5735d7fd0b6e"
+    },
+    {
+      "id": "msa-kits-de-arnes-y-linea-de-vida",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Kits-de-protecci%C3%B3n-contra-ca%C3%ADdas/Kits-de-Arnes-y-L%C3%ADnea-de-Vida/p/000230000200001014?locale=es",
+      "sha256": "f3006a0a6adc3d463d1fc4e3e1f8702057c87fe58ed4671d5f24f81d5165caaa"
+    },
+    {
+      "id": "msa-kits-de-equipo-para-rescate",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Productos-para-rescate-descenso/Kits-de-Equipo-para-Rescate/p/000230001200001004?locale=es",
+      "sha256": "7702ca34d0c27b5c6ad1a2fed018853357ab52867f08529d57a1fe97bdf7999d"
+    },
+    {
+      "id": "msa-kits-de-prueba-cualitativa-de-ajuste",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Accesorios-para-prueba-de-ajuste/Kits-de-prueba-cualitativa-de-ajuste/p/000100007500001101?locale=es",
+      "sha256": "d33f4611373cc83278cd66145a648b45e2522c56617d482241abf0c42abe0a69"
+    },
+    {
+      "id": "msa-latchways-retractiles-selladas-srl",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Retr%C3%A1ctiles/Latchways-Retr%C3%A1ctiles-Selladas-SRL/p/000460000500001002?locale=es",
+      "sha256": "149f26b01bba54a1f217ebf13e5136965ae944438fc26186435fd578afabf920"
+    },
+    {
+      "id": "msa-lente-cooper",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Lente-Cooper%E2%84%A2/p/0000300005W1001451?locale=es",
+      "sha256": "cf18a5cb07f3ac2d2286f30dacbe5ef6e616311f639da3d15f987e9717847aef"
+    },
+    {
+      "id": "msa-lente-de-malla",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Lente-de-Malla/p/0000300005W1001452?locale=es",
+      "sha256": "c65621d9431f69885ed98c509435937649ce422a61f8504160986a80e725026d"
+    },
+    {
+      "id": "msa-lente-de-seguridad-clearview",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Lente-de-Seguridad-Clearview/p/000030000500001478?locale=es",
+      "sha256": "63c6084a594f96ab17e413ee899814677fa477443490806bcf8184b9fea07984"
+    },
+    {
+      "id": "msa-lente-de-seguridad-dazzling",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Lente-de-Seguridad-Dazzling/p/0000300005W1001496?locale=es",
+      "sha256": "c6a86990abaf324f7c946ec0f5c9acbc8a614b8af9d53eea96fa4e88f3876d4c"
+    },
+    {
+      "id": "msa-lente-de-seguridad-greyz",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Lente-de-Seguridad-Greyz/p/000030000500001432?locale=es",
+      "sha256": "18dc2ebfa0c6b16e95fddafe2dcfad9ec0354155d69118f36dddd5bec5f8f247"
+    },
+    {
+      "id": "msa-lente-de-seguridad-over-g",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Lente-de-Seguridad-Over-G%E2%84%A2/p/000030000500001398?locale=es",
+      "sha256": "12966564810226ba5a8b6cd9f4a2503dfffbb312d648dc769dbbb111c2894564"
+    },
+    {
+      "id": "msa-lente-de-seguridad-over-g-ii",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Lente-de-Seguridad-Over-G-II/p/000030000500001495?locale=es",
+      "sha256": "abd97a8594761e9ec8adc26f2a460b7d8edf361e3f7ebabdf4d0357b698ee521"
+    },
+    {
+      "id": "msa-lente-de-seguridad-plant-visitor",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Lente-de-Seguridad-Plant-Visitor/p/000030000500001376?locale=es",
+      "sha256": "7bdcda6dd8fba827f585ef1ace6f3b6bcf30e6533292f1ffc13f1c6fbe0e22ad"
+    },
+    {
+      "id": "msa-lente-de-seguridad-pyrenees",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Lente-de-Seguridad-Pyrenees/p/0000300005W1001402?locale=es",
+      "sha256": "0b40adb41b0c839cc18300ce819a9b277935f52c6279c2881f365b884622e21c"
+    },
+    {
+      "id": "msa-lente-de-seguridad-sentry",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Lente-de-Seguridad-Sentry/p/0000300005W1001498?locale=es",
+      "sha256": "24444f4c11b6baa5626e45f7ad4e504a0efd526fb6e6d90719e64e2d9287af27"
+    },
+    {
+      "id": "msa-lente-de-seguridad-vault",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-integrales-de-seguridad/Lente-de-Seguridad-Vault/p/000030000700001193?locale=es",
+      "sha256": "a1c2637fd6c0eceb61cd49e088dddd8a4a1e9b2794ce9e1b18dcab9a410efe67"
+    },
+    {
+      "id": "msa-lente-de-seguridad-visual-feather-fit",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Lente-de-Seguridad-Visual-Feather-Fit/p/000030000500001408?locale=es",
+      "sha256": "e09ddee97b19da8f8d29c81008f1be594c9c01393295ceb4ddc614658b39f980"
+    },
+    {
+      "id": "msa-lente-google-flexi-chem",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-integrales-de-seguridad/Lente-Google-Flexi-Chem/p/000030000700001164?locale=es",
+      "sha256": "05b92b27c753434cf3d04b922b814823a07714ce548d564591013b9bba830563"
+    },
+    {
+      "id": "msa-lente-seguridad-arctic-ii-pro",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Seguridad-Arctic-II-Pro/p/0000300005W1001494?locale=es",
+      "sha256": "35ecaf5522d06a78001fe3e75d579830fecc8792aa94988fa1f9ef534d5e9cb1"
+    },
+    {
+      "id": "msa-lente-seguridad-motion-fit",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Seguridad-Motion-Fit/p/000030000700051151?locale=es",
+      "sha256": "6ac44741a7e51003e6c7e016b33803aa99bfd2e92ad8298b85415b37c3521f18"
+    },
+    {
+      "id": "msa-lentes-de-seguridad-arctic-elite",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Lentes-de-seguridad-Arctic%E2%84%A2-Elite/p/000030000500001364?locale=es",
+      "sha256": "9e1f4c1f3e647ac81cb97f72b533b8fec91c0222d6a17e4c664a193ddd0a0f3d"
+    },
+    {
+      "id": "msa-lentes-de-seguridad-blockz",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Lentes-de-Seguridad-Blockz/p/000030000500001397?locale=es",
+      "sha256": "4966db053765e25a92ba9e5f37de270e85337c2f77f0a1b9d65236ef936e722a"
+    },
+    {
+      "id": "msa-lentes-de-seguridad-impression-ii",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Lentes-de-seguridad-Impression%E2%84%A2-II/p/000030000500001400?locale=es",
+      "sha256": "7a857cc7a879bd2dc614bd2e4e92a1cdc88a553c977545f3ec19dc748ab6470f"
+    },
+    {
+      "id": "msa-limitador-de-caida-personal-de-arco-electrico-lachtways",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Retr%C3%A1ctiles/Limitador-de-ca%C3%ADda-personal-de-arco-el%C3%A9ctrico-Lachtways/p/000460000400001009?locale=es",
+      "sha256": "d07634469d3ddeebfe78a15a785836eee01e5bb7df1e074da49d7fa29d6a9e4d"
+    },
+    {
+      "id": "msa-limitador-personal-de-caidas-con-cinta-v-tec",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Retr%C3%A1ctiles/Limitador-personal-de-ca%C3%ADdas-con-cinta-V-TEC%E2%84%A2/p/000200020000001001?locale=es",
+      "sha256": "f9988191a63102bff5ab4a0af3f17603fcfa25738991dfa3241754566c048b26"
+    },
+    {
+      "id": "msa-limitador-personal-de-caidas-v-edge-para-trabajos-en-bordes-cable",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Retr%C3%A1ctiles/Limitador-personal-de-ca%C3%ADdas-V-EDGE%E2%84%A2-para-trabajos-en-bordes---Cable/p/000460000400001031?locale=es",
+      "sha256": "058d23dee908338100df53e881df2c9ea5e8fd6b7df3906ebe6719eda782b7bd"
+    },
+    {
+      "id": "msa-limitador-personal-de-caidas-v-shock",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Retr%C3%A1ctiles/Limitador-personal-de-ca%C3%ADdas-V-SHOCK%C2%AE/p/000200020300001001?locale=es",
+      "sha256": "17029b58c6b4eab2a765d71219fc40a7730b020565f5eb99eeb0bff2b7f03ab7"
+    },
+    {
+      "id": "msa-linea-de-vida-horizontal-gravity",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Sistemas-horizontales-y-verticales/L%C3%ADnea-de-Vida-Horizontal-Gravity%C2%AE/p/000230001000001001?locale=es",
+      "sha256": "29c2b5b50fa85161cad629d7c19c4d0f0876f72cc195784f516dad1e6472cccf"
+    },
+    {
+      "id": "msa-linea-de-vida-thermatek",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/L%C3%ADneas-de-vida-con-absorbedor-de-impacto/L%C3%ADnea-de-vida-Thermatek/p/000230000200001012?locale=es",
+      "sha256": "1f93468d65ce3c2f5661fa0bdca092e3a89eb691a5a9bb8ced21780ddad8b4cf"
+    },
+    {
+      "id": "msa-lineas-con-absorbedor-de-energia",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/L%C3%ADneas-de-vida-con-absorbedor-de-impacto/L%C3%ADneas-con-Absorbedor-de-Energ%C3%ADa/p/000230000200001013?locale=es",
+      "sha256": "6b4984673454ba44715feb3ff2a24e6f3cf4fbcf8b8c1a67807493c97707f91f"
+    },
+    {
+      "id": "msa-lineas-de-restriccion-v-series",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/L%C3%ADneas-de-vida-con-absorbedor-de-impacto/L%C3%ADneas-de-Restricci%C3%B3n-V-SERIES/p/000230000200004010?locale=es",
+      "sha256": "3fe63e5bccaaf67f648527bbc9bc75b30ddf0a103930085c4ab8e2e99690f225"
+    },
+    {
+      "id": "msa-lineas-de-vida-anti-corrosion-v-series",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/L%C3%ADneas-de-vida-con-absorbedor-de-impacto/L%C3%ADneas-de-Vida-Anti-Corrosi%C3%B3n-V-SERIES/p/000230000200004005?locale=es",
+      "sha256": "5fc1da5591093c9f06f10bc71abdbc9699ad889f316906aec4363ce9185c8371"
+    },
+    {
+      "id": "msa-lineas-de-vida-arco-electrico-v-series",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/L%C3%ADneas-de-vida-con-absorbedor-de-impacto/L%C3%ADneas-de-Vida-Arco-El%C3%A9ctrico-V-SERIES/p/000230000200004003?locale=es",
+      "sha256": "216c39fb8c60ba9c017c68ebd98c248c82cde9d3789fb631ba231dbe4768e80d"
+    },
+    {
+      "id": "msa-lineas-de-vida-auto-anclaje-v-series",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/L%C3%ADneas-de-vida-con-absorbedor-de-impacto/L%C3%ADneas-de-Vida-Auto-Anclaje-V-SERIES/p/000230000200004002?locale=es",
+      "sha256": "4ce39fc79dd61d5be9804908f858e471aee1461faa9c2b177637d8ad0ec9e6d9"
+    },
+    {
+      "id": "msa-lineas-de-vida-estandar-v-series",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/L%C3%ADneas-de-vida-con-absorbedor-de-impacto/L%C3%ADneas-de-Vida-Est%C3%A1ndar-V-SERIES/p/000230000200004000?locale=es",
+      "sha256": "fd60fb40f6864878b988d4cf66e4afe0abd38af28fc9904bc7a636feff14b02b"
+    },
+    {
+      "id": "msa-lineas-de-vida-expandible-v-series",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/L%C3%ADneas-de-vida-con-absorbedor-de-impacto/L%C3%ADneas-de-Vida-Expandible-V-SERIES/p/000230000200004001?locale=es",
+      "sha256": "197efaee0b5aebdf96f4718d5b499445104e27b6a1e531143165bc4e69d30c71"
+    },
+    {
+      "id": "msa-lineas-de-vida-horizontal-temporal-de-cable",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Sistemas-horizontales-y-verticales/LINEAS-DE-VIDA-HORIZONTAL-TEMPORAL-DE-CABLE/p/000200040200001002?locale=es",
+      "sha256": "3f3202df52d27eae1906fadb2b32eaa74cf4b7401cec4f554646802c83f79f94"
+    },
+    {
+      "id": "msa-lineas-de-vida-soldador-v-series",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/L%C3%ADneas-de-vida-con-absorbedor-de-impacto/L%C3%ADneas-de-Vida-Soldador-V-SERIES/p/000230000200004004?locale=es",
+      "sha256": "2ba8d6fa3ccbafaa31dab48f43e147bfb874f87b3f1fca871c09b91f9dc5a9d5"
+    },
+    {
+      "id": "msa-malacate-para-personal-y-material",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Productos-para-espacios-confinados/Malacate-para-personal-y-material/p/000230000100001005?locale=es",
+      "sha256": "d7d4160909e0d3a3220ebeec4fd603b4c79b3d48dfa3bb0af86a7eb7854ad999"
+    },
+    {
+      "id": "msa-marcos-metalicos-v-gard",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-facial/Portavisores/Marcos-Met%C3%A1licos-V-Gard/p/000060007000001100?locale=es",
+      "sha256": "adcb9eed2fa8bcc78b2368fcb02bb5c3f23104387622a101a3599ab26e19d690"
+    },
+    {
+      "id": "msa-mascara-advantage-3100",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/M%C3%A1scara-de-Cara-Completa/M%C3%A1scara-Advantage%C2%AE-3100/p/000100000300001300?locale=es",
+      "sha256": "a9707e7bd1f2e578dca750b4f6d8e6ffff9bc4aa4a7467ea809e6aaeb4dded03"
+    },
+    {
+      "id": "msa-mascara-advantage-3200",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/M%C3%A1scara-de-Cara-Completa/Mascara-Advantage%C2%AE-3200/p/000100000300001350?locale=es",
+      "sha256": "a92a75950766c2ff91c927c7e0b53ce35d57b14ed869597425e56e77b19a825c"
+    },
+    {
+      "id": "msa-mascara-completa-3s",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/M%C3%A1scaras/M%C3%A1scara-Completa-3S/p/000010001800001002?locale=es",
+      "sha256": "60cf7dd471b617b90f188723a9473ffb1fef70e9c2ecbdcdb488380df13a3d9d"
+    },
+    {
+      "id": "msa-mascara-de-cara-completa-advantage-4100",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/M%C3%A1scara-de-Cara-Completa/M%C3%A1scara-de-cara-completa-Advantage-4100/p/000010001800001004?locale=es",
+      "sha256": "9ec0a765359738497f06557e6c4d820417c5cd1c45707cb3dd769de5f897e255"
+    },
+    {
+      "id": "msa-mascara-facial-g1",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/M%C3%A1scaras/M%C3%A1scara-Facial-G1/p/000010000500001101?locale=es",
+      "sha256": "e36dea051fdfb5e82b871545cb6dc2f8c227d845d1df0929b39854cc057a80a3"
+    },
+    {
+      "id": "msa-mascara-ultra-elite",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/M%C3%A1scaras/M%C3%A1scara-Ultra-Elite-%C2%AE/p/000010001800001003?locale=es",
+      "sha256": "c99106c646040538235d8e286535dc3474063d1652f7f70af974ee253a1a9bbc"
+    },
+    {
+      "id": "msa-mascara-ultraelite",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/M%C3%A1scara-de-Cara-Completa/UltraElite/p/000050000500001084?locale=es",
+      "sha256": "553ed4221ac1012084c2f2e1767d699e3a9be819f2d486335225b1993d809e72"
+    },
+    {
+      "id": "msa-mascarilla-advantage-410",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Respirador-de-Media-Cara/Mascarilla-Advantage%C2%AE-410/p/000100000200001140?locale=es",
+      "sha256": "c31e8e8f347113737810719f279211719ac387ffb6675185da154a774f21b0fd"
+    },
+    {
+      "id": "msa-mentoneras-v-gard",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-facial/Mentoneras/Mentoneras-V-Gard/p/000060007000001290?locale=es",
+      "sha256": "d509e3a8acbc415571eae22de37bd1d627e36e8d19ac1faf6c2627fb163fc251"
+    },
+    {
+      "id": "msa-mosquetones",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Conectores-de-anclaje/Mosquetones/p/000230001300001002?locale=es",
+      "sha256": "e41cbada5b096d94c58b28eeb57f98d2a6269d064a5404bb8822c96ea0081702"
+    },
+    {
+      "id": "msa-optimair-tl-papr",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Equipos-respiratorios-filtrantes-asistidos-%28PAPR%29/OptimAir%26reg%3B-TL-PAPR/p/000100003000001600?locale=es",
+      "sha256": "98881103efef851b769b8c78c1670fc6db2749ea13ea4a335d4ed4ffc57ef08a"
+    },
+    {
+      "id": "msa-orejera-economuff-posicion-multiple",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-auditiva/Arn%C3%A9s-de-cabeza%2C-orejeras-pasivas/Economuff-Posici%C3%B3n--M%C3%BAltiple/p/000090000200009001?locale=es",
+      "sha256": "378688aad3362cf6210b5e62a8d9b12133809a39a102b0db375d67f373704415"
+    },
+    {
+      "id": "msa-orejera-modelo-xls",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-auditiva/Arn%C3%A9s-de-cabeza%2C-orejeras-pasivas/Modelo-XLS/p/000090010000001000?locale=es",
+      "sha256": "6af636f8195589bfec5a0959460ac401c206270be41d1bbb08adf18094326e61"
+    },
+    {
+      "id": "msa-orejeras-exc-montadas-en-casco",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-auditiva/Montaje-en-casco%2C-orejeras-pasivas/Orejeras-EXC-montadas-en-casco/p/000060007200001003?locale=es",
+      "sha256": "e86d41ed5b4aaa66a71a4fd425eafcc03b7d5ce623c242d6c9595ad679efc33d"
+    },
+    {
+      "id": "msa-orejeras-exc-tipo-diadema",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-auditiva/Arn%C3%A9s-de-cabeza%2C-orejeras-pasivas/Orejeras-EXC-tipo-diadema/p/000090007100001002?locale=es",
+      "sha256": "71f32a03bccdb55c23c924edaeb3e1d31cd5305890b6a95a737071f50f8766f5"
+    },
+    {
+      "id": "msa-orejeras-hpe-montadas-en-casco",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-auditiva/Montaje-en-casco%2C-orejeras-pasivas/Orejeras-HPE-montadas-en-casco/p/000060007200001005?locale=es",
+      "sha256": "6cd83226fbde443e1d743dca9f7e2ba2ba40ef1635c831175dd0d5edd5577f01"
+    },
+    {
+      "id": "msa-orejeras-hpe-tipo-diadema",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-auditiva/Arn%C3%A9s-de-cabeza%2C-orejeras-pasivas/Orejeras-HPE-tipo-diadema/p/000090010000001004?locale=es",
+      "sha256": "0ad4b2fc9b227224eb347036a120ae4dce0032fbfd4419a9967c45398b7cce29"
+    },
+    {
+      "id": "msa-orejeras-left-right-cutoff-pro",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-auditiva/Arn%C3%A9s-de-cabeza%2C-orejeras-electr%C3%B3nicas/p/000090007900001059?locale=es",
+      "sha256": "ea4397956e8db4e24773dcbfc8ad6cbedcda3278cc46520ab83125453b8f3e2d"
+    },
+    {
+      "id": "msa-orejeras-left-right-montables-al-casco",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-auditiva/Montaje-en-casco%2C-orejeras-pasivas/Orejeras-left-Right-montables-al-casco/p/000060007200001056?locale=es",
+      "sha256": "fea64d5a1d3710b98528310a8e759ed444f8e3b54d1876cdb645362960d43bb1"
+    },
+    {
+      "id": "msa-orejeras-msa-v-gard-montadas-en-casco",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-auditiva/Montaje-en-casco%2C-orejeras-pasivas/Orejeras-MSA-V-Gard%C2%AE-montadas-en-casco/p/0000600072W0001900?locale=es",
+      "sha256": "a51c82bf6e8153364e18d37a0b354ce83f378efba26833f9dad445bf188aa5b3"
+    },
+    {
+      "id": "msa-orejeras-sh-montadas-a-casco-ala-completa",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-auditiva/Montaje-en-casco%2C-orejeras-pasivas/Orejeras-SH-montadas-a-casco-ala-completa/p/000060007200001900?locale=es",
+      "sha256": "0fe4d0b87a8c007dcd91f41f8673ec42f2c5a2b2fa92bbed2ce0c058d9c07997"
+    },
+    {
+      "id": "msa-poleas-suretyman",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Productos-para-rescate-descenso/Poleas-SuretyMan/p/000230001200001002?locale=es",
+      "sha256": "0c01b35f413adccdc64f088ff78ef19ff0194e06b8439b3668e9ff3a88a59fb0"
+    },
+    {
+      "id": "msa-poste-independiente-de-fuerza-constante",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Conectores-de-anclaje/Poste-independiente-de-fuerza-constante/p/000460000200001001?locale=es",
+      "sha256": "7d282b12a8b3ae44dba3ba0312f7fdbc4d2e699572cde66a81da1537750f071c"
+    },
+    {
+      "id": "msa-proteccion-auditiva-gallet-fixf-y-auriculares-de-comunicacion",
+      "page": "https://mx.msasafety.com/Los-cascos-de-bomberos/Sistemas-de-comunicaci%C3%B3n/Protecci%C3%B3n-auditiva-Gallet-FIXF-y-auriculares-de-comunicaci%C3%B3n/p/000380006100001050?locale=es",
+      "sha256": "88905841c73cbc1f0a782b38badb07ace531808cd70e60778d13ac2411fd276d"
+    },
+    {
+      "id": "msa-protector-de-cuello-sunshades",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Accesorios-para-cascos/Protector-de-Cuello-%E2%80%9CSunShades%E2%80%9D-/p/000060000200001110?locale=es",
+      "sha256": "c077f50fe3ae707b96cdbdec59bbb7adc8d6e172815ac1cc44614d57f69814d3"
+    },
+    {
+      "id": "msa-rescatador-lynx-con-cambio-de-posicion",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Productos-para-espacios-confinados/Rescatador-LYNX-con-cambio-de-posici%C3%B3n/p/0002300001W1001004?locale=es",
+      "sha256": "50bac54ebe2ca1b93b3d45c1a47854165c20b8a9a209dcebd0062c34a36fcad0"
+    },
+    {
+      "id": "msa-rescatador-msa-rescuer",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Productos-para-espacios-confinados/p/000200040000001002?locale=es",
+      "sha256": "e749f6fdb1401db1b816c42157918389bc7c1659ab1b366d512958b79ea57884"
+    },
+    {
+      "id": "msa-respirador-affinity",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/M%C3%A1scaras-desechables/Respirador-Affinity%26reg/p/000280000200001100?locale=es",
+      "sha256": "5a9e76251efa2577b36ee81b1c72ee79496fe518adc9ed75c5f412c6cb143485"
+    },
+    {
+      "id": "msa-respirador-comfo-classic",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Respirador-de-Media-Cara/Respirador-Comfo-Classic%26reg%3B/p/000100000200001030?locale=es",
+      "sha256": "33344a1bd96edf20f2c8c95eb0f1c6b3f7e97a883b0022b184f80e03e925a1a0"
+    },
+    {
+      "id": "msa-respirador-con-suministro-de-aire-abrasi-blast",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Equipos-respiratorios-con-l%C3%ADnea-de-aire/Respirador-con-suministro-de-aire-Abrasi-Blast%E2%84%A2/p/000010001000001228?locale=es",
+      "sha256": "58151d9e46874457812b1bcb6d6c95acfae5511b3746daa7e201e7a6574b03dd"
+    },
+    {
+      "id": "msa-respirador-de-cara-completa-advantage-4200",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/M%C3%A1scara-de-Cara-Completa/Respirador-de-Cara-Completa-Advantage-4200/p/000100000300001400?locale=es",
+      "sha256": "8eec35b2e7cc886ce6b63cbeaaa69e4c100799838bf7f3fa624c1fbdccfb2e6b"
+    },
+    {
+      "id": "msa-respirador-de-escape-premaire",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Equipos-respiratorios-con-l%C3%ADnea-de-aire/Respirador-de-escape-PremAire%26reg/p/000010001700001004?locale=es",
+      "sha256": "b7043afa7ef5575ae2c81e2638844d08c8e155b7a2e2e62833fbf9d27aa23b71"
+    },
+    {
+      "id": "msa-respirador-de-linea-de-aire-de-flujo-constante",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Equipos-respiratorios-con-l%C3%ADnea-de-aire/Respirador-de-linea-de-aire-de-Flujo-Constante/p/000010001200001300?locale=es",
+      "sha256": "55f1352befd4a0fa491325536514eff339c17e4baff23eb1510c57b1c05960c2"
+    },
+    {
+      "id": "msa-respirador-de-media-cara-elastomerico-advantage-900",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Respirador-de-Media-Cara/Respirador-de-Media-Cara-Elastom%C3%A9rico-Advantage%C2%AE-900/p/000100000200001190?locale=es",
+      "sha256": "d4fb2da07f8c17ae6e9130f927c893e3480ce6d1f56b715ee7e95d719d868257"
+    },
+    {
+      "id": "msa-respirador-de-medio-rostro-advantage-420",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/Respirador-de-Media-Cara/Respirador-de-Medio-Rostro-Advantage%C2%AE-420/p/000100000200001150?locale=es",
+      "sha256": "e96b4dba10e38f64c4f868ea870326d44840fb7e2a48483f4f820dbd32b0decb"
+    },
+    {
+      "id": "msa-respirador-de-suministro-de-aire-premaire-cadet",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Equipos-respiratorios-con-l%C3%ADnea-de-aire/Respirador-de-suministro-de-aire-PremAire-Cadet/p/000010001400001400?locale=es",
+      "sha256": "a7d22ef9f49a3b95aab33ed9580b9c49853777ff5906e4237c47cf17706f8e6f"
+    },
+    {
+      "id": "msa-respirador-de-suministro-de-aire-premaire-cadet-escape",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Equipos-respiratorios-con-l%C3%ADnea-de-aire/Respirador-de-suministro-de-aire-PremAire-Cadet-Escape/p/000010001700001003?locale=es",
+      "sha256": "51f87096c5e2d6be0bb33ff4ec341d4ab08b0538f59c06a248ba2f20ef958d62"
+    },
+    {
+      "id": "msa-respirador-transaire-5-y-transaire-10",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Equipos-respiratorios-de-escape/TransAire-5-y-TransAire-10/p/000010001600001305?locale=es",
+      "sha256": "62214660af086fdd9959415be0a5cce3970c9c6ff94a4d567e2a9ea1e3271aaf"
+    },
+    {
+      "id": "msa-respiradores-de-cara-completa-advantage-1000",
+      "page": "https://mx.msasafety.com/Respiradores-Purificadores-de-Aire/M%C3%A1scara-de-Cara-Completa/Respiradores-de-Cara-Completa-Advantage%26reg%3B-1000/p/000050001700001500?locale=es",
+      "sha256": "0418e650aeb1fb46f7611e8988d2677361fc6a1fc7de1cae00b5c23e1406858e"
+    },
+    {
+      "id": "msa-respiradores-duo-flo",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Equipos-respiratorios-con-l%C3%ADnea-de-aire/Respiradores-Duo-Flo%E2%84%A2/p/000010001000001226?locale=es",
+      "sha256": "ca1f83e1b534f2508b64c63d744603528f1d7589aa310fa380a45cc0a3fed7f8"
+    },
+    {
+      "id": "msa-respiradores-duo-twin",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Equipos-respiratorios-con-l%C3%ADnea-de-aire/Respiradores-Duo-Twin-%E2%84%A2/p/000010001000001227?locale=es",
+      "sha256": "f770673645d9374faf59a911dc2cd9203521c1e93da9fa3ac162479d0fec21cb"
+    },
+    {
+      "id": "msa-respuestos-del-sistema-de-accesorios-v-gard",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-facial/Repuestos/Respuestos-del-Sistema-de-Accesorios-V-Gard-/p/000060007000001300?locale=es",
+      "sha256": "fc7a2ce3270655f3bae535bb19982b59ae47b6bb398ea9c2ce864badf02ea57d"
+    },
+    {
+      "id": "msa-retractiles-v-tec-srl",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Retr%C3%A1ctiles/Retr%C3%A1ctiles-V-TEC-SRL/p/000460000400001010?locale=es",
+      "sha256": "9cd56d3366dc52d6f29ef762b014640a263abac125c6b970d474e7663dccb1b6"
+    },
+    {
+      "id": "msa-scba-edicion-g1-xr-de-msa",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Equipos-de-protecci%C3%B3n-respiratoria-aut%C3%B3nomos-%28ERA%29/SCBA-Edici%C3%B3n-G1-XR-de-MSA/p/000010000500001100?locale=es",
+      "sha256": "d2a79a5817f0fe48fbae69e2b2476ea588e584114d57e00d65fb3f48fd7e70ef"
+    },
+    {
+      "id": "msa-sistema-de-comunicacion-clear-command",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Piezas-y-accesorios-para-ERA/Sistema-de-Comunicaci%C3%B3n-Clear-Command-/p/000010000900003000?locale=es",
+      "sha256": "407eeb23cebb63ba9ab2e8d28fa4282482af7cb14ce36a20c8dcb74c6ef095ce"
+    },
+    {
+      "id": "msa-sistema-de-informacion-medica",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Accesorios-para-cascos/Sistema-de-informaci%C3%B3n-M%C3%A9dica/p/000060000200009000?locale=es",
+      "sha256": "d55afba7e2011997a9036adb3af50cf1eb9de2363b84fb5bd06b0bb942d4a998"
+    },
+    {
+      "id": "msa-sistema-de-pasillos-de-techo-walksafe",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Sistemas-de-Ingenier%C3%ADa/Sistema-de-pasillos-de-techo-WalkSafe%C2%AE/p/000460001400001001?locale=es",
+      "sha256": "7c7ae772fef379e90b0c945f0136d621354de87cf10f0c608874f9fdcc21c874"
+    },
+    {
+      "id": "msa-sistema-de-riel-para-escaleras-dyna-glide",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Sistemas-de-Ingenier%C3%ADa/Sistema-de-Riel-para-Escaleras-Dyna-Glide/p/000230001100001001?locale=es",
+      "sha256": "d3445cd2909252b59db70d2da55c1dfa82d84c484c866040a9245af9d778d45f"
+    },
+    {
+      "id": "msa-sistema-de-telemetria",
+      "page": "https://mx.msasafety.com/Equipos-de-suministro-de-aire/Productos-complementarios-para-ERA/Sistema-de-Telemetr%C3%ADa-/p/000010000700003030?locale=es",
+      "sha256": "f40f7e5afdd824625254ef876223fdcb9b4b04a7c6834ac06545ae5ae8c66ed8"
+    },
+    {
+      "id": "msa-sistema-temporal-de-cable-sure-climb",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Sistemas-horizontales-y-verticales/Sistema-temporal-de-cable-Sure-Climb%E2%84%A2/p/000230001100001002?locale=es",
+      "sha256": "fe666f6d7c63ffa4da86ba22748f9b3c1ce22bdef2742c111d21a40d8cad3c76"
+    },
+    {
+      "id": "msa-sistemas-de-linea-de-vida-vertical-latchways",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Sistemas-de-Ingenier%C3%ADa/Sistemas-de-l%C3%ADnea-de-vida-vertical-Latchways%C2%AE/p/000460000300001002?locale=es",
+      "sha256": "66fbef6755222768afe0d8eeeef29e89d4e3e86a4c0c6ada9147da592137112a"
+    },
+    {
+      "id": "msa-soluciones-de-iluminacion-para-montaje-en-casco",
+      "page": "https://mx.msasafety.com/Los-cascos-de-bomberos/Accesorios-de-los-cascos-para-bomberos/Soluciones-de-iluminaci%C3%B3n-para-montaje-en-casco/p/000360006500002004?locale=es",
+      "sha256": "cf4ec9793f7df42dce1018b55154ad4c44fad7270e8a0ba187bf94379b6744a3"
+    },
+    {
+      "id": "msa-sujetador-y-bolsa-para-anteojos-msa",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-visual/Accesorios/Sujetador-y-Bolsa-para-Anteojos-MSA/p/000030000700003151?locale=es",
+      "sha256": "d665b8805662cdf6677940eafdc183b8a37f77aaa38dd6a05019a913036ff06a"
+    },
+    {
+      "id": "msa-sujetadores-de-cuerda",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-Contra-Ca%C3%ADdas/Sistemas-horizontales-y-verticales/Sujetadores-de-Cuerda/p/000230001100001003?locale=es",
+      "sha256": "5e0553af8dfe5d424c7763b70248328541b25109c94ab08b52b5cccff5196c1a"
+    },
+    {
+      "id": "msa-suspension-fastrac-iii",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Accesorios-para-cascos/Suspensi%C3%B3n-FasTrac-III/p/000060001400001006?locale=es",
+      "sha256": "e487c51c85ca3a3ece6dbdbbfa8b95700e86b16bee2a7740ef495a0e0837aa55"
+    },
+    {
+      "id": "msa-suspension-one-touch",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/Suspensi%C3%B3n-One-Touch%C2%AE-/p/000060001400001003?locale=es",
+      "sha256": "d58b4f9ce5a632f789965de7501b049e22ee5803f4d8ba1293cc2ffbb488514e"
+    },
+    {
+      "id": "msa-suspension-staz-on",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Accesorios-para-cascos/Suspensi%C3%B3n-Staz-On%C2%AE-/p/000060001400001001?locale=es",
+      "sha256": "9b18cd807d516f863f7eecc82674c1aeb5c297366d14b0197dbe9e1bb2a8e9d4"
+    },
+    {
+      "id": "msa-tapones-y-bandas-para-los-oidos",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-auditiva/Tapones-y-bandas/Tapones-y-bandas-para-los-o%C3%ADdos/p/000090000300001061?locale=es",
+      "sha256": "3b31d9d1b073eb2f8d8756bfee1f9245220831cba08964ebb5355dc8bc08824f"
+    },
+    {
+      "id": "msa-traje-ergotech-action-2",
+      "page": "https://mx.msasafety.com/Trajes-de-Protecci%C3%B3n-para-Bomberos//p/ErgotechAction2?locale=es",
+      "sha256": "172f953a2c4814ed537983386bd3b0981629d1950cf8da9e6578fb51aa093066"
+    },
+    {
+      "id": "msa-v-gard-930-casco-de-seguridad-industrial-sin-ventilacion-con-goggle-integrado",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/V-Gard-930-Casco-de-Seguridad-Industrial-sin-ventilaci%C3%B3n-con-Goggle-integrado/p/000060003500001020?locale=es",
+      "sha256": "ed42ef832359f7935e57bbd755d6ad9031510909de6013063f84e34007fe1133"
+    },
+    {
+      "id": "msa-v-gard-950-casco-para-electricista-sin-ventilacion-con-pantalla-facial-integrada-contra-arco-electrico",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/V-Gard%C2%AE-950-Casco-para-Electricista%2C-sin-ventilaci%C3%B3n%2C-con-pantalla-facial-integrada-contra-arco-%C3%A9lectrico/p/000060003500001050?locale=es",
+      "sha256": "3ea12269d70c7f4ca68fb2952bb3822e5c1d3977b6493a8eb9b2699b494b0e42"
+    },
+    {
+      "id": "msa-v-gard-headgear-para-aplicaciones-de-uso-general-y-altas-temperaturas",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-facial/Portavisores/V-Gard%C2%AE-Headgear%2C-para-aplicaciones-de-uso-general-y-altas-temperaturas/p/000030000200001110?locale=es",
+      "sha256": "1887c3d03ccf409788122a9ea9d72c0258e3c8d650cb4c973cbb70913383752d"
+    },
+    {
+      "id": "msa-v-gard-system-armazon-portavisor-para-cascos",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-facial/Portavisores/V-Gard%C2%AE-System%3A-Armazon-Portavisor-para-Cascos/p/000060007000001200?locale=es",
+      "sha256": "898d53387ce862b785c795db71dcc1fc7fd864a6b583787379d55cc08215e602"
+    },
+    {
+      "id": "msa-viseras-sunshield-de-proteccion-solar",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Accesorios-para-cascos/VISERAS-%E2%80%9CSUNSHIELD%E2%80%9D-DE-PROTECCI%C3%93N-SOLAR/p/000060000200001120?locale=es",
+      "sha256": "5c7332bdb1ec532e75791b6acb501bb501efda527cc0ea749bd46a5b99dc0aa9"
+    },
+    {
+      "id": "msa-visor-altas-temperaturas",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-facial/Visores/Altas-temperaturas/p/000060007000001260?locale=es",
+      "sha256": "8e7b49e4c38e2500682ca98575fa1258db4b0e67613dcaf518755115c2210c1a"
+    },
+    {
+      "id": "msa-visor-malla-para-aplicaciones-generales",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-facial/Visores/Malla-para-aplicaciones-generales-/p/000060007000001230?locale=es",
+      "sha256": "b1ae467ec19e964cc774064f020b94098383f8709eeaac91ba01b550b0bc93dc"
+    },
+    {
+      "id": "msa-visor-msa-v-gard-barrier",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-facial/Visores/p/000060007000011210?locale=es",
+      "sha256": "a28b384a0688ad21e12bda17d21fe85b219f39f620d16bf5f813a1a8c056ae43"
+    },
+    {
+      "id": "msa-visor-rafagas-por-arco-electrico",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-facial/Visores/R%C3%A1fagas-por-arco-el%C3%A9ctrico/p/000060007000001240?locale=es",
+      "sha256": "de744c55bb8f66d81025cf756bf62ba90368641c324d1aa50057f12f958c8829"
+    },
+    {
+      "id": "msa-visor-soldadura-cortado-y-aplicaciones-de-soldadura-fuerte",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-facial/Visores/Soldadura%2C-cortado-y-aplicaciones-de-soldadura-fuerte/p/000060007000001250?locale=es",
+      "sha256": "3e36b6ef9d694294b5b6f0cfda0275b6fe8a714cb8bcd99c169e915cc3e5cfef"
+    },
+    {
+      "id": "msa-visor-uso-intenso",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-facial/Visores/Uso-intenso-/p/000060007000001270?locale=es",
+      "sha256": "22f7811216b5bceb493b65eec74fd3ecf0bd04d2a96f7806be4d3db4910257a3"
+    },
+    {
+      "id": "msa-visor-uso-quimico-y-salpicaduras",
+      "page": "https://mx.msasafety.com/Protecci%C3%B3n-facial/Visores/Uso-quimico-y-salpicaduras-/p/000060007000001220?locale=es",
+      "sha256": "e1e303ddb8f914ae62c6ac5c07cc8f86df00987eab1296cdcb93aef549c841df"
+    }
+  ]
+}
