@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { textContext } from '../scripts/importar/contenido.mjs';
 import { emptyReport, transformRows } from '../scripts/importar/transformar.mjs';
 import { documentsOf, variantsOf } from '../scripts/importar/variantes.mjs';
@@ -228,4 +229,22 @@ test('con oneSelector, dos nombres de atributo que solo cambian en mayúsculas o
   assert.deepEqual(variantsFrom(options, { oneSelector: true }).variants.map(variant => variant.label), ['Chica', 'Grande', 'Mediana']);
   const accents = [{ label: 'Azul', attributes: { Color: 'Azul' } }, { label: 'Rojo', attributes: { 'Cólor': 'Rojo' } }];
   assert.deepEqual(variantsFrom(accents, { oneSelector: true }).variants.map(variant => variant.label), ['Azul', 'Rojo']);
+});
+
+test('una etiqueta que la configuración dice en inglés (englishTexts): su código, con codeAsLabel, contado aparte; sin él, fuera', () => {
+  const english = 'Synthetic part, large, for the bench';
+  const englishTexts = new Set([createHash('sha256').update(english, 'utf8').digest('hex')]);
+  const rows = [{ label: english, code: 'SIN-1' }, { label: english, code: 'SIN-2' }, { label: 'Pieza sintética chica', code: 'SIN-3' }, { label: 'Large', code: 'SIN-4' }];
+  const run = settings => {
+    const report = emptyReport({ id: 'golden-eagle', name: 'Golden Eagle' });
+    const context = textContext({ report, leaks, title: 'Producto sintético', url: PAGE, englishTexts });
+    return { ...variantsOf({ variants: rows }, settings, context), report };
+  };
+  const withCode = run({ codeAsLabel: true });
+  assert.deepEqual(withCode.variants.map(variant => variant.label), ['SIN-1', 'SIN-2', 'Pieza sintética chica', 'Large']);
+  assert.deepEqual(dropped(withCode.report), ['etiqueta de variante · en inglés (englishTexts): se usa su código · 2']);
+  assert.deepEqual(withCode.report.tally.get('variante'), { read: 4, written: 4 });
+  const without = run({});
+  assert.deepEqual(without.variants.map(variant => variant.label), ['Pieza sintética chica', 'Large']);
+  assert.deepEqual(dropped(without.report), ['variante · en inglés (englishTexts) · 2']);
 });
