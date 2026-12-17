@@ -15,7 +15,9 @@
 //   - dos productos con el mismo código principal, comparado como el catálogo compara modelos.
 // Lo demás es un aviso, con hasta cinco ejemplos. Un producto que la configuración retiene (`hold`, por su código o
 // por su página) no se revisa: no es un hallazgo ni cuenta entre las filas de ninguna revisión, porque no se importa
-// (sus datos bajados están mal, y por eso se retiene). La configuración de una marca puede reconocer un hallazgo que alguien
+// (sus datos bajados están mal, y por eso se retiene). Pero retenerlo cubre solo esa fila: sus códigos siguen contando
+// para revisar a los demás, así que otro producto que lleva su juego de variantes, el juego de sus variantes o su código
+// principal sigue siendo un hallazgo. La configuración de una marca puede reconocer un hallazgo que alguien
 // revisó y está bien (`acknowledged`: la revisión, los productos que cubre o cuántas filas como máximo, y el motivo):
 // pasa a aviso y el informe dice el motivo. Un hallazgo más grande que su reconocimiento no está reconocido. No hay una
 // opción que se salte la revisión.
@@ -136,10 +138,15 @@ export function auditRows(rows, settings = {}) {
     if (!groups.length) return;
     found.push({ check, count: groups.flat().length, total, examples: groups.slice(0, EXAMPLES).map(example), groups, stop });
   };
-  // Las filas que la configuración retiene no se revisan (`isHeld`).
-  const reviewed = rows.filter(row => !isHeld(row, settings));
-  const read = reviewed.filter(row => answered(row) && (!settings.only || Boolean(row[settings.only])));
-  const considered = reviewed.filter(row => !settings.only || Boolean(row[settings.only]) || !answered(row));
+  // Las filas que la configuración retiene no se revisan (`isHeld`), pero sus códigos cuentan para revisar a las demás
+  // (`compared`): retener un producto no esconde al que lleva sus códigos.
+  const held = new Set(rows.filter(row => isHeld(row, settings)));
+  const compared = rows.filter(row => answered(row) && (!settings.only || Boolean(row[settings.only])));
+  const read = compared.filter(row => !held.has(row));
+  const considered = rows.filter(row => !held.has(row) && (!settings.only || Boolean(row[settings.only]) || !answered(row)));
+  /** Un grupo de filas con algo en común es un hallazgo si tiene dos o más y alguna no está retenida; cuenta las que no. */
+  const withFree = groups => groups.filter(group => group.length > 1 && group.some(row => !held.has(row)));
+  const describeIn = row => `${describe(row)}${held.has(row) ? ' (retenido)' : ''}`;
 
   // 1. Páginas que no respondieron.
   const failed = considered.filter(row => !answered(row));
@@ -148,20 +155,21 @@ export function auditRows(rows, settings = {}) {
 
   // 2. El mismo juego de códigos de variante.
   const sets = new Map();
-  for (const row of read) {
+  for (const row of compared) {
     const codes = listOf(row.variants).map(variant => codeShape(variant?.code)).filter(Boolean);
     if (!codes.length) continue;
     const key = [...codes].sort().join('\u0000');
     if (!sets.has(key)) sets.set(key, []);
     sets.get(key).push(row);
   }
-  const shared = [...sets.values()].filter(group => group.length > 1);
+  const shared = withFree([...sets.values()]);
   const codeList = row => {
     const codes = [...new Set(listOf(row.variants).map(variant => cleanLines(variant?.code)).filter(Boolean))];
     return `${codes.slice(0, 4).map(code => `«${short(code, 30)}»`).join(', ')}${codes.length > 4 ? ` y ${codes.length - 4} más` : ''}`;
   };
-  found.push(...(shared.length ? [{ check: 'juegos-de-variantes', count: shared.flat().length, total: read.filter(row => listOf(row.variants).length).length,
-    examples: shared.slice(0, EXAMPLES).map(group => `códigos ${codeList(group[0])} en ${group.map(describe).join(' · ')}`), groups: shared, stop: true }] : []));
+  const sharedFree = shared.map(group => group.filter(row => !held.has(row)));
+  found.push(...(shared.length ? [{ check: 'juegos-de-variantes', count: sharedFree.flat().length, total: read.filter(row => listOf(row.variants).length).length,
+    examples: shared.slice(0, EXAMPLES).map(group => `códigos ${codeList(group[0])} en ${group.map(describeIn).join(' · ')}`), groups: sharedFree, stop: true }] : []));
 
   // 2b. El juego de otro producto: ninguno de sus códigos de variante empieza con un código propio, y todos empiezan con
   // un código de UN mismo producto distinto (el lector tomó el bloque de otro producto, sin repetir el juego).
@@ -176,13 +184,13 @@ export function auditRows(rows, settings = {}) {
     const codes = listOf(row.variants).map(variant => codeShape(variant?.code)).filter(Boolean);
     const own = ownCodes(row);
     if (!own.length || codes.some(code => own.some(mine => code.startsWith(mine) || mine.startsWith(code)))) continue;
-    const owner = read.find(other => other !== row
+    const owner = compared.find(other => other !== row
       && ownCodes(other).some(theirs => theirs.length >= MIN_OWNER_CODE && codes.every(code => code.startsWith(theirs))));
     if (owner) rotated.set(row, owner);
   }
   add('variantes-de-otro-producto', [...rotated.keys()].map(row => [row]), withVariantCodes.length,
     withVariantCodes.length > 0 && rotated.size / withVariantCodes.length > MAX_ROTATED_SETS,
-    ([row]) => `${describe(row)}, de código «${short(mainCode(row, settings) || cleanLines(row.title), 30)}», lleva los códigos ${codeList(row)}, que son de ${describe(rotated.get(row))}, de código «${short(mainCode(rotated.get(row), settings) || cleanLines(rotated.get(row).title), 30)}»`);
+    ([row]) => `${describe(row)}, de código «${short(mainCode(row, settings) || cleanLines(row.title), 30)}», lleva los códigos ${codeList(row)}, que son de ${describeIn(rotated.get(row))}, de código «${short(mainCode(rotated.get(row), settings) || cleanLines(rotated.get(row).title), 30)}»`);
 
   // 3. Tablas que no cuadran.
   const rowNameUse = new Map();
@@ -212,15 +220,17 @@ export function auditRows(rows, settings = {}) {
 
   // 4. El mismo código principal.
   const byCode = new Map();
-  for (const row of read) {
+  for (const row of compared) {
     const code = mainCode(row, settings);
     if (!code) continue;
     const key = modelKey(code);
     if (!byCode.has(key)) byCode.set(key, []);
     byCode.get(key).push(row);
   }
-  const repeated = [...byCode.values()].filter(group => group.length > 1);
-  add('codigo-principal-repetido', repeated, read.length, true, group => `«${mainCode(group[0], settings)}»: ${group.map(describe).join(' · ')}`);
+  const repeated = withFree([...byCode.values()]);
+  found.push(...(repeated.length ? [{ check: 'codigo-principal-repetido', count: repeated.flat().filter(row => !held.has(row)).length, total: read.length,
+    examples: repeated.slice(0, EXAMPLES).map(group => `«${mainCode(group[0], settings)}»: ${group.map(describeIn).join(' · ')}`),
+    groups: repeated.map(group => group.filter(row => !held.has(row))), stop: true }] : []));
 
   // Los avisos.
   const labelLike = read.filter(row => listOf(row.variants).some(variant => INTERNAL_LABEL.test(textOf(variant?.label)) && !/^\d+$/.test(textOf(variant?.label))));

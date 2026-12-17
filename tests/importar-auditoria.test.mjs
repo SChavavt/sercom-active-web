@@ -347,3 +347,51 @@ test('un producto que la configuración retiene (hold) no cuenta en la revisión
   assert.deepEqual(checks(one.stops), []);
   assert.equal(one.notices.find(finding => finding.check === 'paginas-sin-200').total, 29);
 });
+
+test('retener un producto cubre solo esa fila: el que lleva sus códigos, su juego de variantes o su código sigue en la revisión', () => {
+  const reason = 'Un producto sintético retenido para esta prueba.';
+  const settings = { modelLabels: ['Código'] };
+  // 40 productos con códigos de variante; los del producto 1 son todos del producto 2 (1 de 40: más del 2 %).
+  const rows = many(40, n => ({ variants: variants([`SIN-${n}00-1`, `SIN-${n}00-2`]) }));
+  rows[0].variants = variants(['SIN-200-3', 'SIN-200-4']);
+  // Retener al dueño de los códigos (el 2) no esconde al que los lleva (el 1): se detiene igual, y el ejemplo dice que el
+  // dueño está retenido.
+  const owner = auditRows(rows, { ...settings, hold: [{ model: 'SIN-200', reason }] });
+  assert.deepEqual(checks(owner.stops), ['variantes-de-otro-producto']);
+  assert.equal(owner.stops[0].count, 1);
+  assert.match(owner.stops[0].examples[0], /^Producto sintético 1 .*que son de Producto sintético 2 \(https:\/\/fabricante-sintetico\.invalid\/producto\/2\) \(retenido\)/);
+  // Retener al que los lleva lo saca de la revisión (y el dueño no es un hallazgo).
+  assert.deepEqual(checks(auditRows(rows, { ...settings, hold: [{ model: 'SIN-100', reason }] }).stops), []);
+
+  // El mismo juego de códigos en dos productos, uno retenido: el otro sigue siendo un hallazgo, y solo él cuenta.
+  const sets = many(4, n => ({ variants: variants([`SIN-${n}00-1`, `SIN-${n}00-2`]) }));
+  sets[2].variants = variants(['SIN-200-1', 'SIN-200-2']);
+  // Retenido el dueño (el 2), el 3 lleva además el juego entero de otro producto; retenido el 3, el 2 lleva el suyo.
+  for (const [model, expected] of [['SIN-200', ['juegos-de-variantes', 'variantes-de-otro-producto']], ['SIN-300', ['juegos-de-variantes']]]) {
+    const one = auditRows(sets, { ...settings, hold: [{ model, reason }] });
+    assert.deepEqual(checks(one.stops), expected, model);
+    assert.equal(one.stops[0].count, 1, model);
+    assert.match(one.stops[0].examples[0], /\(retenido\)/, model);
+  }
+  // Los dos retenidos: nada que revisar.
+  assert.deepEqual(checks(auditRows(sets, { ...settings, hold: [{ model: 'SIN-200', reason }, { model: 'SIN-300', reason }] }).stops), []);
+
+  // El mismo código principal en dos páginas, una retenida: la otra sigue siendo un hallazgo.
+  const codes = many(4);
+  codes[1].codes = [{ label: 'Código', value: 'SIN-100' }];
+  const code = auditRows(codes, { ...settings, hold: [{ url: codes[1].url, reason }] });
+  assert.deepEqual(checks(code.stops), ['codigo-principal-repetido']);
+  assert.equal(code.stops[0].count, 1);
+  // Reconocerlo por el producto que no está retenido lo cubre.
+  const acknowledged = auditRows(codes, { ...settings, hold: [{ url: codes[1].url, reason }],
+    acknowledged: [{ check: 'codigo-principal-repetido', products: [codes[0].url], reason: 'Dos páginas sintéticas con el mismo código, una retenida.' }] });
+  assert.deepEqual(checks(acknowledged.stops), []);
+});
+
+test('un producto se retiene también por el código que la configuración da a su página (modelByUrl)', () => {
+  const rows = many(40, n => ({ variants: variants([`SIN-${n}00-1`, `SIN-${n}00-2`]) }));
+  rows[0].variants = variants(['SIN-200-3', 'SIN-200-4']);
+  // La página 1 publica el código SIN-100; la configuración le da otro, y se retiene por ese otro.
+  const settings = { modelLabels: ['Código'], modelByUrl: { [rows[0].url]: 'SIN-100-B' }, hold: [{ model: 'sin-100-b', reason: 'Retenido por el código que la configuración da a su página.' }] };
+  assert.deepEqual(checks(auditRows(rows, settings).stops), []);
+});
