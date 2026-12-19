@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { validateModule } from '../scripts/importar/ajustes.mjs';
 import { MODULES_DIRECTORY } from '../scripts/importar/orden.mjs';
 import { transformRows } from '../scripts/importar/transformar.mjs';
+import { auditRows } from '../scripts/importar/auditoria.mjs';
 import { readJson } from './helpers.mjs';
 
 // Los módulos de las marcas (scripts/importar/marcas/): cada uno es de una marca de brands.json y su configuración
@@ -314,4 +315,118 @@ test('Safe-Fit: el código es el título de la pestaña, el encabezado con nombr
     const [, page] = copy.report.omitted[0].reason.match(/^la configuración la deja fuera: la misma página del fabricante con otra dirección \((https:\/\/www\.safe-fit\.com\/[a-z0-9-]+)\)$/) ?? [];
     assert.ok(page && page !== url, url);
   }
+});
+
+// Lo que decide la configuración de Safe-Fit, una decisión a la vez. Los códigos son los que la configuración nombra; los
+// textos de las filas son sintéticos y dicen el sustantivo que la página tendría que decir.
+const SAFE_FIT = 'https://www.safe-fit.com/';
+const safeFitRow = (code, categories, text, extra = {}) => ({
+  url: `${SAFE_FIT}${code.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, title: code, codes: [{ label: 'Título de la página', value: code }], categories,
+  description: [`${text} sintético para ensayos de laboratorio.`], ...extra,
+});
+
+test('Safe-Fit: cada categoría de su tabla va a la categoría del sitio que le toca', async () => {
+  const table = [
+    ['PROTECCION A CORTE', ['manos']], ['USOS GENERALES', ['manos']], ['GUANTES DE PIEL', ['manos']], ['IMPACTO', ['manos']],
+    ['RESISTENCIA A QUIMICOS', ['manos']], ['RESISTENCIA A TEMPERATURA', ['manos']], ['SKYTEC', ['manos']], ['RECICLADOS', ['manos']],
+    ['ALGODON', ['manos']], ['MANGAS', ['manos']], ['LENTES', ['ojos-y-cara']], ['RESPIRADORES', ['respiratoria']],
+  ];
+  const rows = table.map(([category], i) => safeFitRow(`SIN-C${i + 1}`, [category], 'Producto', { title: `Producto sintético SIN-C${i + 1}` }));
+  const { stops, records, report } = await transform('safe-fit', rows);
+  assert.deepEqual(stops, []);
+  assert.deepEqual(report.held, []);
+  const byModel = new Map(records.map(record => [record.model, record]));
+  table.forEach(([category, ids], i) => assert.deepEqual(byModel.get(`SIN-C${i + 1}`)?.categoryIds, ids, category));
+});
+
+test('Safe-Fit: cada producto de «DESECHABLES», de «ropa seguridad» y sin categoría va a donde dicen sus palabras, con su sustantivo; la soldadura va con los guantes y la manga cuya página la nombra como un uso', async () => {
+  // [código, categorías de su página, sustantivo del nombre, categorías del sitio]
+  const decisions = [
+    ...['GLO-004', 'GLO-067B', 'GLO-003', 'GLO-0035', 'GLO-0045', 'GLO-067', 'GLO-067K'].map(code => [code, ['ropa seguridad'], 'Chaleco', ['ropa']]),
+    ['GLO-EB4', ['ropa seguridad'], 'Chamarra', ['ropa']],
+    ...['HHH1B', 'HHH1K'].map(code => [code, ['ropa seguridad'], 'Gorra', ['cabeza']]),
+    ...['NWCOV63', 'SFSMS650COV'].map(code => [code, ['DESECHABLES'], 'Overol', ['ropa']]),
+    ['NWSC63', ['DESECHABLES'], 'Cubierta para zapatos', ['ropa']],
+    ['NWSL63', ['DESECHABLES'], 'Manga', ['manos']],
+    ...['705PF', '905PF', '705PFE', '705BPF', '1005PF', '305PF', '505PF', '405PF', '705BPFE', '705VPF', '805PF', '904PF', '1265PF', 'TEAL']
+      .map(code => [code, ['DESECHABLES'], 'Guante', ['manos']]),
+    ...['SFT400', 'S55', 'S55D1', 'S55G'].map(code => [code, [], 'Guante', ['manos']]),
+    ...['4195NB2', 'N900', 'S55D2'].map(code => [code, [], 'Guantes', ['manos']]),
+    ...['ACN95', 'AFN95', 'S3V', '3030V'].map(code => [code, ['RESPIRADORES'], 'Respirador', ['respiratoria']]),
+    ...['SFP100', 'S418', 'S422V', 'S6518T', 'TAK18ADJSL', 'TAK18SLT', 'TKHV14SL', 'TKHV18SL', 'S6818VT'].map(code => [code, ['MANGAS'], 'Manga', ['manos']]),
+    // La soldadura, nombrada como un uso en su página: guantes de soldador o de soldadura TIG, y los que la recomiendan.
+    ...['50MTC', '1200', '1200KB', '1200KB-16'].map(code => [code, ['GUANTES DE PIEL'], 'Guante', ['manos', 'soldadura']]),
+    ['sfl641', ['GUANTES DE PIEL'], 'Guante', ['manos', 'soldadura']],
+    ...['SFT601', 'SFT601R', 'SFT602', 'SFT700'].map(code => [code, ['RESISTENCIA A TEMPERATURA'], 'Guante', ['manos', 'soldadura']]),
+    ['SFT100Y200', ['MANGAS'], 'Manga', ['manos', 'soldadura']],
+    // Un guante cuya página no la nombra se queda en manos.
+    ['SF-1800', ['USOS GENERALES'], 'Guante', ['manos']],
+  ];
+  const rows = decisions.map(([code, categories, noun]) => safeFitRow(code, categories, noun));
+  // Los encabezados con nombre se publican como están; la página que ninguna categoría enlaza y es de unos lentes, a ojos y cara.
+  rows.push(safeFitRow('BH133AF', [], 'Lentes', { title: 'SINTÉTICO® BH133AF' }), safeFitRow('SKG00117J', ['SKYTEC'], 'Guante', { title: 'Sintético spark SKG00117J' }));
+  const { stops, records, report } = await transform('safe-fit', rows);
+  assert.deepEqual(stops, []);
+  assert.deepEqual(report.held, []);
+  const byModel = new Map(records.map(record => [record.model, record]));
+  for (const [code, , noun, ids] of decisions) {
+    assert.equal(byModel.get(code)?.name, `${noun} ${code}`, code);
+    assert.deepEqual(byModel.get(code)?.categoryIds, ids, code);
+  }
+  assert.equal(byModel.get('BH133AF')?.name, 'SINTÉTICO BH133AF');
+  assert.deepEqual(byModel.get('BH133AF')?.categoryIds, ['ojos-y-cara']);
+  assert.deepEqual(byModel.get('SKG00117J')?.categoryIds, ['manos', 'soldadura']);
+  assert.ok(records.every(record => record.approval?.on === '2026-12-17'));
+});
+
+test('Safe-Fit: se retienen la prenda que repite las características de otra, las toallas refrescantes y los respiradores cuya página no dice qué son, cada uno con su motivo', async () => {
+  const held = [
+    ['GLO-EB1', ['ropa seguridad'], /^la configuración lo retiene: Sus características son las de otro producto de la marca \(las mismas líneas que la chamarra GLO-EB4\)/],
+    ...['GLO-CT2', 'GLO-CT33', 'GLO-CT44'].map(code => [code, ['ropa seguridad'], /^la configuración lo retiene: Una toalla refrescante: sus palabras no la ponen en ninguna de las diez categorías del sitio/]),
+    ...['AMF3CV', 'AMF3V'].map(code => [code, [], /^la configuración lo retiene: Ninguna categoría del sitio enlaza su página y su página no dice qué es el producto/]),
+  ];
+  const rows = held.map(([code, categories]) => safeFitRow(code, categories, 'Producto'));
+  const { stops, records, report } = await transform('safe-fit', rows);
+  assert.deepEqual(stops, []);
+  assert.deepEqual(records, []);
+  for (const [i, [code, , reason]] of held.entries()) {
+    const entry = report.held.find(item => item.url === rows[i].url);
+    assert.match(entry?.reason ?? '', reason, code);
+  }
+});
+
+test('Safe-Fit: el código de bh111-af es el del encabezado, y de BH2253AF da la ficha la página «-1», la que enlaza la categoría de los lentes', async () => {
+  const lens = (path, categories) => ({ url: `${SAFE_FIT}${path}`, title: 'SINTÉTICO® BH2253AF', codes: [{ label: 'Título de la página', value: 'BH2253AF' }], categories, description: ['Lentes sintéticos para ensayos.'] });
+  const joined = { url: `${SAFE_FIT}bh111-af`, title: 'SINTÉTICO® BH111AF', codes: [{ label: 'Título de la página', value: 'BH111 AF' }], categories: ['LENTES'], description: ['Lentes sintéticos para ensayos.'] };
+  const { stops, records, report } = await transform('safe-fit', [joined, lens('bh2253af', []), lens('bh2253af-1', ['LENTES'])]);
+  assert.deepEqual(stops, []);
+  assert.deepEqual(records.map(record => [record.id, record.model, record.name, record.source.url]), [
+    ['safe-fit-bh111af', 'BH111AF', 'SINTÉTICO BH111AF', `${SAFE_FIT}bh111-af`],
+    ['safe-fit-bh2253af', 'BH2253AF', 'SINTÉTICO BH2253AF', `${SAFE_FIT}bh2253af-1`],
+  ]);
+  assert.deepEqual(report.omitted.map(entry => entry.url), [`${SAFE_FIT}bh2253af`]);
+});
+
+test('Safe-Fit: la revisión de lo bajado admite hasta 25 filas con la misma foto principal, no 26', async () => {
+  const { settings } = await moduleOf('safe-fit');
+  const rows = n => Array.from({ length: n }, (_, i) => ({
+    ...SYNTHETIC, ...safeFitRow(`SIN-F${i + 1}`, ['USOS GENERALES'], 'Guante'),
+    images: [{ role: 'main', url: `${SAFE_FIT}foto-sintetica.jpg`, file: 'imagenes/foto-sintetica.jpg', sha256: 'f'.repeat(64) }],
+  }));
+  const notice = n => auditRows(rows(n), settings).notices.find(finding => finding.check === 'misma-foto');
+  assert.equal(notice(25)?.count > 0, true);
+  assert.equal(typeof notice(25)?.acknowledged, 'string');
+  assert.equal(notice(26)?.acknowledged, undefined);
+  assert.match(notice(26)?.meaning ?? '', /admite 25 como máximo/);
+});
+
+test('Safe-Fit: las líneas que su página publica con palabras pegadas se dejan fuera por su huella, sin copiarlas en la configuración', async () => {
+  const { settings } = await moduleOf('safe-fit');
+  assert.deepEqual(settings.brokenTexts.map(entry => [entry.products, entry.sha256]), [
+    [['CIA609MF'], 'af8cc8be2f575e1fc98f9c076588089d0c7ea796bdb07bd4635c6ab36c0f3af9'],
+    [['BH2251AF', 'BH2253AF', 'BH2254AF'], 'db4fba0a4059f1494743d8cb83b5451afe693fe6ab749ce99ea2b01759ef689c'],
+    [['BH2833'], 'aaef441d9eb8116081ac62b48a223df9f300e290b4231142738a34f1b62682c1'],
+    [['NWSL63'], '34100c0ed487501d18c21b2dc08b47aba4cb9c3f220671c270273c6178aa0523'],
+  ]);
+  for (const entry of settings.brokenTexts) assert.match(entry.reason, /^La descripción trae .*pegadas? a la siguiente/);
 });

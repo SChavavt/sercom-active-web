@@ -11,8 +11,12 @@
 // como en todas las marcas); los lentes, a ojos y cara; los respiradores, a respiratoria. «DESECHABLES» y «ropa
 // seguridad» no deciden: cada producto va a donde dicen sus propias palabras (los guantes y las mangas a manos, los
 // overoles, los cubrezapatos, los chalecos y la chamarra a ropa, como en las demás marcas, y las gorras antigolpes a
-// cabeza). Las páginas que ninguna categoría enlaza van también a donde dicen sus palabras. Los guantes que su página
-// dice para soldar («Guante de soldador», «Guante de soldadura TIG») van también a soldadura, como en las demás marcas.
+// cabeza). Las páginas que ninguna categoría enlaza van también a donde dicen sus palabras. Un guante va también a
+// soldadura cuando su propia página nombra la soldadura como un uso: es un guante de soldador o de soldadura TIG, o sus
+// recomendaciones de uso dicen «Soldadura», «Soldadura MIG/TIG» o «Áreas de soldadura», como los guantes argoneros de MR
+// Seguridad, que su página recomienda para soldadura. Una manga cuya página nombra la soldadura como un uso va también a
+// soldadura, como las mangas para soldar de Derma Care y de MCR Safety; un respirador que la cuenta entre sus
+// aplicaciones se queda en respiratoria, como los de MSA.
 //
 // El sitio publica algunas páginas dos o más veces, con otra dirección («-1», «-2», o el título de la pestaña «(Copy)»):
 // la página sin sufijo da la ficha y cada copia se deja fuera. La excepción es BH2253AF: su página sin sufijo no la enlaza
@@ -23,7 +27,9 @@
 // La descripción es el párrafo de «DESCRIPCIÓN» (en los lentes, el primero de los párrafos sin encabezado); las
 // características son las viñetas de «CARACTERÍSTICAS»; la tabla son las demás secciones, con su encabezado como nombre.
 // Las páginas no publican tallas ni colores: no hay variantes. El documento es la ficha técnica en PDF, con la etiqueta
-// de la configuración. No necesita lector.
+// de la configuración. Las líneas que la página trae con dos palabras pegadas («fibrade» por «fibra de») se dejan fuera
+// por su huella (`brokenTexts`), como en MR Seguridad, sin copiarlas aquí: el importador no las corrige. No necesita
+// lector.
 
 /** El sitio del fabricante. */
 const SITE = 'https://www.safe-fit.com/';
@@ -62,8 +68,16 @@ const RESPIRATORS = ['ACN95', 'AFN95', 'S3V', '3030V'];
 /** Las páginas que ninguna categoría enlaza: guantes y lentes, por lo que dicen sus palabras. */
 const UNLINKED_GLOVES = ['SFT400', '4195NB2', 'N900', 'S55', 'S55D1', 'S55D2', 'S55G'];
 const UNLINKED_LENSES = ['BH133AF'];
-/** Los guantes que su página dice para soldar. */
-const WELDING_GLOVES = ['50MTC', '1200', '1200KB', '1200KB-16', 'SKG00117J'];
+/**
+ * Los guantes cuya página nombra la soldadura como un uso: los de soldador o de soldadura TIG (50MTC, 1200, 1200KB,
+ * 1200KB-16, SKG00117J) y los que la recomiendan («Soldadura» en sus recomendaciones de uso: sfl641; «Áreas de
+ * soldadura»: SFT601, SFT601R, SFT602 y SFT700).
+ */
+const WELDING_GLOVES = ['50MTC', '1200', '1200KB', '1200KB-16', 'SKG00117J', 'sfl641', 'SFT601', 'SFT601R', 'SFT602', 'SFT700'];
+/** Las mangas cuya página nombra la soldadura como un uso («Áreas de soldadura y fundición» en sus recomendaciones). */
+const WELDING_SLEEVES = ['SFT100Y200'];
+/** El motivo de una línea que la página publica con palabras pegadas. */
+const GLUED = 'La descripción trae una palabra cortada y pegada a la siguiente.';
 
 const each = (codes, value) => Object.fromEntries(codes.map(code => [code, value]));
 
@@ -99,6 +113,7 @@ export const settings = {
   productCategories: {
     ...each(DISPOSABLE_GLOVES, ['manos']), NWSL63: ['manos'], ...each(COVERALLS, ['ropa']), NWSC63: ['ropa'],
     ...each(VESTS, ['ropa']), 'GLO-EB4': ['ropa'], ...each(BUMP_CAPS, ['cabeza']), ...each(WELDING_GLOVES, ['manos', 'soldadura']),
+    ...each(WELDING_SLEEVES, ['manos', 'soldadura']),
   },
   productCategoryIds: { ...each(UNLINKED_GLOVES, ['manos']), ...each(UNLINKED_LENSES, ['ojos-y-cara']) },
   skip: Object.entries(COPIES).map(([copy, page]) => ({ url: `${SITE}${copy}`, reason: `la misma página del fabricante con otra dirección (${SITE}${page})` })),
@@ -106,6 +121,13 @@ export const settings = {
     ...['AMF3CV', 'AMF3V'].map(model => ({ model, reason: 'Ninguna categoría del sitio enlaza su página y su página no dice qué es el producto (sus palabras son de un respirador, pero no lo nombran): el nombre sería solo el código.' })),
     { model: 'GLO-EB1', reason: 'Sus características son las de otro producto de la marca (las mismas líneas que la chamarra GLO-EB4) y su página no dice qué prenda es: no se publica mientras el fabricante no lo corrija.' },
     ...['GLO-CT2', 'GLO-CT33', 'GLO-CT44'].map(model => ({ model, reason: 'Una toalla refrescante: sus palabras no la ponen en ninguna de las diez categorías del sitio (no es una prenda); lo decide quien dirige el proyecto.' })),
+  ],
+  // Las descripciones que la página publica con palabras pegadas: se dejan fuera enteras, por la huella de la línea.
+  brokenTexts: [
+    { sha256: 'af8cc8be2f575e1fc98f9c076588089d0c7ea796bdb07bd4635c6ab36c0f3af9', products: ['CIA609MF'], reason: 'La descripción trae cuatro palabras cortadas y pegadas a la siguiente.' },
+    { sha256: 'db4fba0a4059f1494743d8cb83b5451afe693fe6ab749ce99ea2b01759ef689c', products: ['BH2251AF', 'BH2253AF', 'BH2254AF'], reason: GLUED },
+    { sha256: 'aaef441d9eb8116081ac62b48a223df9f300e290b4231142738a34f1b62682c1', products: ['BH2833'], reason: GLUED },
+    { sha256: '34100c0ed487501d18c21b2dc08b47aba4cb9c3f220671c270273c6178aa0523', products: ['NWSL63'], reason: 'La descripción trae una palabra pegada a la siguiente por un punto, sin espacio.' },
   ],
   documentLabels: { one: 'Ficha técnica del fabricante (PDF)', several: 'Ficha técnica del fabricante: {nombre} (PDF)' },
   acknowledged: [
