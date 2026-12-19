@@ -364,7 +364,7 @@ test('Safe-Fit: cada producto de «DESECHABLES», de «ropa seguridad» y sin ca
   ];
   const rows = decisions.map(([code, categories, noun]) => safeFitRow(code, categories, noun));
   // Los encabezados con nombre se publican como están; la página que ninguna categoría enlaza y es de unos lentes, a ojos y cara.
-  rows.push(safeFitRow('BH133AF', [], 'Lentes', { title: 'SINTÉTICO® BH133AF' }), safeFitRow('SKG00117J', ['SKYTEC'], 'Guante', { title: 'Sintético spark SKG00117J' }));
+  rows.push(safeFitRow('BH133AF', [], 'Lentes', { title: 'SINTÉTICO® BH133AF' }), safeFitRow('SKG00117J', ['SKYTEC'], 'Guante', { title: 'Sintético SKG00117J' }));
   const { stops, records, report } = await transform('safe-fit', rows);
   assert.deepEqual(stops, []);
   assert.deepEqual(report.held, []);
@@ -427,6 +427,41 @@ test('Safe-Fit: las líneas que su página publica con palabras pegadas se dejan
     [['BH2251AF', 'BH2253AF', 'BH2254AF'], 'db4fba0a4059f1494743d8cb83b5451afe693fe6ab749ce99ea2b01759ef689c'],
     [['BH2833'], 'aaef441d9eb8116081ac62b48a223df9f300e290b4231142738a34f1b62682c1'],
     [['NWSL63'], '34100c0ed487501d18c21b2dc08b47aba4cb9c3f220671c270273c6178aa0523'],
+    [['CIA921NFT'], '781ada10d599ac2c078446442ae4a707961d1bd83800eacf47001012a579d9d9'],
+    [['360R'], '67d162930f7abbf62f096dd2ffccbcd1ff35290306f1ea40cc2e183dff0c87cf'],
   ]);
-  for (const entry of settings.brokenTexts) assert.match(entry.reason, /^La descripción trae .*pegadas? a la siguiente/);
+  for (const entry of settings.brokenTexts) assert.match(entry.reason, /^La (descripción|característica) trae .*(pegadas? a la siguiente|cortada: le faltan sus primeras letras)/);
+});
+
+test('Safe-Fit: cada guante cuyo encabezado es solo el código lleva el sustantivo «Guante», y cada copia nombra la página que da su ficha', async () => {
+  // Los códigos que la configuración nombra, escritos aquí uno por uno: quitar uno de la configuración deja su ficha con
+  // un nombre que es solo el código.
+  const gloves = [
+    'SF-1800', 'SF-1340', 'SF-1802', 'SF-1804MFF', 'SF-1506', 'SF-1501', 'SF-1504', 'SF-1801', 'SF-1350E', 'CR18NFT', 'SF-1339', 'CR611MF', 'CR588MFY',
+    'PUG611', 'SF-504', 'SF-503', 'PUG111', 'SF-1338', 'SF-1502', 'SF-1350EF', 'SF-FT03', 'SF-1702XFT', 'SF-1700MF', '300P', 'SF-2400', '508XFT', '802',
+    'SF-1701MFG', 'SFT601R', 'SF-1400', 'PUG10', 'CR492', 'PUG9', 'SFT601', 'SFL603', 'SF-1700NFT', 'SF-1402', 'SFT602', 'SFT700', '801', '515F', '300',
+    'PUG655', '600FC', 'CR919', 'PUG88', 'PUG-618', 'PUG-718', 'CR799XFT', 'SFL900', 'S72G', 'S98G', 'CIA388XFT', 'CIA417V', 'CIA617V', 'CIA609MF',
+    'CIA995MFV', 'CIA4005', '515', '8660', 'cr292', '50MTC', '1200', '1200KB', '1200KB-16', '2300dp', '3200', '3200b', '3200g', 'cia3800', 'cia7700',
+    'cr3900', 'sfl641', '400FC', '500MF', '500NFT', '500NFTD', '530MFG', '530NFTD', '550XFT', '590', '617', 'HR8500', 'hr9000', 'PUG12', 'PUG13',
+    'PUG14TS', 'PUG17', 'CR344', 'CR399', 'CR509', 'CR588MF', 'CR600MF', 'CR711', 'CR788', 'CR835RD', 'CR898MF', 'CR921', 'CR999', 'CR999MFF', 'KS300LF',
+    'PUG016', 'PUG511', 'PUG788', 'PUG919', 'PUG921', 'TAK515', '611NFT', 'CR186MF', 'CIA292', '360R', 'CIA921NFT', 'CIA951NFT', 'CR18NFTR', 'PUG118',
+    'SFL603C', 'CR111', 'CR488', '660E', '244', '522', '9918R', '9932R', 'CR608MF', 'L100', '2360', '2000DP', '300INT', 'CIA186MF', 'SFL651', 'PUG-228',
+    'PUG-258', 'CR258NFT', 'SFT400', 'S55', 'S55D1', 'S55G',
+  ];
+  const rows = gloves.map(code => safeFitRow(code, ['USOS GENERALES'], 'Guante'));
+  const { stops, records } = await transform('safe-fit', rows);
+  assert.deepEqual(stops, []);
+  const byModel = new Map(records.map(record => [record.model, record]));
+  for (const code of gloves) assert.equal(byModel.get(code)?.name, `Guante ${code}`, code);
+
+  // Cada copia, con la página que da la ficha: [dirección de la copia, dirección de la página].
+  const copies = [
+    ['bh2253af', 'bh2253af-1'], ['bh2253afe-1', 'bh2253afe'], ['bh2251afe-1', 'bh2251afe'], ['bh2256-1', 'bh2256'], ['bh2256-2', 'bh2256'],
+    ['600fc-1', '600fc'], ['skg00093h-2', 'skg00093h'], ['skg00093h-3', 'skg00093h'], ['skg00093h-4', 'skg00093h'],
+  ];
+  for (const [copy, page] of copies) {
+    const omitted = await transform('safe-fit', [safeFitRow(`SIN-${copy.toUpperCase()}`, ['LENTES'], 'Lentes', { url: `${SAFE_FIT}${copy}`, title: `Lentes sintéticos SIN-${copy.toUpperCase()}` })]);
+    assert.deepEqual(omitted.records, [], copy);
+    assert.equal(omitted.report.omitted[0]?.reason, `la configuración la deja fuera: la misma página del fabricante con otra dirección (${SAFE_FIT}${page})`, copy);
+  }
 });

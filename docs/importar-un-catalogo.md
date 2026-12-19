@@ -111,8 +111,8 @@ commit**. El camino completo:
    sitio»: `npm ci`, `check`, `test`, `build` y `verify`).
 
 **Lo que pesa.** Con las descargas de noviembre de 2026 de las ocho primeras marcas y la de Safe-Fit, las nueve marcas
-suben 1,615 archivos y 83,005,219 bytes: los 9 archivos de las marcas (3,318,554 bytes), sus 9 manifiestos (335,829) y
-1,597 fotos WebP (79,350,836). Los 9 informes, que no se suben, pesan 211,164 bytes. Por marca (archivo, manifiesto y
+suben 1,615 archivos y 83,004,919 bytes: los 9 archivos de las marcas (3,318,254 bytes), sus 9 manifiestos (335,829) y
+1,597 fotos WebP (79,350,836). Los 9 informes, que no se suben, pesan 211,528 bytes. Por marca (archivo, manifiesto y
 fotos):
 
 | Marca | Fotos | Bytes |
@@ -125,7 +125,7 @@ fotos):
 | UVEX | 1 | 18,856 |
 | MCR Safety | 311 | 14,474,871 |
 | MSA | 192 | 7,607,301 |
-| Safe-Fit | 220 | 26,788,308 |
+| Safe-Fit | 220 | 26,788,008 |
 
 ## Lo que hace con cada página
 

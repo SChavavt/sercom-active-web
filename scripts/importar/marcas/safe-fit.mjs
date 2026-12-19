@@ -27,8 +27,8 @@
 // La descripción es el párrafo de «DESCRIPCIÓN» (en los lentes, el primero de los párrafos sin encabezado); las
 // características son las viñetas de «CARACTERÍSTICAS»; la tabla son las demás secciones, con su encabezado como nombre.
 // Las páginas no publican tallas ni colores: no hay variantes. El documento es la ficha técnica en PDF, con la etiqueta
-// de la configuración. Las líneas que la página trae con dos palabras pegadas («fibrade» por «fibra de») se dejan fuera
-// por su huella (`brokenTexts`), como en MR Seguridad, sin copiarlas aquí: el importador no las corrige. No necesita
+// de la configuración. Las líneas que la página trae con dos palabras pegadas («fibrade» por «fibra de») o con una
+// palabra a la que le faltan sus primeras letras se dejan fuera por su huella (`brokenTexts`), como en MR Seguridad, sin copiarlas aquí: el importador no las corrige. No necesita
 // lector.
 
 /** El sitio del fabricante. */
@@ -128,6 +128,8 @@ export const settings = {
     { sha256: 'db4fba0a4059f1494743d8cb83b5451afe693fe6ab749ce99ea2b01759ef689c', products: ['BH2251AF', 'BH2253AF', 'BH2254AF'], reason: GLUED },
     { sha256: 'aaef441d9eb8116081ac62b48a223df9f300e290b4231142738a34f1b62682c1', products: ['BH2833'], reason: GLUED },
     { sha256: '34100c0ed487501d18c21b2dc08b47aba4cb9c3f220671c270273c6178aa0523', products: ['NWSL63'], reason: 'La descripción trae una palabra pegada a la siguiente por un punto, sin espacio.' },
+    { sha256: '781ada10d599ac2c078446442ae4a707961d1bd83800eacf47001012a579d9d9', products: ['CIA921NFT'], reason: 'La característica trae una palabra cortada: le faltan sus primeras letras.' },
+    { sha256: '67d162930f7abbf62f096dd2ffccbcd1ff35290306f1ea40cc2e183dff0c87cf', products: ['360R'], reason: 'La característica trae una palabra cortada: le faltan sus primeras letras.' },
   ],
   documentLabels: { one: 'Ficha técnica del fabricante (PDF)', several: 'Ficha técnica del fabricante: {nombre} (PDF)' },
   acknowledged: [
