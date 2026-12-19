@@ -35,7 +35,8 @@
 // Las piezas que no son del fabricante se excusan una por una y nada más (la misma lista que «Lo único que se excusa»
 // en docs/importar-un-catalogo.md): el código que la configuración da a la página (`modelByUrl`), el código agregado al
 // nombre y el punto final de la línea que da el nombre, el sustantivo de una categoría de la configuración o el del
-// producto en `nouns` (que tiene que estar en su página, sin distinguir mayúsculas), una etiqueta del diccionario de variantes, un código usado como etiqueta
+// producto en `nouns` (que tiene que estar en su página, también en una línea que la configuración dice rota, o en una
+// página hermana, sin distinguir mayúsculas), una etiqueta del diccionario de variantes, un código usado como etiqueta
 // (también entre paréntesis detrás de una etiqueta repetida), las etiquetas de documentos de la configuración (con el
 // nombre publicado del documento o, si no lo tiene, el nombre del archivo de su propia dirección) y las publicadas si
 // la configuración las admite, la etiqueta que escribe el programa para la página del producto y el texto alternativo
@@ -305,8 +306,9 @@ export function proveOrigin(record, row, settings, siblings = []) {
   // El nombre: de la página; o lo de la página, o el sustantivo de una categoría de la configuración, seguido del código.
   const nouns = new Set(Object.values(settings.categories ?? {}).filter(entry => entry && typeof entry === 'object' && entry.noun).map(entry => entry.noun));
   // El sustantivo de la configuración para este producto (`nouns`, `nounsBeforeName`) vale si está en su página o en una
-  // de sus páginas hermanas (`siblings`, en minúsculas), sin distinguir mayúsculas.
-  const lowerPage = page.toLocaleLowerCase('es');
+  // de sus páginas hermanas (`siblings`, en minúsculas), sin distinguir mayúsculas. En su página cuenta también una línea
+  // que la configuración dice rota, como en las páginas hermanas: esa línea no se publica, pero dice qué es el producto.
+  const lowerPage = (broken.size ? [...pagePieces(row, () => false, settings), ...titlePieces(row, settings, record.model)].join('\n') : page).toLocaleLowerCase('es');
   const nounFound = noun => typeof noun === 'string' && [lowerPage, ...siblings].some(text => foundIn(text, noun.toLocaleLowerCase('es')));
   const before = byCodeOrPage(settings.nounsBeforeName, record.model, record.source?.url);
   const fullName = String(record.name ?? '');

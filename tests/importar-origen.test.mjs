@@ -612,6 +612,25 @@ test('una línea que la configuración dice rota (brokenTexts, por la huella de 
   assert.equal(run([joined], undefined, broken(line)).report.unusedBrokenTexts, undefined);
 });
 
+test('el sustantivo de un producto (nouns) que su página dice solo en una línea rota vale: la línea no se publica, pero dice qué es el producto', () => {
+  const line = 'Peto sintético de ensayo.Color sintético.';
+  const hash = createHash('sha256').update(line, 'utf8').digest('hex');
+  const extra = { nouns: { 'SIN-100': 'Peto' }, brokenTexts: [{ sha256: hash, products: ['SIN-100'], reason: 'Una línea sintética rota.' }] };
+  const page = row({ title: 'SIN-100', summary: line, features: ['Línea sintética sana'], specs: [], norms: [] });
+  const result = run([page], undefined, extra);
+  assert.deepEqual(result.stops, []);
+  assert.equal(result.records[0].name, 'Peto SIN-100');
+  assert.equal(result.records[0].description, undefined);
+  assert.deepEqual(result.records[0].characteristics, ['Línea sintética sana']);
+  // La línea rota sigue sin probar ningún texto de la ficha: solo el sustantivo.
+  const record = { ...base, name: 'Peto SIN-100', description: line, characteristics: ['Peto sintético de ensayo.'] };
+  assert.deepEqual(proveOrigin(record, page, { ...settings, ...extra }).map(failure => failure.field), ['la descripción', 'la característica 1']);
+  // Un sustantivo que la página no dice en ninguna línea, rota o no, detiene la importación.
+  const without = row({ title: 'SIN-100', summary: 'Frase sintética de ensayo.Color sintético.', features: ['Línea sintética sana'], specs: [], norms: [] });
+  const brokenWithout = { ...extra, brokenTexts: [{ ...extra.brokenTexts[0], sha256: createHash('sha256').update('Frase sintética de ensayo.Color sintético.', 'utf8').digest('hex') }] };
+  assert.match(run([without], undefined, brokenWithout).stops.join('\n'), /el nombre de golden-eagle-sin-100 .*«Peto SIN-100»/);
+});
+
 test('el lector puede dar el nombre (name): el principio del nombre, seguido del código; sin su punto final, y nada más', () => {
   const summary = 'Respirador sintético para ensayos.\nSynthetic respirator for tests.';
   const firstLine = page => page.summary.split('\n')[0];
