@@ -310,7 +310,7 @@
     {
       "id": "safe-fit-bh2251af",
       "page": "https://www.safe-fit.com/bh2251af",
-      "sha256": "763bc131e058140a7fb3dd42557c65c6e3d099ee2e6cfa567560c3a1ed5ed273"
+      "sha256": "ed49af803107524194abe7ce829b8501433ec9b859b6e3a637fb325d2a0fb881"
     },
     {
       "id": "safe-fit-bh2251afe",
@@ -320,7 +320,7 @@
     {
       "id": "safe-fit-bh2253af",
       "page": "https://www.safe-fit.com/bh2253af-1",
-      "sha256": "e4729db96cfb4eb1a15eb0d8b941ca55b8919ac47c1cb2c45d3aab3fb40c0460"
+      "sha256": "6886eccc5b1fe5a8a6e4de6fe294f902e59ecde257c544ee4eb08570c342a2a4"
     },
     {
       "id": "safe-fit-bh2253afe",
@@ -330,7 +330,7 @@
     {
       "id": "safe-fit-bh2254af",
       "page": "https://www.safe-fit.com/bh2254af",
-      "sha256": "749d29f3092b75de74483de98764137903b2284048e59ded88c5cd2ce264c485"
+      "sha256": "ff003f1d70dc6aec12bb194ebe6448c28e3f676c0f73b6e9e23fa326339e107a"
     },
     {
       "id": "safe-fit-bh2256",
@@ -355,7 +355,7 @@
     {
       "id": "safe-fit-bh2833",
       "page": "https://www.safe-fit.com/bh2833",
-      "sha256": "8ee8637c8e358583611616197881f239103be68d116d31301b40bbd88ac6bbf3"
+      "sha256": "3717517f3f53e52e5dda8adcbbcf53d7ac593becd8afa17469bf76ae012a7391"
     },
     {
       "id": "safe-fit-bh291",
@@ -445,7 +445,7 @@
     {
       "id": "safe-fit-cia609mf",
       "page": "https://www.safe-fit.com/cia609mf",
-      "sha256": "2a819f5d7073d58ab059566bec0c8642abf20b40b61629e24057e1f0abd319db"
+      "sha256": "87d11357b8c696a01c7e9908748cab8d79f0a577b98cfa594964000a1e06079c"
     },
     {
       "id": "safe-fit-cia617v",
@@ -690,7 +690,7 @@
     {
       "id": "safe-fit-nwsl63",
       "page": "https://www.safe-fit.com/nwsl63",
-      "sha256": "6d52f996eadc0542f027e82fdc8d4ca6c03ad71d40e05f75d248ab7a0fdb947c"
+      "sha256": "dcb5dd701c144b009a1bbf7eb457db6eed8950d93d26c4ecdcf8714cad3d0c34"
     },
     {
       "id": "safe-fit-pug-228",
@@ -975,7 +975,7 @@
     {
       "id": "safe-fit-sfl641",
       "page": "https://www.safe-fit.com/sfl641",
-      "sha256": "0fd8d6ae63b348f0e73ea30414a7193e80f3b4a222d5a87078a897dd37aa6c70"
+      "sha256": "63cf862d1599b751a8989798f4a9222fe89672f9fe02876133166148f151913e"
     },
     {
       "id": "safe-fit-sfl651",
@@ -1000,7 +1000,7 @@
     {
       "id": "safe-fit-sft100y200",
       "page": "https://www.safe-fit.com/sft100y200",
-      "sha256": "9369008608a8f2dae8febf2165d79d7a1dd4cfff51272db7846a741ca6af9214"
+      "sha256": "5390568e80a19a0b43b96c44d504b6d6edb177bdaea1de1c49ccb660ef0aa294"
     },
     {
       "id": "safe-fit-sft400",
@@ -1010,22 +1010,22 @@
     {
       "id": "safe-fit-sft601",
       "page": "https://www.safe-fit.com/sft601",
-      "sha256": "8988a03f8c26a4ae29367e197be257de4d1372e09feaa394dcc92910fb66496f"
+      "sha256": "98f8bd89f88d1e67b47170ebcb0fc803c6445fdc3e8fd71c6340934de048aed1"
     },
     {
       "id": "safe-fit-sft601r",
       "page": "https://www.safe-fit.com/sft601r",
-      "sha256": "fcbc0158a76c76de6470ff4cdf60df87c52ebb341cbcab172691f4871a49e6f1"
+      "sha256": "9806452ee74c85097949ebda2151e2b378aa7e966e70cc8d6e2cf4fb8450e480"
     },
     {
       "id": "safe-fit-sft602",
       "page": "https://www.safe-fit.com/sft601r-1",
-      "sha256": "d8c1664f73ee27f34bba9341d50d54169608bd923a536de276f257f2a803ae46"
+      "sha256": "0c4ba69433a40892c90b119e07ee32b3d50f01728961e53d6cab337d57787e5f"
     },
     {
       "id": "safe-fit-sft700",
       "page": "https://www.safe-fit.com/sft700",
-      "sha256": "347c8e29971b73554b68f0e473344a255498970b24871c5f9177639470738b29"
+      "sha256": "c392f557f30dafbc2116e6b86c06e34fa1801bddd32b82b2844e04000e2d644b"
     },
     {
       "id": "safe-fit-skg00083f",

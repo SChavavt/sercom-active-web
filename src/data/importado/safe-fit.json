@@ -3207,7 +3207,6 @@
         "ojos-y-cara"
       ],
       "status": "approved",
-      "description": "Las Spearfish cuentan con una montura flexible con patillas ventiladas, puente nasal y extremos de patillas de TPR. Diseñadas para adaptarse a lacurvatura natural de la cabeza, las Spearfish maximizan su comodidad y facilidad de uso durante todo el día.",
       "standards": [
         {
           "text": "ANSI/ISEA Z87.1",
@@ -3291,7 +3290,6 @@
         "ojos-y-cara"
       ],
       "status": "approved",
-      "description": "Las Spearfish cuentan con una montura flexible con patillas ventiladas, puente nasal y extremos de patillas de TPR. Diseñadas para adaptarse a lacurvatura natural de la cabeza, las Spearfish maximizan su comodidad y facilidad de uso durante todo el día.",
       "standards": [
         {
           "text": "ANSI/ISEA Z87.1",
@@ -3375,7 +3373,6 @@
         "ojos-y-cara"
       ],
       "status": "approved",
-      "description": "Las Spearfish cuentan con una montura flexible con patillas ventiladas, puente nasal y extremos de patillas de TPR. Diseñadas para adaptarse a lacurvatura natural de la cabeza, las Spearfish maximizan su comodidad y facilidad de uso durante todo el día.",
       "standards": [
         {
           "text": "ANSI/ISEA Z87.1",
@@ -3594,7 +3591,6 @@
         "ojos-y-cara"
       ],
       "status": "approved",
-      "description": "Lente ultraligero Discus protege con un lenteenvolvente de curva base 10. Cuenta con una pieza nasal flexible y ligera y patillas con insertos de TPR.",
       "standards": [
         {
           "text": "ANSI/ISEA Z87.1-2020",
@@ -4461,7 +4457,6 @@
         "manos"
       ],
       "status": "approved",
-      "description": "Guante resistente a cortes e impactos, hechos de fibrade Aralene (Aramida mejorada) color amarillo y negrode calibre 13. Con doble recubrimiento de nitrilo yacabado Mach Finish negro en la palma. Tienen refuerzopara el pulgar y relleno cosido dentro de la palma para una mayor protección.",
       "characteristics": [
         "Aralene ofrece resistencia al calor y a los cortes.",
         "El nitrilo Mach Finish ofrece un excelente agarre en condiciones húmedas y aceitosas.",
@@ -7216,7 +7211,6 @@
         "manos"
       ],
       "status": "approved",
-      "description": "Manga microporosa Premium. 54% Polipropileno microporoso y 46% Polietileno.Color blanco con costura y elástico en las terminaciones.",
       "characteristics": [
         "Protege de spray ligero, aerosol líquido, salpicaduras a baja presión en bajo volumen y agentes infecciosos.",
         "Brindan protección contra suciedad, grasa, mugre.",
@@ -10052,7 +10046,8 @@
       "model": "sfl641",
       "name": "Guante sfl641",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "Guante de carnaza de primera de ganado vacuno, espesor de 1.4-1.6 mm.",
@@ -10280,7 +10275,8 @@
       "model": "SFT100Y200",
       "name": "Manga SFT100Y200",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "Manga resistente al calor por contacto Nivel 1.",
@@ -10370,7 +10366,8 @@
       "model": "SFT601",
       "name": "Guante SFT601",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "Guante resistente al calor por contacto Nivel 2.",
@@ -10413,7 +10410,8 @@
       "model": "SFT601R",
       "name": "Guante SFT601R",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "Guante resistente al calor por contacto Nivel 2.",
@@ -10456,7 +10454,8 @@
       "model": "SFT602",
       "name": "Guante SFT602",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "Guante resistente al corte nivel 5. Lona de algodón con refuerzo de carnaza peso medio en palma, dedos y nudillos.",
@@ -10501,7 +10500,8 @@
       "model": "SFT700",
       "name": "Guante SFT700",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "Guante resistente al calor por contacto Nivel 2.",
