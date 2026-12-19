@@ -111,8 +111,8 @@ commit**. El camino completo:
    sitio»: `npm ci`, `check`, `test`, `build` y `verify`).
 
 **Lo que pesa.** Con las descargas de noviembre de 2026 de las ocho primeras marcas y la de Safe-Fit, las nueve marcas
-suben 1,615 archivos y 83,006,835 bytes: los 9 archivos de las marcas (3,320,170 bytes), sus 9 manifiestos (335,829) y
-1,597 fotos WebP (79,350,836). Los 9 informes, que no se suben, pesan 210,296 bytes. Por marca (archivo, manifiesto y
+suben 1,615 archivos y 83,005,219 bytes: los 9 archivos de las marcas (3,318,554 bytes), sus 9 manifiestos (335,829) y
+1,597 fotos WebP (79,350,836). Los 9 informes, que no se suben, pesan 211,164 bytes. Por marca (archivo, manifiesto y
 fotos):
 
 | Marca | Fotos | Bytes |
@@ -124,8 +124,8 @@ fotos):
 | DuPont | 6 | 70,967 |
 | UVEX | 1 | 18,856 |
 | MCR Safety | 311 | 14,474,871 |
-| MSA | 192 | 7,607,556 |
-| Safe-Fit | 220 | 26,789,669 |
+| MSA | 192 | 7,607,301 |
+| Safe-Fit | 220 | 26,788,308 |
 
 ## Lo que hace con cada página
 
@@ -396,8 +396,9 @@ Lo único que se excusa, y nada más:
 - el punto final de la línea de la página que da el nombre (o su principio, delante del código): un nombre no termina en
   «.»;
 - delante de ese código, el sustantivo de una categoría de la configuración (`categories`, `noun`), o el del producto en
-  `nouns`: este último vale solo si está en su página o en una página hermana (la de lo bajado que lleva la última
-  categoría del fabricante de la suya), sin distinguir mayúsculas;
+  `nouns`: este último vale solo si está en su página (también en una línea que la configuración dice rota: esa línea no
+  se publica, pero dice qué es el producto) o en una página hermana (la de lo bajado que lleva la última categoría del
+  fabricante de la suya), sin distinguir mayúsculas;
 - delante del nombre publicado, el sustantivo del producto en `nounsBeforeName`, con la misma condición;
 - la etiqueta de una variante que da el diccionario (`variantLabels`), un código usado como etiqueta y una etiqueta
   repetida con su código entre paréntesis;
