@@ -81,6 +81,12 @@
           "url": "https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/uvex-avatar-plus-spectacles"
         }
       ],
+      "image": {
+        "file": "uvex-anteojos-uvex-avatar-plus.webp",
+        "alt": "Anteojos Uvex Avatar Plus",
+        "sourceUrl": "https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/uvex-avatar-plus-spectacles",
+        "usageConfirmed": true
+      },
       "source": {
         "url": "https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/uvex-avatar-plus-spectacles",
         "checkedOn": "2026-11-23"
@@ -201,6 +207,12 @@
           "url": "https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/uvex-avatar-plus-otg"
         }
       ],
+      "image": {
+        "file": "uvex-gafas-uvex-avatar-plus-otg.webp",
+        "alt": "Gafas UVEX AVATAR PLUS OTG",
+        "sourceUrl": "https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/uvex-avatar-plus-otg",
+        "usageConfirmed": true
+      },
       "source": {
         "url": "https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/uvex-avatar-plus-otg",
         "checkedOn": "2026-11-23"

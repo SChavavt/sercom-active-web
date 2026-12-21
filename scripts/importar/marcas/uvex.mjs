@@ -24,6 +24,12 @@ export const settings = {
   nounsBeforeName: Object.fromEntries(['uvex-avatar-otg', 'uvex-avatar-plus-otg', 'uvex-avatar-plus-otg-2']
     .map(page => [`https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/${page}`, 'Gafas'])),
   englishPages: true,
+  // El servidor de las fotos de Honeywell (honeywell.scene7.com) no estaba permitido al bajar: la foto principal de
+  // cada página, bajada aparte el 21 de diciembre de 2026 a su tamaño propio («?scl=1», nunca agrandada).
+  mainPhotos: [
+    { url: 'https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/uvex-avatar-plus-spectacles', file: 'fotos-agregadas/uvex-anteojos-uvex-avatar-plus.jpg', photoUrl: 'https://honeywell.scene7.com/is/image/Honeywell65/hon-ia-ppe-eye-protection-honeywell-avatar-plus-clr-hsaf?scl=1', reason: 'El servidor de su foto principal no estaba permitido al bajar; es la misma foto.' },
+    { url: 'https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/uvex-avatar-plus-otg', file: 'fotos-agregadas/uvex-gafas-uvex-avatar-plus-otg.jpg', photoUrl: 'https://honeywell.scene7.com/is/image/Honeywell65/hon-ia-ppe-eyewear-uvex-avatar-plus-otg?scl=1', reason: 'El servidor de su foto principal no estaba permitido al bajar; es la misma foto.' },
+  ],
   acknowledged: [
     { check: 'texto-en-ingles', max: 2, reason: 'Dos páginas de la marca están en inglés: englishPages deja fuera todo su texto, y quedan su nombre y sus normas.' },
   ],

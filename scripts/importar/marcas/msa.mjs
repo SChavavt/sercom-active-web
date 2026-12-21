@@ -377,6 +377,17 @@ export const settings = {
     'Tapones y bandas': null, 'Trazas de oxígeno y altas concentraciones': null, 'Uno o Dos Gas': null, Visores: null,
     'Volumen de refrigerante variable': null,
   },
+  // La foto principal que la página publica es chica (menos de 400 px) o su servidor (s7d9.scene7.com) no estaba
+  // permitido al bajar: cada una es la foto del mismo producto que su página publica, bajada aparte del servidor de
+  // fotos de MSA (la de un código de sus variantes a tamaño completo, sin el recorte «partnumthumb», o la principal con
+  // «?scl=1»), el 21 de diciembre de 2026.
+  mainPhotos: [
+    { url: 'https://mx.msasafety.com/Protecci%C3%B3n-de-la-cabeza/Cascos/Cascos-V-Gard-Tipo-Cachucha-%28con-Portal%C3%A1mpara-y-Portacable%29/p/000060001300006020?locale=es', file: 'fotos-agregadas/msa-cascos-v-gard-tipo-cachucha-con-portalampara-y-portacable.jpg', photoUrl: 'https://s7d9.scene7.com/is/image/minesafetyappliances/V-GardHelmetsWithLampHolderAndCableHolder_000060001300006020?scl=1', reason: 'El servidor de su foto principal no estaba permitido al bajar; es la misma foto a tamaño completo.' },
+    { url: 'https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Lente-Cooper%E2%84%A2/p/0000300005W1001451?locale=es', file: 'fotos-agregadas/msa-lente-cooper.jpg', photoUrl: 'https://assetlibrary.msasafety.com/transform/fe2f9009-6fdb-4062-888a-cb065aed3504/10109283', reason: 'Su foto principal mide 337 px; es la de su variante 10109283 (claro) a tamaño completo.' },
+    { url: 'https://mx.msasafety.com/Protecci%C3%B3n-visual/Gafas-de-seguridad/Lente-de-Seguridad-Plant-Visitor/p/000030000500001376?locale=es', file: 'fotos-agregadas/msa-lente-de-seguridad-plant-visitor.jpg', photoUrl: 'https://assetlibrary.msasafety.com/transform/c756977c-932b-4614-a149-2e28ab8654ef/10008175', reason: 'Su foto principal mide 286 px; es la de su único código, 10008175, a tamaño completo.' },
+    { url: 'https://mx.msasafety.com/Protecci%C3%B3n-auditiva/Arn%C3%A9s-de-cabeza%2C-orejeras-pasivas/Modelo-XLS/p/000090010000001000?locale=es', file: 'fotos-agregadas/msa-orejera-modelo-xls.jpg', photoUrl: 'https://assetlibrary.msasafety.com/transform/9cc7cdd9-a703-4c01-8b4a-b856206e9a21/10190356', reason: 'Su foto principal mide 363 px; es la de su variante 10190356 a tamaño completo.' },
+    { url: 'https://mx.msasafety.com/Protecci%C3%B3n-auditiva/Arn%C3%A9s-de-cabeza%2C-orejeras-electr%C3%B3nicas/p/000090007900001059?locale=es', file: 'fotos-agregadas/msa-orejeras-left-right-cutoff-pro.jpg', photoUrl: 'https://assetlibrary.msasafety.com/transform/b1ea896b-574e-4f29-a33a-fdc180c3db9a/10108383', reason: 'Su foto principal no se pudo bajar (el servidor respondió 400); es la de su único código, 10108383, a tamaño completo.' },
+  ],
   acknowledged: [
     { check: 'paginas-sin-200', max: 37, reason: 'Revisado: son productos que MSA retiró y todavía lista en el mapa de su sitio; responden 404.' },
     { check: 'misma-foto', max: 9, reason: 'Revisado: son pasarelas, bombas de vacío e identificadores de refrigerante de una misma familia, todos fuera de las diez categorías del sitio.' },

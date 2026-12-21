@@ -189,8 +189,10 @@ export const PHOTO_FILE = /^[a-z0-9]+(?:-[a-z0-9]+)*\.(?:jpg|jpeg|png|webp)$/;
 export const MAX_IMAGE_ALT = 160;
 /** Ancho y alto máximos que se aceptan para una fotografía con `url`. */
 const MAX_IMAGE_SIDE = 10000;
-const fileImageKeys = new Set(['file', 'alt', 'sourceUrl', 'document', 'usageConfirmed']);
-const urlImageKeys = new Set(['url', 'width', 'height', 'alt', 'sourceUrl', 'document', 'usageConfirmed']);
+const fileImageKeys = new Set(['file', 'alt', 'sourceUrl', 'document', 'via', 'usageConfirmed']);
+const urlImageKeys = new Set(['url', 'width', 'height', 'alt', 'sourceUrl', 'document', 'via', 'usageConfirmed']);
+/** Largo máximo del nombre de la tienda de donde viene una foto (`image.via`). */
+export const MAX_IMAGE_VIA = 60;
 // Lo reservado a los ejemplos tampoco puede ir en el nombre de un archivo publicado (el escáner lo busca en producción).
 const reservedFileName = value => /ejemplo|ej-\d/.test(value);
 // En una dirección, «ej-» con una cifra es lo reservado solo donde empieza una palabra, como lo lee el escáner (\bEJ-\d):
@@ -376,6 +378,15 @@ function inspectImage(image, productPath, errors, line, cited) {
     if (typeof image.alt === 'string' && [...image.alt].length > MAX_IMAGE_ALT) errors.push(`${path}.alt: tiene ${formatCount([...image.alt].length)} caracteres y el máximo es ${formatCount(MAX_IMAGE_ALT)}; describe la foto en una línea más corta.`);
   }
   errors.push(...citedSourceErrors(image, path, 'sourceUrl', 'escribe la página de donde viene la foto.', cited));
+  // `via`: la tienda que publica la foto del fabricante cuando su sitio no la da (su página es `sourceUrl`). Un nombre
+  // de una línea, limpio; nunca con un documento impreso, que no tiene página.
+  if (Object.hasOwn(image, 'via')) {
+    if (Object.hasOwn(image, 'document')) errors.push(`${path}.via: no va con document; via nombra la tienda cuya página (sourceUrl) publica la foto.`);
+    else {
+      line('image.via', image.via, false, 'está vacío; escribe el nombre de la tienda de donde viene la foto, o quita la clave.');
+      if (typeof image.via === 'string' && [...image.via].length > MAX_IMAGE_VIA) errors.push(`${path}.via: tiene ${formatCount([...image.via].length)} caracteres y el máximo es ${formatCount(MAX_IMAGE_VIA)}; escribe solo el nombre de la tienda.`);
+    }
+  }
   if (typeof image.usageConfirmed !== 'boolean') errors.push(`${path}.usageConfirmed: debe ser true o false; true solo con el uso de la foto confirmado.`);
 }
 
@@ -700,12 +711,14 @@ export function getPublishedProducts(catalog, registry) {
 
 /**
  * Lo público de una fotografía: `{ file, alt, sourceUrl }` o `{ url, width, height, alt, sourceUrl }`. `sourceUrl`, la
- * página del fabricante de donde viene, es la dirección del crédito que la ficha muestra bajo la foto; una foto que
+ * página del fabricante de donde viene, es la dirección del crédito que la ficha muestra bajo la foto; la que viene de
+ * la página de una tienda lleva además `via`, el nombre de la tienda, que el crédito dice. Una foto que
  * viene de un documento impreso lleva en su lugar `document`, su nombre, que el crédito dice como texto. Su uso
  * (`usageConfirmed`) nunca se publica.
  */
 const publicImage = image => {
-  const source = Object.hasOwn(image, 'document') ? { document: image.document } : { sourceUrl: image.sourceUrl };
+  const source = Object.hasOwn(image, 'document') ? { document: image.document }
+    : { sourceUrl: image.sourceUrl, ...(Object.hasOwn(image, 'via') ? { via: image.via } : {}) };
   return Object.hasOwn(image, 'file')
     ? { file: image.file, alt: image.alt, ...source }
     : { url: image.url, width: image.width, height: image.height, alt: image.alt, ...source };
@@ -752,8 +765,9 @@ const hostOf = value => {
 };
 
 /**
- * La foto de una ficha aprobada viene del sitio de su fabricante: la ficha muestra bajo la foto un crédito que enlaza
- * `image.sourceUrl`. Esa página no puede ser, escrita en una de las formas de la misma página que lee el módulo de direcciones (`samePage`), una del registro de
+ * La foto de una ficha aprobada viene del sitio de su fabricante, o de la página de una tienda que la publica cuando el
+ * sitio del fabricante no la da (`image.via`, el nombre de la tienda): la ficha muestra bajo la foto un crédito que
+ * enlaza `image.sourceUrl`. La de una tienda no se compara con los sitios de la marca. Esa página no puede ser, escrita en una de las formas de la misma página que lee el módulo de direcciones (`samePage`), una del registro de
  * investigación que no se publica (`isPublishableResource`), de cualquier entidad. Su servidor (sin `www.`) debe ser el de algún recurso publicable de la entidad de
  * la marca en el registro que no viva en el sitio de otro (`HOSTED_ELSEWHERE_TYPES`). Un borrador, una ficha en revisión o un
  * retirado no publican foto y no se revisan. Se llama aparte de `validateCatalog` (desde `validateProject`, en
@@ -777,6 +791,9 @@ export function photoSourceErrors(catalog, registry) {
       errors.push(`products[${index}] (${product.id}).image.sourceUrl: esa página está en el registro de investigación como «${hidden.type}: ${cutAt80(String(hidden.verification ?? ''))}» y no se publica, así que no puede ser la página de una foto: la ficha la enlazaría en el crédito. Escribe la página del producto en el sitio del fabricante de donde viene la foto.`);
       continue;
     }
+    // Una foto que viene de la página de una tienda (`via`) no es del sitio del fabricante: el crédito lo dice, así
+    // que su servidor no se compara con los de la marca.
+    if (Object.hasOwn(product.image, 'via')) continue;
     const source = sources.find(entry => entry?.entity_id === product.brandId);
     if (!source) continue;
     const hosts = [...new Set((Array.isArray(source.resources) ? source.resources : [])

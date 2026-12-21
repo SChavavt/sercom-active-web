@@ -223,6 +223,11 @@ test('el servidor de la foto debe ser el de un recurso de la marca verificado co
   assert.deepEqual(errorsOf(photo('marca-b', 'https://marca-b.example/x')), ['products[0] (ficha-marca-b).image.sourceUrl: la foto viene de marca-b.example, pero Marca B no tiene en el registro ningún sitio verificado como accesible. La ficha muestra bajo la foto un crédito que enlaza esa página: escribe la página del sitio del fabricante de donde viene la foto, o agrega ese sitio a la marca en el registro de investigación, con su verificación.']);
   // Solo las fichas aprobadas; un retirado no muestra su foto.
   assert.deepEqual(errorsOf(photo('marca-b', 'https://marca-b.example/x', 'draft'), photo('marca-b', 'https://marca-b.example/x', 'retired')), []);
+  // La foto que viene de la página de una tienda (`via`) no se compara con los sitios de la marca: el crédito dice de
+  // dónde viene. Una página del registro que no se publica sigue sin poder ser la del crédito.
+  const viaStore = (brandId, sourceUrl) => { const product = photo(brandId, sourceUrl); product.image.via = 'Tienda sintética'; return product; };
+  assert.deepEqual(errorsOf(viaStore('marca-a', 'https://tienda-sintetica.example/p/1'), viaStore('marca-b', 'https://tienda-sintetica.example/p/2')), []);
+  assert.match(errorsOf(viaStore('marca-a', 'https://nuevo.marca-a.example/'))[0] ?? '', /está en el registro de investigación como «unverified_current/);
 });
 
 // --- Marcas retiradas del portal --------------------------------------------------------------------------------------

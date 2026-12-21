@@ -128,6 +128,11 @@ export const settings = {
     39030: ['ropa', 'soldadura'], 39100: ['ropa', 'soldadura'], 39120: ['ropa', 'soldadura'], 39136: ['ropa', 'soldadura'], 39418: ['ropa', 'soldadura'],
     432016: ['manos', 'soldadura'], 39423: ['manos', 'soldadura'], 39818: ['manos'],
   },
+  // La foto principal de ST1 mide 386 px: la primera de su galería en alta resolución (ST110AF, un modelo de la serie),
+  // bajada aparte el 21 de diciembre de 2026.
+  mainPhotos: [
+    { url: 'https://www.mcrsafety.com.mx/st1', file: 'fotos-agregadas/mcr-safety-st1.jpg', photoUrl: 'https://cdn11.bigcommerce.com/s-pftsnrj638/images/stencil/original/products/12228/68438/mcr-ST110AF_1-xhires__46708.1776451213.jpg', reason: 'Su foto principal mide 386 px; es la primera de su galería, del modelo ST110AF de la serie.' },
+  ],
   acknowledged: [
     { check: 'tablas-que-no-cuadran', max: 128, reason: 'Revisado: cada par señalado es una fila «Features» cuyo valor es una etiqueta que también es el nombre de otra fila («TAA Compliant», «Z87+»…); la tabla no está corrida, y esas filas en inglés no se publican.' },
     { check: 'misma-foto', products: ['SX9507HG', 'SX9507SH', 'SX9507LAC', 'SX9507MHC'], reason: 'Revisado: son guantes de la misma familia de tejido que la tienda muestra con la foto de la familia; los productos son distintos.' },

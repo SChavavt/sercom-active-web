@@ -578,11 +578,12 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
         specifications: product.specifications.map(row => ({ name: row.name, value: row.value })),
         // Solo lo que muestra la página: el archivo o la dirección con sus medidas, el texto alternativo y la página de
         // donde viene la foto (el crédito bajo la foto). Sin foto, `null`: la página muestra el pictograma de la categoría.
-        // Una foto que viene de un documento impreso lleva su nombre (`document`) en lugar de la página.
+        // Una foto que viene de un documento impreso lleva su nombre (`document`) en lugar de la página; la que viene de
+        // la página de una tienda, el nombre de la tienda (`via`).
         image: product.image === null ? null : { ...('file' in product.image
           ? { file: product.image.file, alt: product.image.alt }
           : { url: product.image.url, width: product.image.width, height: product.image.height, alt: product.image.alt }),
-        ...(product.image.document !== undefined ? { document: product.image.document } : { sourceUrl: /** @type {string} */ (product.image.sourceUrl) }) },
+        ...(product.image.document !== undefined ? { document: product.image.document } : { sourceUrl: /** @type {string} */ (product.image.sourceUrl), ...(product.image.via !== undefined ? { via: product.image.via } : {}) }) },
         // El documento impreso de donde sale la ficha, que la página nombra en la fila «Fuente»; `''` sin él.
         sourceDocument: product.sourceDocument,
         documents: product.documents.map(document => ({ label: document.label, url: document.url })),

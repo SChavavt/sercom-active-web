@@ -5,7 +5,7 @@
     {
       "id": "uvex-anteojos-uvex-avatar-plus",
       "page": "https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/uvex-avatar-plus-spectacles",
-      "sha256": "1721116b57fb447662c3dde7bdbc0668c89e18567ca2be381c66747165af59b7"
+      "sha256": "b5f99bddfab93aa51a6924f813bc8e4cfc6b080e9af7c10985c4a9c25a5b9441"
     },
     {
       "id": "uvex-gafas-uvex-avatar-otg",
@@ -15,7 +15,7 @@
     {
       "id": "uvex-gafas-uvex-avatar-plus-otg",
       "page": "https://automation.honeywell.com/mx/es/products/personal-protective-equipment/eye-protection/safety-eyewear/uvex-avatar-plus-otg",
-      "sha256": "87d3347748f309ec81da23d19d893959e7292018a170b1daa5701b93dba880c5"
+      "sha256": "63ddfe1963711512e99bbb0ead7d9d4d3926b8eab6002843a166708021b13122"
     }
   ]
 }

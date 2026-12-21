@@ -34,7 +34,7 @@ import { registryLeaks } from '../scan-dist.mjs';
 import { answered, fixAddress, listOf, pageAddress, rowName, textOf } from './entrada.mjs';
 import { byCodeOrPage, categoriesOf, claimOf, idOf, modelOf, nameOf, otherBrandIn } from './identidad.mjs';
 import { COMPOSITION_RULE, brokenTextsFor, characteristicsOf, compositionClaim, descriptionOf, dropText, englishPage, englishTextsFor, noteComposition, noteRepair, otherModelsOf, specificationsOf, standardsOf, textChecksum, textContext, valuesToDrop } from './contenido.mjs';
-import { checkPhotoPages, photoJobFor, photoTakenDown, PLACEHOLDER_REASON, unusedWithoutPhoto, WITHOUT_PHOTO_REASON, withoutPhoto } from './fotos.mjs';
+import { checkPhotoPages, photoJobFor, photoTakenDown, PLACEHOLDER_REASON, unusedMainPhotos, unusedWithoutPhoto, WITHOUT_PHOTO_REASON, withoutPhoto } from './fotos.mjs';
 import { pageLines, proveOrigin, siblingTexts } from './origen.mjs';
 import { documentsOf, variantsOf } from './variantes.mjs';
 import { modelKey, readText } from './texto.mjs';
@@ -416,9 +416,13 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
   }
   // Una entrada de `withoutPhoto` que no nombra ninguna página leída ni ninguna ficha de antes: mal escrita, o el
   // producto ya no está. El informe y la consola la nombran.
-  const unusedTakedowns = unusedWithoutPhoto(settings, [...pageChecksums.map(page => ({ model: page.model, url: page.url })),
-    ...listOf(existing?.products).filter(previous => previous && typeof previous === 'object').map(previous => ({ model: previous.model, url: textOf(previous.source?.url) }))]);
+  const named = [...pageChecksums.map(page => ({ model: page.model, url: page.url })),
+    ...listOf(existing?.products).filter(previous => previous && typeof previous === 'object').map(previous => ({ model: previous.model, url: textOf(previous.source?.url) }))];
+  const unusedTakedowns = unusedWithoutPhoto(settings, named);
   if (unusedTakedowns.length) report.unusedWithoutPhoto = unusedTakedowns;
+  // Lo mismo con `mainPhotos`: una foto dada que no encuentra su producto no puede quedarse callada.
+  const unusedChosen = unusedMainPhotos(settings, named);
+  if (unusedChosen.length) report.unusedMainPhotos = unusedChosen;
   for (const entry of listOf(settings.retired)) {
     const found = records.some(record => (entry.id !== undefined ? record.id === entry.id : record.model !== undefined && modelKey(record.model) === modelKey(entry.model)));
     if (!found) report.retiredWithoutRecord.push(entry);

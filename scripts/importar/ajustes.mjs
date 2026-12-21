@@ -61,6 +61,7 @@ export const SETTINGS_KEYS = Object.freeze({
   documentLabelsAsPublished: 'las etiquetas de los documentos se admiten como las publica el fabricante',
   saleUnits: 'categoría del sitio → unidad de venta, para los productos cuyas categorías están todas en la tabla',
   placeholderPhotos: 'fotos de relleno que no se usan: su sha256 (el de los bytes del archivo bajado o el campo sha256 de la foto en productos.jsonl) o su dirección',
+  mainPhotos: 'la foto principal de un producto cuando la de su página no sirve (no se bajó, es chica o su servidor no se pudo leer), por código o por dirección: { model o url, file, photoUrl, reason }, otra foto del mismo producto que publica su fabricante, bajada a la carpeta de la descarga (file, relativo a ella) desde photoUrl',
   withoutPhoto: 'productos que se escriben sin foto (un fabricante pidió quitarla), por código o por dirección, cada uno con su motivo: la ficha se escribe sin image y su foto se quita de la carpeta de fotos',
   retired: 'productos que el negocio dejó de ofrecer, por código ({ model, reason }) o por id ({ id, reason })',
   acknowledged: 'hallazgos de la revisión que alguien revisó y están bien: { check, products | max, reason }, con un motivo de 20 caracteres o más y los productos que cubre o cuántas filas como máximo',
@@ -169,6 +170,22 @@ export function validateSettings(settings, { categoryIds, brandId, registry, cat
   checkProductList('skip', 'por qué esa página no es un producto');
   checkProductList('hold', 'por qué ese producto no se importa todavía');
   checkProductList('withoutPhoto', 'por qué ese producto va sin foto');
+  // `mainPhotos`: como las listas de arriba, y cada entrada con el archivo bajado (`file`, relativo a la carpeta de la
+  // descarga, sin salir de ella) y la dirección https de donde se bajó (`photoUrl`).
+  if ('mainPhotos' in settings) {
+    if (!Array.isArray(settings.mainPhotos)) say('mainPhotos', 'debe ser una lista de { model o url, file, photoUrl, reason }.');
+    else settings.mainPhotos.forEach((entry, i) => {
+      const key = `mainPhotos[${i}]`;
+      if (!isRecord(entry)) return say(key, 'debe ser un objeto { model o url, file, photoUrl, reason }.');
+      for (const field of Object.keys(entry)) if (!['model', 'url', 'file', 'photoUrl', 'reason'].includes(field)) say(`${key}.${field}`, 'clave desconocida; usa model o url, file, photoUrl y reason.');
+      if (('model' in entry) === ('url' in entry)) say(key, 'lleva model o url, uno de los dos.');
+      if ('model' in entry && !isText(entry.model)) say(`${key}.model`, 'debe ser un texto.');
+      if ('url' in entry && !isHttps(entry.url)) say(`${key}.url`, 'debe ser la dirección https de la página.');
+      if (!isText(entry.file) || entry.file.startsWith('/') || entry.file.split(/[\\/]/).includes('..')) say(`${key}.file`, 'debe ser el archivo de la foto, relativo a la carpeta de la descarga y dentro de ella.');
+      if (!isHttps(entry.photoUrl)) say(`${key}.photoUrl`, 'debe ser la dirección https de donde se bajó la foto.');
+      if (!isText(entry.reason)) say(`${key}.reason`, 'falta el motivo; escribe por qué la foto de la página no sirve.');
+    });
+  }
 
   let nouns = 0;
   if ('categories' in settings) checkMap('categories', (key, _name, entry) => {
