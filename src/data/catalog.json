@@ -2972,6 +2972,599 @@
         "on": "2026-11-23",
         "supplyConfirmed": true
       }
+    },
+    {
+      "id": "pip-g-tek-kev-09-k1640",
+      "brandId": "pip",
+      "model": "09-K1640",
+      "name": "Guante G-Tek KEV 09-K1640",
+      "categoryIds": [
+        "manos"
+      ],
+      "status": "approved",
+      "characteristics": [
+        "Red liner for easy compliance detection on job site",
+        "Good grip on dry, wet or oily surfaces",
+        "Protection in light heat applications"
+      ],
+      "standards": [
+        {
+          "text": "EN388 4532",
+          "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)"
+        },
+        {
+          "text": "ANSI A4",
+          "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)"
+        }
+      ],
+      "specifications": [
+        {
+          "name": "COATING",
+          "value": "Nitrile Foam"
+        },
+        {
+          "name": "COATING COVERAGE",
+          "value": "Palm & Fingertips"
+        },
+        {
+          "name": "COATING COLOR",
+          "value": "Black"
+        },
+        {
+          "name": "SHELL COLOR",
+          "value": "Red"
+        },
+        {
+          "name": "CONSTRUCTION",
+          "value": "Seamless Knit"
+        },
+        {
+          "name": "GAUGE",
+          "value": "13"
+        },
+        {
+          "name": "SIZES",
+          "value": "S-XXL"
+        },
+        {
+          "name": "APPLICATIONS",
+          "value": "Glass Cutting, Metal Handling, Small Sharp Objects, Fastening"
+        }
+      ],
+      "image": {
+        "file": "pip-g-tek-kev-09-k1640.jpg",
+        "alt": "Guante tejido rojo con las puntas de los dedos recubiertas de negro, puesto en una mano que sostiene una cuchilla.",
+        "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)",
+        "usageConfirmed": true
+      },
+      "source": {
+        "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)",
+        "checkedOn": "2026-12-21"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-12-20",
+        "supplyConfirmed": true
+      }
+    },
+    {
+      "id": "pip-g-tek-kev-09-k1600",
+      "brandId": "pip",
+      "model": "09-K1600",
+      "name": "Guante G-Tek KEV 09-K1600",
+      "categoryIds": [
+        "manos"
+      ],
+      "status": "approved",
+      "characteristics": [
+        "Good grip on dry, wet or oily surfaces",
+        "Protection in light heat applications"
+      ],
+      "standards": [
+        {
+          "text": "EN388 4543",
+          "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)"
+        },
+        {
+          "text": "ANSI A7",
+          "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)"
+        }
+      ],
+      "specifications": [
+        {
+          "name": "COATING",
+          "value": "Nitrile Foam"
+        },
+        {
+          "name": "COATING COVERAGE",
+          "value": "Palm & Fingertips"
+        },
+        {
+          "name": "COATING COLOR",
+          "value": "Black"
+        },
+        {
+          "name": "SHELL COLOR",
+          "value": "Yellow/Black"
+        },
+        {
+          "name": "CONSTRUCTION",
+          "value": "Seamless Knit"
+        },
+        {
+          "name": "GAUGE",
+          "value": "13"
+        },
+        {
+          "name": "SIZES",
+          "value": "S-XXL"
+        },
+        {
+          "name": "APPLICATIONS",
+          "value": "Glass Cutting, Metal Handling, Fastening, Construction"
+        }
+      ],
+      "source": {
+        "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)",
+        "checkedOn": "2026-12-21"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-12-20",
+        "supplyConfirmed": true
+      }
+    },
+    {
+      "id": "pip-g-tek-kev-09-k1218",
+      "brandId": "pip",
+      "model": "09-K1218",
+      "name": "Guante G-Tek KEV 09-K1218",
+      "categoryIds": [
+        "manos"
+      ],
+      "status": "approved",
+      "characteristics": [
+        "Protection in light heat applications"
+      ],
+      "standards": [
+        {
+          "text": "EN388 4331",
+          "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)"
+        },
+        {
+          "text": "ANSI A3",
+          "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)"
+        }
+      ],
+      "specifications": [
+        {
+          "name": "COATING",
+          "value": "NeoFoam™"
+        },
+        {
+          "name": "COATING COVERAGE",
+          "value": "Palm & Fingertips"
+        },
+        {
+          "name": "COATING COLOR",
+          "value": "Black"
+        },
+        {
+          "name": "SHELL COLOR",
+          "value": "Gray"
+        },
+        {
+          "name": "CONSTRUCTION",
+          "value": "Seamless Knit"
+        },
+        {
+          "name": "GAUGE",
+          "value": "18"
+        },
+        {
+          "name": "SIZES",
+          "value": "S-XXL"
+        },
+        {
+          "name": "APPLICATIONS",
+          "value": "Glass Cutting, Metal Parts, Fastening, Construction"
+        }
+      ],
+      "source": {
+        "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)",
+        "checkedOn": "2026-12-21"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-12-20",
+        "supplyConfirmed": true
+      }
+    },
+    {
+      "id": "pip-g-tek-kev-09-k1618",
+      "brandId": "pip",
+      "model": "09-K1618",
+      "name": "Guante G-Tek KEV 09-K1618",
+      "categoryIds": [
+        "manos"
+      ],
+      "status": "approved",
+      "characteristics": [
+        "Protection in light heat applications"
+      ],
+      "standards": [
+        {
+          "text": "EN388 4421",
+          "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)"
+        },
+        {
+          "text": "ANSI A2",
+          "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)"
+        }
+      ],
+      "specifications": [
+        {
+          "name": "COATING",
+          "value": "Nitrile Foam"
+        },
+        {
+          "name": "COATING COVERAGE",
+          "value": "Palm & Fingertips"
+        },
+        {
+          "name": "COATING COLOR",
+          "value": "Black"
+        },
+        {
+          "name": "SHELL COLOR",
+          "value": "Gray"
+        },
+        {
+          "name": "CONSTRUCTION",
+          "value": "Seamless Knit"
+        },
+        {
+          "name": "GAUGE",
+          "value": "18"
+        },
+        {
+          "name": "SIZES",
+          "value": "S-XXL"
+        },
+        {
+          "name": "APPLICATIONS",
+          "value": "Glass Cutting, Electronics, Metal Handling, Fastening, Construction"
+        }
+      ],
+      "source": {
+        "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)",
+        "checkedOn": "2026-12-21"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-12-20",
+        "supplyConfirmed": true
+      }
+    },
+    {
+      "id": "pip-g-tek-kev-09-k1630",
+      "brandId": "pip",
+      "model": "09-K1630",
+      "name": "Guante G-Tek KEV 09-K1630",
+      "categoryIds": [
+        "manos"
+      ],
+      "status": "approved",
+      "characteristics": [
+        "Good grip on dry, wet or oily surfaces",
+        "Protection in light heat applications"
+      ],
+      "standards": [
+        {
+          "text": "EN388 4532",
+          "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)"
+        },
+        {
+          "text": "ANSI A4",
+          "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)"
+        }
+      ],
+      "specifications": [
+        {
+          "name": "COATING",
+          "value": "Nitrile Foam"
+        },
+        {
+          "name": "COATING COVERAGE",
+          "value": "Palm & Fingertips"
+        },
+        {
+          "name": "COATING COLOR",
+          "value": "Black"
+        },
+        {
+          "name": "SHELL COLOR",
+          "value": "Gray"
+        },
+        {
+          "name": "CONSTRUCTION",
+          "value": "Seamless Knit"
+        },
+        {
+          "name": "GAUGE",
+          "value": "13"
+        },
+        {
+          "name": "SIZES",
+          "value": "S-XXL"
+        },
+        {
+          "name": "APPLICATIONS",
+          "value": "Metal Handling, Fastening, Construction, General Maintenance"
+        }
+      ],
+      "source": {
+        "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)",
+        "checkedOn": "2026-12-21"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-12-20",
+        "supplyConfirmed": true
+      }
+    },
+    {
+      "id": "pip-10-kvs18rd",
+      "brandId": "pip",
+      "model": "10-KVS18RD",
+      "name": "Manga 10-KVS18RD",
+      "categoryIds": [
+        "manos"
+      ],
+      "status": "approved",
+      "characteristics": [
+        "Red color for easy compliance detection on job site",
+        "Protection in light heat applications"
+      ],
+      "standards": [
+        {
+          "text": "ANSI A6",
+          "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)"
+        }
+      ],
+      "specifications": [
+        {
+          "name": "APPLICATIONS",
+          "value": "Glass Operations, Metal Stamping, Automotive, Appliance and Machinery Manufacturing"
+        }
+      ],
+      "source": {
+        "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)",
+        "checkedOn": "2026-12-21"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-12-20",
+        "supplyConfirmed": true
+      }
+    },
+    {
+      "id": "pip-10-kvs18dgh",
+      "brandId": "pip",
+      "model": "10-KVS18DGH",
+      "name": "Manga 10-KVS18DGH",
+      "categoryIds": [
+        "manos"
+      ],
+      "status": "approved",
+      "characteristics": [
+        "Protection in light heat applications"
+      ],
+      "standards": [
+        {
+          "text": "ANSI A6",
+          "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)"
+        }
+      ],
+      "specifications": [
+        {
+          "name": "APPLICATIONS",
+          "value": "Glass Operations, Metal Stamping, Automotive, Appliance and Machinery Manufacturing"
+        }
+      ],
+      "source": {
+        "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)",
+        "checkedOn": "2026-12-21"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-12-20",
+        "supplyConfirmed": true
+      }
+    },
+    {
+      "id": "pip-10-kvs18ybh",
+      "brandId": "pip",
+      "model": "10-KVS18YBH",
+      "name": "Manga 10-KVS18YBH",
+      "categoryIds": [
+        "manos"
+      ],
+      "status": "approved",
+      "characteristics": [
+        "Protection in light heat applications"
+      ],
+      "standards": [
+        {
+          "text": "ANSI A6",
+          "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)"
+        }
+      ],
+      "specifications": [
+        {
+          "name": "APPLICATIONS",
+          "value": "Glass Operations, Metal Stamping, Automotive, Appliance and Machinery Manufacturing"
+        }
+      ],
+      "source": {
+        "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)",
+        "checkedOn": "2026-12-21"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-12-20",
+        "supplyConfirmed": true
+      }
+    },
+    {
+      "id": "pip-kut-gard-10-kvsrd",
+      "brandId": "pip",
+      "model": "10-KVSRD",
+      "name": "Manga Kut Gard 10-KVSRD",
+      "categoryIds": [
+        "manos"
+      ],
+      "status": "approved",
+      "description": "Matching Kut Gard® protective sleeves to provide extended protection when needed.",
+      "variants": [
+        {
+          "id": "largo-12",
+          "label": "12”"
+        },
+        {
+          "id": "largo-18",
+          "label": "18”"
+        }
+      ],
+      "standards": [
+        {
+          "text": "ANSI A6",
+          "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)"
+        }
+      ],
+      "specifications": [
+        {
+          "name": "COLOR",
+          "value": "Red"
+        },
+        {
+          "name": "CONSTRUCTION",
+          "value": "Blousy"
+        },
+        {
+          "name": "PLY",
+          "value": "1"
+        }
+      ],
+      "source": {
+        "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)",
+        "checkedOn": "2026-12-21"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-12-20",
+        "supplyConfirmed": true
+      }
+    },
+    {
+      "id": "pip-kut-gard-10-kvsdgh",
+      "brandId": "pip",
+      "model": "10-KVSDGH",
+      "name": "Manga Kut Gard 10-KVSDGH",
+      "categoryIds": [
+        "manos"
+      ],
+      "status": "approved",
+      "description": "Matching Kut Gard® protective sleeves to provide extended protection when needed.",
+      "variants": [
+        {
+          "id": "largo-12",
+          "label": "12”"
+        },
+        {
+          "id": "largo-18",
+          "label": "18”"
+        }
+      ],
+      "standards": [
+        {
+          "text": "ANSI A6",
+          "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)"
+        }
+      ],
+      "specifications": [
+        {
+          "name": "COLOR",
+          "value": "Dark Gray"
+        },
+        {
+          "name": "CONSTRUCTION",
+          "value": "Blousy"
+        },
+        {
+          "name": "PLY",
+          "value": "1"
+        }
+      ],
+      "source": {
+        "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)",
+        "checkedOn": "2026-12-21"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-12-20",
+        "supplyConfirmed": true
+      }
+    },
+    {
+      "id": "pip-kut-gard-10-kvsybh",
+      "brandId": "pip",
+      "model": "10-KVSYBH",
+      "name": "Manga Kut Gard 10-KVSYBH",
+      "categoryIds": [
+        "manos"
+      ],
+      "status": "approved",
+      "description": "Matching Kut Gard® protective sleeves to provide extended protection when needed.",
+      "variants": [
+        {
+          "id": "largo-12",
+          "label": "12”"
+        },
+        {
+          "id": "largo-18",
+          "label": "18”"
+        }
+      ],
+      "standards": [
+        {
+          "text": "ANSI A6",
+          "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)"
+        }
+      ],
+      "specifications": [
+        {
+          "name": "COLOR",
+          "value": "Yellow/Black"
+        },
+        {
+          "name": "CONSTRUCTION",
+          "value": "Blousy"
+        },
+        {
+          "name": "PLY",
+          "value": "1"
+        }
+      ],
+      "source": {
+        "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)",
+        "checkedOn": "2026-12-21"
+      },
+      "approval": {
+        "by": "Propietario del proyecto",
+        "on": "2026-12-20",
+        "supplyConfirmed": true
+      }
     }
   ]
 }
