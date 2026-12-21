@@ -1,0 +1,1106 @@
+{
+  "schemaVersion": 1,
+  "brandId": "safe-fit",
+  "records": [
+    {
+      "id": "safe-fit-1005pf",
+      "page": "https://www.safe-fit.com/1005pf",
+      "sha256": "fccf0954342c406fefbc91c14d63b3a1460478c9dbc193dae4258352fe9c0a92"
+    },
+    {
+      "id": "safe-fit-1200",
+      "page": "https://www.safe-fit.com/1200",
+      "sha256": "6a66419f328489cd6debef3e77447f51ea9a9e3c4ba2c9510cdd986e7e95c533"
+    },
+    {
+      "id": "safe-fit-1200kb",
+      "page": "https://www.safe-fit.com/1200kb",
+      "sha256": "d4860cb243aec47f5e80e40899f38f6ba24e9211d53757581a4d04dcf63bf15b"
+    },
+    {
+      "id": "safe-fit-1200kb-16",
+      "page": "https://www.safe-fit.com/1200kb16",
+      "sha256": "ed77904b4611edecff08b6ae502ac271964135035b08139c0ca87d17be14bab0"
+    },
+    {
+      "id": "safe-fit-1265pf",
+      "page": "https://www.safe-fit.com/1265pf",
+      "sha256": "56d39f33d94b51611d7762e800029e2f1afc233b375cac9d2b5df8c18a8871c6"
+    },
+    {
+      "id": "safe-fit-2000dp",
+      "page": "https://www.safe-fit.com/2000dp",
+      "sha256": "ec5d24fd3e09d35a8ada7d3c0e35b56ce8172ede74899f336d8024690ad02a5a"
+    },
+    {
+      "id": "safe-fit-2300dp",
+      "page": "https://www.safe-fit.com/2300dp",
+      "sha256": "b4335883747bdfbbf907f9769bab858b6323ee2db71100452d98ca443380f8b5"
+    },
+    {
+      "id": "safe-fit-2360",
+      "page": "https://www.safe-fit.com/2360",
+      "sha256": "1d725956d211591d2da5b431f757686948dacc1c956918c60941599ecd879082"
+    },
+    {
+      "id": "safe-fit-244",
+      "page": "https://www.safe-fit.com/244",
+      "sha256": "a45ff8a1d6ee05ca1ef89e428caac2d58acbaa2a7e83aee28bb6bf3e4377e5ff"
+    },
+    {
+      "id": "safe-fit-300",
+      "page": "https://www.safe-fit.com/300",
+      "sha256": "172c0f1365d76fa46f4c9d85bf2d7d08da0c94d029b3889a2ca8cdb3ddb93bfa"
+    },
+    {
+      "id": "safe-fit-300int",
+      "page": "https://www.safe-fit.com/300int",
+      "sha256": "c5bef0a32286f0593920c87c384609a05b2376090dbab83f37f7143421eb59c7"
+    },
+    {
+      "id": "safe-fit-300p",
+      "page": "https://www.safe-fit.com/300p",
+      "sha256": "d82f6d92b64b942c18c6930cfb7a582d54b0c7c17aa2d598be5d8e9565817502"
+    },
+    {
+      "id": "safe-fit-3030v",
+      "page": "https://www.safe-fit.com/3030v",
+      "sha256": "eeb415c99127066e0ea77914211e5175657c44db1ded0448af7c16516134cbcf"
+    },
+    {
+      "id": "safe-fit-305pf",
+      "page": "https://www.safe-fit.com/305pf",
+      "sha256": "818000924edd7dbc865446303cdb7529a3a24deb7a955fe18b9ade0d8faa25d6"
+    },
+    {
+      "id": "safe-fit-3200",
+      "page": "https://www.safe-fit.com/3200",
+      "sha256": "df0664b173946ea1fd85439e9890d0bbe80c779e4f21ee987cc5bd2ddfa75c39"
+    },
+    {
+      "id": "safe-fit-3200b",
+      "page": "https://www.safe-fit.com/3200b",
+      "sha256": "54020077af16a27b51f8cde22f798e5f76a518cbec6bf025f6d938cd2fd68483"
+    },
+    {
+      "id": "safe-fit-3200g",
+      "page": "https://www.safe-fit.com/3200g",
+      "sha256": "2ec3a99eee4ef605e4053f593bfcfa5832f737a72e3a31ce385dde5b13b55d10"
+    },
+    {
+      "id": "safe-fit-360r",
+      "page": "https://www.safe-fit.com/360r",
+      "sha256": "f581ada4c954e63a9df4edb2d2010fb961ca6c47921b993ce67b857fbc8be1f0"
+    },
+    {
+      "id": "safe-fit-400fc",
+      "page": "https://www.safe-fit.com/400fc",
+      "sha256": "36a6a18515048aa1d361cec91543f8f7d353e8676bc60f5d27c18ceeef0b742b"
+    },
+    {
+      "id": "safe-fit-405pf",
+      "page": "https://www.safe-fit.com/405pf",
+      "sha256": "8fe6d1baa9861b4225af7d02582d20424f0b9dae4f579c688cc2dae54fc3c5aa"
+    },
+    {
+      "id": "safe-fit-4195nb2",
+      "page": "https://www.safe-fit.com/4195nb2",
+      "sha256": "945337f8aa3c0f8aa828f438408d5a004c1668e29f3735ea3cd24e462399ab30"
+    },
+    {
+      "id": "safe-fit-500mf",
+      "page": "https://www.safe-fit.com/500mf",
+      "sha256": "4255c7e11ca1880a6801f3bc63a3e51d03f893af86d6c6919523bd6064c70d6f"
+    },
+    {
+      "id": "safe-fit-500nft",
+      "page": "https://www.safe-fit.com/500nft",
+      "sha256": "57ba7e225a66640b8675cd7df0e698be302f5f3707e3fbf06301ffecf040afe2"
+    },
+    {
+      "id": "safe-fit-500nftd",
+      "page": "https://www.safe-fit.com/500nftd",
+      "sha256": "438c257b6411347a833776a0eeb5440527ac91439b2792c38ecf52af16b4a0e4"
+    },
+    {
+      "id": "safe-fit-505pf",
+      "page": "https://www.safe-fit.com/505pf",
+      "sha256": "621b3e7b2063b5beaf0596e8eca851b45d498ba56f3a4b93c625ed325f9549fb"
+    },
+    {
+      "id": "safe-fit-508xft",
+      "page": "https://www.safe-fit.com/508xft",
+      "sha256": "a39431b16276fc45e69e828542f839734733aefa034fb4811c7a7b9d44ddc377"
+    },
+    {
+      "id": "safe-fit-50mtc",
+      "page": "https://www.safe-fit.com/50mtc",
+      "sha256": "73a735a69257400d66ae7591d6e7665979a3aca1241cfea4a604098dbe477b5f"
+    },
+    {
+      "id": "safe-fit-515",
+      "page": "https://www.safe-fit.com/515",
+      "sha256": "9b149489c8cdc479d6a0d3ee9fe442ed74ce2a161cd5b4114dcd49cbf480da3a"
+    },
+    {
+      "id": "safe-fit-515f",
+      "page": "https://www.safe-fit.com/515f",
+      "sha256": "4af966baef43cae8f465e73da01389ac1b68eb79cb5f1090cccdb9e87f679d58"
+    },
+    {
+      "id": "safe-fit-522",
+      "page": "https://www.safe-fit.com/522",
+      "sha256": "8eacc685b2725cba20db073840ad2db4197f99e29cf9c28a090a4e53949a8fc7"
+    },
+    {
+      "id": "safe-fit-530mfg",
+      "page": "https://www.safe-fit.com/530mfg",
+      "sha256": "8e0f6c077f7a1932dca7798241fdb9286e5f477b8f4fcb1beb3ab03e0bc2ceb8"
+    },
+    {
+      "id": "safe-fit-530nftd",
+      "page": "https://www.safe-fit.com/530nftd",
+      "sha256": "8f1386c6e39f44cb7478b59f11b9c97f4379988a5f9402b9156126bf310351b0"
+    },
+    {
+      "id": "safe-fit-550xft",
+      "page": "https://www.safe-fit.com/550xft",
+      "sha256": "afedf871cba7341064fca75f3504b36513204ec1142d05e4cf58596914197a35"
+    },
+    {
+      "id": "safe-fit-590",
+      "page": "https://www.safe-fit.com/590",
+      "sha256": "05ac9a131729601bcb33fb0c1c932c5776a8bff4dce038a55eb8638927825797"
+    },
+    {
+      "id": "safe-fit-600fc",
+      "page": "https://www.safe-fit.com/600fc",
+      "sha256": "b2e0a96d82383900c06a59341fae530613c495dcd65b671e4a879fdc13a17086"
+    },
+    {
+      "id": "safe-fit-611nft",
+      "page": "https://www.safe-fit.com/611nft",
+      "sha256": "7a4c94d4a337180192be1f0ecce0a019dc19d39017922d9851a72f1927155a4a"
+    },
+    {
+      "id": "safe-fit-617",
+      "page": "https://www.safe-fit.com/617",
+      "sha256": "20d06b9ab970f043c35b124c149c57f31a61516b620029d647d0975a56392b89"
+    },
+    {
+      "id": "safe-fit-660e",
+      "page": "https://www.safe-fit.com/660e",
+      "sha256": "7acda6aecf4f2488be06c1eb0d8cada29727ac589852b0a0d9963baf125ac400"
+    },
+    {
+      "id": "safe-fit-705bpf",
+      "page": "https://www.safe-fit.com/705bpf",
+      "sha256": "50752484ef68ae7827302a329579a3319778428292ff66a962633f705d63477e"
+    },
+    {
+      "id": "safe-fit-705bpfe",
+      "page": "https://www.safe-fit.com/705bpfe",
+      "sha256": "af15d1732710802322bf7c83a5397fc6fc5a2425f902569d69b998cbb417bc7b"
+    },
+    {
+      "id": "safe-fit-705pf",
+      "page": "https://www.safe-fit.com/705pf",
+      "sha256": "62f28327e134f718c52fbf875d8fb6d0ca777c694530aeb342e39724359f850c"
+    },
+    {
+      "id": "safe-fit-705pfe",
+      "page": "https://www.safe-fit.com/705pfe",
+      "sha256": "a7c24751a0968ab909da8aae22dbcf0b8afdc0b0ef0abf99f1ca159d07ffdba6"
+    },
+    {
+      "id": "safe-fit-705vpf",
+      "page": "https://www.safe-fit.com/705vpf",
+      "sha256": "17f8c1fdcf9332fa33e66b87f812eb01d7d38ffb06ccc1c6f23b945c1fed6695"
+    },
+    {
+      "id": "safe-fit-801",
+      "page": "https://www.safe-fit.com/801",
+      "sha256": "bd29d88103b8b45d5efe385380c195b38957458bc0f95759979e2bde280a1518"
+    },
+    {
+      "id": "safe-fit-802",
+      "page": "https://www.safe-fit.com/802",
+      "sha256": "8c7c4809da26c96b46c635c33fe1850d1a3b3d117c434cd501f8752fd9851b34"
+    },
+    {
+      "id": "safe-fit-805pf",
+      "page": "https://www.safe-fit.com/805pf",
+      "sha256": "63dfe9b6ddcb543e8f9df153054375f2adc2556145d04caa5a56ef87c122a403"
+    },
+    {
+      "id": "safe-fit-8660",
+      "page": "https://www.safe-fit.com/8660",
+      "sha256": "ef16e935f392e7403a9fec726c935a0edc74530e4983b3d9eeb29320e7862de1"
+    },
+    {
+      "id": "safe-fit-904pf",
+      "page": "https://www.safe-fit.com/904pf",
+      "sha256": "a6d3543464f0e610813022c16d0ff0e060a1baf909ae23a9322771f5c3f292e3"
+    },
+    {
+      "id": "safe-fit-905pf",
+      "page": "https://www.safe-fit.com/905pf",
+      "sha256": "c429f7afe7fc11226b0d433d896ad7332c444c7279e3cd1dc36e6cfa7c5cf0be"
+    },
+    {
+      "id": "safe-fit-9918r",
+      "page": "https://www.safe-fit.com/9918r",
+      "sha256": "7d00be94e07d7672c1f32bc4d0cfc8429ea8a9c35df0497ed39908e1bc088e20"
+    },
+    {
+      "id": "safe-fit-9932r",
+      "page": "https://www.safe-fit.com/9932r",
+      "sha256": "75174fedf9ec562dab24265d11eecb1977ecf506cc1ca5f31b03d96e9efc77b1"
+    },
+    {
+      "id": "safe-fit-acn95",
+      "page": "https://www.safe-fit.com/acn95",
+      "sha256": "8058d0db0a105a34901eab58ef80eec9050147b414179f2dc4dfbaa77e181672"
+    },
+    {
+      "id": "safe-fit-afn95",
+      "page": "https://www.safe-fit.com/afn95",
+      "sha256": "c8065c1eca5044735778e9fe8bce407b6af60fa568d3ef7b1dfa514e780a0c32"
+    },
+    {
+      "id": "safe-fit-bh111",
+      "page": "https://www.safe-fit.com/bh111",
+      "sha256": "ea92a14bc9d8a3eed7559169e386b5571112d13214f37f861934b775a3483316"
+    },
+    {
+      "id": "safe-fit-bh111af",
+      "page": "https://www.safe-fit.com/bh111-af",
+      "sha256": "7629666e1fffa475e99632a04a643a62fbb45eed0b264fbcdaca0fcabf17de4b"
+    },
+    {
+      "id": "safe-fit-bh125",
+      "page": "https://www.safe-fit.com/bh125",
+      "sha256": "f768ab771f419f39801ab4bd6bf1878643c59011ac205d464e8d03ddab2e837b"
+    },
+    {
+      "id": "safe-fit-bh133",
+      "page": "https://www.safe-fit.com/bh133",
+      "sha256": "93c360ba795dec64c309f55bc0329f19839ef40751adbf54e2d715f9adc95c1b"
+    },
+    {
+      "id": "safe-fit-bh133af",
+      "page": "https://www.safe-fit.com/bh133af",
+      "sha256": "b2f5a54204fe64b339b68ef00de27d3f16a21f9486a2d3822ecc317afda3ac98"
+    },
+    {
+      "id": "safe-fit-bh136",
+      "page": "https://www.safe-fit.com/bh136",
+      "sha256": "fb289f1c7bf0bf9361fb15e1785be2af640edfe920e766fd07fdc56fe985b671"
+    },
+    {
+      "id": "safe-fit-bh181af",
+      "page": "https://www.safe-fit.com/bh181af",
+      "sha256": "e29858c4a9a7faf49174136fe778f59431c01b13e02187b87a41185fe626d186"
+    },
+    {
+      "id": "safe-fit-bh191af",
+      "page": "https://www.safe-fit.com/bh191af",
+      "sha256": "a64081c5ab2fe0b0b0f84ad04374a706675735ff03767b75ae16e44be5630db8"
+    },
+    {
+      "id": "safe-fit-bh2251af",
+      "page": "https://www.safe-fit.com/bh2251af",
+      "sha256": "ed49af803107524194abe7ce829b8501433ec9b859b6e3a637fb325d2a0fb881"
+    },
+    {
+      "id": "safe-fit-bh2251afe",
+      "page": "https://www.safe-fit.com/bh2251afe",
+      "sha256": "61bb30643c9d7213d5c61ca623872cfab6b0d9dedab53272469afc9f62c243e1"
+    },
+    {
+      "id": "safe-fit-bh2253af",
+      "page": "https://www.safe-fit.com/bh2253af-1",
+      "sha256": "6886eccc5b1fe5a8a6e4de6fe294f902e59ecde257c544ee4eb08570c342a2a4"
+    },
+    {
+      "id": "safe-fit-bh2253afe",
+      "page": "https://www.safe-fit.com/bh2253afe",
+      "sha256": "9d3d29d8fac5b4a5e1199327d8aaf7123cc2ed91cfec9a3aed74f10ae3a51a55"
+    },
+    {
+      "id": "safe-fit-bh2254af",
+      "page": "https://www.safe-fit.com/bh2254af",
+      "sha256": "ff003f1d70dc6aec12bb194ebe6448c28e3f676c0f73b6e9e23fa326339e107a"
+    },
+    {
+      "id": "safe-fit-bh2256",
+      "page": "https://www.safe-fit.com/bh2256",
+      "sha256": "d217427a12b51cd0823e9bb8973d826d4a1871373efb3324368562e60fa50f55"
+    },
+    {
+      "id": "safe-fit-bh233",
+      "page": "https://www.safe-fit.com/bh233",
+      "sha256": "9e3efd2540a2a6174a8250747bfb9a37f378abd02d5effe2a3ecc17b5b23a4be"
+    },
+    {
+      "id": "safe-fit-bh2811",
+      "page": "https://www.safe-fit.com/bh2811",
+      "sha256": "94624e6fb7c1d63aeb7cf305b8d6988ef80990811a6a8865d9737c37941e1dae"
+    },
+    {
+      "id": "safe-fit-bh2811af",
+      "page": "https://www.safe-fit.com/bh2811af",
+      "sha256": "f2f2642af4fd45a83a636b1882a501672e8fbe70c1d70201cc81a868605f5ed6"
+    },
+    {
+      "id": "safe-fit-bh2833",
+      "page": "https://www.safe-fit.com/bh2833",
+      "sha256": "3717517f3f53e52e5dda8adcbbcf53d7ac593becd8afa17469bf76ae012a7391"
+    },
+    {
+      "id": "safe-fit-bh291",
+      "page": "https://www.safe-fit.com/bh291",
+      "sha256": "a56a2207ab87c6e301f6fbbfc1bd987922bdca92cf4e38372c446c0acb9f250f"
+    },
+    {
+      "id": "safe-fit-bh3061pft",
+      "page": "https://www.safe-fit.com/bh3061pft",
+      "sha256": "a20fa78039cbff2444c701879a16898209761f5ba9ef26bffad15dee56b4b78d"
+    },
+    {
+      "id": "safe-fit-bh3131",
+      "page": "https://www.safe-fit.com/bh3131",
+      "sha256": "4a8dc98d97849aaff2ddd4d1ddb94dfc099614cba4a5a61410c2edf18964735e"
+    },
+    {
+      "id": "safe-fit-bh361",
+      "page": "https://www.safe-fit.com/bh361",
+      "sha256": "0c4c9e4ac719c3ab70c2b4040f2a4b23db739b6fbfa525065f7deababf901353"
+    },
+    {
+      "id": "safe-fit-bh466",
+      "page": "https://www.safe-fit.com/bh466",
+      "sha256": "de17dc8b0ce5504e546c52fe6a592373aff23a11622cc6a1a26a008bd486e783"
+    },
+    {
+      "id": "safe-fit-bh511",
+      "page": "https://www.safe-fit.com/bh511",
+      "sha256": "459f5ac3b972c41fc126944d6f3a8eb5b20118027d459d69752f05556dfa7d18"
+    },
+    {
+      "id": "safe-fit-bh511af",
+      "page": "https://www.safe-fit.com/bh511af",
+      "sha256": "9e3d9c11e4013061a380afde7cd38297ee48d941bfe0c253744e2f10f1de393f"
+    },
+    {
+      "id": "safe-fit-bh516",
+      "page": "https://www.safe-fit.com/bh516",
+      "sha256": "0e6b9859af8d760fe3a435f8e0aace4a4fc901d276179d16cf29dfdd51ef1b5a"
+    },
+    {
+      "id": "safe-fit-bh861af",
+      "page": "https://www.safe-fit.com/bh861af",
+      "sha256": "4226422a2c092f11a92c87f843b02f1ac578d3844fd525120264632441203647"
+    },
+    {
+      "id": "safe-fit-bh863af",
+      "page": "https://www.safe-fit.com/bh863af",
+      "sha256": "9f7b0cea6a57cf21dc7001f7c0cc880df2c2fa2425ac2760f1a9a4e1ba2fc3a5"
+    },
+    {
+      "id": "safe-fit-bh866af",
+      "page": "https://www.safe-fit.com/bh866af",
+      "sha256": "a87067dbf5d956178b5d357df15e7916f3e13a3c73c9abb19729ab19a6849ed0"
+    },
+    {
+      "id": "safe-fit-cia186mf",
+      "page": "https://www.safe-fit.com/cia186mf",
+      "sha256": "0ab54a4e7d823bfafc1929f8711e6e1859b824d0a34def0511c527144b6d0f81"
+    },
+    {
+      "id": "safe-fit-cia292",
+      "page": "https://www.safe-fit.com/cia292",
+      "sha256": "f78f418166fb90410f5260a01b6921025df2be6d7c082217b30655c4a83812c5"
+    },
+    {
+      "id": "safe-fit-cia3800",
+      "page": "https://www.safe-fit.com/cia3800",
+      "sha256": "a44c1ae07753b021af4aefb9137b21f82f8e1b3b8b7c650a2550ae9628db8968"
+    },
+    {
+      "id": "safe-fit-cia388xft",
+      "page": "https://www.safe-fit.com/cia388xft",
+      "sha256": "6e60808014018b0241a51be61a6ebc458c7c46fdeccb1e5f79415bc4008e5a5b"
+    },
+    {
+      "id": "safe-fit-cia4005",
+      "page": "https://www.safe-fit.com/cia4005",
+      "sha256": "944eccafb3151669e4cdda181253c80a18377ed4a2f616a1d309fde61f463b40"
+    },
+    {
+      "id": "safe-fit-cia417v",
+      "page": "https://www.safe-fit.com/cia417v",
+      "sha256": "5740aabc9530d7c6b218a2d2a20bb4c8d19e90824729c9c089453f770df63156"
+    },
+    {
+      "id": "safe-fit-cia609mf",
+      "page": "https://www.safe-fit.com/cia609mf",
+      "sha256": "87d11357b8c696a01c7e9908748cab8d79f0a577b98cfa594964000a1e06079c"
+    },
+    {
+      "id": "safe-fit-cia617v",
+      "page": "https://www.safe-fit.com/cia617v",
+      "sha256": "ed65e9425bf919a8c15f9cf5a33a96d90dcc613a98869631c57a253fdd5926cd"
+    },
+    {
+      "id": "safe-fit-cia7700",
+      "page": "https://www.safe-fit.com/cia7700",
+      "sha256": "331c5c4e3f06a3d5936157b718c6ca433825741c23093cd65988438d1895d71b"
+    },
+    {
+      "id": "safe-fit-cia921nft",
+      "page": "https://www.safe-fit.com/cia921nft",
+      "sha256": "2e47e213b4a57f9f591c05cdf40fd878ebfe9340ef09d6d6a4f78f15073e2588"
+    },
+    {
+      "id": "safe-fit-cia951nft",
+      "page": "https://www.safe-fit.com/cia951nft",
+      "sha256": "050e432b8d41d6e8977484d217dfeae7ca8702e76ae56da8b8cbdb39ee85562e"
+    },
+    {
+      "id": "safe-fit-cia995mfv",
+      "page": "https://www.safe-fit.com/cia995mfv",
+      "sha256": "e822e34229010b0cd9cd66730301374868d135ace63eb4ddacba60ec4cee7673"
+    },
+    {
+      "id": "safe-fit-cr111",
+      "page": "https://www.safe-fit.com/cr111",
+      "sha256": "a027f3cb2e493de8e0a6649476549ffe245c3f1698d1f52df325ed42e99e7429"
+    },
+    {
+      "id": "safe-fit-cr186mf",
+      "page": "https://www.safe-fit.com/cr186mf",
+      "sha256": "7f7c3de560712d70dc0b2b362613f9a37e0c837b56d1682896c747a31d5260f9"
+    },
+    {
+      "id": "safe-fit-cr18nft",
+      "page": "https://www.safe-fit.com/cr18nft",
+      "sha256": "730e618331ea036380a12287bffa883b3d634e28756d58aedcaf19d2dd635e44"
+    },
+    {
+      "id": "safe-fit-cr18nftr",
+      "page": "https://www.safe-fit.com/cr18nftr",
+      "sha256": "f746e47298d00dbd92f5bf0ddb6edbd5ba7de5d28dd77dacb14f804008dbfb76"
+    },
+    {
+      "id": "safe-fit-cr258nft",
+      "page": "https://www.safe-fit.com/cr258",
+      "sha256": "2c7e51643d3776aae1a9203a8654a168beb827c6e25dc3abfbc5aa26d8f2e120"
+    },
+    {
+      "id": "safe-fit-cr292",
+      "page": "https://www.safe-fit.com/cr292",
+      "sha256": "d7bcadcb1c206bf86237a356dc4a2bec8f9c6fe78ad89306bae87cf38aefa2d2"
+    },
+    {
+      "id": "safe-fit-cr344",
+      "page": "https://www.safe-fit.com/cr344",
+      "sha256": "4fd205586f5db54082f88cdbfde216f52f32aa8822fb1b70e728fc5a681eca2b"
+    },
+    {
+      "id": "safe-fit-cr3900",
+      "page": "https://www.safe-fit.com/cr3900",
+      "sha256": "2d331f8b8401f7b642cca9006f76c43a6a5c2ab2227a0f1b9d800565bff1ef79"
+    },
+    {
+      "id": "safe-fit-cr399",
+      "page": "https://www.safe-fit.com/cr399",
+      "sha256": "de479143ea47e13198618133b2ab33a504e09f3774c4902811c940d97c7a0c8f"
+    },
+    {
+      "id": "safe-fit-cr488",
+      "page": "https://www.safe-fit.com/cr488",
+      "sha256": "0f9731627216c5bdb448ceb92b025ac61b0f249bdca0077aeae0f86ee3b50002"
+    },
+    {
+      "id": "safe-fit-cr492",
+      "page": "https://www.safe-fit.com/cr492",
+      "sha256": "ebcced5f884e4a351ac5184106430b76611aadd790740b0af09327da5a711f0b"
+    },
+    {
+      "id": "safe-fit-cr509",
+      "page": "https://www.safe-fit.com/cr509",
+      "sha256": "b8f5686e466f2600cb87a9c4bd290cde68e2688c116602e9e351bc2b447c9531"
+    },
+    {
+      "id": "safe-fit-cr588mf",
+      "page": "https://www.safe-fit.com/cr588mf",
+      "sha256": "fae3bd94a8999faab10972d92efc9f3d5bf30be0d9dc8ae366a7628a49fc829e"
+    },
+    {
+      "id": "safe-fit-cr588mfy",
+      "page": "https://www.safe-fit.com/cr588mfy",
+      "sha256": "42e228b89c0f8777e86db2df5e14d99794012cf97b0873a1582fdc3e9ad037cf"
+    },
+    {
+      "id": "safe-fit-cr600mf",
+      "page": "https://www.safe-fit.com/cr600mf",
+      "sha256": "be8fbd137c9a555e5541bf3fe015e1d139b3bca524671d268d5b0d066a6f4087"
+    },
+    {
+      "id": "safe-fit-cr608mf",
+      "page": "https://www.safe-fit.com/cr608mf",
+      "sha256": "d4ac71a5b388289bd0f5d92f44c65020cb4037efb714f06e39d8a901fa581c0f"
+    },
+    {
+      "id": "safe-fit-cr611mf",
+      "page": "https://www.safe-fit.com/cr611mf",
+      "sha256": "6dc1f02afb2c09697ccf44f61dcbf8afe8314f9bd5b0ac42c9fb0ec3e8d6ca3c"
+    },
+    {
+      "id": "safe-fit-cr711",
+      "page": "https://www.safe-fit.com/cr711",
+      "sha256": "65f557194c9684966f0d0b661e0ccafe9ab329df6ee394b4584226c15743f141"
+    },
+    {
+      "id": "safe-fit-cr788",
+      "page": "https://www.safe-fit.com/cr788",
+      "sha256": "01bc28373adb8fffe5370b38f1fc80cf3f15bd240fe22cbeb3e8a9e48d82cd98"
+    },
+    {
+      "id": "safe-fit-cr799xft",
+      "page": "https://www.safe-fit.com/cr799xft",
+      "sha256": "2ed95e1d23fb9621f5de5e934a933d24b0b6c10ed2ee28d5ae14edcceb66e1b0"
+    },
+    {
+      "id": "safe-fit-cr835rd",
+      "page": "https://www.safe-fit.com/cr835rd",
+      "sha256": "1da2ab380fc74c912601caf5e0375950976d3292a0e1ac3b8cde2f252fb7b88c"
+    },
+    {
+      "id": "safe-fit-cr898mf",
+      "page": "https://www.safe-fit.com/cr898mf",
+      "sha256": "0cd805ac02f01a1f20949902844ea9a77b989a8edd8fccd16a59179fe981b04d"
+    },
+    {
+      "id": "safe-fit-cr919",
+      "page": "https://www.safe-fit.com/cr919",
+      "sha256": "41582cf3e5a6e310db51fb5c60d75d92b2973a4e15319c5227105ce8c5df43b1"
+    },
+    {
+      "id": "safe-fit-cr921",
+      "page": "https://www.safe-fit.com/cr921",
+      "sha256": "ab0afc9cc4191fb8f6eee14ebd0a5332ec2e739cca6e14b143f397db2d0ae2f5"
+    },
+    {
+      "id": "safe-fit-cr999",
+      "page": "https://www.safe-fit.com/cr999",
+      "sha256": "69aceab324c7d4e568834ec4bd08688fe13ab584af7ac4a7b9b23fa0690b4056"
+    },
+    {
+      "id": "safe-fit-cr999mff",
+      "page": "https://www.safe-fit.com/cr999mff",
+      "sha256": "43ddbe0aa81352eb0c317cc4fc1956d8273370e09d9d5f0005e2f1f1ffa6082c"
+    },
+    {
+      "id": "safe-fit-glo-003",
+      "page": "https://www.safe-fit.com/glo003",
+      "sha256": "7e1d9d7cc20519b993973f0174714c309fb074659a08dff03c66284661ef0c75"
+    },
+    {
+      "id": "safe-fit-glo-0035",
+      "page": "https://www.safe-fit.com/glo0035",
+      "sha256": "b58909f4f318bbd95581c97ae7cd7671f0c59856b5f1d863cb15de9a771fd6a7"
+    },
+    {
+      "id": "safe-fit-glo-004",
+      "page": "https://www.safe-fit.com/glo004",
+      "sha256": "5fb776a476313bd6d090b98fe3c72bea746f4fdf91c2c762afb23c310cc81200"
+    },
+    {
+      "id": "safe-fit-glo-0045",
+      "page": "https://www.safe-fit.com/glo0045",
+      "sha256": "1214524ce3db8fcda4efd816e22ec54f7e6103bc6a3dc557667471ab8be710c6"
+    },
+    {
+      "id": "safe-fit-glo-067",
+      "page": "https://www.safe-fit.com/glo067",
+      "sha256": "4c8a1d416e1898b40819f386030142bea2eba4c60cf3f23dfd4664cf022f0697"
+    },
+    {
+      "id": "safe-fit-glo-067b",
+      "page": "https://www.safe-fit.com/glo067b",
+      "sha256": "57d73666268750cafd9a23319417125a7790d24499bbb92c5f62a86ca3eeed7f"
+    },
+    {
+      "id": "safe-fit-glo-067k",
+      "page": "https://www.safe-fit.com/glo067k",
+      "sha256": "4d7d551542c9232da4058e206d9edea7dc51c1b42d9694a11dc2532812b678ce"
+    },
+    {
+      "id": "safe-fit-glo-eb4",
+      "page": "https://www.safe-fit.com/gloeb4",
+      "sha256": "ba146dbc29f857520a87a9ae39f1479e22e5524a0615a7d61f2a8f2a08ef6c64"
+    },
+    {
+      "id": "safe-fit-hhh1b",
+      "page": "https://www.safe-fit.com/hhh1b",
+      "sha256": "146e1d5e640f6565afaf74baa12641d05bc36b8acd17d9df585f14c5525c564e"
+    },
+    {
+      "id": "safe-fit-hhh1k",
+      "page": "https://www.safe-fit.com/hhh1k",
+      "sha256": "888596f6ece111ff11868602f52ef39db18af622648cc13b050ce6a90e0bddd7"
+    },
+    {
+      "id": "safe-fit-hr8500",
+      "page": "https://www.safe-fit.com/hr8500",
+      "sha256": "fb750927af595fbeab17be7e7e80dcc6510d8b7bf35165fc6cded0d6f3d11e34"
+    },
+    {
+      "id": "safe-fit-hr9000",
+      "page": "https://www.safe-fit.com/hr9000",
+      "sha256": "e9ca6e049a1e9376bed245faae58690ad6d623963ad4ffa37320a63100b8a209"
+    },
+    {
+      "id": "safe-fit-ks300lf",
+      "page": "https://www.safe-fit.com/ks300lf",
+      "sha256": "5c690280427a97eec9be7e5c117710adccacc592e31643b10c9ff1871af9571e"
+    },
+    {
+      "id": "safe-fit-l100",
+      "page": "https://www.safe-fit.com/l100",
+      "sha256": "1961fe98c57ae54b331ea675cc520ecb68b7beb1623fc27e5748f52e2e4e6707"
+    },
+    {
+      "id": "safe-fit-n900",
+      "page": "https://www.safe-fit.com/l100-copy",
+      "sha256": "7acd3d051ab38d9e68e5b0fa5ed5f7677071dceebe73573064a46f6dc62087b1"
+    },
+    {
+      "id": "safe-fit-nwcov63",
+      "page": "https://www.safe-fit.com/nwcov63",
+      "sha256": "7d6049f8f9a87a827bee0b7a9bb790dbf78a6c0663d25ae82ddef2cf8ddb98c4"
+    },
+    {
+      "id": "safe-fit-nwsc63",
+      "page": "https://www.safe-fit.com/nwsc63",
+      "sha256": "c83f134191a2613ffc695ddeffedf23c1131431a4e53381f7cc60793a759b38b"
+    },
+    {
+      "id": "safe-fit-nwsl63",
+      "page": "https://www.safe-fit.com/nwsl63",
+      "sha256": "dcb5dd701c144b009a1bbf7eb457db6eed8950d93d26c4ecdcf8714cad3d0c34"
+    },
+    {
+      "id": "safe-fit-pug-228",
+      "page": "https://www.safe-fit.com/pug228",
+      "sha256": "7d836b625aa6f102e0145f93fb38b115fc50a9b835ab9b080da5e0b61a68547d"
+    },
+    {
+      "id": "safe-fit-pug-258",
+      "page": "https://www.safe-fit.com/pug258",
+      "sha256": "d67487bd7a537d1ebf3b308b1b8e3c54a89bfd4319b9a1591bd4dcb2577481b7"
+    },
+    {
+      "id": "safe-fit-pug-618",
+      "page": "https://www.safe-fit.com/pug618",
+      "sha256": "9475a26f7baecb10109f10885004170779b8fe85b037cfc7f79b9e256ba8f66a"
+    },
+    {
+      "id": "safe-fit-pug-718",
+      "page": "https://www.safe-fit.com/pug718",
+      "sha256": "cee8aab398d56de5b0e71ef3d4211b0375576bbce21dbaa5b2f7e286d9acfc4e"
+    },
+    {
+      "id": "safe-fit-pug016",
+      "page": "https://www.safe-fit.com/pug016",
+      "sha256": "5af1bc0aa0625507217caa1ab9fee77ce0fc3c2fe9e603084c14db2a4fb76a3b"
+    },
+    {
+      "id": "safe-fit-pug10",
+      "page": "https://www.safe-fit.com/pug10",
+      "sha256": "66e4f920143588466294f8ed3f2a48f3e8efde353b03a43a8715f93b2cacbb05"
+    },
+    {
+      "id": "safe-fit-pug111",
+      "page": "https://www.safe-fit.com/pug111",
+      "sha256": "5780540cb93dc3e392a7c0ae0272b53b8460e1de4c2f50923acee79ad6b5b394"
+    },
+    {
+      "id": "safe-fit-pug118",
+      "page": "https://www.safe-fit.com/pug118",
+      "sha256": "82bea6a1222623318b9a68b2746ed2b92b3237deb138585c6435f507e149f986"
+    },
+    {
+      "id": "safe-fit-pug12",
+      "page": "https://www.safe-fit.com/pug12",
+      "sha256": "1d23005b5da5be536359cc57754700d04d2794bb77447e9a4d2e0f8ac4ac803d"
+    },
+    {
+      "id": "safe-fit-pug13",
+      "page": "https://www.safe-fit.com/pug13",
+      "sha256": "120c61a0001b31ed3e0d58b1308e23a743aca25a7fd03a9f5e2b360a099a7bc4"
+    },
+    {
+      "id": "safe-fit-pug14ts",
+      "page": "https://www.safe-fit.com/pug14ts",
+      "sha256": "a4772702bf006f54e3fc54001d3f96e7288afcd58e811bcae23f060f55fbbadb"
+    },
+    {
+      "id": "safe-fit-pug17",
+      "page": "https://www.safe-fit.com/pug17",
+      "sha256": "ea87e6527480f708d86913d3423eaf7a12c4f476fa1681f755918bbf7bab8275"
+    },
+    {
+      "id": "safe-fit-pug511",
+      "page": "https://www.safe-fit.com/pug511",
+      "sha256": "5beb4880d331f348582fc46a8ad4c15981bb6027b75b8689bb0233ca9372314e"
+    },
+    {
+      "id": "safe-fit-pug611",
+      "page": "https://www.safe-fit.com/pug611",
+      "sha256": "816ba109738ce2d17de86d7d1e0d492b4ce7a9c0969e84dbadb80f3d550385a2"
+    },
+    {
+      "id": "safe-fit-pug655",
+      "page": "https://www.safe-fit.com/pug655",
+      "sha256": "7a6ebf136d9ad03b293b4417c81674f6b34b1b82bddc9740481eb2987082a006"
+    },
+    {
+      "id": "safe-fit-pug788",
+      "page": "https://www.safe-fit.com/pug788",
+      "sha256": "d66e2aa8e2299bfc409817a724666b7b3b8e4075a55c22f5dc28ce4e65c12b42"
+    },
+    {
+      "id": "safe-fit-pug88",
+      "page": "https://www.safe-fit.com/pug88",
+      "sha256": "c1fdb90c32720082a86a1e77b80c33d37b24c67eac3fb36d2464632f87b90e33"
+    },
+    {
+      "id": "safe-fit-pug9",
+      "page": "https://www.safe-fit.com/pug9",
+      "sha256": "40fe1a15f254004fb75de22c3a1294dd2e5273e2bafe265673d2a255ad517a9c"
+    },
+    {
+      "id": "safe-fit-pug919",
+      "page": "https://www.safe-fit.com/pug919",
+      "sha256": "93750ef234f657f990a4998fa641bd40bc1e142c50af9ed5f815ab9376a963b1"
+    },
+    {
+      "id": "safe-fit-pug921",
+      "page": "https://www.safe-fit.com/pug921",
+      "sha256": "f8349a816d7ddaa58144f00df1852f84bd761ca6ccd07b7723e41cd0cbed5429"
+    },
+    {
+      "id": "safe-fit-s3v",
+      "page": "https://www.safe-fit.com/s3v",
+      "sha256": "6d2eccca82b758df4fbaf5f504759b32ceaba4c6ebea98c976484ff6e3943268"
+    },
+    {
+      "id": "safe-fit-s418",
+      "page": "https://www.safe-fit.com/s418",
+      "sha256": "a4b4a603999751b32b494dafff7694e0cee0fadfb647950517bff259c974a3c6"
+    },
+    {
+      "id": "safe-fit-s422v",
+      "page": "https://www.safe-fit.com/s422v",
+      "sha256": "92feadccf01924ce528ca4de68ba4ca1d7376dc59b86a486e2929cc03d25f75a"
+    },
+    {
+      "id": "safe-fit-s55",
+      "page": "https://www.safe-fit.com/s55",
+      "sha256": "aeb539fb55447bd5b83a345c7a9b24a30a12cfdbabe051dda8797a4f83e0f215"
+    },
+    {
+      "id": "safe-fit-s55d1",
+      "page": "https://www.safe-fit.com/s55d1",
+      "sha256": "25a07bf5cb05899ec463ab33b82224471ae0b58e8e5bd18678ebf2d81a4b93fb"
+    },
+    {
+      "id": "safe-fit-s55d2",
+      "page": "https://www.safe-fit.com/s55d2",
+      "sha256": "84f2bccda7fdd83bd211c8936e5f341a34f9873186e055b3f2136f9faf72c808"
+    },
+    {
+      "id": "safe-fit-s55g",
+      "page": "https://www.safe-fit.com/s55g",
+      "sha256": "c3b66d0b26127d8e4a6d9fe1b65f85afac094cddd5a9eb53965fa945aad87290"
+    },
+    {
+      "id": "safe-fit-s6518t",
+      "page": "https://www.safe-fit.com/s6518t",
+      "sha256": "e54e31b361e521c0606c0fb6395a37cf7076f34c5deb6a66051c2f8e144f8c23"
+    },
+    {
+      "id": "safe-fit-s6818vt",
+      "page": "https://www.safe-fit.com/s6818vt",
+      "sha256": "2f4cc2ed83c17d05987ef54e995d01cf2c1635a22bbfa0853f77cc2400fa51e8"
+    },
+    {
+      "id": "safe-fit-s72g",
+      "page": "https://www.safe-fit.com/s72g",
+      "sha256": "5f988d89ecb49b7089c35953d11bdb0a0be5f1ee3809d042affd2750f6f185e1"
+    },
+    {
+      "id": "safe-fit-s98g",
+      "page": "https://www.safe-fit.com/s98g",
+      "sha256": "08b3c45608d9b97a9b79569a824b92dba7ee5e052046e9caa9db764d39ff9b16"
+    },
+    {
+      "id": "safe-fit-sf-1338",
+      "page": "https://www.safe-fit.com/sf1338",
+      "sha256": "1e93de37a5306f03dc29d46bdbb8cbf25f06ffade05fe400a8ff4319500fce4e"
+    },
+    {
+      "id": "safe-fit-sf-1339",
+      "page": "https://www.safe-fit.com/sf1339",
+      "sha256": "767353e0e17f8efa3f9d752ec468a0294317ebe86fcb968176345d15efebe8d7"
+    },
+    {
+      "id": "safe-fit-sf-1340",
+      "page": "https://www.safe-fit.com/sf1340",
+      "sha256": "ca4658a0dabebca9a7111b8ca3cb75a945ec1c37114a292f71a441bb7cf08bbb"
+    },
+    {
+      "id": "safe-fit-sf-1350e",
+      "page": "https://www.safe-fit.com/sf1350e",
+      "sha256": "19048652d96d05836b6c2fbcb3f5de13d613cc0ddb422913ee62efb9c16197c6"
+    },
+    {
+      "id": "safe-fit-sf-1350ef",
+      "page": "https://www.safe-fit.com/sf1350ef",
+      "sha256": "85160f2bb4798b2b3d7a764959504a39bc1ab70e4a31caa8dfb2fdd64fdbe27b"
+    },
+    {
+      "id": "safe-fit-sf-1400",
+      "page": "https://www.safe-fit.com/sf1400",
+      "sha256": "24371b8ec49149e3a9dc46f02f50127287cf09ffe0a4b8407ef327cb16e4227b"
+    },
+    {
+      "id": "safe-fit-sf-1402",
+      "page": "https://www.safe-fit.com/sf1402",
+      "sha256": "50f57fba87fcbdf360143338ca027a0529a7761049e71a5659cddcb695100a66"
+    },
+    {
+      "id": "safe-fit-sf-1501",
+      "page": "https://www.safe-fit.com/sf1501",
+      "sha256": "f9dc77a62335e71d32d05cc64ccd01e7c8dfad982d4a08d276236b149231b6ac"
+    },
+    {
+      "id": "safe-fit-sf-1502",
+      "page": "https://www.safe-fit.com/sf1502",
+      "sha256": "694a629ab21a6ac9805fe4e6cdad017530e3e85605eed269f7430826d138a92e"
+    },
+    {
+      "id": "safe-fit-sf-1504",
+      "page": "https://www.safe-fit.com/sf1504",
+      "sha256": "3e708540d248cf22f729a99c8b13f9d8d345a0775a58c0e535f1b118c39b8b7d"
+    },
+    {
+      "id": "safe-fit-sf-1506",
+      "page": "https://www.safe-fit.com/sf1506",
+      "sha256": "7eb48d3a11cdf6b1133d2b35621a116ee81cfeff302ebaabfb30ada19ac49e41"
+    },
+    {
+      "id": "safe-fit-sf-1700mf",
+      "page": "https://www.safe-fit.com/sf1700mf",
+      "sha256": "9b220888b758872ddd03a2be895081d0711a8bd847c8b51ed6386f0f4885f1d7"
+    },
+    {
+      "id": "safe-fit-sf-1700nft",
+      "page": "https://www.safe-fit.com/sf1700nft",
+      "sha256": "79ecd5538698f3cceb2de4adef92dc683fd23200c4366a3d79187492da7c8a3b"
+    },
+    {
+      "id": "safe-fit-sf-1701mfg",
+      "page": "https://www.safe-fit.com/sf1701mfg",
+      "sha256": "0c1816718e64424c988284eefa23696fa1611a77c742dd661130c4bade474349"
+    },
+    {
+      "id": "safe-fit-sf-1702xft",
+      "page": "https://www.safe-fit.com/sf1701mfg-1",
+      "sha256": "c68d020b35858130fc2035550628f47f5725c24cd4575b4ab556665d7d337b78"
+    },
+    {
+      "id": "safe-fit-sf-1800",
+      "page": "https://www.safe-fit.com/sf1800",
+      "sha256": "2333d5a0c727b483f982b1627ef3118f1e749055d23bc384e5ce35114b00e0c0"
+    },
+    {
+      "id": "safe-fit-sf-1801",
+      "page": "https://www.safe-fit.com/sf1801",
+      "sha256": "b5786677ecedfd5da765463078e9b2da01e019341bcecf07a3c15c4cf3973ccb"
+    },
+    {
+      "id": "safe-fit-sf-1802",
+      "page": "https://www.safe-fit.com/sf1802",
+      "sha256": "8372b49f6f7bb55566b13fc169ca01fe5229fa36e2f6ebd1b8c6fb16d1328693"
+    },
+    {
+      "id": "safe-fit-sf-1804mff",
+      "page": "https://www.safe-fit.com/sf1804mff",
+      "sha256": "5213aec8b8038ff9ed25171ac56dc04802c6ef15691da4ff9da2be4a26d73e44"
+    },
+    {
+      "id": "safe-fit-sf-2400",
+      "page": "https://www.safe-fit.com/sf2400",
+      "sha256": "e629d16f1e78ddc2d35ff3454f5ee61334c07ba2b44e05bfc388ae98d2a71b2d"
+    },
+    {
+      "id": "safe-fit-sf-503",
+      "page": "https://www.safe-fit.com/sf503",
+      "sha256": "d31edbc63ff2110c58ca48a6323be69a296982209018b4c135d08b96238327ff"
+    },
+    {
+      "id": "safe-fit-sf-504",
+      "page": "https://www.safe-fit.com/sf504",
+      "sha256": "44fb3862544a92a05e74746e1d36a2136c25eb83df979fa04aaed0aa983fb71f"
+    },
+    {
+      "id": "safe-fit-sf-ft03",
+      "page": "https://www.safe-fit.com/sfft03",
+      "sha256": "4ceb1374f23ebe2550dd9de85064d125cb5d0fadcdb5bdc5d865f12326890f30"
+    },
+    {
+      "id": "safe-fit-sfl603",
+      "page": "https://www.safe-fit.com/sfl603",
+      "sha256": "cc7422c4bdeff4b70a985280bebda37996e20d6f708b129a0b7a44dc022867e3"
+    },
+    {
+      "id": "safe-fit-sfl603c",
+      "page": "https://www.safe-fit.com/sfl603c",
+      "sha256": "3ee5edb8b37bde0807516c42c67bda8f9b94c93cc14f67e325c391ad95668100"
+    },
+    {
+      "id": "safe-fit-sfl641",
+      "page": "https://www.safe-fit.com/sfl641",
+      "sha256": "63cf862d1599b751a8989798f4a9222fe89672f9fe02876133166148f151913e"
+    },
+    {
+      "id": "safe-fit-sfl651",
+      "page": "https://www.safe-fit.com/sfl651",
+      "sha256": "f9af28f9ee482598e112454a84a151798dab46b794cf84c536af7f59f4c0779b"
+    },
+    {
+      "id": "safe-fit-sfl900",
+      "page": "https://www.safe-fit.com/sfl900",
+      "sha256": "31e9817c92dac3204506314b121566cbe592cedeec9c38c2593a18ca7ddcb31d"
+    },
+    {
+      "id": "safe-fit-sfp100",
+      "page": "https://www.safe-fit.com/sfp100",
+      "sha256": "bd75c849aedf04e98fe1b52f1bfb2b12df4cd1e74933671f659b2b5a65ddf3ba"
+    },
+    {
+      "id": "safe-fit-sfsms650cov",
+      "page": "https://www.safe-fit.com/sfsms650cov",
+      "sha256": "0922127069a135145f145c43b1145d3ab3cf46ae02ff07f98fc11ac960e8615f"
+    },
+    {
+      "id": "safe-fit-sft100y200",
+      "page": "https://www.safe-fit.com/sft100y200",
+      "sha256": "5390568e80a19a0b43b96c44d504b6d6edb177bdaea1de1c49ccb660ef0aa294"
+    },
+    {
+      "id": "safe-fit-sft400",
+      "page": "https://www.safe-fit.com/sft400",
+      "sha256": "2c7c9a45bd6a8b5b34e189c0a132a838eb5f6c82c50143ed4540b111a24508da"
+    },
+    {
+      "id": "safe-fit-sft601",
+      "page": "https://www.safe-fit.com/sft601",
+      "sha256": "98f8bd89f88d1e67b47170ebcb0fc803c6445fdc3e8fd71c6340934de048aed1"
+    },
+    {
+      "id": "safe-fit-sft601r",
+      "page": "https://www.safe-fit.com/sft601r",
+      "sha256": "9806452ee74c85097949ebda2151e2b378aa7e966e70cc8d6e2cf4fb8450e480"
+    },
+    {
+      "id": "safe-fit-sft602",
+      "page": "https://www.safe-fit.com/sft601r-1",
+      "sha256": "0c4ba69433a40892c90b119e07ee32b3d50f01728961e53d6cab337d57787e5f"
+    },
+    {
+      "id": "safe-fit-sft700",
+      "page": "https://www.safe-fit.com/sft700",
+      "sha256": "c392f557f30dafbc2116e6b86c06e34fa1801bddd32b82b2844e04000e2d644b"
+    },
+    {
+      "id": "safe-fit-skg00083f",
+      "page": "https://www.safe-fit.com/skg00083f",
+      "sha256": "5749c575e7274179a75ad3397a72d4c6f90a8f361d0f4bbd627ae2a54e089a4a"
+    },
+    {
+      "id": "safe-fit-skg00093h",
+      "page": "https://www.safe-fit.com/skg00093h",
+      "sha256": "ab43123142c67b8653feeba115bd6bf7715bed8844739c80c54bda61d6b1dc2c"
+    },
+    {
+      "id": "safe-fit-skg00099a",
+      "page": "https://www.safe-fit.com/skg00099a",
+      "sha256": "d4a69b68c716dd9bcee2652d5545893b38d0b39992fcdf1cdc57cc0f2cb704a8"
+    },
+    {
+      "id": "safe-fit-skg00100a",
+      "page": "https://www.safe-fit.com/skg00100a",
+      "sha256": "49311e5e4907078a396d19d7bb991398cbf43ea2463abd4d3a836428ed7cedcb"
+    },
+    {
+      "id": "safe-fit-skg00101e",
+      "page": "https://www.safe-fit.com/skg00101e",
+      "sha256": "da28ab280c008780e0213717679cc5e45e44ab420ca4e32c9b1601b27321b560"
+    },
+    {
+      "id": "safe-fit-skg00117j",
+      "page": "https://www.safe-fit.com/skg00117j",
+      "sha256": "6553dc3ad6787563eda1d2fcff9c75c2e87307b04dcd73c6a83eb0bc4089d3c0"
+    },
+    {
+      "id": "safe-fit-skg00121g",
+      "page": "https://www.safe-fit.com/skg00121g",
+      "sha256": "22e968c21d8ca1b7fe0946a74ffa98d1cd02de0a141c96bed90d26dbb0da5f54"
+    },
+    {
+      "id": "safe-fit-tak18adjsl",
+      "page": "https://www.safe-fit.com/tak18adjsl",
+      "sha256": "62c3d77ba98d97f29161e91f6eba25a457fa2ea4673f15c1f8080f23ae9299bc"
+    },
+    {
+      "id": "safe-fit-tak18slt",
+      "page": "https://www.safe-fit.com/tak18slt",
+      "sha256": "5c4c4d353d99c79625de89a877e680aa294c9f80887155006a185d66f372038a"
+    },
+    {
+      "id": "safe-fit-tak515",
+      "page": "https://www.safe-fit.com/tak515",
+      "sha256": "abb5e799e1f70732fd873183e46d9713895a9b3fabe1ed7604599a165e335b0d"
+    },
+    {
+      "id": "safe-fit-teal",
+      "page": "https://www.safe-fit.com/teal",
+      "sha256": "64f4bda77e74754d58bd2e88a25b6a4a54ec3b15374dbaf9c192bcb435052e03"
+    },
+    {
+      "id": "safe-fit-tkhv14sl",
+      "page": "https://www.safe-fit.com/tkhv14sl",
+      "sha256": "8ea1485ef2d3e646b99cf63be668277778999ff06481adf45a3c7c853e77b527"
+    },
+    {
+      "id": "safe-fit-tkhv18sl",
+      "page": "https://www.safe-fit.com/tkhv18sl",
+      "sha256": "a02e7396b15f7350d1265a4e2796eeee4f87cc08c937e5e85d65bbf615483115"
+    },
+    {
+      "id": "safe-fit-tq4005",
+      "page": "https://www.safe-fit.com/tq4005",
+      "sha256": "69bff238e6339dd98de4a1687861e7861eab0850537fef291c0cf9f4c175c4a1"
+    },
+    {
+      "id": "safe-fit-tq592",
+      "page": "https://www.safe-fit.com/tq592",
+      "sha256": "bc398bd0f7b64d587a503c7630b7e2f711d14f0f25fa117bf1c9ed1bbdf2dacd"
+    }
+  ]
+}

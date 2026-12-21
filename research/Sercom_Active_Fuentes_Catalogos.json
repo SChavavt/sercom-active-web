@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "project": "Sercom Active - catálogo Puebla",
-  "updated_on": "2026-11-23",
+  "updated_on": "2026-12-17",
   "purpose": "Registro central de fuentes para investigación e implementación. No contiene todavía productos importados ni una sincronización operativa.",
   "scope": {
     "excluded_entities": [
@@ -584,6 +584,33 @@
           "url": "https://drive.google.com/file/d/1IeQneb8omgWD7EAb8G8WCf2MvJMB4EEp/view?usp=sharing",
           "type": "pdf_viewer",
           "verification": "accesible (2026-11-23); el visor de Google Drive muestra el archivo «Catalogo MR Seguridad 2026 v1.1 Comprimido.pdf»; la portada oficial lo enlaza como «Catálogo 2026 NUEVO»; sus páginas no se revisaron"
+        }
+      ]
+    },
+    {
+      "entity_id": "safe-fit",
+      "name": "Safe-Fit",
+      "entity_type": "brand",
+      "scope": "agregada_por_el_propietario_2026_12_17",
+      "source_status": "sitio_y_pdf_accesibles",
+      "checked_on": "2026-12-17",
+      "recommended_ingestion": "catalogo_web_y_pdf",
+      "unattended_api_or_feed_verified": false,
+      "monitoring_active": false,
+      "publication_policy": "review_changes_before_publish_initially",
+      "next_action": "Volver a bajar el sitio y correr el importador cuando el fabricante cambie sus páginas; el PDF sirve para cruzar códigos.",
+      "resources": [
+        {
+          "label": "Sitio de Safe-Fit",
+          "url": "https://www.safe-fit.com",
+          "type": "web",
+          "verification": "accesible (2026-12-17); sitio en español con las páginas de producto por categoría (235 respondieron 200 al bajarlo), cada una con su ficha técnica en PDF; la página de inicio enlaza dos versiones del «Catalogo Safe Fit 2026» en PDF"
+        },
+        {
+          "label": "PDF Catálogo 2026",
+          "url": "https://www.safe-fit.com/s/Catalogo-Safe-Fit-2026-byly.pdf",
+          "type": "pdf",
+          "verification": "accesible (2026-12-17); responde application/pdf, 17,998,765 bytes; es la más reciente de las dos versiones del «Catalogo Safe Fit 2026» que enlaza la página de inicio, del mismo tamaño que el catálogo que mandó el negocio"
         }
       ]
     }

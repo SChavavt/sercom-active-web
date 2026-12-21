@@ -139,7 +139,7 @@ function assertRealData(site, data = real) {
   assert.ok(featured.every(id => listedIds.includes(id)));
 }
 
-test('producción con los datos reales: solo las categorías y las fichas aprobadas, y las quince marcas', () => {
+test('producción con los datos reales: solo las categorías y las fichas aprobadas, y las dieciséis marcas', () => {
   const site = production();
   assert.equal(site.mode, 'production');
   assert.equal(site.isPreview, false);
@@ -491,7 +491,7 @@ test('site-data.mjs en producción: solo las categorías y las fichas aprobadas,
   assert.equal(site.DEVELOPMENT_NOTICE, DEVELOPMENT_NOTICE);
   assert.equal(site.mode, 'production');
   assert.equal(site.isPreview, false);
-  assert.equal(site.brands.length, 15);
+  assert.equal(site.brands.length, 16);
   assertRealData(site, handWritten);
   assert.equal(site.getProduct('ejemplo-orejera'), undefined);
   assert.equal(site.getRetiredProduct(RETIRED_EXAMPLE_ID), undefined);
@@ -505,7 +505,7 @@ test('site-data.mjs en vista previa: lo de producción, las diez categorías y l
   assert.equal(site.isPreview, true);
   assert.equal(site.categories.length, 10);
   assert.equal(site.products.filter(product => product.isExample).length, 16);
-  assert.equal(site.brands.length, 15);
+  assert.equal(site.brands.length, 16);
   assertRealData(site, handWritten);
   assert.equal(site.getProduct('ejemplo-orejera')?.code, 'EJ-5001');
   // Los ejemplos de cada categoría, en su orden, después de las fichas reales que haya.

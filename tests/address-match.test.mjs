@@ -166,7 +166,7 @@ test('una dirección del registro que es la misma página que un enlace publicad
   }
   // Con los datos reales, ninguna dirección del registro sin publicar es la misma página que un enlace publicado.
   const published = data.brands.flatMap(brand => brand.manufacturerLinks.map(entry => entry.url));
-  assert.equal(published.length, 21);
+  assert.equal(published.length, 23);
   for (const url of leaks.urls) for (const entry of published) assert.ok(!samePage(url, entry), `${url} y ${entry}`);
   // Y ningún enlace publicado contiene una dirección del registro sin publicar.
   for (const entry of published) assert.deepEqual(registryFindings(link(entry), leaks).urls, [], entry);

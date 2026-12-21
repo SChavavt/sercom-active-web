@@ -7,7 +7,7 @@ import { allKeys, allStrings, loadProjectData } from './helpers.mjs';
 const { brands, registry } = await loadProjectData();
 
 // «Marcas que manejamos», en el orden de la empresa.
-const ORDER = ['ansell', '3m', 'duramil', 'uvex', 'lakeland', 'mcr-safety', 'espomega', 'moldex', 'msa', 'herhild', 'jyrsa', 'golden-eagle', 'derma-care', 'dupont', 'mr-seguridad'];
+const ORDER = ['ansell', '3m', 'duramil', 'uvex', 'lakeland', 'mcr-safety', 'espomega', 'moldex', 'msa', 'herhild', 'jyrsa', 'golden-eagle', 'derma-care', 'dupont', 'mr-seguridad', 'safe-fit'];
 // Las entidades del registro que salieron del portal por decisión de quien dirige el proyecto (23 de noviembre de
 // 2026): siguen en el registro con la marca `portal` y no están en brands.json.
 const WITHDRAWN = ['alto', 'infra', 'dry-pro', 'hawk'];
@@ -31,6 +31,7 @@ const LINKS = {
   'derma-care': [{ label: ONLINE, url: 'https://dermacare.mx/productos/' }],
   dupont: [{ label: ONLINE, url: 'https://www.safespec.dupont.mx/tyvek/featured-products.html' }, { label: SITE, url: 'https://www.dupont.mx/personal-protective-equipment.html' }],
   'mr-seguridad': [{ label: PDF, url: 'https://drive.google.com/file/d/1IeQneb8omgWD7EAb8G8WCf2MvJMB4EEp/view?usp=sharing', edition: '2026 v1.1' }, { label: SITE, url: 'https://mrseguridad.com/' }],
+  'safe-fit': [{ label: PDF, url: 'https://www.safe-fit.com/s/Catalogo-Safe-Fit-2026-byly.pdf', edition: '2026' }, { label: SITE, url: 'https://www.safe-fit.com' }],
 };
 const WITHOUT_LINK = ['espomega'];
 const LINK_URLS = Object.values(LINKS).flat().map(link => link.url);
@@ -54,13 +55,13 @@ const withReturnedBrand = (id, change) => {
   return list;
 };
 
-test('brands.json lista las quince marcas en el orden acordado', () => {
-  assert.equal(brands.length, 15);
+test('brands.json lista las dieciséis marcas en el orden acordado', () => {
+  assert.equal(brands.length, 16);
   assert.deepEqual(brands.map(brand => brand.id), ORDER);
 });
 
 test('las cuatro entidades retiradas del portal siguen en el registro con su marca, y ninguna está en brands.json', () => {
-  assert.equal(registry.sources.length, 19);
+  assert.equal(registry.sources.length, 20);
   const marked = registry.sources.filter(source => Object.hasOwn(source, 'portal'));
   assert.deepEqual(marked.map(source => source.entity_id), WITHDRAWN);
   for (const source of marked) {
@@ -113,7 +114,7 @@ test('cada enlace es un recurso de esa marca en el registro, verificado como acc
 test('del registro no se copia nada más: solo id, nombre, tipo y los enlaces aprobados', () => {
   assert.deepEqual([...new Set(allKeys(brands))].sort(), ['edition', 'id', 'kind', 'label', 'manufacturerLinks', 'megabytes', 'name', 'url']);
   for (const brand of brands) assert.deepEqual(Object.keys(brand), ['id', 'name', 'kind', 'manufacturerLinks']);
-  const allowed = new Set([...ORDER, ...registry.sources.map(source => source.name), 'brand', 'supplier', PDF, ONLINE, SITE, ...LINK_URLS, '2023', '2026 v1.1']);
+  const allowed = new Set([...ORDER, ...registry.sources.map(source => source.name), 'brand', 'supplier', PDF, ONLINE, SITE, ...LINK_URLS, '2023', '2026 v1.1', '2026']);
   for (const text of allStrings(brands)) assert.ok(allowed.has(text), `texto inesperado en brands.json: ${text}`);
   // Ninguna nota, etiqueta, estado ni otro enlace del registro aparece en el archivo público.
   const file = JSON.stringify(brands);
