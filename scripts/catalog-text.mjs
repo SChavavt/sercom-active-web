@@ -71,6 +71,12 @@ function textFields(product) {
   });
   // La foto es opcional: solo se revisa su texto alternativo cuando la ficha tiene una.
   if (isRecord(product.image)) fields.push(['image.alt', product.image.alt, 'text']);
+  // El nombre de un documento impreso que la ficha cita en lugar de una dirección: la página lo publica como texto.
+  if (isRecord(product.source)) fields.push(['source.document', product.source.document, 'text']);
+  if (isRecord(product.image)) fields.push(['image.document', product.image.document, 'text']);
+  list(product.standards).forEach((standard, i) => {
+    if (isRecord(standard)) fields.push([`standards[${i}].document`, standard.document, 'text']);
+  });
   return fields.filter(([, value]) => typeof value === 'string');
 }
 
@@ -91,7 +97,43 @@ function addressFields(product) {
 }
 
 /**
- * Revisa el texto de cada ficha del catálogo, en cualquier estado.
+ * Lo que las reglas de redacción encuentran en un texto que se publica: un mensaje por problema, con el campo (`where`),
+ * la regla, el texto encontrado y qué hacer.
+ * @param {string} where el campo, con su ficha o su marca
+ * @param {string} value
+ * @param {'text' | 'code' | 'standard'} kind
+ * @param {{ urls: string[], notes: string[] }} leaks lo que no se publica del registro (`registryLeaks`)
+ * @returns {string[]}
+ */
+function fieldMessages(where, value, kind, leaks) {
+  const messages = [];
+  for (const { id, title, found } of textFindings(value, { skip: kind === 'standard' ? ['R-RULE-04'] : [] })) {
+    const what = id === 'R-RULE-04'
+      ? 'Una norma va solo en standards, con la página o el documento del fabricante donde consta; aquí escríbelo de otra forma o quítalo.'
+      : 'Escríbelo de otra forma.';
+    messages.push(`${where}: ${id}, ${title}: «${quote(found)}». ${what}`);
+  }
+  if (kind !== 'code') {
+    for (const match of phoneShapedNumbers(value)) {
+      messages.push(`${where}: R-RULE-24, número con forma de teléfono: «${quote(match[0])}». Un número así va en model o en el manufacturerCode de su variante, no en el texto; escríbelo de otra forma.`);
+    }
+  }
+  for (const address of emailAddresses(value)) {
+    messages.push(`${where}: R-RULE-24, dirección de correo: «${quote(address)}». Los datos de contacto no van en una ficha; quítala.`);
+  }
+  const { urls, notes } = registryFindings(value, leaks);
+  for (const url of urls) {
+    messages.push(`${where}: R-RULE-13, lleva un enlace del registro de investigación, que no se publica: «${quote(url)}». Quítalo.`);
+  }
+  for (const note of notes) {
+    messages.push(`${where}: R-RULE-13, copia una nota interna del registro de investigación: «${quote(note)}». Escríbelo con tus palabras.`);
+  }
+  return messages;
+}
+
+/**
+ * Revisa el texto de cada ficha del catálogo, en cualquier estado, y el nombre de cada documento impreso que declara una
+ * marca (`printedDocuments` de brands.json), que su página publica como texto.
  * @param {unknown} catalog El catálogo unido (src/data/catalog.json y los archivos importados) o solo catalog.json.
  * @param {{ registry: unknown, brands: unknown, examples?: unknown }} sources El registro de investigación,
  *   src/data/brands.json y el archivo de ejemplos (sus códigos no van en una dirección publicada).
@@ -107,29 +149,7 @@ export function reviewCatalogText(catalog, { registry, brands, examples = [] }) 
     // «products[3]» para una ficha escrita a mano; «importado/golden-eagle.json: products[12]» para una importada.
     const at = field => `${recordLabel(catalog, index)}.${field}${named}`;
 
-    for (const [field, value, kind] of textFields(product)) {
-      for (const { id, title, found } of textFindings(value, { skip: kind === 'standard' ? ['R-RULE-04'] : [] })) {
-        const what = id === 'R-RULE-04'
-          ? 'Una norma va solo en standards, con la página o el documento del fabricante donde consta; aquí escríbelo de otra forma o quítalo.'
-          : 'Escríbelo de otra forma.';
-        messages.push(`${at(field)}: ${id}, ${title}: «${quote(found)}». ${what}`);
-      }
-      if (kind !== 'code') {
-        for (const match of phoneShapedNumbers(value)) {
-          messages.push(`${at(field)}: R-RULE-24, número con forma de teléfono: «${quote(match[0])}». Un número así va en model o en el manufacturerCode de su variante, no en el texto; escríbelo de otra forma.`);
-        }
-      }
-      for (const address of emailAddresses(value)) {
-        messages.push(`${at(field)}: R-RULE-24, dirección de correo: «${quote(address)}». Los datos de contacto no van en una ficha; quítala.`);
-      }
-      const { urls, notes } = registryFindings(value, leaks);
-      for (const url of urls) {
-        messages.push(`${at(field)}: R-RULE-13, lleva un enlace del registro de investigación, que no se publica: «${quote(url)}». Quítalo.`);
-      }
-      for (const note of notes) {
-        messages.push(`${at(field)}: R-RULE-13, copia una nota interna del registro de investigación: «${quote(note)}». Escríbelo con tus palabras.`);
-      }
-    }
+    for (const [field, value, kind] of textFields(product)) messages.push(...fieldMessages(at(field), value, kind, leaks));
 
     // Las direcciones que se publican, con lo que el escaneo todavía encuentra en ellas. El registro de investigación
     // (R-RULE-13) se revisa aparte, abajo, solo en los documentos y en la foto por dirección.
@@ -149,6 +169,14 @@ export function reviewCatalogText(catalog, { registry, brands, examples = [] }) 
     if (isRecord(product.image) && typeof product.image.url === 'string' && registryFindings(product.image.url, leaks).urls.length) {
       messages.push(`${at('image.url')}: R-RULE-13, ese enlace es del registro de investigación y no se publica; usa la dirección de la foto en el sitio del fabricante o guarda la foto en src/assets/productos/.`);
     }
+  });
+  list(brands).forEach((brand, index) => {
+    if (!isRecord(brand)) return;
+    list(brand.printedDocuments).forEach((document, i) => {
+      if (isRecord(document) && typeof document.name === 'string') {
+        messages.push(...fieldMessages(`brands.json: brands[${index}].printedDocuments[${i}].name (${String(brand.id)})`, document.name, 'text', leaks));
+      }
+    });
   });
   return messages;
 }

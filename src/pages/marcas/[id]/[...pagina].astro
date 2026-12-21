@@ -6,12 +6,14 @@
 // enlace del fabricante, en el orden de los datos (todos abren otra pestaña): el catálogo en PDF y el catálogo en
 // línea, cada uno una fila de acción con el icono de enlace externo (el PDF con su edición y su tamaño en una segunda
 // línea pequeña), y «Sitio del fabricante» como enlace de texto; debajo, solo con productos, la fila sólida «Contactar
-// por WhatsApp». «Contactar por WhatsApp» aparece una sola vez en la página. La columna lleva hasta cuatro filas.
+// por WhatsApp». «Contactar por WhatsApp» aparece una sola vez en la página. La columna lleva hasta cuatro filas. Una
+// marca cuyas fichas salen de un documento impreso de su fabricante (printedDocuments) lo nombra ahí, después de sus
+// enlaces, como texto y no como enlace: «Fuente de las fichas» y, debajo, el nombre del documento.
 //   - Con productos: la misma barra lateral y retícula del catálogo (CatalogListing), con la marca marcada.
 //   - Sin productos: estado vacío con WhatsApp (la única acción de WhatsApp): dice que sus productos no están en este
 //     catálogo, sin prometer que vayan a estar, y si la marca tiene catálogo invita a consultarlo; «Marcas que
 //     manejamos» con la marca actual marcada para pasar a otra, y la nota de
-//     disponibilidad. Sin productos y sin enlaces el bloque de título no tiene celda lateral: el título ocupa la fila
+//     disponibilidad. Sin productos, sin enlaces y sin documentos impresos el bloque de título no tiene celda lateral: el título ocupa la fila
 //     entera.
 // Página 2 en adelante: el título «{nombre}, página 2 de 11», la ruta con la marca (enlace a la página 1) y «Página 2
 // de 11» al final, el bloque de título con el nombre y, como entrada, la frase del paginador («Página 2 de 11 ·
@@ -61,7 +63,8 @@ const hasProducts = list.length > 0;
 const navBrands = brandsByCount(brands, entry => entry.productCount);
 const whatsapp = contactLinks.brand(brand.name).whatsapp;
 const description = `${brand.name}, una de las marcas que manejamos. ${contactDetails.locationLabel}.`;
-const hasLinks = brand.manufacturerLinks.length > 0;
+// La columna lateral de la página 1: los enlaces del fabricante y los documentos impresos de la marca.
+const hasSources = brand.manufacturerLinks.length > 0 || brand.printedDocuments.length > 0;
 const crumbs = [
   { label: 'Inicio', href: routes.home },
   { label: 'Marcas', href: routes.brands },
@@ -70,7 +73,7 @@ const crumbs = [
 const pager = { page, count, total: list.length, href: (n: number) => routes.brandPage(brand.id, n), name: brand.name };
 ---
 <BaseLayout title={first ? brand.name : `${brand.name}, página ${page} de ${count}`} description={description}>
-  {first && (hasLinks || hasProducts) ? (
+  {first && (hasSources || hasProducts) ? (
     <PageHeader title={brand.name} breadcrumbs={crumbs}>
       {brand.manufacturerLinks.map(link => link.kind === 'site' ? (
         <div class="catalog-brand__links">
@@ -80,6 +83,11 @@ const pager = { page, count, total: list.length, href: (n: number) => routes.bra
         <ActionRow href={link.url} external icon="external-link" class="catalog-brand__catalog">
           {link.label}{link.detail && <span class="catalog-brand__detail t-small">{link.detail}</span>}
         </ActionRow>
+      ))}
+      {brand.printedDocuments.map(name => (
+        <div class="catalog-brand__links">
+          <p>Fuente de las fichas<span class="catalog-brand__detail t-small">{name}</span></p>
+        </div>
       ))}
       {/* Sin productos, la única acción de WhatsApp es la del estado vacío de abajo. */}
       {hasProducts && <ActionRow href={whatsapp} primary icon="whatsapp">Contactar por WhatsApp</ActionRow>}

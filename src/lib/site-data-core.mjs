@@ -6,7 +6,7 @@
  * @import { Catalog } from '../types/catalog.ts'
  * @import { BrandRecord, ExampleProductRecord, PublicBrand, PublicCategory, PublicProduct, PublicRetiredProduct, SiteData, SiteSources } from '../types/site.ts'
  */
-import { addressError, BLOCKED_RESOURCE_TYPES, getPublishedProducts, getRetiredProducts, invisibleAt, isPublishableResource, isWithdrawn, mentionsExcludedBrand, placeIn, validDate, WITHDRAWN_STATUS } from './catalog-policy.mjs';
+import { addressError, BLOCKED_RESOURCE_TYPES, declaredDocuments, getPublishedProducts, getRetiredProducts, invisibleAt, isPublishableResource, isWithdrawn, mentionsExcludedBrand, placeIn, PRINTED_DOCUMENT_TYPE, validDate, WITHDRAWN_STATUS } from './catalog-policy.mjs';
 import { createMoreProducts, orderBrandListing, orderCatalog, orderCategoryListing, pickDistinct } from './product-order.mjs';
 import { routes } from './routes.mjs';
 import { cleanQuery, normalizeText } from './text.mjs';
@@ -110,7 +110,12 @@ const hasWord = (/** @type {string} */ haystack, /** @type {string} */ needle) =
   return false;
 };
 
-const BRAND_KEYS = ['id', 'name', 'kind', 'manufacturerLinks'];
+const BRAND_KEYS = ['id', 'name', 'kind', 'manufacturerLinks', 'printedDocuments'];
+const PRINTED_DOCUMENT_KEYS = ['name', 'date'];
+/** Largo máximo del nombre de un documento impreso de una marca, contado como lo lee una persona. */
+export const MAX_PRINTED_DOCUMENT_NAME = 120;
+/** La fecha de un documento impreso, como la imprime: un mes (AAAA-MM) o un día (AAAA-MM-DD) que existen. */
+const printedDate = (/** @type {unknown} */ value) => (typeof value === 'string' && /^\d{4}-(?:0[1-9]|1[0-2])$/.test(value)) || validDate(value);
 const LINK_KEYS = ['label', 'url', 'edition', 'megabytes'];
 // `retired: true` marca el ejemplo de producto retirado: tiene su página, pero no entra en ningún listado.
 const EXAMPLE_KEYS = ['id', 'name', 'brandName', 'code', 'categoryIds', 'saleUnit', 'summary', 'characteristics', 'variants', 'retired'];
@@ -128,6 +133,9 @@ export function validateBrands(brands) {
   /** @type {string[]} */
   const errors = [];
   const ids = new Set();
+  // Cada nombre de documento impreso ya declarado → dónde: un documento es de una sola marca.
+  /** @type {Map<string, string>} */
+  const names = new Map();
   brands.forEach((brand, index) => {
     const path = `brands[${index}]`;
     if (!isRecord(brand)) {
@@ -141,6 +149,39 @@ export function validateBrands(brands) {
     if (brand.kind !== 'brand' && brand.kind !== 'supplier') errors.push(`${path}: kind debe ser "brand" o "supplier".`);
     if (mentionsExcludedBrand(String(brand.id).replaceAll('-', ' ')) || mentionsExcludedBrand(brand.name)) errors.push(`${path}: marca excluida.`);
     errors.push(...linkErrors(brand.manufacturerLinks, isId(brand.id) ? `${path} (${brand.id})` : path));
+    if (Object.hasOwn(brand, 'printedDocuments')) errors.push(...printedDocumentErrors(brand.printedDocuments, isId(brand.id) ? `${path} (${brand.id})` : path, names));
+  });
+  return errors;
+}
+
+/**
+ * Revisa los documentos impresos que declara una marca (`printedDocuments`, opcional): una lista de 1 o más objetos con
+ * `name` (un texto limpio de una línea, de 1 a `MAX_PRINTED_DOCUMENT_NAME` caracteres, que no se repite en ninguna
+ * marca: así cada documento es de una sola) y `date` (AAAA-MM o AAAA-MM-DD). Son los documentos que las fichas de la
+ * marca pueden citar en lugar de una dirección (`PRINTED_DOCUMENT_TYPE`, catalog-policy.mjs); la página de la marca los
+ * nombra como texto. Que el registro declare los mismos lo revisa `crossCheckBrands`.
+ * @param {unknown} documents
+ * @param {string} path la marca, para los mensajes
+ * @param {Map<string, string>} names cada nombre ya visto en otra marca o en esta → dónde
+ * @returns {string[]}
+ */
+function printedDocumentErrors(documents, path, names) {
+  if (!Array.isArray(documents) || documents.length === 0) return [`${path}.printedDocuments: debe ser una lista con al menos un documento, cada uno con name y date; si la marca no tiene ninguno, quita la clave.`];
+  /** @type {string[]} */
+  const errors = [];
+  documents.forEach((document, i) => {
+    const where = `${path}.printedDocuments[${i}]`;
+    if (!isRecord(document)) {
+      errors.push(`${where}: debe ser un objeto con name y date.`);
+      return;
+    }
+    for (const key of unknownKeys(document, PRINTED_DOCUMENT_KEYS)) errors.push(`${where}.${key}: campo no definido.`);
+    const { name, date } = document;
+    if (!isCleanLine(name)) errors.push(`${where}.name: ${typeof name === 'string' && name.trim() ? 'tiene espacios de más, un salto de línea o un carácter invisible; escríbelo en una sola línea' : 'falta; escribe qué es el documento, de quién es y su edición'}.`);
+    else if ([...name.normalize('NFC')].length > MAX_PRINTED_DOCUMENT_NAME) errors.push(`${where}.name: tiene ${[...name.normalize('NFC')].length} caracteres y el máximo es ${MAX_PRINTED_DOCUMENT_NAME}; escribe un nombre más corto.`);
+    else if (names.has(name)) errors.push(`${where}.name: «${name}» ya está en ${names.get(name)}; cada documento se declara una vez, en su marca.`);
+    else names.set(name, where);
+    if (!printedDate(date)) errors.push(`${where}.date: ${date === undefined ? 'falta' : `«${String(date)}» no es una fecha`}; escribe el mes del documento como AAAA-MM, o el día como AAAA-MM-DD, como lo imprime.`);
   });
   return errors;
 }
@@ -274,6 +315,15 @@ export function crossCheckBrands(brands, registry) {
     }
     if (brand.name !== source.name) errors.push(`${brand.id}: el nombre «${brand.name}» no coincide con el registro («${source.name}»).`);
     if (brand.kind !== source.entity_type) errors.push(`${brand.id}: kind «${brand.kind}» no coincide con el registro («${source.entity_type}»).`);
+    // Los documentos impresos: los mismos nombres en brands.json y en el registro, donde cada uno es un recurso sin
+    // dirección: no se enlaza.
+    const printed = (brand.printedDocuments ?? []).map(document => document.name);
+    const registered = declaredDocuments(source);
+    for (const name of printed) if (!registered.includes(name)) errors.push(`${brand.id}: el documento impreso «${name}» no está en el registro de investigación; agrégalo a su entidad como un recurso de tipo «${PRINTED_DOCUMENT_TYPE}», con ese nombre en document y sin dirección.`);
+    for (const name of registered) if (!printed.includes(name)) errors.push(`${brand.id}: el registro declara el documento impreso «${name}», que no está en printedDocuments de la marca en brands.json; agrégalo ahí o quítalo del registro.`);
+    for (const resource of Array.isArray(source.resources) ? source.resources : []) {
+      if (resource?.type === PRINTED_DOCUMENT_TYPE && Object.hasOwn(resource, 'url')) errors.push(`${brand.id}: el documento impreso «${String(resource.document)}» lleva una dirección en el registro; un documento impreso no se enlaza: quita url, o regístralo como un PDF con su verificación.`);
+    }
     for (const link of brand.manufacturerLinks) {
       const resources = Array.isArray(source.resources) ? source.resources : [];
       const resource = resources.find((/** @type {any} */ candidate) => candidate.url === link.url);
@@ -471,7 +521,12 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
 
   failOn(validateBrands(brands));
   const brandRecords = /** @type {BrandRecord[]} */ (brands);
-  const brandScope = { sources: brandRecords.map(brand => ({ entity_id: brand.id, name: brand.name, entity_type: brand.kind })) };
+  // El alcance de marcas para validar el catálogo, desde brands.json: cada marca con los documentos impresos que declara,
+  // como los declara el registro (`declaredDocuments`).
+  const brandScope = { sources: brandRecords.map(brand => ({
+    entity_id: brand.id, name: brand.name, entity_type: brand.kind,
+    resources: (brand.printedDocuments ?? []).map(document => ({ type: PRINTED_DOCUMENT_TYPE, document: document.name })),
+  })) };
   const published = getPublishedProducts(catalog, brandScope);
   const retiredRecords = getRetiredProducts(catalog, brandScope);
   const editorial = /** @type {Catalog} */ (catalog);
@@ -523,9 +578,13 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
         specifications: product.specifications.map(row => ({ name: row.name, value: row.value })),
         // Solo lo que muestra la página: el archivo o la dirección con sus medidas, el texto alternativo y la página de
         // donde viene la foto (el crédito bajo la foto). Sin foto, `null`: la página muestra el pictograma de la categoría.
-        image: product.image === null ? null : 'file' in product.image
-          ? { file: product.image.file, alt: product.image.alt, sourceUrl: product.image.sourceUrl }
-          : { url: product.image.url, width: product.image.width, height: product.image.height, alt: product.image.alt, sourceUrl: product.image.sourceUrl },
+        // Una foto que viene de un documento impreso lleva su nombre (`document`) en lugar de la página.
+        image: product.image === null ? null : { ...('file' in product.image
+          ? { file: product.image.file, alt: product.image.alt }
+          : { url: product.image.url, width: product.image.width, height: product.image.height, alt: product.image.alt }),
+        ...(product.image.document !== undefined ? { document: product.image.document } : { sourceUrl: /** @type {string} */ (product.image.sourceUrl) }) },
+        // El documento impreso de donde sale la ficha, que la página nombra en la fila «Fuente»; `''` sin él.
+        sourceDocument: product.sourceDocument,
         documents: product.documents.map(document => ({ label: document.label, url: document.url })),
         isExample: false,
       };
@@ -546,6 +605,7 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
       standards: [],
       specifications: [],
       image: null,
+      sourceDocument: '',
       documents: [],
       isExample: true,
     })),
@@ -622,6 +682,8 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
       const kind = /** @type {LinkKind} */ (KIND_OF_LABEL.get(link.label));
       return { label: link.label, url: link.url, kind, detail: kind === 'pdf' ? manufacturerLinkDetail(link) : null };
     }),
+    // Los documentos impresos que declara, por su nombre: la página de la marca los nombra como texto.
+    printedDocuments: (brand.printedDocuments ?? []).map(document => document.name),
     hasCatalog: brand.manufacturerLinks.some(link => KIND_OF_LABEL.get(link.label) !== 'site'),
     productCount: productsByBrand(brand.id).length,
     url: routes.brand(brand.id),

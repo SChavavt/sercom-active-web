@@ -351,3 +351,19 @@ test('cada fila de especificaciones se revisa como una característica: su nombr
   // Una fila que no es un objeto, o un valor que no es texto, no se revisa aquí: lo dice el validador.
   assert.deepEqual(review({ specifications: ['Material: Nylon', { name: 'Ancho', value: 20 }] }), []);
 });
+
+test('el nombre de un documento impreso se revisa como un texto de la ficha, donde la cita y en la marca que lo declara', () => {
+  const word = 'Folleto oficial de prueba';
+  const message = where => `${where}: R-RULE-07, «oficial», «autorizado», distribuidor, sucursal o representante: «oficial». Escríbelo de otra forma.`;
+  const at = field => `products[0].${field} (guante-ficticio)`;
+  const image = { file: 'guante-ficticio.jpg', alt: 'Guante ficticio', document: word, usageConfirmed: true };
+  assert.deepEqual(review({ source: { document: word, checkedOn: '2026-11-18' } }), [message(at('source.document'))]);
+  assert.deepEqual(review({ image }), [message(at('image.document'))]);
+  assert.deepEqual(review({ standards: [{ text: 'EN 388', document: word }] }), [message(at('standards[0].document'))]);
+  // Un nombre limpio no da mensaje.
+  assert.deepEqual(review({ source: { document: 'Folleto ficticio de prueba', checkedOn: '2026-11-18' }, image: { ...image, document: 'Folleto ficticio de prueba' } }), []);
+  // En brands.json: la marca que lo declara, con su posición y su id.
+  const brands = structuredClone(data.brands);
+  brands[2].printedDocuments = [{ name: 'Folleto ficticio', date: '2026-11' }, { name: word, date: '2026-11' }];
+  assert.deepEqual(reviewCatalogText(catalogOf(product()), { ...sources, brands }), [message(`brands.json: brands[2].printedDocuments[1].name (${brands[2].id})`)]);
+});

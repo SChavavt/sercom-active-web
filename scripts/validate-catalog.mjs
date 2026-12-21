@@ -10,7 +10,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateCatalog, getPublishedProducts, getRetiredProducts, isWithdrawn, photoSourceErrors } from '../src/lib/catalog-policy.mjs';
+import { validateCatalog, getPublishedProducts, getRetiredProducts, isWithdrawn, photoSourceErrors, PRINTED_DOCUMENT_TYPE } from '../src/lib/catalog-policy.mjs';
 import { isImported } from '../src/lib/catalog-merge.mjs';
 import { crossCheckBrands, MANUFACTURER_LINK_LABELS, registryPortalErrors, validateExampleProducts } from '../src/lib/site-data-core.mjs';
 import { CATALOG_FILE, manifestErrors, readCatalog } from './catalog-files.mjs';
@@ -135,6 +135,8 @@ export async function validateProject(root, { listWithoutPhoto = false } = {}) {
     if (sourceIds.has(source.entity_id)) errors.push(`Fuente duplicada: ${source.entity_id}`);
     sourceIds.add(source.entity_id);
     for (const resource of source.resources) {
+      // Un documento impreso del fabricante no tiene dirección: su forma la revisa crossCheckBrands, abajo.
+      if (resource?.type === PRINTED_DOCUMENT_TYPE && !Object.hasOwn(resource, 'url')) continue;
       try { if (new URL(resource.url).protocol !== 'https:') errors.push(`Fuente sin HTTPS: ${source.entity_id}`); }
       catch { errors.push(`URL inválida en ${source.entity_id}`); }
     }

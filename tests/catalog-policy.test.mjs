@@ -872,3 +872,126 @@ test('lo publicado de una ficha importada lleva las mismas claves, con lo que fa
   assert.deepEqual(getPublishedProducts(catalogWith({}), registry)[0].specifications, []);
   assert.deepEqual(getPublishedProducts(catalogWith({ specifications: ROWS(2) }), registry)[0].specifications, [ROW('Dato 1', 'Valor sintético 1'), ROW('Dato 2', 'Valor sintético 2')]);
 });
+
+// --- Documento impreso del fabricante en lugar de una dirección ------------------------------------------------------
+// Un alcance con dos marcas sintéticas: cada una declara su folleto impreso como un recurso sin dirección.
+const FOLLETO_A = 'Folleto sintético A de prueba (edición 1)';
+const FOLLETO_B = 'Folleto sintético B de prueba';
+const printedScope = { sources: [
+  { entity_id: 'test-brand', name: 'Marca sintética de prueba', entity_type: 'brand', resources: [{ label: 'Folleto A', type: 'printed_document', document: FOLLETO_A }] },
+  { entity_id: 'otra-marca', name: 'Otra marca sintética', entity_type: 'brand', resources: [{ label: 'Folleto B', type: 'printed_document', document: FOLLETO_B }] },
+  { entity_id: 'marca-sin-folleto', name: 'Marca sintética sin folleto', entity_type: 'brand' },
+] };
+/** Una ficha aprobada escrita desde el folleto A: fuente, foto y norma lo citan; sin descripción, unidad ni características. */
+function printedRecord(change = {}) {
+  const record = {
+    id: 'test-folleto', brandId: 'test-brand', model: 'TEST-F1', name: 'Producto sintético del folleto', categoryIds: ['test-category'], status: 'approved',
+    image: { file: 'producto-sintetico-de-prueba.jpg', alt: 'Imagen de prueba', document: FOLLETO_A, usageConfirmed: true },
+    standards: [{ text: 'Norma sintética 100', document: FOLLETO_A }],
+    source: { document: FOLLETO_A, checkedOn: '2026-11-18' },
+    approval: { by: 'Revisor de prueba', on: '2026-11-18', supplyConfirmed: true },
+  };
+  return { ...record, ...change };
+}
+const printedErrors = (...records) => {
+  const catalog = fixture();
+  catalog.products = records;
+  return validateCatalog(catalog, printedScope);
+};
+
+test('una ficha puede citar en su fuente, su foto y sus normas un documento impreso que declara su marca, en cualquier estado', () => {
+  for (const status of STATUSES) assert.deepEqual(printedErrors(printedRecord({ status })), [], status);
+  // Cada lugar puede citar uno u otro: la fuente el folleto y la foto y la norma una dirección, o al revés.
+  assert.deepEqual(printedErrors(printedRecord({
+    image: { file: 'producto-sintetico-de-prueba.jpg', alt: 'Imagen de prueba', sourceUrl: 'https://example.invalid/source', usageConfirmed: true },
+    standards: [{ text: 'Norma sintética 100', sourceUrl: 'https://example.invalid/norma' }],
+  })), []);
+  assert.deepEqual(printedErrors(printedRecord({ source: { url: 'https://example.invalid/test', checkedOn: '2026-11-18' }, description: 'Texto sintético.', saleUnit: 'pieza', characteristics: ['Dato sintético A', 'Dato sintético B', 'Dato sintético C'] })), []);
+  // La foto con dirección también puede citar el folleto.
+  assert.deepEqual(printedErrors(printedRecord({ image: { url: 'https://example.invalid/test.png', width: 1600, height: 1200, alt: 'Imagen de prueba', document: FOLLETO_A, usageConfirmed: true } })), []);
+});
+
+test('cada lugar que cita una fuente lleva una dirección o un documento impreso, nunca los dos ni ninguno', () => {
+  const both = (path, key) => `${path}: lleva ${key} y document; usa solo uno: ${key} para una dirección del fabricante o document para un documento impreso que declara su marca.`;
+  for (const status of STATUSES) {
+    assert.deepEqual(printedErrors(printedRecord({ status, source: { url: 'https://example.invalid/test', document: FOLLETO_A, checkedOn: '2026-11-18' } })), [both('products[0].source', 'url')], status);
+    assert.deepEqual(printedErrors(printedRecord({ status, image: { file: 'producto-sintetico-de-prueba.jpg', alt: 'Imagen de prueba', sourceUrl: 'https://example.invalid/source', document: FOLLETO_A, usageConfirmed: true } })), [both('products[0].image', 'sourceUrl')], status);
+    assert.deepEqual(printedErrors(printedRecord({ status, standards: [{ text: 'Norma sintética 100', sourceUrl: 'https://example.invalid/norma', document: FOLLETO_A }] })), [both('products[0].standards[0]', 'sourceUrl')], status);
+    // Ninguno: el mensaje de siempre, el de la dirección que falta; sin documento en la fuente, la ficha aprobada pide
+    // además lo de una escrita a mano.
+    const handWrittenNeeds = status === 'approved' ? ['products[0]: falta descripción o unidad de venta.', 'products[0]: requiere de 3 a 5 características verificadas.'] : [];
+    assert.deepEqual(printedErrors(printedRecord({ status, source: { checkedOn: '2026-11-18' } })),
+      ['products[0].source.url: falta; escribe la página del fabricante donde revisaste los datos de la ficha.', ...handWrittenNeeds], status);
+    assert.deepEqual(printedErrors(printedRecord({ status, image: { file: 'producto-sintetico-de-prueba.jpg', alt: 'Imagen de prueba', usageConfirmed: true } })),
+      ['products[0].image.sourceUrl: falta; escribe la página de donde viene la foto.'], status);
+    assert.deepEqual(printedErrors(printedRecord({ status, standards: [{ text: 'Norma sintética 100' }] })),
+      ['products[0].standards[0].sourceUrl: falta; escribe la página o el documento del fabricante donde consta esta norma para este producto.'], status);
+    // Un documento vacío o que no es texto.
+    assert.deepEqual(printedErrors(printedRecord({ status, source: { document: '', checkedOn: '2026-11-18' } })),
+      ['products[0].source.document: está vacío; escribe el nombre del documento impreso como lo declara su marca en brands.json.'], status);
+    assert.deepEqual(printedErrors(printedRecord({ status, standards: [{ text: 'Norma sintética 100', document: ['Folleto'] }] })),
+      ['products[0].standards[0].document: debe ser un texto; escribe el nombre del documento impreso como lo declara su marca en brands.json.'], status);
+  }
+});
+
+test('el documento impreso que cita una ficha es uno que declara su marca: ni uno sin declarar ni el de otra marca', () => {
+  const missing = (path, name) => `${path}.document: «${name}» no es un documento impreso que declare la marca test-brand (declara «Folleto sintético A de prueba (edición 1)»); escribe el nombre como está en printedDocuments de su marca en brands.json, o declara el documento ahí y en el registro de investigación.`;
+  const foreign = path => `${path}.document: «Folleto sintético B de prueba» es un documento impreso de la marca otra-marca, no de test-brand; una ficha cita solo los de su propia marca.`;
+  for (const status of STATUSES) {
+    // Sin declarar, también escrito casi igual: el nombre va exactamente como se declara.
+    for (const name of ['Folleto que nadie declara', 'folleto sintético A de prueba (edición 1)', `${FOLLETO_A} `]) {
+      assert.deepEqual(printedErrors(printedRecord({ status, source: { document: name, checkedOn: '2026-11-18' } })), [missing('products[0].source', name)], `${status} ${name}`);
+      assert.deepEqual(printedErrors(printedRecord({ status, image: { file: 'producto-sintetico-de-prueba.jpg', alt: 'Imagen de prueba', document: name, usageConfirmed: true } })), [missing('products[0].image', name)], `${status} ${name}`);
+      assert.deepEqual(printedErrors(printedRecord({ status, standards: [{ text: 'Norma sintética 100', document: name }] })), [missing('products[0].standards[0]', name)], `${status} ${name}`);
+    }
+    // El de otra marca.
+    assert.deepEqual(printedErrors(printedRecord({ status, source: { document: FOLLETO_B, checkedOn: '2026-11-18' } })), [foreign('products[0].source')], status);
+    assert.deepEqual(printedErrors(printedRecord({ status, image: { file: 'producto-sintetico-de-prueba.jpg', alt: 'Imagen de prueba', document: FOLLETO_B, usageConfirmed: true } })), [foreign('products[0].image')], status);
+    assert.deepEqual(printedErrors(printedRecord({ status, standards: [{ text: 'Norma sintética 100', document: FOLLETO_B }] })), [foreign('products[0].standards[0]')], status);
+  }
+  // Una marca que no declara ninguno.
+  assert.deepEqual(printedErrors(printedRecord({ brandId: 'marca-sin-folleto', image: undefined, standards: undefined })), ['products[0].source.document: «Folleto sintético A de prueba (edición 1)» es un documento impreso de la marca test-brand, no de marca-sin-folleto; una ficha cita solo los de su propia marca.']);
+  assert.deepEqual(printedErrors(printedRecord({ brandId: 'marca-sin-folleto', image: undefined, standards: undefined, source: { document: 'Folleto suelto', checkedOn: '2026-11-18' } })),
+    ['products[0].source.document: «Folleto suelto» no es un documento impreso que declare la marca marca-sin-folleto (no declara ninguno); escribe el nombre como está en printedDocuments de su marca en brands.json, o declara el documento ahí y en el registro de investigación.']);
+  // Un recurso con dirección o de otro tipo no declara un documento impreso.
+  const scope = structuredClone(printedScope);
+  scope.sources[0].resources = [{ label: 'Folleto A', type: 'pdf_catalog', document: FOLLETO_A }];
+  const catalog = fixture();
+  catalog.products = [printedRecord({ image: undefined, standards: undefined })];
+  assert.deepEqual(validateCatalog(catalog, scope), ['products[0].source.document: «Folleto sintético A de prueba (edición 1)» no es un documento impreso que declare la marca test-brand (no declara ninguno); escribe el nombre como está en printedDocuments de su marca en brands.json, o declara el documento ahí y en el registro de investigación.']);
+});
+
+test('una ficha aprobada desde un documento impreso lleva el texto como lo imprime o nada; el modelo sigue siendo obligatorio', () => {
+  // Sin descripción, unidad ni características: válida, como una importada.
+  assert.deepEqual(printedErrors(printedRecord()), []);
+  // Con una o con ocho características, válida; con nueve o con la lista vacía, no.
+  const list = n => Array.from({ length: n }, (_, i) => `Dato sintético ${i + 1}`);
+  assert.deepEqual(printedErrors(printedRecord({ characteristics: list(1) })), []);
+  assert.deepEqual(printedErrors(printedRecord({ characteristics: list(8) })), []);
+  assert.deepEqual(printedErrors(printedRecord({ characteristics: list(9) })), ['products[0].characteristics: tiene 9 características y el máximo es 8.']);
+  assert.deepEqual(printedErrors(printedRecord({ characteristics: [] })), ['products[0].characteristics: está vacía; si el producto no tiene características, quita la clave.']);
+  assert.deepEqual(printedErrors(printedRecord({ description: '' })), ['products[0].description: está vacío; escríbelo o quítalo.']);
+  // Sin modelo, no.
+  assert.deepEqual(printedErrors(printedRecord({ model: undefined })), ['products[0]: modelo vacío o duplicado en la misma marca.']);
+  // La misma ficha con su fuente en una página sigue pidiendo lo de una escrita a mano.
+  assert.deepEqual(printedErrors(printedRecord({ source: { url: 'https://example.invalid/test', checkedOn: '2026-11-18' } })),
+    ['products[0]: falta descripción o unidad de venta.', 'products[0]: requiere de 3 a 5 características verificadas.']);
+  // Citar el folleto solo en la foto o en una norma no cambia lo que pide la ficha.
+  assert.deepEqual(printedErrors(printedRecord({ source: { url: 'https://example.invalid/test', checkedOn: '2026-11-18' }, characteristics: list(1), description: 'Texto sintético.', saleUnit: 'pieza' })),
+    ['products[0]: requiere de 3 a 5 características verificadas.']);
+});
+
+test('lo publicado de una ficha desde un documento impreso nombra el documento, en la ficha y en la foto, sin dirección', () => {
+  const catalog = fixture();
+  catalog.products = [printedRecord(), printedRecord({ id: 'test-folleto-2', model: 'TEST-F2', name: 'Producto sintético del folleto dos', image: { url: 'https://example.invalid/test.png', width: 1600, height: 1200, alt: 'Imagen de prueba', document: FOLLETO_A, usageConfirmed: true } }), catalogWith({}).products[0]];
+  const [file, url, handWritten] = getPublishedProducts(catalog, printedScope);
+  assert.equal(file.sourceDocument, FOLLETO_A);
+  assert.deepEqual(file.image, { file: 'producto-sintetico-de-prueba.jpg', alt: 'Imagen de prueba', document: FOLLETO_A });
+  assert.deepEqual(url.image, { url: 'https://example.invalid/test.png', width: 1600, height: 1200, alt: 'Imagen de prueba', document: FOLLETO_A });
+  // De la norma solo se publica su texto, como siempre.
+  assert.deepEqual(file.standards, ['Norma sintética 100']);
+  // Una ficha con su fuente en una página: sin documento, y su foto con la página de donde viene.
+  assert.equal(handWritten.sourceDocument, '');
+  assert.deepEqual(handWritten.image, { file: 'producto-sintetico-de-prueba.jpg', alt: 'Imagen de prueba', sourceUrl: 'https://example.invalid/source' });
+  assert.deepEqual(Object.keys(file), Object.keys(handWritten));
+});

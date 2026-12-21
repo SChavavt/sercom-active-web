@@ -41,6 +41,12 @@ export interface PublicBrand {
   readonly kind: 'brand' | 'supplier';
   /** De cero a tres enlaces, en este orden: catálogo en PDF, catálogo en línea y sitio del fabricante. */
   readonly manufacturerLinks: readonly ManufacturerLink[];
+  /**
+   * Los nombres de los documentos impresos del fabricante que la marca declara (`printedDocuments` de brands.json), de
+   * donde salen fichas suyas que no citan una página; la página de la marca los nombra como texto. Lista vacía sin
+   * ninguno.
+   */
+  readonly printedDocuments: readonly string[];
   /** `true` si la marca tiene un catálogo del fabricante (en PDF o en línea): sale en «Catálogos de los fabricantes». */
   readonly hasCatalog: boolean;
   /** Productos públicos de la marca en el modo actual (los ejemplos no cuentan: no tienen marca real). */
@@ -63,24 +69,26 @@ export interface PublicVariant {
  */
 export type PublicImage = PublicFileImage | PublicUrlImage;
 
-export interface PublicFileImage {
+/**
+ * De dónde viene la foto: la página `https` del fabricante (`sourceUrl`), que la ficha enlaza en el crédito bajo la foto,
+ * o el documento impreso de su marca (`document`), que el crédito nombra como texto. Nunca los dos.
+ */
+export type PublicPhotoSource = { readonly sourceUrl: string; readonly document?: never } | { readonly document: string; readonly sourceUrl?: never };
+
+export type PublicFileImage = {
   /** Nombre del archivo en `src/assets/productos/`, sin carpeta. */
   readonly file: string;
   readonly alt: string;
-  /** Página `https` del fabricante de donde viene la foto: la ficha la enlaza en el crédito bajo la foto. */
-  readonly sourceUrl: string;
-}
+} & PublicPhotoSource;
 
-export interface PublicUrlImage {
+export type PublicUrlImage = {
   /** Dirección absoluta `https`. */
   readonly url: string;
   /** Ancho y alto de la foto en píxeles. */
   readonly width: number;
   readonly height: number;
   readonly alt: string;
-  /** Página `https` del fabricante de donde viene la foto: la ficha la enlaza en el crédito bajo la foto. */
-  readonly sourceUrl: string;
-}
+} & PublicPhotoSource;
 
 export interface PublicDocument {
   readonly label: string;
@@ -121,6 +129,11 @@ export interface PublicProduct {
   readonly specifications: readonly PublicSpecification[];
   /** `null` cuando no hay fotografía (una ficha aprobada sin foto y todos los ejemplos): la página muestra el icono de la categoría. */
   readonly image: PublicImage | null;
+  /**
+   * El documento impreso de su fabricante de donde sale la ficha, que la página nombra como texto en la fila «Fuente»;
+   * `''` cuando su fuente es una página del fabricante y en todos los ejemplos.
+   */
+  readonly sourceDocument: string;
   readonly documents: readonly PublicDocument[];
   /** `true` solo en los ejemplos de la vista previa: la página debe mostrar la etiqueta «Ejemplo». */
   readonly isExample: boolean;
@@ -206,6 +219,12 @@ export interface BrandRecord {
   kind: 'brand' | 'supplier';
   /** De cero a tres; solo el PDF lleva `edition` y `megabytes` (los valida `validateBrands`). */
   manufacturerLinks: { label: string; url: string; edition?: string; megabytes?: number }[];
+  /**
+   * Opcional: los documentos impresos del fabricante que pueden citar las fichas de la marca en lugar de una dirección,
+   * cada uno con su nombre y su fecha (AAAA-MM o AAAA-MM-DD). Los valida `validateBrands`; `crossCheckBrands` exige que
+   * el registro de investigación declare los mismos.
+   */
+  printedDocuments?: { name: string; date: string }[];
 }
 
 /** Registro de `src/data/preview/example-products.json`. No es una ficha del catálogo. */
