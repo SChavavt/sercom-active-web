@@ -973,6 +973,7 @@ test('una ficha aprobada desde un documento impreso lleva el texto como lo impri
   assert.deepEqual(printedErrors(printedRecord({ description: '' })), ['products[0].description: está vacío; escríbelo o quítalo.']);
   // Sin modelo, no.
   assert.deepEqual(printedErrors(printedRecord({ model: undefined })), ['products[0]: modelo vacío o duplicado en la misma marca.']);
+  assert.deepEqual(printedErrors(printedRecord({ model: '' })), ['products[0]: modelo vacío o duplicado en la misma marca.']);
   // La misma ficha con su fuente en una página sigue pidiendo lo de una escrita a mano.
   assert.deepEqual(printedErrors(printedRecord({ source: { url: 'https://example.invalid/test', checkedOn: '2026-11-18' } })),
     ['products[0]: falta descripción o unidad de venta.', 'products[0]: requiere de 3 a 5 características verificadas.']);

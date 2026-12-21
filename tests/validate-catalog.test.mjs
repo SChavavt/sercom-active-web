@@ -513,3 +513,9 @@ test('un archivo importado sin manifiesto, o con uno que no se puede leer, da un
   const two = await validateImported({ 'ansell.json': importedFile('ansell', products), 'ansell.manifiesto.json': null, '3m.json': importedFile('3m', [other]) });
   assert.deepEqual(two.errors, [cases[0][1]]);
 });
+
+test('un documento impreso del registro que trae dirección se revisa como cualquier otra dirección', async () => {
+  const registry = JSON.parse(registryText);
+  registry.sources.find(source => source.entity_id === 'alto').resources.push({ type: 'printed_document', title: 'Folleto sintético', url: 'http://ejemplo.invalid/folleto.pdf' });
+  assert.ok((await validate(catalogOf(), {}, { registry })).errors.includes('Fuente sin HTTPS: alto'));
+});
