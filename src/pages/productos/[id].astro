@@ -30,7 +30,11 @@
 // se queda a la vista mientras se leen los datos. La marca enlaza la página del fabricante de donde viene la foto
 // (image.sourceUrl, que el validador exige del sitio de la marca en el registro) y abre otra pestaña. Su nombre accesible
 // es «Foto de {marca}, página del fabricante (se abre en otra pestaña)», distinto del de la fila Marca, que lleva a la
-// página de la marca en este sitio. Sin foto (pictograma), en un retirado y en las tarjetas no hay crédito.
+// página de la marca en este sitio. Una foto que viene de un documento impreso de su marca (image.document) no enlaza
+// nada: el crédito dice «Foto: {marca} · {documento}» como texto. Sin foto (pictograma), en un retirado y en las
+// tarjetas no hay crédito.
+// Fuente: una ficha que sale de un documento impreso de su fabricante (sourceDocument) lleva, después de «Unidad de
+// venta», la fila «Fuente» con el nombre del documento, como texto: no hay página que enlazar. Las demás no la llevan.
 // Producto retirado (R-STATE-04): la misma dirección conserva una página informativa. La ruta y «Más productos…»
 // son los de la ficha; la hoja y la banda de solicitud especial las imprime RetiredProduct (ver su comentario).
 // Textos: brief 6.4 y brief de la ficha. Estilos: src/styles/pages/producto.css.
@@ -135,7 +139,11 @@ const moreOdd = more.items.length % 2 === 1;
             <ProductPhoto image={product.image} place="page" class="producto__img" productId={product.id} />
           </div>
           <figcaption class="producto__credit t-small">
-            <span aria-hidden="true">Foto: </span><a class="producto__credit-link" href={product.image.sourceUrl} target="_blank" rel="noopener noreferrer"><span class="vh">Foto de </span>{product.brandName}<span class="vh">, página del fabricante (se abre en otra pestaña)</span></a>
+            {product.image.document !== undefined ? (
+              <Fragment>Foto: {product.brandName} · {product.image.document}</Fragment>
+            ) : (
+              <Fragment><span aria-hidden="true">Foto: </span><a class="producto__credit-link" href={product.image.sourceUrl} target="_blank" rel="noopener noreferrer"><span class="vh">Foto de </span>{product.brandName}<span class="vh">, página del fabricante (se abre en otra pestaña)</span></a></Fragment>
+            )}
           </figcaption>
         </figure>
       ) : (
@@ -173,6 +181,12 @@ const moreOdd = more.items.length % 2 === 1;
           <div class="data__row">
             <dt class="data__key label">Unidad de venta</dt>
             <dd class="data__value">{product.saleUnit}</dd>
+          </div>
+        )}
+        {product.sourceDocument && (
+          <div class="data__row">
+            <dt class="data__key label">Fuente</dt>
+            <dd class="data__value">{product.sourceDocument}</dd>
           </div>
         )}
       </dl>

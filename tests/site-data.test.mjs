@@ -24,8 +24,8 @@ const exampleIds = examples.filter(example => example.retired !== true).map(exam
 const RETIRED_EXAMPLE_ID = 'ejemplo-producto-retirado';
 
 const CATEGORY_KEYS = ['id', 'name', 'shortName', 'summary', 'isDraft', 'productCount', 'url'];
-const BRAND_KEYS = ['id', 'name', 'kind', 'manufacturerLinks', 'hasCatalog', 'productCount', 'url'];
-const PRODUCT_KEYS = ['id', 'url', 'name', 'brandId', 'brandName', 'code', 'categoryIds', 'categoryNames', 'summary', 'characteristics', 'saleUnit', 'variants', 'standards', 'specifications', 'image', 'documents', 'isExample'];
+const BRAND_KEYS = ['id', 'name', 'kind', 'manufacturerLinks', 'printedDocuments', 'hasCatalog', 'productCount', 'url'];
+const PRODUCT_KEYS = ['id', 'url', 'name', 'brandId', 'brandName', 'code', 'categoryIds', 'categoryNames', 'summary', 'characteristics', 'saleUnit', 'variants', 'standards', 'specifications', 'image', 'sourceDocument', 'documents', 'isExample'];
 /** Las rutas de las claves `key` que no están dentro de un objeto `image` (por ejemplo, la fuente de una norma). */
 function keysOutsideImage(value, key, path = '') {
   if (Array.isArray(value)) return value.flatMap((child, index) => keysOutsideImage(child, key, `${path}[${index}]`));
@@ -222,9 +222,10 @@ test('las proyecciones tienen exactamente los campos públicos acordados', () =>
       { label: 'Catálogo del fabricante (PDF)', url: 'https://www.ansell.com/-/media/projects/ansell/website/pdf/industrial/catalogo-general.ashx?hash=89416386AB73E1C18D8D4B0D69061569&rev=fe1daef904d74a5baabf722c6ac075e0', kind: 'pdf', detail: 'Edición 2023' },
       { label: 'Sitio del fabricante', url: 'https://www.ansell.com/mx/es/industrial', kind: 'site', detail: null },
     ],
+    printedDocuments: [],
     hasCatalog: true, productCount: 0, url: '/marcas/ansell/',
   });
-  assert.deepEqual(site.getBrand('espomega'), { id: 'espomega', name: 'Espomega', kind: 'supplier', manufacturerLinks: [], hasCatalog: false, productCount: 0, url: '/marcas/espomega/' });
+  assert.deepEqual(site.getBrand('espomega'), { id: 'espomega', name: 'Espomega', kind: 'supplier', manufacturerLinks: [], printedDocuments: [], hasCatalog: false, productCount: 0, url: '/marcas/espomega/' });
   // Una marca con solo su sitio no tiene catálogo: Ansell sin su catálogo en PDF.
   const siteOnly = structuredClone(brands);
   siteOnly.find(brand => brand.id === 'ansell').manufacturerLinks.splice(0, 1);
@@ -239,7 +240,7 @@ test('las proyecciones tienen exactamente los campos públicos acordados', () =>
       { id: 'talla-7', label: 'Talla 7', code: 'EJ-1001-7' }, { id: 'talla-8', label: 'Talla 8', code: 'EJ-1001-8' },
       { id: 'talla-9', label: 'Talla 9', code: 'EJ-1001-9' }, { id: 'talla-10', label: 'Talla 10', code: 'EJ-1001-10' },
     ],
-    standards: [], specifications: [], image: null, documents: [], isExample: true,
+    standards: [], specifications: [], image: null, sourceDocument: '', documents: [], isExample: true,
   });
 });
 
@@ -318,6 +319,7 @@ test('una ficha aprobada llega por getPublishedProducts con la forma pública y 
     standards: [],
     specifications: [],
     image: { url: 'https://example.invalid/test.png', width: 1600, height: 1200, alt: 'Imagen de prueba', sourceUrl: 'https://example.invalid/source' },
+    sourceDocument: '',
     documents: [{ label: 'Ficha técnica de prueba', url: 'https://example.invalid/ficha.pdf' }],
     isExample: false,
   }]);
@@ -491,7 +493,7 @@ test('site-data.mjs en producción: solo las categorías y las fichas aprobadas,
   assert.equal(site.DEVELOPMENT_NOTICE, DEVELOPMENT_NOTICE);
   assert.equal(site.mode, 'production');
   assert.equal(site.isPreview, false);
-  assert.equal(site.brands.length, 16);
+  assert.equal(site.brands.length, 17);
   assertRealData(site, handWritten);
   assert.equal(site.getProduct('ejemplo-orejera'), undefined);
   assert.equal(site.getRetiredProduct(RETIRED_EXAMPLE_ID), undefined);
@@ -505,7 +507,7 @@ test('site-data.mjs en vista previa: lo de producción, las diez categorías y l
   assert.equal(site.isPreview, true);
   assert.equal(site.categories.length, 10);
   assert.equal(site.products.filter(product => product.isExample).length, 16);
-  assert.equal(site.brands.length, 16);
+  assert.equal(site.brands.length, 17);
   assertRealData(site, handWritten);
   assert.equal(site.getProduct('ejemplo-orejera')?.code, 'EJ-5001');
   // Los ejemplos de cada categoría, en su orden, después de las fichas reales que haya.
@@ -627,7 +629,7 @@ test('una ficha importada sin modelo, descripción, características ni unidad l
       id: 'ansell-importado-1', url: '/productos/ansell-importado-1/', name: 'Guante importado de prueba',
       brandId: 'ansell', brandName: 'Ansell', code: '', categoryIds: ['manos'], categoryNames: ['Protección de manos'],
       summary: '', characteristics: [], saleUnit: '', variants: [], standards: [], specifications: [],
-      image: null, documents: [], isExample: false,
+      image: null, sourceDocument: '', documents: [], isExample: false,
     }, mode);
     assert.deepEqual(Object.keys(product ?? {}), PRODUCT_KEYS, mode);
     // Escritas a mano primero, después las importadas.
@@ -656,4 +658,35 @@ test('nada de la procedencia de una ficha llega a la forma pública: ni origins,
   assert.doesNotMatch(allStrings(data).join(' | '), /importado\/|ansell\.json|src\/data/);
   // Un retirado importado sin modelo: su código, vacío.
   assert.equal(site.getRetiredProduct('ansell-importado-2')?.code, '');
+});
+
+// --- Documento impreso de una marca en lugar de una dirección -----------------------------------------------------
+test('una ficha que cita un documento impreso que su marca declara en brands.json llega con su nombre, como texto', () => {
+  const FOLLETO = 'Folleto sintético de prueba (edición 1)';
+  const withFolleto = structuredClone(brands);
+  withFolleto.find(brand => brand.id === 'ansell').printedDocuments = [{ name: FOLLETO, date: '2026-11' }];
+  const citing = syntheticCatalog((_, product) => {
+    product.source = { document: FOLLETO, checkedOn: '2026-11-18' };
+    product.image = { file: 'producto-sintetico-de-prueba.jpg', alt: 'Imagen de prueba', document: FOLLETO, usageConfirmed: true };
+    product.standards = [{ text: 'Norma sintética 100', document: FOLLETO }];
+  });
+  for (const mode of ['production', 'preview']) {
+    const site = createSiteData({ mode, brands: withFolleto, exampleProducts: examples, catalog: citing });
+    const product = site.getProduct('test-001');
+    assert.equal(product?.sourceDocument, FOLLETO, mode);
+    assert.deepEqual(product?.image, { file: 'producto-sintetico-de-prueba.jpg', alt: 'Imagen de prueba', document: FOLLETO }, mode);
+    assert.deepEqual(product?.standards, ['Norma sintética 100'], mode);
+    assert.deepEqual(Object.keys(product ?? {}), PRODUCT_KEYS, mode);
+    assert.deepEqual(site.getBrand('ansell')?.printedDocuments, [FOLLETO], mode);
+    assert.deepEqual(site.getBrand('3m')?.printedDocuments, [], mode);
+    // Nada de lo publicado es una dirección del documento, ni su fecha.
+    assert.doesNotMatch(JSON.stringify(printable(site)), /2026-11"|printed_document/, mode);
+  }
+  // Sin declararlo en brands.json, o declarado por otra marca, la compilación no sigue.
+  assert.throws(() => createSiteData({ mode: 'production', brands, exampleProducts: examples, catalog: citing }),
+    /products\[0\]\.source\.document: «Folleto sintético de prueba \(edición 1\)» no es un documento impreso que declare la marca ansell \(no declara ninguno\)/);
+  const otherBrand = structuredClone(brands);
+  otherBrand.find(brand => brand.id === '3m').printedDocuments = [{ name: FOLLETO, date: '2026-11' }];
+  assert.throws(() => createSiteData({ mode: 'production', brands: otherBrand, exampleProducts: examples, catalog: citing }),
+    /products\[0\]\.source\.document: «Folleto sintético de prueba \(edición 1\)» es un documento impreso de la marca 3m, no de ansell/);
 });

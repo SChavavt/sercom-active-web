@@ -121,10 +121,11 @@ const categoryKeys = new Set(['id', 'name', 'shortName', 'summary', 'status']);
 // (`manufacturerCodes`) diría en silencio «sin código»: por eso cada objeto acepta solo las suyas. La imagen tiene dos
 // formas, cada una con sus claves (abajo).
 const variantKeys = new Set(['id', 'label', 'manufacturerCode']);
-const standardKeys = new Set(['text', 'sourceUrl']);
+const standardKeys = new Set(['text', 'sourceUrl', 'document']);
 // Normas de una ficha (`standards`): de 1 a 12, cada una con la designación tal como la imprime el fabricante (`text`)
-// y la página o el documento del fabricante donde consta para ese producto (`sourceUrl`, que no se publica). Una norma
-// se escribe solo ahí: en los demás campos la revisión de texto la rechaza (scripts/catalog-text.mjs).
+// y la página o el documento del fabricante donde consta para ese producto (`sourceUrl`, que no se publica), o el
+// documento impreso de su marca donde consta (`document`, ver `PRINTED_DOCUMENT_TYPE`). Una norma se escribe solo ahí:
+// en los demás campos la revisión de texto la rechaza (scripts/catalog-text.mjs).
 /** Normas que puede llevar una ficha como máximo. */
 export const MAX_STANDARDS = 12;
 /** Largo máximo de la designación de una norma. */
@@ -149,7 +150,30 @@ export const MAX_VARIANT_LABEL_LENGTH = 120;
 /** Largo de un texto como lo lee una persona: una letra acentuada es un carácter, compuesta o descompuesta (NFC). */
 const readLength = text => [...text.normalize('NFC')].length;
 const documentKeys = new Set(['label', 'url']);
-const sourceKeys = new Set(['url', 'checkedOn']);
+const sourceKeys = new Set(['url', 'document', 'checkedOn']);
+/**
+ * Un documento impreso del fabricante, en lugar de una dirección: un folleto o un catálogo en papel que el negocio
+ * entregó y que no está publicado en Internet. Se nombra con la clave `document` donde iría la dirección, en los tres
+ * lugares que citan una fuente: la fuente de la ficha (`source.document` en lugar de `source.url`), la de su foto
+ * (`image.document` en lugar de `image.sourceUrl`) y la de cada norma (`standards[].document` en lugar de
+ * `standards[].sourceUrl`). Cada uno lleva una dirección o un documento, nunca los dos ni ninguno. El nombre es el de un
+ * documento que su marca declara: en brands.json (`printedDocuments`) y en el registro de investigación, como un
+ * recurso de este tipo, sin dirección, con el nombre en `document`; `crossCheckBrands` (site-data-core.mjs) exige que
+ * los dos digan lo mismo. Una ficha cuya fuente es un documento impreso lleva el texto del fabricante como lo imprime,
+ * o nada, como una importada: puede no llevar descripción, características ni unidad de venta (`validateCatalog`). La
+ * página lo nombra como texto, nunca como enlace.
+ */
+export const PRINTED_DOCUMENT_TYPE = 'printed_document';
+/**
+ * Los nombres de los documentos impresos que declara una entidad del alcance de marcas: sus recursos de tipo
+ * `PRINTED_DOCUMENT_TYPE`, cada uno con su nombre en `document`.
+ * @param {unknown} source
+ * @returns {string[]}
+ */
+export const declaredDocuments = source => (Array.isArray(/** @type {any} */ (source)?.resources) ? /** @type {any} */ (source).resources : [])
+  .filter(resource => resource?.type === PRINTED_DOCUMENT_TYPE && typeof resource.document === 'string').map(resource => resource.document);
+/** ¿La fuente de la ficha es un documento impreso de su fabricante (`source.document`)? */
+export const hasPrintedSource = product => isRecord(product?.source) && Object.hasOwn(product.source, 'document');
 const approvalKeys = new Set(['by', 'on', 'supplyConfirmed']);
 // Fotografía de una ficha: exactamente una de dos formas.
 //   - `file`: un archivo de src/assets/productos/, la forma habitual. El sitio sirve su propia copia optimizada y el
@@ -165,8 +189,8 @@ export const PHOTO_FILE = /^[a-z0-9]+(?:-[a-z0-9]+)*\.(?:jpg|jpeg|png|webp)$/;
 export const MAX_IMAGE_ALT = 160;
 /** Ancho y alto máximos que se aceptan para una fotografía con `url`. */
 const MAX_IMAGE_SIDE = 10000;
-const fileImageKeys = new Set(['file', 'alt', 'sourceUrl', 'usageConfirmed']);
-const urlImageKeys = new Set(['url', 'width', 'height', 'alt', 'sourceUrl', 'usageConfirmed']);
+const fileImageKeys = new Set(['file', 'alt', 'sourceUrl', 'document', 'usageConfirmed']);
+const urlImageKeys = new Set(['url', 'width', 'height', 'alt', 'sourceUrl', 'document', 'usageConfirmed']);
 // Lo reservado a los ejemplos tampoco puede ir en el nombre de un archivo publicado (el escáner lo busca en producción).
 const reservedFileName = value => /ejemplo|ej-\d/.test(value);
 // En una dirección, «ej-» con una cifra es lo reservado solo donde empieza una palabra, como lo lee el escáner (\bEJ-\d):
@@ -270,12 +294,44 @@ function inspectFields(value, path, errors) {
 }
 
 /**
- * Revisa la forma de la fotografía de una ficha, en cualquier estado: `file` o `url` (nunca los dos), con sus claves y
- * ninguna otra, el texto alternativo, la fuente y la marca de uso. Que la foto de una ficha aprobada tenga el uso
- * confirmado se revisa aparte, con los demás requisitos de `approved`; la foto es opcional.
- * @param {(field: string, value: unknown, covered: boolean, empty: string) => void} line revisa que un texto de la ficha esté limpio
+ * Lo que tiene mal la fuente de un lugar de una ficha que cita una (`source`, `image` o una norma): lleva una dirección
+ * en `addressKey` o un documento impreso de su marca en `document` (`PRINTED_DOCUMENT_TYPE`), nunca los dos ni
+ * ninguno. Sin la clave `document`, la dirección se revisa como siempre (`addressError`), con sus mensajes. Con ella, el
+ * nombre debe ser exactamente el de un documento que la marca de la ficha declara; el de otra marca recibe su propio
+ * mensaje.
+ * @param {Record<string, unknown>} value el objeto que cita la fuente
+ * @param {string} path ese objeto, como «products[3].image»
+ * @param {'url' | 'sourceUrl'} addressKey la clave de la dirección
+ * @param {string} todo qué hacer con una dirección que falta o tiene un problema, una frase que termina en punto
+ * @param {{ brandId: unknown, declared: string[], owners: Map<string, string> }} context la marca de la ficha, los
+ *   documentos que declara y, de cada documento declarado en el alcance, su marca
+ * @returns {string[]}
  */
-function inspectImage(image, productPath, errors, line) {
+function citedSourceErrors(value, path, addressKey, todo, { brandId, declared, owners }) {
+  if (!Object.hasOwn(value, 'document')) {
+    const error = addressError(`${path}.${addressKey}`, value[addressKey], todo);
+    return error ? [error] : [];
+  }
+  if (Object.hasOwn(value, addressKey)) return [`${path}: lleva ${addressKey} y document; usa solo uno: ${addressKey} para una dirección del fabricante o document para un documento impreso que declara su marca.`];
+  const { document } = value;
+  if (typeof document !== 'string' || !document.trim()) return [`${path}.document: ${typeof document === 'string' ? 'está vacío' : 'debe ser un texto'}; escribe el nombre del documento impreso como lo declara su marca en brands.json.`];
+  if (declared.includes(document)) return [];
+  const owner = owners.get(document);
+  // Declarado en el alcance, pero no por su marca (los de su marca ya volvieron arriba): es de otra.
+  if (owner !== undefined) return [`${path}.document: «${document}» es un documento impreso de la marca ${owner}, no de ${String(brandId)}; una ficha cita solo los de su propia marca.`];
+  const known = declared.length ? `declara ${declared.map(name => `«${name}»`).join(', ')}` : 'no declara ninguno';
+  return [`${path}.document: «${document}» no es un documento impreso que declare la marca ${String(brandId)} (${known}); escribe el nombre como está en printedDocuments de su marca en brands.json, o declara el documento ahí y en el registro de investigación.`];
+}
+
+/**
+ * Revisa la forma de la fotografía de una ficha, en cualquier estado: `file` o `url` (nunca los dos), con sus claves y
+ * ninguna otra, el texto alternativo, la fuente (la página de donde viene, o el documento impreso de su marca:
+ * `citedSourceErrors`) y la marca de uso. Que la foto de una ficha aprobada tenga el uso confirmado se revisa aparte,
+ * con los demás requisitos de `approved`; la foto es opcional.
+ * @param {(field: string, value: unknown, covered: boolean, empty: string) => void} line revisa que un texto de la ficha esté limpio
+ * @param {{ brandId: unknown, declared: string[], owners: Map<string, string> }} cited los documentos que puede citar
+ */
+function inspectImage(image, productPath, errors, line, cited) {
   const path = `${productPath}.image`;
   if (!isRecord(image)) {
     errors.push(`${path}: debe ser un objeto con file o url, alt, sourceUrl y usageConfirmed.`);
@@ -319,8 +375,7 @@ function inspectImage(image, productPath, errors, line) {
     line('image.alt', image.alt, false, 'está vacío; describe la foto en una línea.');
     if (typeof image.alt === 'string' && [...image.alt].length > MAX_IMAGE_ALT) errors.push(`${path}.alt: tiene ${formatCount([...image.alt].length)} caracteres y el máximo es ${formatCount(MAX_IMAGE_ALT)}; describe la foto en una línea más corta.`);
   }
-  const sourceError = addressError(`${path}.sourceUrl`, image.sourceUrl, 'escribe la página de donde viene la foto.');
-  if (sourceError) errors.push(sourceError);
+  errors.push(...citedSourceErrors(image, path, 'sourceUrl', 'escribe la página de donde viene la foto.', cited));
   if (typeof image.usageConfirmed !== 'boolean') errors.push(`${path}.usageConfirmed: debe ser true o false; true solo con el uso de la foto confirmado.`);
 }
 
@@ -328,10 +383,12 @@ function inspectImage(image, productPath, errors, line) {
  * Revisa las normas de una ficha (`standards`), en cualquier estado: una lista de 1 a `MAX_STANDARDS` objetos con
  * `text` y `sourceUrl` y ninguna otra clave. `text` es texto limpio de una línea, de `MAX_STANDARD_LENGTH` caracteres
  * como máximo (contados en NFC), con varias palabras o un número, y no se repite en la ficha (comparado con
- * `normalizeText`); `sourceUrl` es una dirección `https`.
+ * `normalizeText`); `sourceUrl` es una dirección `https`, o `document`, un documento impreso de su marca
+ * (`citedSourceErrors`).
  * @param {(field: string, value: unknown, covered: boolean, empty: string) => void} line revisa que un texto de la ficha esté limpio
+ * @param {{ brandId: unknown, declared: string[], owners: Map<string, string> }} cited los documentos que puede citar
  */
-function inspectStandards(standards, productPath, errors, line) {
+function inspectStandards(standards, productPath, errors, line, cited) {
   const path = `${productPath}.standards`;
   if (!Array.isArray(standards)) {
     errors.push(`${path}: debe ser una lista de normas, cada una con text y sourceUrl.`);
@@ -364,8 +421,7 @@ function inspectStandards(standards, productPath, errors, line) {
       if (seen.has(key)) errors.push(`${entry}.text: repite la norma de standards[${seen.get(key)}]; escribe cada norma una vez.`);
       else seen.set(key, i);
     }
-    const sourceError = addressError(`${entry}.sourceUrl`, standard.sourceUrl, where);
-    if (sourceError) errors.push(sourceError);
+    errors.push(...citedSourceErrors(standard, entry, 'sourceUrl', where, cited));
   });
 }
 
@@ -417,6 +473,10 @@ function inspectSpecifications(specifications, productPath, errors, line) {
  *   - un campo que está nunca va vacío: el mensaje lo dice el propio campo, porque no hay requisito de aprobada que lo
  *     cubra;
  *   - los mensajes la nombran por su archivo y su posición en él («importado/golden-eagle.json: products[12]»).
+ * Una ficha escrita a mano cuya fuente es un documento impreso de su fabricante (`source.document`,
+ * `PRINTED_DOCUMENT_TYPE`) lleva, como una importada, el texto del fabricante tal como lo imprime, o nada: puede no
+ * llevar descripción, características ni unidad de venta, y sus características van de 1 a
+ * `MAX_IMPORTED_CHARACTERISTICS`; su modelo sigue siendo obligatorio.
  * @param {unknown} catalog
  * @param {unknown} registry
  * @returns {string[]} Errores; lista vacía si todo es correcto.
@@ -434,6 +494,8 @@ export function validateCatalog(catalog, registry) {
   const sources = registry?.sources ?? [];
   const brands = new Map(sources.filter(s => s.entity_type === 'brand' && !isWithdrawn(s)).map(s => [s.entity_id, s]));
   const withdrawn = new Set(sources.filter(isWithdrawn).map(s => s.entity_id));
+  // Cada documento impreso que declara una marca del alcance → esa marca.
+  const owners = new Map([...brands.values()].flatMap(s => declaredDocuments(s).map(name => [name, s.entity_id])));
   const categories = new Map();
   for (const c of catalog.categories) {
     if (!c || !isId(c.id) || !isText(c.name) || !['draft', 'approved'].includes(c.status)) errors.push('Categoría inválida.');
@@ -454,6 +516,10 @@ export function validateCatalog(catalog, registry) {
     const path = recordLabel(catalog, index);
     if (!p || typeof p !== 'object') { errors.push(`${path}: producto inválido.`); continue; }
     const imported = isImported(catalog, p);
+    // El texto del fabricante tal como lo publica, o nada: una ficha importada o una cuya fuente es un documento impreso.
+    const asPublished = imported || hasPrintedSource(p);
+    // Los documentos impresos que puede citar: los que declara su marca.
+    const cited = { brandId: p.brandId, declared: declaredDocuments(brands.get(p.brandId)), owners };
     for (const key of Object.keys(p)) if (!productKeys.has(key)) errors.push(`${path}.${key}: campo no definido.`);
     if (!isId(p.id) || ids.has(p.id)) errors.push(`${path}: id inválido o duplicado.`);
     // El id es la dirección de la página y lo que guarda «Mi cotización», que no guarda uno más largo.
@@ -478,11 +544,11 @@ export function validateCatalog(catalog, registry) {
     if (!isText(p.name)) errors.push(`${path}: falta nombre.`);
     if (!['draft', 'in_review', 'approved', 'retired'].includes(p.status)) errors.push(`${path}: estado editorial inválido.`);
     if (!Array.isArray(p.categoryIds) || !p.categoryIds.length || p.categoryIds.some(id => !categories.has(id))) errors.push(`${path}: faltan categorías válidas.`);
-    // La fuente: la página del fabricante donde se revisaron los datos y el día de esa revisión, cada una con su mensaje.
+    // La fuente: la página del fabricante donde se revisaron los datos (o el documento impreso de su marca) y el día de
+    // esa revisión, cada una con su mensaje.
     if (p.source && !isRecord(p.source)) errors.push(`${path}.source: debe ser un objeto con url y checkedOn.`);
     else if (p.source) {
-      const sourceError = addressError(`${path}.source.url`, p.source.url, 'escribe la página del fabricante donde revisaste los datos de la ficha.');
-      if (sourceError) errors.push(sourceError);
+      errors.push(...citedSourceErrors(p.source, `${path}.source`, 'url', 'escribe la página del fabricante donde revisaste los datos de la ficha.', cited));
       const { checkedOn } = p.source;
       if (!validDate(checkedOn)) errors.push(`${path}.source.checkedOn: ${checkedOn === undefined ? 'falta' : typeof checkedOn === 'string' ? `«${checkedOn}» no es una fecha` : 'no es un texto'}; escribe el día en que revisaste la fuente como AAAA-MM-DD, por ejemplo 2026-11-18.`);
     }
@@ -508,7 +574,7 @@ export function validateCatalog(catalog, registry) {
     const approved = p.status === 'approved';
     // Lo que el requisito de una ficha aprobada escrita a mano ya dice que falta: para una importada ese requisito no
     // existe, así que un campo vacío lo dice el propio campo.
-    const required = approved && !imported;
+    const required = approved && !asPublished;
     line('name', p.name, true);
     line('model', p.model, !imported);
     line('description', p.description, required);
@@ -516,7 +582,7 @@ export function validateCatalog(catalog, registry) {
     if (p.characteristics !== undefined && !Array.isArray(p.characteristics)) {
       if (!required) errors.push(`${path}.characteristics: debe ser una lista de textos.`);
     } else {
-      if (imported && Array.isArray(p.characteristics)) {
+      if (asPublished && Array.isArray(p.characteristics)) {
         if (p.characteristics.length === 0) errors.push(`${path}.characteristics: está vacía; si el producto no tiene características, quita la clave.`);
         if (p.characteristics.length > MAX_IMPORTED_CHARACTERISTICS) errors.push(`${path}.characteristics: tiene ${formatCount(p.characteristics.length)} características y el máximo es ${formatCount(MAX_IMPORTED_CHARACTERISTICS)}.`);
       }
@@ -535,8 +601,8 @@ export function validateCatalog(catalog, registry) {
       const urlError = addressError(`${entry}.url`, d.url, 'escribe la dirección completa de la página o del documento del fabricante.');
       if (urlError) errors.push(urlError);
     });
-    if (p.image !== undefined) inspectImage(p.image, path, errors, line);
-    if (p.standards !== undefined) inspectStandards(p.standards, path, errors, line);
+    if (p.image !== undefined) inspectImage(p.image, path, errors, line, cited);
+    if (p.standards !== undefined) inspectStandards(p.standards, path, errors, line, cited);
     if (p.specifications !== undefined) inspectSpecifications(p.specifications, path, errors, line);
 
     // Nombres únicos en todo el catálogo, también entre borradores: «Cotizar mi lista» nombra los controles de cada
@@ -590,8 +656,9 @@ export function validateCatalog(catalog, registry) {
       }
     }
     if (p.status !== 'approved') continue;
-    // El texto editorial de una ficha aprobada escrita a mano. Una importada lleva el que publica el fabricante, o nada.
-    if (!imported) {
+    // El texto editorial de una ficha aprobada escrita a mano. Una importada, o una cuya fuente es un documento impreso,
+    // lleva el que publica el fabricante, o nada.
+    if (!asPublished) {
       if (!isText(p.description) || !isText(p.saleUnit)) errors.push(`${path}: falta descripción o unidad de venta.`);
       if (!Array.isArray(p.characteristics) || p.characteristics.length < 3 || p.characteristics.length > 5 || p.characteristics.some(v => !isText(v))) errors.push(`${path}: requiere de 3 a 5 características verificadas.`);
     }
@@ -625,18 +692,24 @@ export function getPublishedProducts(catalog, registry) {
     specifications: (p.specifications ?? []).map(row => ({ name: row.name, value: row.value })),
     // Sin foto, `null`: la tarjeta y la ficha muestran el pictograma de la categoría.
     image: p.image === undefined ? null : publicImage(p.image),
+    // El documento impreso de donde sale la ficha, que la página nombra como texto; `''` si su fuente es una página.
+    sourceDocument: hasPrintedSource(p) ? p.source.document : '',
     documents: (p.documents ?? []).map(d => ({ label: d.label, url: d.url })),
   }));
 }
 
 /**
  * Lo público de una fotografía: `{ file, alt, sourceUrl }` o `{ url, width, height, alt, sourceUrl }`. `sourceUrl`, la
- * página del fabricante de donde viene, es la dirección del crédito que la ficha muestra bajo la foto; su uso
+ * página del fabricante de donde viene, es la dirección del crédito que la ficha muestra bajo la foto; una foto que
+ * viene de un documento impreso lleva en su lugar `document`, su nombre, que el crédito dice como texto. Su uso
  * (`usageConfirmed`) nunca se publica.
  */
-const publicImage = image => (Object.hasOwn(image, 'file')
-  ? { file: image.file, alt: image.alt, sourceUrl: image.sourceUrl }
-  : { url: image.url, width: image.width, height: image.height, alt: image.alt, sourceUrl: image.sourceUrl });
+const publicImage = image => {
+  const source = Object.hasOwn(image, 'document') ? { document: image.document } : { sourceUrl: image.sourceUrl };
+  return Object.hasOwn(image, 'file')
+    ? { file: image.file, alt: image.alt, ...source }
+    : { url: image.url, width: image.width, height: image.height, alt: image.alt, ...source };
+};
 
 /**
  * Producto retirado que fue público: estado `retired` con una aprobación comercial completa. Conserva una página

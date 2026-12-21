@@ -185,7 +185,7 @@ test('el resumen de las marcas dice cuántas tienen algún enlace, cuántas un c
   assert.equal(brandSummary(many), 'Marcas públicas: 1,200 / 1,100 con algún enlace del fabricante / 1,000 con catálogo del fabricante (1,000 en PDF).');
   // Con los datos del repositorio, la línea contada a mano desde la tabla de enlaces acordada.
   const { lines } = await validate(catalogOf());
-  assert.ok(lines.includes('Marcas públicas: 16 / 15 con algún enlace del fabricante / 15 con catálogo del fabricante (7 en PDF).'), lines.join('\n'));
+  assert.ok(lines.includes('Marcas públicas: 17 / 15 con algún enlace del fabricante / 15 con catálogo del fabricante (7 en PDF).'), lines.join('\n'));
 });
 
 test('la foto de una ficha aprobada viene de un sitio de su fabricante en el registro; si no, el mensaje dice de dónde viene y qué hacer', async () => {
@@ -512,4 +512,10 @@ test('un archivo importado sin manifiesto, o con uno que no se puede leer, da un
   const other = imported(4, { id: 'tres-m-importado-4', brandId: '3m' });
   const two = await validateImported({ 'ansell.json': importedFile('ansell', products), 'ansell.manifiesto.json': null, '3m.json': importedFile('3m', [other]) });
   assert.deepEqual(two.errors, [cases[0][1]]);
+});
+
+test('un documento impreso del registro que trae dirección se revisa como cualquier otra dirección', async () => {
+  const registry = JSON.parse(registryText);
+  registry.sources.find(source => source.entity_id === 'alto').resources.push({ type: 'printed_document', title: 'Folleto sintético', url: 'http://ejemplo.invalid/folleto.pdf' });
+  assert.ok((await validate(catalogOf(), {}, { registry })).errors.includes('Fuente sin HTTPS: alto'));
 });

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "project": "Sercom Active - catálogo Puebla",
-  "updated_on": "2026-12-17",
+  "updated_on": "2026-12-21",
   "purpose": "Registro central de fuentes para investigación e implementación. No contiene todavía productos importados ni una sincronización operativa.",
   "scope": {
     "excluded_entities": [
@@ -611,6 +611,27 @@
           "url": "https://www.safe-fit.com/s/Catalogo-Safe-Fit-2026-byly.pdf",
           "type": "pdf",
           "verification": "accesible (2026-12-17); responde application/pdf, 17,998,765 bytes; es la más reciente de las dos versiones del «Catalogo Safe Fit 2026» que enlaza la página de inicio, del mismo tamaño que el catálogo que mandó el negocio"
+        }
+      ]
+    },
+    {
+      "entity_id": "pip",
+      "name": "PIP",
+      "entity_type": "brand",
+      "scope": "agregada_por_el_propietario_2026_12_17",
+      "source_status": "folleto_impreso_entregado_por_el_negocio",
+      "checked_on": "2026-12-21",
+      "recommended_ingestion": "fichas_escritas_desde_el_folleto_impreso",
+      "unattended_api_or_feed_verified": false,
+      "monitoring_active": false,
+      "publication_policy": "review_changes_before_publish_initially",
+      "next_action": "Las fichas salen del folleto que mandó el negocio, con su texto en inglés como lo imprime. Los sitios de PIP no se pudieron abrir desde aquí (un desafío de Cloudflare; su robots.txt rechaza a los agentes automáticos): ese bloqueo no se rodea y ninguna dirección de PIP que nadie verificó entra al repositorio. Con un catálogo más reciente que mande el negocio, se revisan las fichas.",
+      "resources": [
+        {
+          "label": "Folleto G-Tek KEV",
+          "document": "Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)",
+          "type": "printed_document",
+          "verification": "entregado por el negocio (2026-12-17): PDF de 6 páginas con capa de texto, impreso con la pieza .83427 y la fecha 12/2016; no se copia al repositorio, no se publica ninguna imagen de sus páginas y no se enlaza, porque no está en ningún sitio que se haya podido abrir"
         }
       ]
     }

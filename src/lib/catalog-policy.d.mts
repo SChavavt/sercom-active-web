@@ -7,8 +7,20 @@ import type { PublishedProduct, PublishedRetiredProduct } from '../types/catalog
  * «retirada» salió del portal: no está en el alcance y una ficha suya se rechaza con su propio mensaje.
  */
 export interface BrandScope {
-  sources: { entity_id: string; name: string; entity_type: string; portal?: unknown }[];
+  sources: { entity_id: string; name: string; entity_type: string; portal?: unknown; resources?: unknown[] }[];
 }
+
+/**
+ * El tipo de recurso del registro de un documento impreso del fabricante, sin dirección, con su nombre en `document`:
+ * lo que una ficha puede citar con la clave `document` en lugar de una dirección.
+ */
+export const PRINTED_DOCUMENT_TYPE: 'printed_document';
+
+/** Los nombres de los documentos impresos que declara una entidad del alcance de marcas. */
+export function declaredDocuments(source: unknown): string[];
+
+/** ¿La fuente de la ficha es un documento impreso de su fabricante (`source.document`)? */
+export function hasPrintedSource(product: unknown): boolean;
 
 /** Una fecha real escrita como AAAA-MM-DD. */
 export function validDate(value: unknown): value is string;

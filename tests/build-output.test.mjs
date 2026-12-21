@@ -64,7 +64,8 @@ const fixtureTokens = [...new Set(data.examples.flatMap(example => [
 // Catálogo sintético de la compilación 4: las categorías del repositorio con «manos» y la categoría del listado de dos
 // páginas (`PAGED_CATEGORY`) aprobadas, una ficha aprobada con tres normas (en un orden que no es el alfabético), otra
 // aprobada sin normas, un retirado que fue público, con una norma y una foto en sus datos (su página no imprime ninguna
-// de las dos), y una aprobada con foto (para el crédito). Fichas, códigos, normas y direcciones inventados.
+// de las dos), una aprobada con foto (para el crédito) y una aprobada desde un folleto sintético
+// (`guante-con-folleto`, abajo). Fichas, códigos, normas y direcciones inventados.
 const NORM_SOURCE = 'https://fabricante.example/ficha-sintetica-normas';
 const NORMS = ['Norma sintética SONDA-C3', 'Norma sintética SONDA-A1', 'Norma sintética SONDA-B2'];
 const RETIRED_NORM = 'Norma sintética SONDA-R9';
@@ -74,6 +75,17 @@ const RETIRED_NORM = 'Norma sintética SONDA-R9';
 const BRAND_SITE = data.brands[0].manufacturerLinks?.find(link => link.label === 'Sitio del fabricante')?.url;
 assert.ok(BRAND_SITE, `la primera marca de brands.json (${data.brands[0].id}) debe tener su «Sitio del fabricante»: las fichas sintéticas con foto lo usan`);
 const PHOTO = { file: 'msa-v-gard-cachucha.jpg', alt: 'Foto sintética de la prueba de compilación.', sourceUrl: `${new URL(BRAND_SITE).origin}/ficha-sintetica-foto`, usageConfirmed: true };
+// Una ficha aprobada escrita desde un documento impreso de la primera marca: su fuente, su foto y su norma lo citan en
+// lugar de una dirección. La copia del proyecto declara el documento en esa marca, en brands.json (`COPY_BRANDS`) y en el
+// registro (`COPY_REGISTRY`). Nombre, foto, texto alternativo y norma inventados; la foto es otro de los archivos de
+// src/assets/productos/.
+const FOLLETO = 'Folleto sintético de la prueba de compilación (edición 1)';
+const FOLLETO_PHOTO = { file: 'msa-v-form.jpg', alt: 'Otra foto sintética de la prueba de compilación.', document: FOLLETO, usageConfirmed: true };
+const FOLLETO_NORM = 'Norma sintética SONDA-F7';
+const COPY_BRANDS = data.brands.map((brand, index) => (index === 0 ? { ...brand, printedDocuments: [{ name: FOLLETO, date: '2026-11' }] } : brand));
+const COPY_REGISTRY = { ...data.registry, sources: data.registry.sources.map(source => (source.entity_id === data.brands[0].id
+  ? { ...source, resources: [...source.resources, { label: 'Folleto sintético', document: FOLLETO, type: 'printed_document', verification: 'sintético' }] }
+  : source)) };
 const synthetic = (id, change) => ({
   id, brandId: data.brands[0].id, model: `SONDA-${id.length}`, name: `Guante sintético ${id}`, categoryIds: ['manos'], status: 'approved',
   description: 'Guante sintético que solo existe en la prueba de la ficha.', saleUnit: 'par',
@@ -94,6 +106,10 @@ const normsCatalog = {
     synthetic('guante-sin-normas', { model: 'SONDA-SIN' }),
     synthetic('guante-retirado-normas', { status: 'retired', model: 'SONDA-RET', image: PHOTO, standards: [{ text: RETIRED_NORM, sourceUrl: NORM_SOURCE }] }),
     synthetic('guante-con-foto', { model: 'SONDA-FOTO', image: PHOTO }),
+    synthetic('guante-con-folleto', {
+      model: 'SONDA-FOL', image: FOLLETO_PHOTO, standards: [{ text: FOLLETO_NORM, document: FOLLETO }],
+      source: { document: FOLLETO, checkedOn: '2026-11-23' },
+    }),
   ],
 };
 
@@ -238,6 +254,9 @@ async function copyProject(site) {
   for (const file of ['astro.config.mjs', 'package.json', 'tsconfig.json']) await cp(join(ROOT, file), join(site, file));
   await symlink(join(ROOT, 'node_modules'), join(site, 'node_modules'), 'junction');
   await writeFile(join(site, CATALOG_FILE), JSON.stringify(HAND_WRITTEN));
+  // La primera marca declara el documento impreso que cita la ficha `guante-con-folleto`, en brands.json y en el registro.
+  await writeFile(join(site, 'src', 'data', 'brands.json'), JSON.stringify(COPY_BRANDS));
+  await writeFile(join(site, 'research', 'Sercom_Active_Fuentes_Catalogos.json'), JSON.stringify(COPY_REGISTRY));
   await mkdir(join(site, IMPORTED_DIRECTORY), { recursive: true });
   // Cada archivo con su manifiesto, escrito por la función del importador: el validador compara el archivo con él antes de compilar.
   for (const { file, data: content } of IMPORTED_FILES) {
@@ -266,10 +285,10 @@ before(async () => {
     ['preview', ['scripts/catalog-preview.mjs', 'build', ...PROBE_ARGS], undefined],
   ];
   // 4 y 5: la copia del proyecto con el catálogo sintético y los archivos importados sintéticos, que deben ser válidos.
-  assert.deepEqual(validateCatalog(normsCatalog, data.registry), [], 'el catálogo sintético debe ser válido');
+  assert.deepEqual(validateCatalog(normsCatalog, COPY_REGISTRY), [], 'el catálogo sintético debe ser válido');
   const merged = mergeCatalog(HAND_WRITTEN, IMPORTED_FILES);
   assert.deepEqual(merged.errors, [], 'los archivos importados sintéticos deben unirse');
-  assert.deepEqual(validateCatalog(merged.catalog, data.registry), [], 'el catálogo sintético con los archivos importados debe ser válido');
+  assert.deepEqual(validateCatalog(merged.catalog, COPY_REGISTRY), [], 'el catálogo sintético con los archivos importados debe ser válido');
   site = join(temporary, 'proyecto');
   await copyProject(site);
   // 6: el sitio real con los datos del repositorio.
@@ -313,7 +332,7 @@ test('producción: la sonda imprime exactamente las categorías y las fichas apr
   assert.ok(json.products.every(product => product.isExample === false));
   assert.deepEqual(json.retiredProducts.map(product => product.id), real.publicRetiredIds);
   assert.deepEqual(json.categories.map(category => category.id), real.approvedCategoryIds);
-  assert.equal(json.brands.length, 16);
+  assert.equal(json.brands.length, 17);
   // El script de la página trae la búsqueda y los enlaces, sin datos.
   const scripts = [...files.keys()].filter(path => path.endsWith('.js'));
   assert.ok(scripts.length >= 2, 'la sonda debe producir scripts de navegador');
@@ -649,6 +668,32 @@ test('una ficha aprobada con foto imprime el crédito hacia su página de origen
   assert.ok(files.get('catalogo/index.html').includes('guante-con-foto'), 'el catálogo muestra la tarjeta de la ficha con foto');
 });
 
+test('una ficha desde un documento impreso lo nombra como texto, en el crédito de la foto y en la fila «Fuente»; la página de su marca también, sin enlace', () => {
+  const { files } = builds.norms;
+  const page = files.get('productos/guante-con-folleto/index.html');
+  assert.ok(page, 'la ficha desde el folleto debe compilarse');
+  const credit = page.match(/<figcaption class="producto__credit[^"]*">([\s\S]*?)<\/figcaption>/)?.[1];
+  assert.ok(credit !== undefined, 'la ficha desde el folleto lleva el crédito de la foto');
+  assert.doesNotMatch(credit, /<a\b/, 'el crédito no enlaza nada');
+  assert.equal(unescape(credit.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim(), `Foto: ${data.brands[0].name} · ${FOLLETO}`);
+  // La fila «Fuente», con el nombre del documento como texto; la ficha con su fuente en una página no la lleva.
+  const row = page.match(/<dt class="data__key label">Fuente<\/dt>\s*<dd class="data__value">([^<]*)<\/dd>/)?.[1];
+  assert.equal(unescape(row ?? ''), FOLLETO);
+  assert.doesNotMatch(files.get('productos/guante-con-foto/index.html'), /<dt class="data__key label">Fuente<\/dt>/);
+  // La norma se publica con su texto; el documento no se enlaza en ningún lugar de la ficha.
+  assert.ok(page.includes(FOLLETO_NORM), 'la norma de la ficha desde el folleto');
+  for (const [, attributes, inner] of page.matchAll(/<a ([^>]*)>([\s\S]*?)<\/a>/g)) assert.ok(!unescape(`${attributes} ${inner}`).includes(FOLLETO), `un enlace nombra el documento: ${attributes}`);
+  // La página de la marca lo nombra en su columna, como texto, después de sus enlaces del fabricante.
+  const brandPage = files.get(`marcas/${data.brands[0].id}/index.html`);
+  const named = brandPage.match(/<p>Fuente de las fichas<span class="catalog-brand__detail t-small">([^<]*)<\/span><\/p>/);
+  assert.ok(named, 'la página de la marca nombra el documento');
+  assert.equal(unescape(named[1]), FOLLETO);
+  assert.ok(brandPage.indexOf(named[0]) > brandPage.lastIndexOf(data.brands[0].manufacturerLinks.at(-1).url.replaceAll('&', '&amp;')), 'después de los enlaces del fabricante');
+  for (const [, attributes, inner] of brandPage.matchAll(/<a ([^>]*)>([\s\S]*?)<\/a>/g)) assert.ok(!unescape(`${attributes} ${inner}`).includes(FOLLETO), `un enlace nombra el documento: ${attributes}`);
+  // Las demás marcas no declaran ninguno.
+  for (const brand of data.brands.slice(1).filter(entry => !(entry.printedDocuments ?? []).length)) assert.doesNotMatch(files.get(`marcas/${brand.id}/index.html`), /Fuente de las fichas/, brand.id);
+});
+
 // Una marca o una categoría sin productos no promete que lleguen: no dice que se están cargando ni «Mientras tanto».
 test('ninguna página de producción dice «Estamos cargando» ni «Mientras tanto»; una marca o una categoría sin productos dice que no están en este catálogo', () => {
   for (const name of ['norms', 'real']) {
@@ -794,9 +839,9 @@ function assertMoreProducts(files, catalog) {
 test('«Más productos de esta categoría» de cada ficha y del retirado muestra solo productos de su primera categoría, los de esa categoría primero', () => {
   const { catalog } = mergeCatalog(HAND_WRITTEN, IMPORTED_FILES);
   const checked = assertMoreProducts(builds.norms.files, catalog);
-  // Las tres fichas y el retirado del catálogo sintético y las cinco fichas importadas del primer archivo tienen otro
+  // Las cuatro fichas y el retirado del catálogo sintético y las cinco fichas importadas del primer archivo tienen otro
   // producto en «manos»; las 49 del segundo archivo, otro en su categoría.
-  assert.equal(checked, 9 + 49);
+  assert.equal(checked, 10 + 49);
   assert.ok(builds.norms.files.get('productos/guante-retirado-normas/index.html').includes('href="/productos/guante-con-normas/"'));
 });
 
@@ -1050,9 +1095,9 @@ test('la copia del proyecto, con sus dos listados de dos páginas, pasa las comp
 });
 
 test('el validador que corre antes de cada compilación de la copia cuenta las fichas importadas', () => {
-  // Cuatro escritas a mano (tres aprobadas y un retirado que fue público) y las 54 importadas, aprobadas: cinco en el
-  // archivo de la primera marca y 49 en el de la segunda.
-  const line = 'Catálogo: 58 productos (4 escritos a mano y 54 importados de 2 archivos) / 57 aprobados / 1 retirados con página informativa.';
+  // Cinco escritas a mano (cuatro aprobadas, una de ellas desde el folleto sintético, y un retirado que fue público) y
+  // las 54 importadas, aprobadas: cinco en el archivo de la primera marca y 49 en el de la segunda.
+  const line = 'Catálogo: 59 productos (5 escritos a mano y 54 importados de 2 archivos) / 58 aprobados / 1 retirados con página informativa.';
   for (const build of ['norms', 'importedPreview']) assert.ok(builds[build].output.includes(line), `compilación «${build}»: el validador no imprimió «${line}»:\n${builds[build].output}`);
 });
 

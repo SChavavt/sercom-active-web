@@ -9,16 +9,23 @@ export interface Category {
   status: 'draft' | 'approved';
 }
 /**
+ * De dónde viene algo de una ficha (la ficha, su foto o una norma): una dirección del fabricante o, en lugar de ella, un
+ * documento impreso que declara su marca (`document`, su nombre: `PRINTED_DOCUMENT_TYPE` en `catalog-policy.mjs`).
+ * Nunca los dos.
+ */
+type CitedSource = { sourceUrl: string; document?: never } | { document: string; sourceUrl?: never };
+/**
  * Fotografía de una ficha: un archivo de `src/assets/productos/` (`file`; el ancho y el alto se leen del archivo) o una
  * dirección absoluta `https` con su ancho y alto en píxeles (`url`). Nunca las dos. `sourceUrl` dice de dónde viene la
- * foto (la página del sitio del fabricante, que la ficha enlaza en el crédito bajo la foto) y `usageConfirmed`, si su
- * uso está confirmado, que no se publica.
+ * foto (la página del sitio del fabricante, que la ficha enlaza en el crédito bajo la foto), o `document`, el documento
+ * impreso de su marca de donde viene (el crédito lo nombra como texto), y `usageConfirmed`, si su uso está confirmado,
+ * que no se publica.
  */
 export type ProductImage =
-  | { file: string; alt: string; sourceUrl: string; usageConfirmed: boolean }
-  | { url: string; width: number; height: number; alt: string; sourceUrl: string; usageConfirmed: boolean };
-/** Lo público de una fotografía (`getPublishedProducts`): con la página de donde viene (el crédito), sin su marca de uso. */
-export type PublishedImage = { file: string; alt: string; sourceUrl: string } | { url: string; width: number; height: number; alt: string; sourceUrl: string };
+  | ({ file: string; alt: string; usageConfirmed: boolean } & CitedSource)
+  | ({ url: string; width: number; height: number; alt: string; usageConfirmed: boolean } & CitedSource);
+/** Lo público de una fotografía (`getPublishedProducts`): con la página o el documento de donde viene (el crédito), sin su marca de uso. */
+export type PublishedImage = ({ file: string; alt: string } & CitedSource) | ({ url: string; width: number; height: number; alt: string } & CitedSource);
 export interface Product {
   id: string;
   brandId: string;
@@ -38,7 +45,7 @@ export interface Product {
    * sin repetirse) y la página o el documento del fabricante donde consta para este producto (`sourceUrl`, no se
    * publica). Sin normas, la clave no va. Una norma se escribe solo aquí.
    */
-  standards?: { text: string; sourceUrl: string }[];
+  standards?: ({ text: string } & CitedSource)[];
   /**
    * Especificaciones, de 1 a 24 filas: el nombre (`name`, 60 caracteres como máximo, sin repetirse) y el valor (`value`,
    * 200 caracteres como máximo) como los publica el fabricante. Sin especificaciones, la clave no va.
@@ -49,7 +56,8 @@ export interface Product {
    * pictograma de su categoría. Si una ficha aprobada la lleva, con `usageConfirmed: true`.
    */
   image?: ProductImage;
-  source?: { url: string; checkedOn: string };
+  /** La página del fabricante donde se revisaron los datos (`url`) o el documento impreso de su marca (`document`). */
+  source?: { url: string; checkedOn: string } | { document: string; checkedOn: string };
   approval?: { by: string; on: string; supplyConfirmed: boolean };
   documents?: { label: string; url: string }[];
 }
@@ -75,6 +83,8 @@ export interface PublishedProduct {
   specifications: { name: string; value: string }[];
   /** `null` cuando la ficha no tiene foto. */
   image: PublishedImage | null;
+  /** El documento impreso de donde sale la ficha (`source.document`); `''` cuando su fuente es una página. */
+  sourceDocument: string;
   documents: { label: string; url: string }[];
 }
 /**
