@@ -547,6 +547,23 @@ test('lo publicado de la imagen es exactamente { file, alt, sourceUrl } o { url,
   assert.deepEqual(fromFile.image, { file: 'guante-de-prueba-37-175.jpg', alt: 'Guante verde de prueba', sourceUrl: FILE_IMAGE.sourceUrl });
   assert.deepEqual(fromUrl.image, { url: 'https://example.invalid/fotos/guante.jpg', width: 1600, height: 1200, alt: 'Guante verde de prueba', sourceUrl: URL_IMAGE.sourceUrl });
   for (const product of [fromFile, fromUrl]) assert.equal('usageConfirmed' in product.image, false);
+  // La de una tienda publica además el nombre de la tienda (`via`), que el crédito dice.
+  const [fromStore] = getPublishedProducts(catalogWith({ image: { ...FILE_IMAGE, via: 'Tienda sintética' } }), registry);
+  assert.deepEqual(fromStore.image, { file: 'guante-de-prueba-37-175.jpg', alt: 'Guante verde de prueba', sourceUrl: FILE_IMAGE.sourceUrl, via: 'Tienda sintética' });
+});
+
+test('via, la tienda de donde viene una foto: un nombre limpio de una línea, de 60 caracteres como máximo, nunca con un documento impreso', () => {
+  for (const status of STATUSES) {
+    assert.deepEqual(imageErrors({ ...FILE_IMAGE, via: 'Tienda sintética' }, status), [], status);
+    assert.deepEqual(imageErrors({ ...URL_IMAGE, via: 'Tienda sintética' }, status), [], status);
+  }
+  assert.match(imageErrors({ ...FILE_IMAGE, via: '' }).join('\n'), /image\.via: está vacío/);
+  assert.match(imageErrors({ ...FILE_IMAGE, via: 7 }).join('\n'), /image\.via: debe ser un texto/);
+  assert.match(imageErrors({ ...FILE_IMAGE, via: 'Tienda  sintética' }).join('\n'), /image\.via: tiene espacios de más/);
+  assert.deepEqual(imageErrors({ ...FILE_IMAGE, via: 'T'.repeat(60) }), []);
+  assert.match(imageErrors({ ...FILE_IMAGE, via: 'T'.repeat(61) }).join('\n'), /image\.via: tiene 61 caracteres y el máximo es 60/);
+  const { sourceUrl, ...printed } = FILE_IMAGE;
+  assert.match(imageErrors({ ...printed, document: 'Folleto sintético', via: 'Tienda sintética' }).join('\n'), /image\.via: no va con document/);
 });
 
 // --- Normas (`standards`): cada una con su texto y la página del fabricante donde consta, en cualquier estado -------

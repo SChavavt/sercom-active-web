@@ -13288,6 +13288,12 @@
           "url": "https://www.mcrsafety.com.mx/st1"
         }
       ],
+      "image": {
+        "file": "mcr-safety-st1.webp",
+        "alt": "Lentes de Seguridad Serie ST1",
+        "sourceUrl": "https://www.mcrsafety.com.mx/st1",
+        "usageConfirmed": true
+      },
       "source": {
         "url": "https://www.mcrsafety.com.mx/st1",
         "checkedOn": "2026-11-23"

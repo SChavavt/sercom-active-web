@@ -22,10 +22,15 @@ type CitedSource = { sourceUrl: string; document?: never } | { document: string;
  * que no se publica.
  */
 export type ProductImage =
-  | ({ file: string; alt: string; usageConfirmed: boolean } & CitedSource)
-  | ({ url: string; width: number; height: number; alt: string; usageConfirmed: boolean } & CitedSource);
+  | ({ file: string; alt: string; usageConfirmed: boolean } & PhotoSource)
+  | ({ url: string; width: number; height: number; alt: string; usageConfirmed: boolean } & PhotoSource);
+/**
+ * De dónde viene una foto: como `CitedSource`, y con una página puede llevar `via`, el nombre de la tienda cuya página
+ * (`sourceUrl`) publica la foto del fabricante cuando su sitio no la da; el crédito lo dice.
+ */
+type PhotoSource = { sourceUrl: string; via?: string; document?: never } | { document: string; sourceUrl?: never; via?: never };
 /** Lo público de una fotografía (`getPublishedProducts`): con la página o el documento de donde viene (el crédito), sin su marca de uso. */
-export type PublishedImage = ({ file: string; alt: string } & CitedSource) | ({ url: string; width: number; height: number; alt: string } & CitedSource);
+export type PublishedImage = ({ file: string; alt: string } & PhotoSource) | ({ url: string; width: number; height: number; alt: string } & PhotoSource);
 export interface Product {
   id: string;
   brandId: string;

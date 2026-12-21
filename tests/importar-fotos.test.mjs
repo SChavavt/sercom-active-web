@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { altOf, checkPhotoPages, convertPhoto, imageFor, photoJobFor, sha256Of } from '../scripts/importar/fotos.mjs';
+import { altOf, checkPhotoPages, convertPhoto, imageFor, mainPhotoFor, photoJobFor, photoTakenDown, sha256Of, unusedMainPhotos } from '../scripts/importar/fotos.mjs';
 import { transformRows } from '../scripts/importar/transformar.mjs';
 import { checkProductPhotos } from '../scripts/product-photos.mjs';
 import { makeTree, readJson, removeTree } from './helpers.mjs';
@@ -111,6 +111,35 @@ test('una foto de relleno también por el sha256 que la descarga dice de ella; w
   }
   // Sin código, solo por su página.
   assert.deepEqual(photoJobFor({ images: [main] }, { id: 'x', source: { url: `${SITE}/p/7` } }, { withoutPhoto: [{ url: `${SITE}/p/7`, reason: 'Motivo sintético.' }] }), reason);
+});
+
+test('mainPhotos da otra foto del producto como la principal, por su código o su página; withoutPhoto gana; una entrada que no encuentra nada se nombra', () => {
+  const record = { id: 'golden-eagle-sin-1', model: 'SIN-1', source: { url: `${SITE}/p/1#arriba` } };
+  const chosen = { file: 'fotos-agregadas/sin-1.jpg', photoUrl: `${SITE}/grande/sin-1.jpg`, reason: 'Su foto principal mide 300 px.' };
+  const job = { job: { id: 'golden-eagle-sin-1', file: 'fotos-agregadas/sin-1.jpg', url: `${SITE}/grande/sin-1.jpg` } };
+  const small = { role: 'main', url: `${SITE}/a.jpg`, file: 'imagenes/a.jpg' };
+  // Por código (como el catálogo compara modelos) o por página (sin fragmento ni diagonal final); con foto principal
+  // bajada o sin ella, y aunque la principal sea de relleno: la dada es otra foto.
+  for (const entry of [{ model: 'SIN-1' }, { model: 'sin1' }, { url: `${SITE}/p/1/` }]) {
+    const settings = { mainPhotos: [{ ...entry, ...chosen }] };
+    assert.deepEqual(photoJobFor({ images: [small] }, record, settings), job, JSON.stringify(entry));
+    assert.deepEqual(photoJobFor({ images: [] }, record, settings), job, JSON.stringify(entry));
+    assert.deepEqual(photoJobFor({ images: [small] }, record, { ...settings, placeholderPhotos: [`${SITE}/a.jpg`] }), job, JSON.stringify(entry));
+    assert.ok(mainPhotoFor(record, settings), JSON.stringify(entry));
+  }
+  // Otro código u otra página no lo tocan.
+  for (const entry of [{ model: 'SIN-10' }, { url: `${SITE}/p/2` }]) {
+    assert.deepEqual(photoJobFor({ images: [small] }, record, { mainPhotos: [{ ...entry, ...chosen }] }), { job: { id: 'golden-eagle-sin-1', file: 'imagenes/a.jpg', url: `${SITE}/a.jpg` } });
+  }
+  // withoutPhoto gana: el producto va sin foto.
+  assert.deepEqual(photoJobFor({ images: [small] }, record, { mainPhotos: [{ model: 'SIN-1', ...chosen }], withoutPhoto: [{ model: 'SIN-1', reason: 'Motivo sintético.' }] }), { reason: 'la configuración la deja sin foto (withoutPhoto)' });
+  // Lo que la página publica se mira sin la foto dada: una página sin foto, con una foto dada y en withoutPhoto, no
+  // cuenta como una foto quitada.
+  assert.equal(photoTakenDown({ images: [] }, record, { mainPhotos: [{ model: 'SIN-1', ...chosen }], withoutPhoto: [{ model: 'SIN-1', reason: 'Motivo sintético.' }] }), false);
+  // Una entrada que no nombra ninguna página leída ni ficha de antes.
+  const named = [{ model: 'SIN-1', url: `${SITE}/p/1` }, { url: `${SITE}/p/3` }];
+  const unused = { url: `${SITE}/p/9`, ...chosen };
+  assert.deepEqual(unusedMainPhotos({ mainPhotos: [{ model: 'SIN-1', ...chosen }, { url: `${SITE}/p/3/`, ...chosen }, unused] }, named), [unused]);
 });
 
 test('el servidor de la página de la foto tiene que ser un sitio de la marca en el registro, antes de convertir nada', () => {

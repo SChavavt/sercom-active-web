@@ -70,6 +70,8 @@ const takedownName = entry => String(entry?.model ?? entry?.url ?? '');
 /** Lo que se dice de una entrada de `withoutPhoto` o de `placeholderPhotos` que no encuentra nada. */
 const UNUSED_TAKEDOWN = 'no nombra ninguna página leída ni ninguna ficha de antes, y no quitó ninguna foto';
 const UNUSED_FILL = 'no es la foto principal de ninguna página de lo bajado';
+/** Lo que se dice de una entrada de `mainPhotos` que no encuentra nada. */
+const UNUSED_CHOSEN = 'no nombra ninguna página leída ni ninguna ficha de antes, y no dio ninguna foto';
 
 /**
  * Lo que dice el informe antes de las conservadas de antes: ninguna descarga borra una ficha publicada, y qué foto
@@ -96,6 +98,7 @@ export function renderSummary(report, { simulate, photos }) {
   const settingsFile = `scripts/importar/marcas/${report.brandId}.mjs`;
   for (const entry of report.unusedWithoutPhoto ?? []) lines.push(`Aviso: withoutPhoto ${takedownName(entry)} ${UNUSED_TAKEDOWN}; revisa el ajuste en ${settingsFile}.`);
   for (const value of report.unusedPlaceholderPhotos ?? []) lines.push(`Aviso: placeholderPhotos ${value} ${UNUSED_FILL}; revisa el ajuste en ${settingsFile}.`);
+  for (const entry of report.unusedMainPhotos ?? []) lines.push(`Aviso: mainPhotos ${takedownName(entry)} ${UNUSED_CHOSEN}; revisa el ajuste en ${settingsFile}.`);
   // Una simulación no escribe el informe ni nada que revisar: dice cómo escribirlos.
   if (simulate) {
     if (report.held.length) lines.push('Cada retenida necesita una decisión: la corrida sin --simular escribe el informe, que dice cuál y por qué.');
@@ -238,11 +241,13 @@ export function renderReport(report, rows) {
   if (!unusedEnglish.length) lines.push('Ninguno.');
   for (const entry of unusedEnglish) lines.push(`- englishTexts ${md(entry.sha256)} (${md(entry.products.length ? entry.products.join(', ') : 'todos los productos')}): no dejó fuera ningún texto: revisar el ajuste`);
 
-  // Una entrada de withoutPhoto o de placeholderPhotos que no encuentra nada: mal escrita, o la página cambió.
+  // Una entrada de withoutPhoto, mainPhotos o placeholderPhotos que no encuentra nada: mal escrita, o la página cambió.
   lines.push('', '## Fotos de la configuración que no encuentran ningún producto', '');
   const unusedTakedowns = report.unusedWithoutPhoto ?? [];
   const unusedFills = report.unusedPlaceholderPhotos ?? [];
-  if (!unusedTakedowns.length && !unusedFills.length) lines.push('Ninguna.');
+  const unusedChosen = report.unusedMainPhotos ?? [];
+  if (!unusedTakedowns.length && !unusedFills.length && !unusedChosen.length) lines.push('Ninguna.');
+  for (const entry of unusedChosen) lines.push(`- mainPhotos ${md(takedownName(entry))}: ${UNUSED_CHOSEN}: revisar el ajuste`);
   for (const entry of unusedTakedowns) lines.push(`- withoutPhoto ${md(takedownName(entry))}: ${UNUSED_TAKEDOWN}: revisar el ajuste`);
   for (const value of unusedFills) lines.push(`- placeholderPhotos ${md(value)}: ${UNUSED_FILL}: revisar el ajuste`);
 

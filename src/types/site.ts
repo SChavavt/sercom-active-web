@@ -71,9 +71,10 @@ export type PublicImage = PublicFileImage | PublicUrlImage;
 
 /**
  * De dónde viene la foto: la página `https` del fabricante (`sourceUrl`), que la ficha enlaza en el crédito bajo la foto,
- * o el documento impreso de su marca (`document`), que el crédito nombra como texto. Nunca los dos.
+ * o el documento impreso de su marca (`document`), que el crédito nombra como texto. Nunca los dos. Con una página, `via`
+ * es el nombre de la tienda que publica esa foto del fabricante, cuando su sitio no la da: el crédito lo dice.
  */
-export type PublicPhotoSource = { readonly sourceUrl: string; readonly document?: never } | { readonly document: string; readonly sourceUrl?: never };
+export type PublicPhotoSource = { readonly sourceUrl: string; readonly via?: string; readonly document?: never } | { readonly document: string; readonly sourceUrl?: never; readonly via?: never };
 
 export type PublicFileImage = {
   /** Nombre del archivo en `src/assets/productos/`, sin carpeta. */

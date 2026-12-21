@@ -593,6 +593,35 @@ test('withoutPhoto escribe la ficha sin foto y quita su archivo, sin tocar nada 
   }
 });
 
+test('mainPhotos escribe la foto dada desde la carpeta de la descarga; una entrada que no encuentra nada se avisa; el proyecto pasa el validador', async () => {
+  const { root, folder } = await project(3);
+  try {
+    // La foto dada del 1 es una copia de la del 2: su WebP sale con los mismos bytes que el del 2.
+    await mkdir(join(folder, 'fotos-agregadas'), { recursive: true });
+    await writeFile(join(folder, 'fotos-agregadas', 'sin-1.jpg'), await readFile(join(folder, 'imagenes', 'sin-2.jpg')));
+    const reason = 'Su foto principal es chica.';
+    const chosen = { model: 'SIN-1', file: 'fotos-agregadas/sin-1.jpg', photoUrl: `${SITE}/fotos/grande/sin-1.jpg`, reason };
+    const missing = { model: 'SIN-O9', file: 'fotos-agregadas/sin-1.jpg', photoUrl: `${SITE}/fotos/grande/sin-1.jpg`, reason };
+    const result = await run(root, folder, { module: module({ mainPhotos: [chosen, missing] }) });
+    assert.equal(result.ok, true, result.lines.join('\n'));
+    assert.deepEqual(await readFile(join(root, PHOTOS, 'golden-eagle-sin-1.webp')), await readFile(join(root, PHOTOS, 'golden-eagle-sin-2.webp')));
+    const data = JSON.parse(await readFile(join(root, FILE), 'utf8'));
+    // La ficha cita su página, como las demás: la foto dada es del mismo producto y de su fabricante.
+    assert.equal(data.products[0].image.sourceUrl, data.products[0].source.url);
+    assert.deepEqual(result.lines.filter(line => line.startsWith('Aviso: ')), ['Aviso: mainPhotos SIN-O9 no nombra ninguna página leída ni ninguna ficha de antes, y no dio ninguna foto; revisa el ajuste en scripts/importar/marcas/golden-eagle.mjs.']);
+    const report = await readFile(join(root, REPORT), 'utf8');
+    assert.match(report, /- mainPhotos SIN-O9: no nombra ninguna página leída ni ninguna ficha de antes, y no dio ninguna foto: revisar el ajuste/);
+    assert.deepEqual((await validateProject(root)).errors, []);
+    // Un archivo que no está en la carpeta: la ficha va sin foto y el informe lo dice; nada se detiene.
+    const gone = await run(root, folder, { module: module({ mainPhotos: [{ ...chosen, file: 'fotos-agregadas/no-esta.jpg' }] }) });
+    assert.equal(gone.ok, true, gone.lines.join('\n'));
+    assert.equal(JSON.parse(await readFile(join(root, FILE), 'utf8')).products[0].image, undefined);
+    assert.match(await readFile(join(root, REPORT), 'utf8'), /el archivo de la foto no está en la carpeta/);
+  } finally {
+    await removeTree(root);
+  }
+});
+
 test('placeholderPhotos deja fuera una foto por el sha256 de sus bytes o por el que la descarga dice de ella', async () => {
   const { root, folder, rows } = await project(3);
   try {

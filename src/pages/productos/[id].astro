@@ -31,7 +31,9 @@
 // (image.sourceUrl, que el validador exige del sitio de la marca en el registro) y abre otra pestaña. Su nombre accesible
 // es «Foto de {marca}, página del fabricante (se abre en otra pestaña)», distinto del de la fila Marca, que lleva a la
 // página de la marca en este sitio. Una foto que viene de un documento impreso de su marca (image.document) no enlaza
-// nada: el crédito dice «Foto: {marca} · {documento}» como texto. Sin foto (pictograma), en un retirado y en las
+// nada: el crédito dice «Foto: {marca} · {documento}» como texto. Una foto del fabricante que viene de la página de una
+// tienda, porque el sitio del fabricante no la da (image.via), dice «Foto: {marca}, vía {tienda}» y enlaza la página de
+// la tienda; su nombre accesible es «Foto de {marca}, vía {tienda}, página de la tienda (se abre en otra pestaña)». Sin foto (pictograma), en un retirado y en las
 // tarjetas no hay crédito.
 // Fuente: una ficha que sale de un documento impreso de su fabricante (sourceDocument) lleva, después de «Unidad de
 // venta», la fila «Fuente» con el nombre del documento, como texto: no hay página que enlazar. Las demás no la llevan.
@@ -142,7 +144,11 @@ const moreOdd = more.items.length % 2 === 1;
             {product.image.document !== undefined ? (
               <Fragment>Foto: {product.brandName} · {product.image.document}</Fragment>
             ) : (
-              <Fragment><span aria-hidden="true">Foto: </span><a class="producto__credit-link" href={product.image.sourceUrl} target="_blank" rel="noopener noreferrer"><span class="vh">Foto de </span>{product.brandName}<span class="vh">, página del fabricante (se abre en otra pestaña)</span></a></Fragment>
+              product.image.via !== undefined ? (
+                <Fragment><span aria-hidden="true">Foto: {product.brandName}, vía </span><a class="producto__credit-link" href={product.image.sourceUrl} target="_blank" rel="noopener noreferrer"><span class="vh">Foto de {product.brandName}, vía </span>{product.image.via}<span class="vh">, página de la tienda (se abre en otra pestaña)</span></a></Fragment>
+              ) : (
+                <Fragment><span aria-hidden="true">Foto: </span><a class="producto__credit-link" href={product.image.sourceUrl} target="_blank" rel="noopener noreferrer"><span class="vh">Foto de </span>{product.brandName}<span class="vh">, página del fabricante (se abre en otra pestaña)</span></a></Fragment>
+              )
             )}
           </figcaption>
         </figure>

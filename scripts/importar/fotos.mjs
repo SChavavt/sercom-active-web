@@ -51,8 +51,22 @@ export function withoutPhoto(record, settings = {}) {
 }
 
 /**
+ * La foto que la configuración da como principal de un producto (`mainPhotos`), por su página (la misma dirección sin
+ * fragmento ni diagonal final) o por su código, como `withoutPhoto`; `undefined` si no hay. Es otra foto del mismo
+ * producto que publica su fabricante, bajada aparte a la carpeta de la descarga (`file`, relativo a ella) desde
+ * `photoUrl`, para cuando la foto principal de su página no sirve: no se bajó, mide menos de `PHOTO_MIN_SIDE` px o su
+ * servidor no se pudo leer.
+ */
+export function mainPhotoFor(record, settings = {}) {
+  return listOf(settings.mainPhotos).find(entry => (entry?.url !== undefined
+    ? pageAddress(entry.url) === pageAddress(record?.source?.url)
+    : record?.model !== undefined && modelKey(entry?.model) === modelKey(record.model)));
+}
+
+/**
  * La foto principal que hay que convertir para una ficha, o por qué no tiene: la configuración la deja sin foto
- * (`withoutPhoto`), no hay foto principal bajada, o la configuración la lista como de relleno (`placeholderPhotos`) por
+ * (`withoutPhoto`, que gana sobre `mainPhotos`), la configuración da otra foto como la principal (`mainPhotos`), no hay
+ * foto principal bajada, o la configuración la lista como de relleno (`placeholderPhotos`) por
  * su dirección o por el sha256 que la descarga dice de ella (el campo `sha256` de la foto en productos.jsonl). Por el
  * sha256 de los bytes del archivo lo decide la conversión, que lee el archivo: los dos pueden ser distintos (la descarga
  * puede guardar la huella de lo que respondió el servidor antes de escribir el archivo), y cualquiera de los dos sirve.
@@ -60,6 +74,8 @@ export function withoutPhoto(record, settings = {}) {
  */
 export function photoJobFor(row, record, settings) {
   if (withoutPhoto(record, settings)) return { reason: WITHOUT_PHOTO_REASON };
+  const chosen = mainPhotoFor(record, settings);
+  if (chosen) return { job: { id: record.id, file: textOf(chosen.file), url: textOf(chosen.photoUrl) } };
   const image = mainImage(row);
   const file = textOf(image?.file);
   if (!image || !file) return { reason: 'sin foto principal bajada' };
@@ -77,7 +93,7 @@ export function photoJobFor(row, record, settings) {
  * datos (la página del sitio muestra el pictograma de su categoría). Una foto de relleno no cuenta: no es del producto.
  */
 export const photoTakenDown = (row, record, settings = {}) => withoutPhoto(record, settings)
-  && Boolean(photoJobFor(row, record, { ...settings, withoutPhoto: [] }).job);
+  && Boolean(photoJobFor(row, record, { ...settings, withoutPhoto: [], mainPhotos: [] }).job);
 
 /**
  * Las entradas de `withoutPhoto` que no nombran ningún producto: ni una página leída de lo bajado (por su dirección o su
@@ -88,6 +104,16 @@ export const photoTakenDown = (row, record, settings = {}) => withoutPhoto(recor
  */
 export function unusedWithoutPhoto(settings, products) {
   return listOf(settings.withoutPhoto).filter(entry => !products.some(product => withoutPhoto({ model: product.model, source: { url: product.url } }, { withoutPhoto: [entry] })));
+}
+
+/**
+ * Las entradas de `mainPhotos` que no nombran ningún producto: ni una página leída de lo bajado (por su dirección o su
+ * código) ni una ficha del archivo de la marca de antes. Como las de `withoutPhoto`, el informe y la consola las nombran.
+ * @param {Record<string, any>} settings
+ * @param {{ model?: string, url: string }[]} products las páginas leídas y las fichas de antes
+ */
+export function unusedMainPhotos(settings, products) {
+  return listOf(settings.mainPhotos).filter(entry => !products.some(product => mainPhotoFor({ model: product.model, source: { url: product.url } }, { mainPhotos: [entry] })));
 }
 
 /**
