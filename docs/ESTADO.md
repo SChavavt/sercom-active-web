@@ -38,7 +38,7 @@ Este documento registra qué se decidió, qué está hecho, qué se comprobó y 
 1. **Identidad.** El sitio se ve como Sercom Active, tomado de su logotipo: fondos blancos, tinta casi negra `#19171A` y azul Sercom `#0067B0`. No es un estilo oscuro ni usa la paleta azul marino y celeste del plan maestro, que ya no se usa en ningún lugar.
 2. **Es el sitio propio de Sercom Active** en su identidad. Técnicamente es un proyecto aparte: nunca modifica `sercomactive.com` y no supone acceso a ese dominio.
 3. **Material.** Solo el que está en el proyecto: el plan maestro, el logotipo y la imagen de las marcas. No hay lista de productos todavía; los reales llegan en el paso 3. Mientras tanto las páginas se revisan con productos de ejemplo marcados, que solo existen en la vista previa. Cambió el 23 de noviembre de 2026: el material son los catálogos que publican los proveedores (sección 2.3).
-4. **Marcas.** Los diecinueve nombres del registro de investigación se listan en «Marcas que manejamos», como texto y sin logotipos. Guantes Internacionales/GISA sigue excluida. Cambió el 23 de noviembre de 2026: son quince nombres, sin ALTO, INFRA, Dry Pro ni HAWK (sección 2.3). El 17 de diciembre de 2026 entró Safe-Fit: son dieciséis; el 21 de diciembre de 2026, PIP: son diecisiete (sección 2.4).
+4. **Marcas.** Los diecinueve nombres del registro de investigación se listan en «Marcas que manejamos», como texto y sin logotipos. Guantes Internacionales/GISA sigue excluida. Cambió el 23 de noviembre de 2026: son quince nombres, sin ALTO, INFRA, Dry Pro ni HAWK (sección 2.3). El 17 de diciembre de 2026 entró Safe-Fit: son dieciséis; el 21 de diciembre de 2026, PIP: son diecisiete (sección 2.4). Desde el 22 de diciembre de 2026 cada una se muestra con su logotipo (sección 2.6).
 5. **Cuatro pasos**, empezando por el 1 y haciéndolo bien desde el principio: (1) Diseño y navegación completa; (2) Buscador, filtros y «Mi cotización»; (3) Catálogo piloto (30 a 50 productos reales); (4) Publicación y QR. Detalle en [`plan-de-trabajo.md`](plan-de-trabajo.md). Cambió el 23 de noviembre de 2026: la meta del paso 3 son todos los productos que publican los proveedores (sección 2.3).
 6. **Dirección de diseño.** Se dibujaron tres propuestas de portada; el propietario eligió la A, «Lámina técnica». Todo el sitio la sigue.
 
@@ -180,6 +180,16 @@ Quien dirige el proyecto pidió el 21 de diciembre de 2026 mejorar el sitio visu
 - **Movimiento discreto**, con tres reglas: nada se mueve solo después de llegar a su lugar, nada cambia de lugar lo demás y todo se ve completo sin la animación. Ninguna biblioteca nueva: son hojas de estilo y un script de unas líneas ([`diseno.md`](diseno.md#31-movimiento)).
 - **El contorno de los campos es gris, no azul** (`#88898E`, 3.49:1 sobre blanco): el azul señala lo que es una acción.
 
+### 2.6 Los logotipos de las marcas (22 de diciembre de 2026)
+
+Al ver el rediseño publicado, quien dirige el proyecto pidió poner el logotipo de cada marca en «Marcas que manejamos». Cambia la decisión 4 de la sección 1, que las listaba como texto.
+
+- **Cada logotipo sale de la propia marca**: de su sitio, de su catálogo o de su guía de marca; el de 3M, de Simple Icons, y el de UVEX, de un folleto de Honeywell que publica una tienda. El origen de cada uno está en [`licencias-de-terceros.md`](licencias-de-terceros.md#logotipos-de-las-marcas).
+- **Van en sus colores**, sin pasarlos a gris ni al azul del sitio: así los reconoce quien compra, y es como piden usarlos las guías de marca (la de Lakeland, por ejemplo, prohíbe cambiarlos).
+- **Seis por fila en computadora** (antes, cuatro nombres): las diecisiete marcas y «Ver todas las marcas» llenan tres filas exactas, sin huecos. En tableta y celular, tres por fila.
+- **En `/marcas/`** cada logotipo lleva debajo el nombre y el número de productos. **En la página de una marca**, su logotipo va sobre el título.
+- **El de Derma Care es el del fabricante de los productos del catálogo** (dermacare.mx). La imagen de marcas de la empresa muestra «Safety Guardian» en ese lugar: la pregunta sigue abierta (sección 7).
+
 ## 3. Implementado
 
 ### 3.1 En el paso 1
@@ -264,6 +274,7 @@ Está en esta rama, para la solicitud de cambios n.º 4; todavía no está en `m
 
 ### 3.5 El rediseño visual
 
+- **Logotipos de las marcas** (22 de diciembre de 2026): `src/assets/marcas/`, `src/lib/brand-logos.ts` y el componente `BrandLogo`; `tests/brand-logos.test.mjs` avisa si una marca no tiene el suyo, si sobra uno o si falta su origen en las licencias.
 - **Hojas de estilo** reescritas sobre las mismas capas, con una nueva para el movimiento (`motion.css`): filetes tenues, bruma, tres radios, tres sombras.
 - **Componentes nuevos:** `HeroKit` (la lámina de equipo) y `CategoryTiles` (el mosaico de categorías con fotos), que reemplaza a `CategoryPlate`.
 - **La portada elige del catálogo** con `src/data/portada.json` y `src/lib/portada.ts`, siempre entre lo público de la compilación: un producto que se retira sale solo. `tests/portada.test.mjs` avisa cuando uno elegido deja de poder verse. `scripts/recortar-portada.mjs` hace el recorte de una pieza.
@@ -377,7 +388,7 @@ La evidencia es la del cierre del paso 1. Donde el paso 3 cambió lo que dice un
 | 5 | Tres entradas; «Cotizar mi lista» y «Ayúdame a encontrarlo» visibles y funcionando | Cumple | Portada, encabezado, banda y pie. |
 | 6 | Catálogo con tarjetas iguales, entrada por categoría y marca, búsqueda, ningún control inerte | Cumple | Búsqueda probada (conteo, sin resultados, limpiar, regreso con `?q`); al cerrar el paso 1 producción no tenía búsqueda porque no había productos, y desde el paso 3 la tiene. El verificador de enlaces revisa que ningún enlace esté vacío, sea «#» o use `javascript:`, y el de marcado, los botones de la cabecera; al cerrar el paso 1, un botón que no hace nada solo lo encontraba la revisión en el navegador (desde el paso 2 también R-RULE-30a, secciones 3.2 y 4.1). |
 | 7 | Página de categoría | Cumple | Al cerrar el paso 1 «Marcas en esta categoría» no aparecía, porque los ejemplos no tienen marca real; desde el paso 3 aparece en cada categoría, con las marcas de sus productos reales. |
-| 8 | Marcas como texto, ningún proveedor como marca, sin afirmar disponibilidad | Cumple | La página de cada marca; «Sitio del fabricante» y, desde el paso 3, los catálogos del fabricante abren en otra pestaña. |
+| 8 | Marcas como texto (con su logotipo desde el 22 de diciembre de 2026, sección 2.6), ningún proveedor como marca, sin afirmar disponibilidad | Cumple | La página de cada marca; «Sitio del fabricante» y, desde el paso 3, los catálogos del fabricante abren en otra pestaña. |
 | 9 | Ficha con sus zonas, texto de condiciones y «Cotizar este producto» con marca, código y enlace | Cumple | El enlace se agrega al cargar la página sin dirección del sitio, o va escrito con ella. |
 | 10 | Estados: sin resultados, dato no confirmado, documento no disponible, producto retirado, lista vacía | Cumple | Ver [`diseno.md`](diseno.md#8-estados). |
 | 11 | Contacto sin dirección, mapa ni «Visítanos» | Cumple | El escáner no encuentra ninguno. |
@@ -566,3 +577,4 @@ Decididos o aceptados; ninguno impide revisar la segunda entrega del paso 3.
 - **21 de diciembre de 2026.** PIP entró como la marca diecisiete, con las 11 fichas de su folleto G-Tek KEV escritas a mano desde el folleto, que cada una nombra como su fuente, sin enlace, por las decisiones de quien dirige el proyecto del 17 y del 20 de diciembre de 2026 (sección 2.4): una ficha puede citar un documento impreso que declara su marca donde iría una dirección.
 - **21 de diciembre de 2026.** Fotos para los productos sin foto: 27 de 45 (sección 2.4), con el crédito «vía tienda» en la ficha y `mainPhotos` en el importador, sus pruebas y estos documentos.
 - **22 de diciembre de 2026.** Rediseño visual: filetes tenues, tarjetas y profundidad en lugar de la malla azul, la lámina de equipo y el mosaico de categorías con fotos en la portada, tres tarjetas por fila en el catálogo y movimiento discreto, por el pedido de quien dirige el proyecto del 21 de diciembre de 2026 (secciones 2.5 y 3.5).
+- **22 de diciembre de 2026.** Los logotipos de las diecisiete marcas en «Marcas que manejamos» y en la página de cada una, por el pedido de quien dirige el proyecto al ver el rediseño publicado (sección 2.6).

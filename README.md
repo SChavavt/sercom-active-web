@@ -70,6 +70,7 @@ Cada vez que se genera el sitio (una *compilación*) sale una de dos versiones. 
 | `src/data/catalog.json` | Categorías y productos escritos a mano; solo los aprobados se muestran |
 | `src/data/importado/` | Las fichas que escribe el importador, un archivo por marca con su manifiesto ([`docs/importar-un-catalogo.md`](docs/importar-un-catalogo.md)) |
 | `src/assets/productos/` | Las fotos de los productos aprobados, tomadas del sitio de cada fabricante |
+| `src/assets/marcas/` | El logotipo de cada marca que manejamos |
 | `src/data/brands.json` | «Marcas que manejamos» y los enlaces al catálogo de cada fabricante |
 | `src/data/preview/example-products.json` | Productos de ejemplo, solo para la vista previa |
 | `src/pages/`, `src/components/`, `src/styles/` | Páginas, componentes y estilos |

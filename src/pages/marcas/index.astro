@@ -1,7 +1,7 @@
 ---
-// Marcas (/marcas/): «Marcas que manejamos». Bloque de título con la ruta; las celdas de marca de la portada en
-// tamaño grande (cuatro por fila), una por marca en el orden de los datos, como texto y nunca como
-// logotipo, con su número de productos cuando tiene alguno, y la nota de disponibilidad. Después, «Catálogos de los
+// Marcas (/marcas/): «Marcas que manejamos». Bloque de título con la ruta; las celdas de marca de la portada, una por
+// marca en el orden de los datos, con su logotipo y, debajo, su nombre y su número de productos cuando tiene alguno, y la
+// nota de disponibilidad. Después, «Catálogos de los
 // fabricantes» (`#catalogos`): una fila por marca que tiene un catálogo del fabricante (en PDF o en línea), en el
 // orden de los datos, con su nombre (lleva a su página) en 4 columnas y sus catálogos en 8 (abren otra pestaña; el
 // PDF con su edición y su tamaño al lado), y otra vez la nota. Sin ninguna marca con catálogo la sección no se
@@ -27,7 +27,7 @@ const catalogBrands = brands.filter(brand => brand.hasCatalog);
 <BaseLayout title="Marcas que manejamos" description={description}>
   <PageHeader title="Marcas que manejamos" breadcrumbs={[{ label: 'Inicio', href: routes.home }, { label: 'Marcas' }]} />
 
-  <BrandCells brands={brands} size="lg" counts />
+  <BrandCells brands={brands} counts />
   <Note>Disponibilidad por marca y modelo sujeta a confirmación al cotizar.</Note>
 
   {catalogBrands.length > 0 && (

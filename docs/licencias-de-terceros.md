@@ -9,10 +9,11 @@ Material de terceros incluido en el repositorio y en el sitio compilado. El logo
 | Iconos de Tabler Icons (7) | `src/assets/icons/icons.json` | MIT |
 | Icono de WhatsApp de Simple Icons (1) | `src/assets/icons/icons.json` | CC0 1.0 |
 | Fotografías de producto (51 de las fichas escritas a mano: 43 de las 46 y 8 de PIP; con las importaciones de noviembre de 2026 y la de Safe-Fit, 1,656 en total) | `src/assets/productos/` o una dirección `https`, según la ficha | La de cada foto, con su uso confirmado y su origen en la ficha (sección «Fotografías de producto») |
+| Logotipos de las diecisiete marcas que manejamos | `src/assets/marcas/` | Marcas registradas de sus titulares, usadas para identificar sus productos (sección «Logotipos de las marcas») |
 
 Solo los iconos que una página usa llegan a su HTML (se imprimen en línea al compilar). Las licencias de la tipografía y de los iconos no exigen un crédito visible en el sitio; las fotografías de producto llevan uno (sección «Fotografías de producto»).
 
-Nada más de terceros llega al sitio compilado, salvo las fotografías de producto cuando las haya: los scripts y las hojas de estilo de `dist/_astro/` salen del código del proyecto (`src/`), y Astro y las demás dependencias de `package.json` se usan para compilar y revisar, sin copiarse a la salida.
+Nada más de terceros llega al sitio compilado, salvo las fotografías de producto cuando las haya y los logotipos de las marcas: los scripts y las hojas de estilo de `dist/_astro/` salen del código del proyecto (`src/`), y Astro y las demás dependencias de `package.json` se usan para compilar y revisar, sin copiarse a la salida.
 
 Las dependencias de `package.json` son Astro (MIT), sharp, `@astrojs/check` (MIT) y TypeScript (Apache-2.0). sharp 0.35.5 (Apache-2.0) es la biblioteca con la que Astro optimiza las imágenes; sus paquetes binarios (`@img/sharp-*`) traen libvips (LGPL-3.0-or-later) sin cambios. Está declarada con la versión exacta del lockfile porque el validador la usa para revisar que la compilación pueda leer cada foto (`scripts/product-photos.mjs`). Ninguna de ellas se copia a la salida: lo que llega son las imágenes que sharp produce.
 
@@ -34,6 +35,32 @@ El texto completo de la licencia está en `src/assets/fonts/OFL-Archivo.txt` y d
 - Una foto se quita si su fabricante lo pide, y el producto se muestra con el pictograma de su categoría. En una ficha escrita a mano (`src/data/catalog.json`) se borra `image` de la ficha y su archivo de `src/assets/productos/`. En una ficha importada (`src/data/importado/<marca>.json`) no se toca el archivo: se agrega el producto a `withoutPhoto` de la configuración de su marca (`scripts/importar/marcas/<marca>.mjs`), por su código o por su dirección, con el motivo, y se vuelve a correr la importación, que escribe la ficha sin `image` y quita la foto de la carpeta; el producto queda, también el que solo tenía su foto, y una entrada que no encuentra ningún producto se avisa ([`importar-un-catalogo.md`](importar-un-catalogo.md#volver-a-correr), «Quitar una foto que su fabricante pide quitar»).
 - MCR Safety publica sus condiciones para usar las imágenes de sus productos (https://www.mcrsafety.com.mx/politicas/compartir-contenido/, leída el 23 de noviembre de 2026): nombrarla como fuente, enlazar a donde está la imagen original y quitarla si lo solicita. El sitio hace eso mismo con todas las marcas: el crédito y el retiro de arriba.
 - Las condiciones de cada foto (crédito, plazo, dónde se puede usar) son las que dé su titular, y se cumplen ficha por ficha; este archivo no las lista una por una.
+
+## Logotipos de las marcas
+
+Desde el 22 de diciembre de 2026, por decisión de quien dirige el proyecto, «Marcas que manejamos» y la página de cada marca muestran su logotipo. Son marcas registradas de sus titulares: ninguna licencia de este repositorio las cubre. Se usan solo para identificar la marca de los productos que la empresa cotiza, sin sugerir que la empresa es su distribuidor oficial o autorizado, en sus colores y sin alterar su dibujo ([`diseno.md`](diseno.md#14-reglas)). Nadie ha pedido permiso por escrito a los titulares; si uno lo pide, su logotipo se quita borrando su archivo (la celda muestra el nombre) y su renglón de esta tabla.
+
+Consultados el 22 de diciembre de 2026. «Trazo» quiere decir que el dibujo vectorial se sacó del documento tal como está; «mapa de bits», que la imagen solo se recortó a su dibujo y se redujo.
+
+| Archivo | De dónde salió | Qué se hizo |
+| --- | --- | --- |
+| `3m.svg` | Simple Icons 16.41.0 (https://github.com/simple-icons/simple-icons, CC0 1.0 para el dibujo) | Trazo, en el rojo de la marca. El sitio de 3M no deja bajar archivos con un programa |
+| `ansell.svg` | Catálogo general de Ansell en PDF, contraportada (el que enlaza su página en este sitio) | Trazo |
+| `derma-care.webp` | https://dermacare.mx/, cabecera | Mapa de bits |
+| `dupont.webp` | https://www.dupont.mx/, cabecera | Mapa de bits |
+| `duramil.webp` | https://duramil.com.mx/, `Duramil_logo_360.png` | Mapa de bits |
+| `espomega.svg` | https://espomega.mx/pdfs/catalogo_con_logo.pdf, margen de la página 3 | Trazo, girado a la horizontal |
+| `golden-eagle.webp` | https://www.goldeneagle.com.mx/, cabecera | Mapa de bits |
+| `herhild.webp` | https://herhild.com/, cabecera | Mapa de bits |
+| `jyrsa.webp` | https://jyrsa.com/, cabecera | Mapa de bits |
+| `lakeland.svg` | Guía de marca de Lakeland, página 2 (https://assets.lakeland.com/hi-res-images/Lakeland-Logos/Lakeland-brand-standards.pdf), la versión sin lema, que la guía admite para tamaños chicos | Trazo |
+| `mcr-safety.svg` | https://www.mcrsafety.com.mx/marcas/ (imagen de la marca MCR Safety) y su catálogo de soldadura en PDF | El sitio solo lo publica en blanco sobre una foto: el perro es el trazo del catálogo y las letras se trazaron sobre esa imagen, con el rojo y el negro que el catálogo usa sobre fondo claro |
+| `moldex.svg` | Catálogo de Moldex en PDF, portada (el que enlaza su página en este sitio) | Trazo. La portada lo imprime en blanco sobre azul; aquí va en ese mismo azul sobre blanco |
+| `mr-seguridad.webp` | https://mrseguridad.com/, la versión sin lema | Mapa de bits |
+| `msa.svg` | https://mx.msasafety.com/, versión para fondo claro | Sin cambios |
+| `pip.webp` | Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016) que entregó el negocio, portada | Mapa de bits hecho del dibujo vectorial, sin la foto del fondo |
+| `safe-fit.webp` | https://www.safe-fit.com/, cabecera | Mapa de bits |
+| `uvex.svg` | Folleto «Honeywell Uvex SVP Series» que publica WebstaurantStore (https://www.webstaurantstore.com/documents/pdf/brochure/honeywell_uvex_svp_series_brochure.pdf), portada | Trazo, sin la palabra «Honeywell» de arriba |
 
 ## Iconos
 

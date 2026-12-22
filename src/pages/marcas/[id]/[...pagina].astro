@@ -2,7 +2,7 @@
 // Página de marca (/marcas/{id}/): una por cada marca de «Marcas que manejamos», en los dos modos; si la marca tiene
 // más de 48 productos, sus páginas siguientes (/marcas/{id}/pagina/{n}/, de la 2 a la última) salen de este mismo
 // archivo.
-// Página 1: bloque de título con el nombre como H1 (texto, nunca un logotipo) y, en la columna lateral, una fila por
+// Página 1: bloque de título con el logotipo de la marca, su nombre como H1 y, en la columna lateral, una fila por
 // enlace del fabricante, en el orden de los datos (todos abren otra pestaña): el catálogo en PDF y el catálogo en
 // línea, cada uno una fila de acción con el icono de enlace externo (el PDF con su edición y su tamaño en una segunda
 // línea pequeña), y «Sitio del fabricante» como enlace de texto; debajo, solo con productos, la fila sólida «Contactar
@@ -74,7 +74,7 @@ const pager = { page, count, total: list.length, href: (n: number) => routes.bra
 ---
 <BaseLayout title={first ? brand.name : `${brand.name}, página ${page} de ${count}`} description={description}>
   {first && (hasSources || hasProducts) ? (
-    <PageHeader title={brand.name} breadcrumbs={crumbs}>
+    <PageHeader title={brand.name} breadcrumbs={crumbs} brandId={brand.id}>
       {brand.manufacturerLinks.map(link => link.kind === 'site' ? (
         <div class="catalog-brand__links">
           <MoreLink href={link.url} external>{link.label}</MoreLink>
@@ -93,7 +93,7 @@ const pager = { page, count, total: list.length, href: (n: number) => routes.bra
       {hasProducts && <ActionRow href={whatsapp} primary icon="whatsapp">Contactar por WhatsApp</ActionRow>}
     </PageHeader>
   ) : (
-    <PageHeader title={brand.name} breadcrumbs={crumbs} lead={first ? undefined : pagerSentence(page, list.length)} />
+    <PageHeader title={brand.name} breadcrumbs={crumbs} brandId={brand.id} lead={first ? undefined : pagerSentence(page, list.length)} />
   )}
 
   {hasProducts ? (
