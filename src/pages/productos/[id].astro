@@ -91,10 +91,8 @@ const title = product ? product.name : `${item.name} (producto retirado)`;
 // Un producto importado sin descripción (`summary: ''`) deja el texto del sitio que pone BaseLayout, nunca uno vacío.
 const description = product ? product.summary || undefined : `Este producto ya no forma parte del catálogo. ${contactDetails.locationLabel} para revisar alternativas.`;
 
-// Variantes: una fila por variante en computadora, cuatro celdas por fila en tableta y dos en celular. La
-// celda final pinta de blanco lo que falte de la última fila en tableta y celular (nunca queda azul a la vista).
+// Variantes: una fila por variante en computadora, cuatro por fila en tableta y dos en celular.
 const variantCount = product?.variants.length ?? 0;
-const variantFill = { 'data-fill-2': (2 - (variantCount % 2)) % 2, 'data-fill-4': (4 - (variantCount % 4)) % 4 };
 // Un código largo no cabe en una celda de tableta o celular sin partirse: entonces las variantes siguen en filas.
 // Una variante sin código propio (`code: ''`) muestra solo su etiqueta, sin elemento de código, y también la que lleva
 // su código como etiqueta (el importador lo hace cuando la del fabricante no sirve): el código se lee una vez.
@@ -114,10 +112,6 @@ const variantRows = product?.variants.some(variant => shownCode(variant).length 
 const MORE_LIMIT = 4;
 const nearby = moreProducts(item.id, MORE_LIMIT);
 const more = { title: nearby.fromCategory ? 'Más productos de esta categoría' : 'Más productos del catálogo', items: nearby.items };
-// Cuatro tarjetas por fila en computadora (3 columnas cada una) y dos en tableta y celular: la celda final
-// completa la fila en blanco (en tableta y celular solo hace falta con un número impar de tarjetas).
-const moreFillSpan = (MORE_LIMIT - more.items.length) * 3;
-const moreOdd = more.items.length % 2 === 1;
 ---
 <BaseLayout title={title} description={description}>
   <div class="producto__crumbs cell" data-long={longName ? '' : undefined}>
@@ -250,14 +244,13 @@ const moreOdd = more.items.length % 2 === 1;
       {variantCount > 0 && (
         <section class="producto__part" aria-labelledby="variantes-title">
           <h2 class="producto__part-title t-h3" id="variantes-title">Variantes</h2>
-          <ul class:list={['producto__chips', { 'producto__chips--rows': variantRows }]} {...variantFill}>
+          <ul class:list={['producto__chips', { 'producto__chips--rows': variantRows }]}>
             {product.variants.map(variant => (
               <li class="producto__chip">
                 <span class="producto__chip-label">{variant.label}</span>
                 {shownCode(variant) && <span class="producto__chip-code t-code"><span class="vh">Código </span>{variant.code}</span>}
               </li>
             ))}
-            {!variantRows && <li class="producto__chip-fill" aria-hidden="true"></li>}
           </ul>
         </section>
       )}
@@ -306,7 +299,6 @@ const moreOdd = more.items.length % 2 === 1;
       <SectionHead title={more.title} id="mas-title" more={{ href: routes.catalog, label: 'Ver todo el catálogo' }} />
       <div class="products grid12">
         {more.items.map(item => <ProductCard product={item} class="span-3" row />)}
-        {moreFillSpan > 0 && <div class:list={['producto__more-fill', 'cell', `span-${moreFillSpan}`, { 'producto__more-fill--odd': moreOdd }]} aria-hidden="true"></div>}
       </div>
     </section>
   )}

@@ -1,12 +1,12 @@
 ---
-// Borrador del mensaje (`.draft`): una celda con el título «Así empieza tu mensaje» y el texto que abrirán
-// los botones de WhatsApp y de correo, una línea del mensaje por renglón (filete suave debajo).
+// Borrador del mensaje (`.draft`): una hoja sobre la bruma con el título «Así empieza tu mensaje» y el texto que abrirán
+// los botones de WhatsApp y de correo, una línea del mensaje por renglón (filete debajo).
 // Es texto plano: no es un formulario ni se edita aquí (el cliente lo edita en su propia aplicación).
 //
 //   <DraftMessage text={contactLinks.list().text} id="borrador-title" class="span-4 span-md-12" />
 //
 // `data-draft-text` marca el párrafo para que un script de la página pueda reescribirlo: un
-// <span class="draft__line"> por línea, con `textContent`. Los demás atributos (`data-*`) pasan a la celda: con
+// <span class="draft__line"> por línea, con `textContent`. Los demás atributos (`data-*`) pasan a la hoja: con
 // JavaScript, «Cotizar mi lista» y «Solicitud especial» imprimen un segundo borrador, «Así queda tu mensaje», marcado
 // con `data-message-draft`, que src/lib/message-page.mjs reescribe con cada cambio (el de siempre queda para la página
 // sin JavaScript).

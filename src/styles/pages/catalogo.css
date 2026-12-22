@@ -4,19 +4,15 @@
    CatalogGrid), para que no se separen. La importan las tres páginas y /marcas/, que solo usa su lista de catálogos
    de los fabricantes (3.2). Los filtros combinables (CatalogFilters) y el estado sin resultados con dos acciones son
    solo del catálogo.
-   Misma lámina que la portada: celdas blancas sobre el azul, filetes por huecos de 1 px, esquinas rectas,
-   solo variables de tokens.css y fonts.css. Puntos de corte: 1359, 1099, 699 (docs/diseno.md).
-
-   Un recurso que se repite: cuando una columna (la barra lateral o la retícula) puede terminar antes que
-   su vecina, su último bloque lleva un filete inferior de 1 px con margen de -1 px. Si sobra espacio debajo,
-   ese filete cierra el bloque y el resto de la celda queda blanco; si el bloque llega al final de la fila,
-   el filete cae exactamente sobre el hueco azul siguiente (el mismo píxel), así que nunca se duplica.
+   El mismo dibujo que la portada: página blanca, tarjetas con borde y aire entre ellas, bruma en los bloques de
+   apoyo; solo variables de tokens.css y fonts.css. Puntos de corte: 1359, 1099, 699 (docs/diseno.md).
    ========================================================================== */
 
 /* 1. Fila de búsqueda: campo de 64 px y «Buscar» en 9 columnas, línea de resultados en 3 ---------------- */
 .catalog-search__form {
   display: grid;
   grid-template-columns: subgrid;          /* el campo y el botón caen sobre las columnas de la lámina */
+  column-gap: var(--s-2);
 }
 .catalog-search__field {
   grid-column: span 8;
@@ -24,11 +20,14 @@
   align-items: center;
   gap: var(--s-4);
   min-width: 0;
-  padding: 0 var(--s-4) 0 var(--pad);
-  background: var(--surface);
+  padding: 0 var(--s-4) 0 var(--s-5);
+  border-radius: var(--radius);
+  background: var(--mist);
+  transition: background-color var(--ease);
 }
+.catalog-search__field:hover { background: var(--blue-100); }
 .catalog-search__field .icon { color: var(--blue); }
-.catalog-search__field:focus-within { outline: 3px solid var(--focus); outline-offset: -3px; }
+.catalog-search__field:focus-within { background: var(--surface); outline: 3px solid var(--focus); outline-offset: -3px; }
 .catalog-search__input {
   flex: 1;
   min-width: 0;
@@ -50,7 +49,7 @@
   min-height: 64px;
   padding: 0 var(--s-3);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius);
   background: var(--blue);
   color: var(--white);
   font-weight: var(--type-button-weight);
@@ -83,12 +82,11 @@
   align-items: flex-start;
   gap: 2px;
   min-width: 0;
-  padding: var(--s-2) var(--pad);
-  background: var(--surface);
+  padding: var(--s-2) 0 var(--s-2) var(--s-6);
 }
 /* La línea de resultados se lee entera en uno o dos renglones, en todos los anchos; solo una consulta que tampoco
    cabe en dos renglones se corta, con «…» al final del segundo. El número va al principio y siempre se ve. Con la
-   línea en dos renglones la celda crece y la fila entera crece con ella (campo, botón y celda a la misma altura). */
+   línea en dos renglones la columna crece y la fila entera crece con ella (campo, botón y línea a la misma altura). */
 .catalog-search__count {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -115,21 +113,18 @@
 .catalog-search__clear[hidden] { display: none; }
 
 /* 2. Cuerpo: barra lateral (3 columnas) y área de productos (9) ------------------------------------------ */
-.catalog-body__results { min-width: 0; background: var(--surface); }
+.catalog-body { column-gap: var(--s-8); margin-top: var(--s-7); }
+.catalog-body__results { min-width: 0; }
 
-/* 2.1 Barra lateral: dos grupos con título; filas con filete suave entre ellas */
-.catalog-nav { min-width: 0; background: var(--surface); }
+/* 2.1 Barra lateral: dos grupos con título; cada fila se redondea y se tiñe al pasar */
+.catalog-nav { min-width: 0; }
 .catalog-nav__groups {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--line);
-  background: var(--rule);
-  border-bottom: var(--line) solid var(--rule);       /* ver el recurso del filete inferior, arriba */
-  margin-bottom: calc(-1 * var(--line));
+  gap: var(--s-6);
 }
 .catalog-nav__folds { display: none; }
-.catalog-nav__group { padding: var(--s-7) 0 var(--s-4); background: var(--surface); }
-.catalog-nav__title { padding: 0 var(--pad) var(--s-3); color: var(--blue); }
+.catalog-nav__title { padding: 0 var(--s-3) var(--s-3); color: var(--blue); }
 
 .catalog-nav__link,
 .catalog-nav__toggle {
@@ -139,8 +134,8 @@
   justify-content: space-between;
   gap: var(--s-4);
   min-height: 44px;
-  padding: var(--s-2) var(--pad);
-  border-top: var(--line) solid var(--rule-soft);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--radius);
   font-size: 0.9375rem;
   line-height: 1.35;
   text-decoration: none;
@@ -150,20 +145,12 @@
 .catalog-nav__toggle:hover { background: var(--surface-tint); }
 .catalog-nav__link:focus-visible,
 .catalog-nav__toggle:focus-visible { outline-offset: -3px; }
-.catalog-nav__link:hover .catalog-nav__name { text-decoration: underline; text-decoration-color: var(--blue); text-underline-offset: 3px; }
 .catalog-nav__count { flex: none; color: var(--grey-600); font-size: var(--small); font-variant-numeric: tabular-nums; }
 
-/* Fila actual: el cuadro azul sólido en el margen, centrado en el relleno lateral; el texto no se mueve */
-.catalog-nav__link[aria-current="page"] { font-weight: var(--type-strong-weight); }
-.catalog-nav__mark {
-  position: absolute;
-  top: 50%;
-  left: calc((var(--pad) - 10px) / 2);
-  width: 10px;
-  height: 10px;
-  margin-top: -5px;
-  background: var(--blue);
-}
+/* Fila actual: teñida, con el cuadro azul de la marca antes del nombre */
+.catalog-nav__link[aria-current] { background: var(--blue-100); font-weight: var(--type-strong-weight); }
+.catalog-nav__mark { flex: none; order: -1; width: 8px; height: 8px; margin-right: calc(-1 * var(--s-1)); border-radius: 2px; background: var(--blue); }
+.catalog-nav__link[aria-current] .catalog-nav__name { flex: 1; }
 
 /* «Ver todas las marcas» / «Ver menos marcas»: <details> nativo, se abre en su lugar */
 .catalog-nav__toggle { color: var(--blue); font-weight: var(--type-button-weight); list-style: none; }
@@ -173,47 +160,26 @@
 .catalog-nav__more[open] > .catalog-nav__toggle .catalog-nav__toggle-more { display: none; }
 .catalog-nav__more[open] > .catalog-nav__toggle .catalog-nav__toggle-less { display: inline; }
 
-/* 2.2 Retícula de tarjetas: cuatro por fila desde 1360, tres a 1280, dos en tableta y celular */
+/* 2.2 Retícula de tarjetas: tres por fila en computadora, dos en tableta y celular */
 .catalog-grid__list {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--line);
-  background: var(--rule);
-  border-bottom: var(--line) solid var(--rule);       /* ver el recurso del filete inferior, arriba */
-  margin-bottom: calc(-1 * var(--line));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
 }
 .catalog-grid__item { display: flex; min-width: 0; }
 .catalog-grid__item > .product { flex: 1; min-width: 0; }
 .catalog-grid[hidden],
 .catalog-grid__item[hidden] { display: none; }
 
-/* Celda blanca que completa la última fila (CatalogGrid y el script de la búsqueda calculan cuántos lugares faltan) */
-.catalog-grid__fill { display: none; background: var(--surface); }
-@media (min-width: 1360px) {
-  /* Con cuatro tarjetas en 9 columnas cada mitad de la fila de acciones mide unos 120 px y «Ver ficha» se
-     partiría en dos líneas: las dos acciones se apilan, igual que en la tarjeta del celular. */
-  .catalog-grid .product__actions { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .catalog-grid .product__action { margin: 0; border-bottom: 0; }
-  .catalog-grid .product__action > span { white-space: normal; }
-  .catalog-grid .product__action--sheet { padding-right: var(--s-5); }
-  .catalog-grid .product__action--quote { padding-left: var(--pad); border-left: 0; border-top: var(--line) solid var(--rule-soft); }
-  .catalog-grid__fill[data-fill4="1"] { display: block; grid-column: span 1; }
-  .catalog-grid__fill[data-fill4="2"] { display: block; grid-column: span 2; }
-  .catalog-grid__fill[data-fill4="3"] { display: block; grid-column: span 3; }
-}
-@media (min-width: 1100px) and (max-width: 1359px) {
-  .catalog-grid__list { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* cada tarjeta sobre 3 de las 12 columnas */
-  .catalog-grid__fill[data-fill3="1"] { display: block; grid-column: span 1; }
-  .catalog-grid__fill[data-fill3="2"] { display: block; grid-column: span 2; }
-}
+/* CatalogGrid imprime una celda de relleno para la última fila; entre tarjetas sueltas no hay nada que tapar */
+.catalog-grid__fill { display: none; }
 @media (max-width: 1099px) {
   .catalog-grid__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .catalog-grid__fill[data-fill2="1"] { display: block; grid-column: span 1; }
 }
 
 /* 2.2b Modo resultados del catálogo (CatalogSearch): la retícula y el paginador de los resultados van en su área
    ([data-catalog-results]), con las mismas piezas que los de la página. El área recibe el foco al cambiar de página
-   de resultados. Su anillo se dibuja por dentro, en una capa encima de las celdas (::after, sobre la etiqueta
+   de resultados. Su anillo se dibuja por dentro, en una capa encima de las tarjetas (::after, sobre la etiqueta
    «Ejemplo» y «Cotizar», que llevan z-index 1): el contorno del área misma quedaría debajo de los fondos de las
    tarjetas y no se vería; el contorno de la capa se ve también en colores forzados. Mientras la dirección trae una
    búsqueda o un filtro y el script aún no decide (data-catalog-pending, que pone un script en línea antes de pintar),
@@ -239,34 +205,30 @@ html[data-catalog-fallback] .catalog-filters.js-only { display: none !important;
 html[data-catalog-fallback] .catalog-nav.no-js-only { display: block !important; }
 
 /* 2.3 Estado sin resultados (búsqueda, filtros o los dos), dentro del área de productos */
-.catalog-body__empty { border-bottom: var(--line) solid var(--rule); margin-bottom: calc(-1 * var(--line)); }
 .catalog-body__empty[hidden] { display: none; }
 /* Con una segunda acción (EmptyState con el slot `extra`: «Limpiar filtros»): las dos juntas en la columna de la
    acción, una sobre otra y del mismo ancho */
 .empty__actions { display: flex; flex-direction: column; align-items: stretch; gap: var(--s-3); min-width: 0; }
 
 /* 2.4 Filtros combinables (CatalogFilters; solo con JavaScript, en el lugar de la barra lateral de enlaces).
-   Una columna de celdas blancas sobre el azul, como la barra lateral: «Limpiar filtros» (solo mientras hay algo
+   Una columna, como la barra lateral: «Limpiar filtros» (solo mientras hay algo
    marcado; oculto no reserva lugar y los grupos empiezan más arriba) y un grupo por parámetro, con su título (botón de
    pliegue de la base, components.css 4.18) y sus filas con casilla (CheckRow, mismas medidas que las filas de la
-   barra). El último bloque lleva el filete inferior del recurso descrito arriba. */
-.catalog-filters { min-width: 0; background: var(--surface); }
+   barra). En tableta y celular cada grupo es un panel con borde. */
+.catalog-filters { min-width: 0; }
 .catalog-filters__cells {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--line);
-  background: var(--rule);
-  border-bottom: var(--line) solid var(--rule);       /* ver el recurso del filete inferior, arriba */
-  margin-bottom: calc(-1 * var(--line));
+  gap: var(--s-4);
 }
-.catalog-filters__group { min-width: 0; background: var(--surface); }
+.catalog-filters__group { min-width: 0; }
+.catalog-filters__group .disclosure { min-height: 52px; padding-inline: var(--s-3); border-radius: var(--radius); }
 .catalog-filters__title { margin: 0; }
-/* «Limpiar filtros»: el botón de texto de la base ocupa su propia celda (toda la celda responde al clic) */
+/* «Limpiar filtros»: el botón de texto de la base a todo el ancho de la columna (toda la fila responde al clic) */
 .catalog-filters__clear {
   display: flex;
   width: 100%;
-  padding: var(--s-4) var(--pad);
-  background: var(--surface);
+  padding: var(--s-4) var(--s-3);
 }
 .catalog-filters__clear:focus-visible { outline-offset: -3px; }
 
@@ -282,23 +244,32 @@ html[data-catalog-fallback] .catalog-nav.no-js-only { display: block !important;
   }
 }
 
-/* 2.5 Paginador (Pager): bajo la retícula, dentro del área de productos. Una fila de celdas blancas sobre el filete
-   que llena el ancho del área: «Anterior» a la izquierda, la frase y los números en medio, «Siguiente» a la derecha
-   (1 + 2 + 1, bajo las cuatro columnas de tarjetas). El filete de arriba es el relleno azul de 1 px del paginador, que cae sobre el filete inferior de la
-   retícula (el mismo píxel); el de abajo es el recurso del filete inferior, arriba. Sin «Anterior» o sin «Siguiente»,
-   su lugar es una celda blanca vacía (`.pager__fill`). En tableta y celular, y con la letra agrandada, los dos enlaces
-   van lado a lado y los números debajo; en un celular angosto con la letra agrandada, uno debajo del otro. */
+/* Letra agrandada: una tarjeta por fila en una lámina angosta para su letra (como las filas de productos,
+   responsive.css 6.9) y, en computadora, la cuenta de la barra lateral baja cuando no cabe junto al nombre. */
+@container lamina (width < 17rem) {
+  .catalog-grid__list { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 1100px) {
+  @container lamina (width < calc((1rem - 16px) * 400)) {
+    .catalog-nav__link { flex-wrap: wrap; }
+  }
+}
+
+/* 2.5 Paginador (Pager): bajo la retícula, dentro del área de productos, separado por un filete. «Anterior» a la
+   izquierda, la frase y los números en medio, «Siguiente» a la derecha; sin uno de los dos enlaces su lugar queda
+   vacío (`.pager__fill`). En tableta y celular, y con la letra agrandada desde 1360 px, los dos enlaces van lado a
+   lado y los números debajo; en un celular angosto con la letra agrandada, uno debajo del otro. */
 .pager {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
   grid-template-areas: "prev main next";
-  gap: var(--line);
-  padding-top: var(--line);
-  background: var(--rule);
-  border-bottom: var(--line) solid var(--rule);       /* ver el recurso del filete inferior, arriba */
-  margin-bottom: calc(-1 * var(--line));
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-8);
+  padding-top: var(--s-6);
+  border-top: var(--line) solid var(--rule);
 }
-.pager > * { min-width: 0; background: var(--surface); }
+.pager > * { min-width: 0; }
 .pager > :first-child { grid-area: prev; }
 .pager > :last-child { grid-area: next; }
 .pager__main {
@@ -322,6 +293,7 @@ html[data-catalog-fallback] .catalog-nav.no-js-only { display: block !important;
   min-width: 44px;
   min-height: 44px;
   padding: 0 var(--s-2);
+  border-radius: var(--radius);
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
@@ -342,8 +314,9 @@ a.pager__number:focus-visible { outline-offset: -3px; }
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  min-height: 60px;
-  padding: var(--s-3) var(--pad);
+  min-height: 52px;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius);
   color: var(--blue);
   font-weight: var(--type-button-weight);
   line-height: 1.2;
@@ -356,27 +329,20 @@ a.pager__number:focus-visible { outline-offset: -3px; }
 .pager__step .icon { flex: none; transition: transform var(--ease); }
 .pager__step--prev:hover .icon { transform: translateX(-4px); }
 .pager__step--next:hover .icon { transform: translateX(4px); }
-/* De 1100 a 1359 px la retícula tiene tres columnas: los filetes del paginador siguen los de las tarjetas. «Anterior»
-   bajo la primera, una celda blanca vacía bajo la segunda (::before, nada que parezca un control), «Siguiente» bajo la
-   tercera y, debajo, la frase y los números a todo lo ancho (en un tercio no caben ni siete números). */
-@media (min-width: 1100px) and (max-width: 1359px) {
-  .pager { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "prev blank next" "main main main"; }
-  .pager::before { content: ""; grid-area: blank; background: var(--surface); }
-}
 /* Tableta y celular: los dos enlaces lado a lado y, debajo, la frase y los números a todo lo ancho. */
 @media (max-width: 1099px) {
   .pager { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "prev next" "main main"; }
 }
 /* Lo mismo con la letra agrandada desde 1360 px (con la letra normal la condición no se cumple: responsive.css 6.9):
-   con cuatro columnas de tarjetas, «Anterior» y «Siguiente» ya no caben en un cuarto y van cada uno bajo dos. De 1100 a
-   1359 px se quedan en su tercio, que les alcanza. */
+   «Anterior» y «Siguiente» ya no van en un cuarto del área sino en media fila cada uno. De 1100 a 1359 px se quedan
+   en su cuarto. */
 @media (min-width: 1360px) {
   @container lamina (width < calc((1rem - 16px) * 400)) {
     .pager { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "prev next" "main main"; }
   }
 }
-/* Celular angosto con la letra agrandada: «Siguiente» con su icono y el relleno de su celda (unos 4.6rem + 72 px) ya
-   no cabe en media fila. Una columna en el orden del documento (Anterior, números, Siguiente) y sin la celda vacía.
+/* Celular angosto con la letra agrandada: «Siguiente» con su icono y su relleno (unos 4.6rem + 72 px) ya
+   no cabe en media fila. Una columna en el orden del documento (Anterior, números, Siguiente) y sin el lugar vacío.
    Con la letra normal la condición no se cumple desde 320 px. */
 @container lamina (width < calc(9.2rem + 145px)) {
   .pager { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; }
@@ -388,7 +354,7 @@ a.pager__number:focus-visible { outline-offset: -3px; }
 
 /* 3.1 Marca: los enlaces del fabricante en la columna lateral del título (sobre la fila de WhatsApp si hay productos).
    El catálogo en PDF y el catálogo en línea son filas de acción (ActionRow); el PDF lleva su edición y su tamaño en una
-   segunda línea pequeña dentro de la fila. «Sitio del fabricante» es un enlace de texto en su propia celda. */
+   segunda línea pequeña dentro de la fila. «Sitio del fabricante» es un enlace de texto en su propio renglón. */
 .catalog-brand__detail { display: block; margin-top: var(--s-1); color: var(--grey-700); font-weight: 400; }
 .catalog-brand__catalog { padding-block: var(--s-3); }
 .catalog-brand__links {
@@ -396,27 +362,28 @@ a.pager__number:focus-visible { outline-offset: -3px; }
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
-  min-height: 68px;
-  padding: var(--s-2) var(--pad);
-  background: var(--surface);
+  min-height: 52px;
+  padding: var(--s-2) 0;
 }
 
 /* 3.2 Marcas (/marcas/): «Catálogos de los fabricantes». Una fila por marca con catálogo: el nombre en 4 columnas y sus
-   catálogos en 8, celdas blancas sobre el filete; en el celular el nombre va sobre sus enlaces. Un enlace que no cabe
+   catálogos en 8, separadas por un filete; en el celular el nombre va sobre sus enlaces. Un enlace que no cabe
    en la fila (letra agrandada, celular angosto) pasa a otro renglón dentro de su enlace. */
-.catalog-sources { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--line); }
-.catalog-sources__brand { display: flex; align-items: center; padding: var(--s-4) var(--pad); }
+.catalog-sources { display: grid; grid-template-columns: minmax(0, 1fr); }
+.catalog-sources > * { border-bottom: var(--line) solid var(--rule); }
+.catalog-sources__brand { display: flex; align-items: center; padding: var(--s-4) 0; }
 .catalog-sources__name { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-size: 1.125rem; font-weight: 700; line-height: 1.2; text-decoration: none; overflow-wrap: anywhere; }
 .catalog-sources__name:hover { color: var(--blue); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
-.catalog-sources__links { display: flex; flex-direction: column; justify-content: center; padding: var(--s-3) var(--pad); }
+.catalog-sources__links { display: flex; flex-direction: column; justify-content: center; padding: var(--s-3) 0; }
 .catalog-sources__link { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s-4); }
 .catalog-sources__link .more { max-width: 100%; white-space: normal; }
 .catalog-sources__detail { color: var(--grey-700); }
 
 /* 3.3 Categoría: «Marcas en esta categoría» (solo con productos de marcas reales), sobre la división 3 + 9 */
-.catalog-related__head { display: flex; align-items: center; padding: var(--s-5) var(--pad); background: var(--surface); }
+.catalog-related { border-block: var(--line) solid var(--rule); }
+.catalog-related__head { display: flex; align-items: center; padding: var(--s-5) 0; }
 .catalog-related__title { color: var(--blue); }
-.catalog-related__list { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-7); padding: var(--s-2) var(--pad); background: var(--surface); }
+.catalog-related__list { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-7); padding: var(--s-2) 0; }
 /* Un nombre de marca que no cabe en la fila (uno largo, con el texto espaciado, en un celular angosto) baja a un segundo
    renglón dentro de su enlace en lugar de empujar la página hacia un lado. El que cabe sigue en un renglón. */
 .catalog-related__list .more { max-width: 100%; white-space: normal; }
@@ -427,22 +394,22 @@ a.pager__number:focus-visible { outline-offset: -3px; }
   .catalog-search__submit { grid-column: span 3; }
   /* La línea y «Limpiar búsqueda» en una fila; en un celular angosto (menos de unos 370 px) la línea no tendría
      11em a su lado y una consulta corriente («lentes de seguridad») no cabría en dos renglones: el enlace baja. */
-  .catalog-search__status { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--s-5); min-height: 56px; padding-block: var(--s-1); }
+  .catalog-search__status { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--s-5); min-height: 48px; padding: var(--s-1) 0; }
   .catalog-search__count { flex: 1 1 0; min-width: min(100%, 11em); }
   .catalog-search__clear { flex: none; min-height: 44px; }
 
-  .catalog-nav { background: transparent; }
   .catalog-nav__groups { display: none; }
-  .catalog-nav__folds { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--line); }
-  .catalog-nav__fold { background: var(--surface); }
+  .catalog-nav__folds { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
+  .catalog-nav__fold { border: var(--line) solid var(--rule); border-radius: var(--radius); }
   .catalog-nav__fold[open] { padding-bottom: var(--s-3); }
   .catalog-nav__summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--s-4);
-    min-height: 60px;
-    padding: 0 var(--pad);
+    min-height: 56px;
+    padding: 0 var(--s-4);
+    border-radius: var(--radius);
     font-size: 1.125rem;
     font-weight: var(--type-button-weight);
     line-height: 1.2;
@@ -460,7 +427,9 @@ a.pager__number:focus-visible { outline-offset: -3px; }
      cuando aparece. También va después en el documento (el script de CatalogSearch lo coloca según el ancho): el
      orden del teclado es el que se ve. Hasta que el script prepara los pliegues (cerrados por debajo de 1100 px), las
      listas no se muestran: no se ven abiertas un instante al cargar. */
-  .catalog-filters { background: transparent; }
+  .catalog-body { column-gap: 0; row-gap: var(--s-5); margin-top: var(--s-4); }
+  .catalog-filters__cells { gap: var(--s-2); }
+  .catalog-filters__group { border: var(--line) solid var(--rule); border-radius: var(--radius); }
   .catalog-filters__clear { align-items: center; min-height: 60px; padding-block: var(--s-2); }
   .catalog-filters:not([data-filters-ready]) .catalog-filters__panel { display: none; }
   .catalog-filters:not([data-filters-ready]) .disclosure .icon { transform: none; }
@@ -473,7 +442,7 @@ a.pager__number:focus-visible { outline-offset: -3px; }
 }
 
 @media (max-width: 699px) {
-  /* «Catálogos de los fabricantes»: el nombre va sobre sus enlaces, en la misma celda blanca (sin filete entre los dos),
+  /* «Catálogos de los fabricantes»: el nombre va sobre sus enlaces (sin filete entre los dos),
      y el filete separa una marca de la siguiente */
   .catalog-sources__row { row-gap: 0; }
   .catalog-sources__brand { padding-bottom: 0; }
@@ -481,19 +450,9 @@ a.pager__number:focus-visible { outline-offset: -3px; }
   /* Con «Buscar» al lado, en los celulares angostos el campo mide menos que su texto de ayuda («Producto, marca
      o código») y lo corta. El campo toma la fila completa y «Buscar» va debajo, a todo lo ancho: el texto de
      ayuda se lee completo desde 320 px, también con el texto espaciado, y el botón queda grande para el pulgar. */
-  .catalog-search__form { row-gap: var(--line); }
+  .catalog-search__form { row-gap: var(--s-2); }
   .catalog-search__field { grid-column: span 12; gap: var(--s-3); padding-right: var(--s-2); }
   .catalog-search__input { font-size: 1rem; }
   .catalog-search__submit { grid-column: span 12; min-height: 52px; }
   .empty__actions { grid-column: 1; flex-direction: column; width: 100%; }
 }
-
-/* 5. Colores forzados: las celdas de los filtros recuperan su contorno (como las de la barra lateral, responsive.css
-   6.8) */
-@media (forced-colors: active) {
-  :where(.catalog-filters__cells) > :where(:not(.vh, script, style, template)) { outline: var(--line) solid CanvasText; }
-  /* «Limpiar filtros» es una celda: su contorno va en el hueco, como el de las demás (no separado como el de un botón de
-     texto suelto); el anillo de foco sigue por dentro */
-  .catalog-filters__clear { outline-offset: 0; }
-}
-

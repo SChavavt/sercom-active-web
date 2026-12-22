@@ -8,7 +8,7 @@
 
 /* 6.1 Computadora pequeña: 1100 a 1359 px (revisado a 1280) */
 @media (max-width: 1359px) {
-  :root { --margin: 48px; --pad: 24px; --section-top: 72px; }
+  :root { --margin: 48px; --pad: 28px; --section-top: 96px; --gap: 16px; }
   .masthead__logo img { width: 141px; height: 53px; }
   .masthead__nav-list { padding: 0 var(--s-2); }
   .masthead__nav-link { padding: 0 var(--s-2); font-size: 0.9375rem; }
@@ -17,13 +17,8 @@
   .masthead__search-field { font-size: 0.875rem; }
   .masthead__search-btn { width: 40px; }
   .masthead__cta .icon { display: none; }
-  .hero__head { padding-top: var(--s-9); padding-bottom: var(--s-10); }
-  .hero__lead { padding-top: var(--s-9); }
-  .tile { min-height: 132px; }
-  .tile__icon { width: 56px; height: 56px; margin-left: -2px; }
-  .tile__name { font-size: 1.0625rem; }
-  .tile--wide { column-gap: var(--s-4); }
-  .tile--wide .tile__name { font-size: 1.1875rem; }
+  .hero__row { gap: var(--s-8); }
+  .cat__foot { padding-inline: var(--s-3); }
   .brand { font-size: 1.25rem; }
 }
 /* Con búsqueda la navegación tiene 4 columnas: hasta 1199 px sus enlaces se aprietan para no invadir la celda
@@ -41,12 +36,12 @@
 
 /* 6.2 Tableta y celular: la navegación se pliega y las filas se reacomodan (revisado a 768) */
 @media (max-width: 1099px) {
-  :root { --margin: 24px; --pad: 24px; --section-top: 56px; --masthead-h: 72px; --h1: clamp(2.25rem, 6.9vw, 3.5rem); }
+  :root { --margin: 24px; --pad: 24px; --section-top: 72px; --masthead-h: 72px; --h1: clamp(2.25rem, 6.9vw, 3.5rem); }
 
   .utility__contact { display: none; }
 
   /* cabecera: logotipo · buscar · WhatsApp · cotizar · menú */
-  .masthead { display: flex; gap: var(--line); background: var(--rule); }
+  .masthead { display: flex; align-items: stretch; gap: var(--s-1); }
   .masthead__logo { flex: 1; }
   .masthead__logo img { width: 136px; height: 51px; }
   .masthead__btn {
@@ -57,8 +52,10 @@
     gap: 5px;
     width: 72px;                          /* con la letra agrandada es un mínimo y el botón crece con su etiqueta (6.9) */
     padding: 0;
+    margin-block: var(--s-2);
     border: 0;
-    border-radius: 0;
+    border-radius: var(--radius);
+    background: none;
     color: var(--ink);
   }
   .masthead__btn .icon { width: 22px; height: 22px; color: var(--blue); }
@@ -76,13 +73,12 @@
   /* paneles que se abren bajo la cabecera */
   .masthead__nav, .masthead__search {
     position: absolute;
-    top: 100%;
-    left: calc(-1 * var(--line));
-    right: calc(-1 * var(--line));
+    top: calc(100% + var(--line));
+    left: 0;
+    right: 0;
     display: none;
-    margin-top: var(--line);
     border: var(--line) solid var(--rule);
-    border-top: 0;
+    border-radius: 0 0 var(--radius-l) var(--radius-l);
     box-shadow: var(--shadow-overlay);
   }
   .masthead__nav.is-open, .masthead__search.is-open { display: flex; }
@@ -97,10 +93,10 @@
   .masthead__nav-cat { display: block; }
   .masthead__nav-cat[open] > .masthead__nav-link { box-shadow: 0 var(--line) 0 var(--rule); }
   .masthead__nav-cat[open] > .masthead__nav-link[aria-current] { box-shadow: inset 4px 0 var(--blue), 0 var(--line) 0 var(--rule); }
-  .catpanel { position: static; margin: 0; padding: var(--line) 0 0; box-shadow: none; }
+  .catpanel { position: static; margin: 0; padding: var(--line) 0 0; border: 0; border-radius: 0; background: var(--rule); box-shadow: none; }
   .catpanel__list > li { grid-column: span 6; }
   .catpanel__list > .catpanel__all { grid-column: span 12; }
-  .catpanel__link { min-height: 60px; padding-inline: var(--pad); }
+  .catpanel__link { min-height: 60px; padding-inline: var(--pad); border-radius: 0; }
   .catpanel__link > span { max-width: calc(100% - 28px - var(--s-3) + var(--pad)); }      /* hasta el borde de la celda, como en computadora */
   /* Al menos 64 px de alto, y más si el contenido lo pide: el campo y el botón (48 px) quedan en 64 px con el filete de
      abajo, igual que con un alto fijo, y el texto de ayuda en dos líneas hace crecer el panel (abajo) */
@@ -117,32 +113,27 @@
   .masthead__search-field.is-long .masthead__search-hint { position: static; }
 
   /* sin JavaScript nada queda escondido detrás de un botón */
-  html:not(.js) .site-header { position: static; }
+  /* Deja de ser fija, pero sigue siendo la referencia de su fondo (.site-header::before): con `static`, ese fondo blanco
+     cubría toda la primera pantalla */
+  html:not(.js) .site-header { position: relative; top: auto; }
   html:not(.js) .masthead { flex-wrap: wrap; height: auto; }
   html:not(.js) .masthead__logo { min-height: var(--masthead-h); }
   html:not(.js) .masthead__btn { display: none; }
   html:not(.js) .masthead__nav, html:not(.js) .masthead__search { position: static; display: flex; flex: 1 0 100%; margin: 0; border: 0; box-shadow: none; max-height: none; }
 
-  /* portada */
-  .hero__head, .hero__side { grid-column: span 12; }
-  .hero__head { padding: var(--s-9) var(--pad) var(--s-6); }
-  .hero__side { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto; column-gap: var(--line); }
-  .hero__lead { grid-column: 1 / -1; padding: 0 var(--pad) var(--s-8); }
-  .hero__lead .t-lead { max-width: 56ch; }
-  .plate > li { grid-column: span 3; }
-  .plate > .plate__special { grid-column: span 6; }
-  .tile { min-height: 120px; padding: var(--s-4) var(--s-2) 14px var(--pad); row-gap: var(--s-3); }
-  .tile__icon { width: 44px; height: 44px; }
-  .tile__name { font-size: 1rem; }
-
-  /* portada: titular y entrada se leen como un bloque */
-  .hero > .grid12 { row-gap: 0; }
+  /* portada: el titular arriba y la lámina de equipo debajo, a todo lo ancho */
+  .hero--kit .hero__row { grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
+  .hero--kit .hero__title { font-size: var(--h1); }
+  .hero__lead { max-width: 56ch; }
+  .kit { aspect-ratio: 1 / 0.8; }
+  .kit__piece { --shrink: 0.78; left: calc(50% + (var(--x) - 50%) * 0.94 + (var(--w) * 0.11)); width: calc(var(--w) * var(--shrink)); }
+  .cats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
   /* entradas: tres filas, icono en el margen */
   .entry { grid-column: span 12; min-height: 0; padding: var(--s-7) var(--pad) var(--s-7) calc(var(--pad) + 56px + var(--s-6)); }
   .entry__icon { position: absolute; left: var(--pad); top: var(--s-7); margin: 0; }
   .entry__body { margin-top: 0; }
-  .entry__text { max-width: min(52ch, 100% - 40px); min-height: 0; }
+  .entry__text { max-width: min(52ch, 100% - 56px); min-height: 0; }
 
   .register__link { column-gap: var(--s-4); min-height: 104px; padding-inline: var(--pad) var(--s-4); grid-template-columns: 40px minmax(0, 1fr); }
   .register__icon { margin-left: -2px; }
@@ -157,7 +148,6 @@
   .brand--all .icon { display: block; }
 
   .products > .product { grid-column: span 6; }
-  .product__media { aspect-ratio: 16 / 10; }
   .product__plate { width: auto; height: 56%; margin-top: var(--s-4); }
 
   .band { row-gap: 0; }
@@ -167,18 +157,21 @@
 
   .monogram { width: 72px; height: 72px; font-size: 1.625rem; }
   .contact__intro, .contact__data { grid-column: span 12; }
-  .contact__intro { gap: var(--s-6); padding: var(--s-7) var(--pad); }
+  .contact__intro { gap: var(--s-6); padding: var(--s-6) var(--pad); }
   .contact__intro .t-lead { max-width: 48ch; }
 
   .steps-head > .sec-head { grid-column: span 12; }
-  .steps-head > .sec-head--aside { padding-top: var(--s-5); }
-  .step { min-height: 0; gap: var(--s-5); padding: var(--s-6) var(--s-3) var(--s-7) var(--pad); }
+  .steps-head > .sec-head:not(.sec-head--aside) { margin-bottom: 0; }
+  .steps-head > .sec-head--aside { padding: var(--s-5) 0 0; }
+  .steps-head > .sec-head--aside::before { display: none; }
+  .step { gap: var(--s-4); padding: var(--s-5) var(--s-4) var(--s-6) var(--s-5); }
   .step__num { font-size: 3rem; }
-  .step__next { top: var(--s-6); right: var(--s-5); }
+  .step__next { top: var(--s-5); right: var(--s-4); }
   .step__text { font-size: clamp(0.9375rem, 2.2vw, 1.0625rem); }
 
   .footer__brand { grid-column: span 12; }
-  .footer__cell { padding-block: var(--s-8); }
+  .footer__cell { padding-block: var(--s-7); }
+  .footer__signoff { padding-top: var(--s-10); }
   .footer__nav { grid-column: span 3; }
   .footer__cats { grid-column: span 4; }
   .footer__reach { grid-column: span 5; }
@@ -194,7 +187,7 @@
 /* 6.3 Celular (revisado a 390 y 360) */
 @media (max-width: 699px) {
   :root {
-    --margin: 0px; --pad: 20px; --section-top: 48px; --masthead-h: 64px; --utility-h: 32px;
+    --margin: 20px; --pad: 20px; --card-pad: 14px; --gap: 12px; --section-top: 64px; --masthead-h: 64px; --utility-h: 32px;
     --h1: var(--type-h1-size);        /* tamaños del kit: el titular cabe en tres líneas desde 360 px */
     --h2: var(--type-h2-size);        /* y los títulos de sección quedan en una línea */
   }
@@ -206,39 +199,47 @@
   :root { --dock-fallback: calc(max(57px, 2.25rem + var(--line)) + env(safe-area-inset-bottom, 0px)); }
   body { padding-bottom: var(--dock-space, var(--dock-fallback)); }
   html { scroll-padding-bottom: calc(var(--dock-space, var(--dock-fallback)) + var(--s-4)); }
-  .sheet { margin-bottom: 0; padding: 0; }
-  .site-notice__text { padding-inline: var(--pad); font-size: 0.78125rem; }
+  .sheet { margin-bottom: 0; }
+  .site-notice__text { font-size: 0.78125rem; }
   .utility { justify-content: flex-start; }
   .utility__hours { display: none; }
+  .utility__place { white-space: normal; }
 
   .masthead__logo img { width: 122px; height: 46px; }
   .masthead__btn { width: 64px; }
   .masthead__wa, .masthead__cta { display: none; }           /* en el celular ambos viven en la barra fija */
-  .masthead__nav, .masthead__search { left: 0; right: 0; border-inline: 0; border-bottom: var(--line) solid var(--rule); }
+  .masthead__nav, .masthead__search { left: calc(-1 * var(--edge-left)); right: calc(-1 * var(--edge-right)); border-inline: 0; }
 
   .hero__title span { display: inline; }
-  .hero__head { padding: var(--s-7) var(--pad) var(--s-5); }
+  .hero__row { gap: var(--s-7); padding-top: var(--s-6); }
   .hero__title { margin-top: var(--s-4); }
-  .hero__side { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
-  .hero__lead { padding: 0 var(--pad) var(--s-7); }
+  .hero__lead { margin-top: var(--s-4); }
+  .hero__actions { margin-top: var(--s-6); }
+  .hero__actions .btn { flex: 1 1 auto; padding-inline: var(--s-4); }
+  .hero__facts { justify-content: space-between; gap: var(--s-2) var(--s-4); margin-top: var(--s-6); }
+  .kit { aspect-ratio: 1 / 1.12; }
+  .kit__piece { --shrink: 0.94; left: calc(var(--x) + var(--w) * 0.03); }
+  .kit__label { top: calc(100% + 12px); }
+  .kit__label::before { height: 18px; }
+  .kit__label::after { left: calc(50% - 2.5px); bottom: calc(100% + 18px); width: 5px; height: 5px; }
+  .kit__piece--cabeza .kit__label { right: calc(100% + 16px); }
+  .kit__piece--cabeza .kit__label::before { left: calc(100% + 5px); top: 0.55rem; width: 26px; height: 1px; }
+  .kit__piece--cabeza .kit__label::after { left: calc(100% + 28px); top: calc(0.55rem - 2.5px); bottom: auto; }
+  .kit__name { font-size: 0.875rem; }
+  .kit__count { font-size: 0.6875rem; }
+  .cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cat__media { aspect-ratio: 1 / 0.78; }
+  .cat__foot { padding: var(--s-3) var(--s-3) var(--s-4); }
+  .cat__icon { display: none; }
+  .cat__name { font-size: 1rem; }
   .action { min-height: 60px; font-size: 1.0625rem; }
-  .plate > li { grid-column: span 6; }
-  .plate > .plate__special { grid-column: span 12; }
-  .tile { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr; align-items: center; column-gap: var(--s-3); min-height: 64px; padding: var(--s-3) var(--s-3) var(--s-3) var(--pad); }
-  .tile__icon { width: 32px; height: 32px; }
-  .tile__num { display: none; }
-  .tile__name { grid-column: auto; align-self: center; font-size: 1rem; hyphens: auto; overflow-wrap: anywhere; }   /* con el espaciado de WCAG 1.4.12 una palabra larga se parte con guion (la página es es-MX) antes de salirse de la celda */
-  .tile--wide { grid-template-columns: minmax(0, 1fr) auto; min-height: 84px; padding: var(--s-4) var(--pad); }
-  .tile--wide .tile__icon { display: none; }
-  .tile--wide .tile__name { font-size: 1.1875rem; }
-
   .sec-head { flex-direction: column; align-items: flex-start; gap: var(--s-1); }
   .sec-head__more { margin-bottom: -10px; }
 
   .entry { padding: var(--s-6) var(--pad) var(--s-7) calc(var(--pad) + 40px + var(--s-4)); }
   .entry__icon { top: var(--s-6); width: 40px; height: 40px; }
   .entry__title { font-size: 1.375rem; }
-  .entry__go { width: 48px; height: 48px; }
+  .entry__go { right: var(--s-4); bottom: var(--s-4); width: 44px; height: 44px; }
 
   .register { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
   .register__link { min-height: 88px; padding: var(--s-4) var(--s-4) var(--s-4) var(--pad); }
@@ -250,7 +251,8 @@
   .note { align-items: flex-start; }
   .note .icon { margin-top: 1px; }
 
-  .product__body { padding: var(--s-4) var(--s-2) var(--s-4) var(--pad); }
+  .product__body { padding: var(--s-3) var(--s-2) var(--s-4) var(--card-pad); }
+  .product__name, .product__meta { overflow-wrap: break-word; }   /* con el texto espaciado, una palabra larga no cabe en 112 px */
   .product__cat { font-size: 0.65625rem; letter-spacing: 0.06em; min-height: 2.6em; }
   .product__name { font-size: 0.9375rem; min-height: 0; }
   .product__meta { font-size: 0.8125rem; }
@@ -258,9 +260,9 @@
   .product__meta .t-code { display: block; }
   /* acciones apiladas, una por fila: aquí ocupan todo el ancho y la etiqueta puede partirse si la letra se agranda */
   .product__actions { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .product__action { min-height: 48px; margin: 0; padding: 0 var(--s-4) 0 var(--pad); border-bottom: 0; }
+  .product__action { min-height: 48px; margin: 0; padding: 0 var(--card-pad); border-bottom: 0; }
   .product__action > span { white-space: normal; }
-  .product__action--quote { padding-left: var(--pad); border-left: 0; border-top: var(--line) solid var(--rule-soft); }
+  .product__action--quote { padding-left: var(--card-pad); border-left: 0; border-top: var(--line) solid var(--rule-soft); }
   /* El marco de toda tarjeta, con foto o con pictograma, mide 4:3 del ancho y nunca menos que la fila de la etiqueta,
      la placa, el aire de abajo y el filete: así las tarjetas de una fila empiezan su texto a la misma altura. La placa
      queda centrada en lo que deja la fila de la etiqueta. La fila mide 46 px con la letra normal y crece con la letra:
@@ -274,7 +276,7 @@
     padding: var(--media-tag-row) 0 var(--s-5);
   }
   .product__plate { width: var(--media-plate); height: var(--media-plate); margin-top: 0; }
-  .product__media .tag { top: var(--s-3); left: var(--pad); }
+  .product__media .tag { top: var(--s-3); left: var(--card-pad); }
 
   .band__body { padding-top: var(--s-8); }
   .band__action { padding-bottom: var(--s-8); }
@@ -287,18 +289,19 @@
   .data__value { font-size: 1.0625rem; }
   .data__value--text { font-size: 1rem; }
 
-  .steps > .step { grid-column: span 12; flex-direction: row; align-items: center; gap: var(--s-5); padding: var(--s-5) var(--pad); }
+  .steps > .step { grid-column: span 12; flex-direction: row; align-items: center; gap: var(--s-5); padding: var(--s-4) var(--pad); }
   .step__num { width: 1ch; font-size: 2.75rem; }
   .step__text { margin-top: 0; max-width: none; }
   .step__next { display: none; }
 
+  .section--tint > .sec-head { padding-top: 56px; }
   .faq__q { min-height: 72px; gap: var(--s-4); }
   .faq__q .t-h3 { font-size: 1.125rem; }
   .faq__a { font-size: 1rem; padding-bottom: var(--s-6); }
 
   .footer__logo img { width: 175px; height: 66px; }
   .footer__nav, .footer__cats, .footer__reach { grid-column: span 12; }
-  .footer__cell { padding-block: var(--s-7); }
+  .footer__cell { padding-block: var(--s-5); }
   .footer__links { columns: 2; column-gap: var(--s-5); }
   .footer__links li { break-inside: avoid; }
   .footer__contact { font-size: 0.9375rem; }
@@ -346,11 +349,22 @@
   .data__value--text { font-size: 0.9375rem; }
   .dock__link { font-size: 0.875rem; }
   .footer__links a { font-size: 0.875rem; }        /* las dos columnas de enlaces mantienen sus filas alineadas */
+  /* Lámina de equipo: con el texto espaciado los nombres de las orillas salían unos píxeles por los lados. El del casco
+     se acerca a su pieza y las dos de las orillas se corren un poco hacia dentro. */
+  .kit__piece--respiratoria { --x: 7%; }
+  .kit__piece--manos { --x: 75%; }
+  .kit__piece--cabeza .kit__label { right: calc(100% + 6px); }
+  .kit__piece--cabeza .kit__label::before { left: calc(100% + 2px); width: 18px; }
+  .kit__piece--cabeza .kit__label::after { left: calc(100% + 18px); }
   /* Menú: en las celdas de dos columnas «señalización» y «respiratoria» apenas caben (con el texto espaciado de
      WCAG 1.4.12 se partían en «señalizació» / «n»). Una palabra que no cabe se parte con guion (la página es es-MX),
-     como en el mosaico de la portada; partirla en cualquier letra queda como último recurso. Solo las palabras de
+     partirla en cualquier letra queda como último recurso. Solo las palabras de
      12 letras o más: las más cortas caben siempre, y con guion solo cambiarían de renglón. */
   .catpanel__link > span { hyphens: auto; hyphenate-limit-chars: 12 3 3; }
+  /* Las tarjetas de dos en dos dejan 110 px de texto: una palabra de 10 letras o más se parte con guion */
+  @supports (hyphenate-limit-chars: 10 4 4) {
+    .product__name { hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+  }
 }
 
 /* 6.5 Estados que dependen de los datos y componentes sin dibujo en la maqueta */
@@ -367,10 +381,11 @@
 }
 @media (max-width: 1099px) {
   .page-head__main, .page-head__side { grid-column: span 12; }
-  .page-head__main { min-height: 0; padding: var(--s-8) var(--pad) var(--s-6); }
-  .page-head__intro { padding: 0 var(--pad) var(--s-7); }
+  .page-head__main { min-height: 0; padding: var(--s-7) 0 var(--s-5); }
+  .page-head__intro { padding: 0; }
+  .page-head__side { padding-bottom: var(--s-7); }
   .page-head__fill { display: none; }
-  .page-head { row-gap: 0; }
+  .page-head { gap: 0; }
   .crumbs__link { min-height: 44px; }                          /* objetivos táctiles */
   .empty { grid-template-columns: auto minmax(0, 1fr); row-gap: var(--s-6); padding: var(--s-8) var(--pad); }
   .empty__action { grid-column: 2; justify-self: start; }
@@ -381,13 +396,14 @@
   .text-btn { min-height: 44px; }
 }
 @media (max-width: 699px) {
-  .page-head__main { padding: var(--s-7) var(--pad) var(--s-5); }
+  .page-head__main { padding: var(--s-5) 0 var(--s-4); }
   .page-head__icon { width: 48px; height: 48px; }
   .empty { grid-template-columns: minmax(0, 1fr); padding: var(--s-7) var(--pad); }
   .empty__icon { width: 48px; height: 48px; }
   .empty__title { font-size: 1.375rem; }
   .empty__action { grid-column: 1; width: 100%; }
   .product__media--photo { padding: 0; }      /* el mismo marco que el pictograma; la foto lo llena entero */
+  .product__img { padding: var(--s-2); }      /* en una tarjeta de 134 px, 16 px a cada lado dejaban la foto en 100 */
   .brands__fill--even { display: none; }        /* dos marcas por fila: con un número par no falta ninguna celda */
   .brands--lg .brand { min-height: 72px; padding-block: var(--s-3); }      /* página de marcas: dos por fila, diez filas */
   .grid12 > .grid-fill, .register > .grid-fill { grid-column: span var(--fill-sm); }
@@ -420,34 +436,32 @@
 }
 @media print {
   .site-notice, .dock, .masthead__btn, .skip-link { display: none !important; }
-  .site-header { position: static; }
+  .site-header { position: relative; top: auto; }        /* no `static`: su fondo cubriría la página (6.2) */
 }
 
 /* 6.8 Colores forzados (contraste alto de Windows y similares)
-   El navegador cambia los colores por los del sistema y quita fondos y sombras: el azul de los filetes desaparece,
-   y con él las líneas entre celdas, los bloques sólidos y las marcas de ubicación hechas con sombra. Aquí vuelven
-   como contornos y bordes del color del texto del sistema (CanvasText). Los selectores van en :where() (sin
-   especificidad), así el anillo de foco y cualquier regla propia de un componente siguen ganando.
-   Fuera de este modo nada de este bloque se aplica. */
+   El navegador cambia los colores por los del sistema y quita fondos y sombras. Las tarjetas y los paneles con borde lo
+   conservan; lo que se distingue solo por su fondo (bruma, azul, o las filas separadas por un hueco de 1 px) recibe aquí
+   un contorno del color del texto del sistema (CanvasText), y las marcas de ubicación hechas con sombra, un borde. Los
+   selectores van en :where() (sin especificidad), así el anillo de foco y cualquier regla propia de un componente siguen
+   ganando. Fuera de este modo nada de este bloque se aplica. */
 @media (forced-colors: active) {
-  /* celdas: todo hijo de una retícula de la lámina (contenedores con huecos de 1 px sobre el azul del filete) */
-  :where(.sheet, .site-header, .masthead, .catpanel__list, .sheet > main, .section, .grid12, .site-footer, .dock,
-    .page-head__side, .hero__side, .plate, .register, .brands, .products, .data, .steps, .faq, .item-register,
-    .catalog-nav__groups, .catalog-nav__folds, .catalog-grid__list, .catalog-search__form, .catalog-sources, .pager,
-    .producto__body, .producto__part, .producto__list, .producto__specs, .producto__norms, .producto__chips, .producto__docs, .producto__actions,
-    .atencion__col, .atencion__side, .privacidad, .nf__main) > :where(:not(.vh, script, style, template)) {
-    outline: var(--line) solid CanvasText;
-  }
-  /* campos, botones, filas de acción y bloques sólidos */
-  :where(input:not([type="hidden"]), button, select, textarea, .btn, .action, .tag, .monogram, .entry__go, .faq__sign,
-    .brand--all, .band__body, .band__action, .masthead__cta, .masthead__nav, .masthead__search, .catpanel, .dock__link,
-    .skip-link, .site-notice, .pager__number--current) {
+  /* filas separadas por el hueco: hijos de la lista de datos, de las marcas, del registro y de la barra fija */
+  :where(.data, .brands, .register, .dock) > :where(:not(.vh, script, style, template)) { outline: var(--line) solid CanvasText; }
+  /* superficies sin borde, campos, botones y filas de acción. Los dos buscadores llevan el contorno en su caja */
+  :where(.kit, .band, .step, .contact__intro, .empty, .producto__frame, .producto__retired, .catalog-search__field,
+    input:not([type="hidden"], .catalog-search__input, .masthead__search-input), button, select, textarea, .btn, .action,
+    .tag, .monogram, .entry__go, .faq__sign, .brand--all, .masthead__cta, .masthead__search, .catpanel,
+    .dock__link, .skip-link, .site-notice, .pager__number--current) {
     outline: var(--line) solid CanvasText;
   }
 
   /* iconos: cada componente les da su color (azul o blanco) y un SVG conserva ese color en este modo; con el ajuste
      automático toman el del texto que acompañan y no quedan, por ejemplo, blancos sobre un fondo de sistema blanco */
   :where(.icon) { forced-color-adjust: auto; }
+
+  /* las líneas de referencia de la lámina de equipo y sus puntos, que si no quedan del color del fondo */
+  .kit__label::before, .kit__label::after { forced-color-adjust: none; background: CanvasText; }
 
   /* ubicación actual: la barra bajo el enlace se pinta con el color del texto; las barras hechas con sombra
      (filas de tableta y celular, categoría actual, bloque Cotizar y barra fija en /cotizar/) pasan a borde */
@@ -463,16 +477,10 @@
   /* logotipos: el azul y la tinta del dibujo se leen sobre su placa blanca, sea cual sea el fondo del sistema */
   .masthead__logo img, .footer__logo img { forced-color-adjust: none; background: var(--white); outline: var(--s-2) solid var(--white); }
 
-  /* formularios (components.css 4.18). Los controles ya reciben su contorno arriba; el selector de cantidad pierde
-     los filetes de su fondo azul y quedan los contornos de sus tres casillas. Las filas con casilla muestran la
-     casilla nativa del sistema (marcada, foco) en lugar del cuadro dibujado. La barra de error y lo apagado toman
-     colores del sistema. Un control sin borde propio no tiene relleno a los lados: aquí lo recibe, para que el texto
-     no toque su contorno, y el contorno de un botón de texto se separa de sus letras. */
-  .control { padding-inline: var(--s-2); }
-  .select__control { padding-right: calc(20px + var(--s-3) + var(--s-2)); }
-  .select__icon { right: var(--s-2); }
+  /* formularios (components.css 4.18). Las filas con casilla muestran la casilla nativa del sistema (marcada, foco) en
+     lugar del cuadro dibujado. La barra de error y lo apagado toman colores del sistema, y el contorno de un botón de
+     texto se separa de sus letras. */
   .text-btn { outline-offset: var(--s-1); }
-  :where(.field-group) > * { outline: var(--line) solid CanvasText; }
   .check-row__input { opacity: 1; }
   .check-row__box { visibility: hidden; }
   .field--invalid::before { forced-color-adjust: none; background: CanvasText; }
@@ -485,7 +493,7 @@
   }
 }
 @media (forced-colors: active) and (max-width: 1099px) {
-  :where(.masthead__nav-list) > * { outline: var(--line) solid CanvasText; }       /* filas del menú plegado */
+  :where(.masthead__nav, .masthead__nav-list > *) { outline: var(--line) solid CanvasText; }     /* el menú plegado y sus filas */
   .masthead__nav-link[aria-current] { border-left: 4px solid CanvasText; }
 }
 
@@ -628,25 +636,6 @@
   }
 }
 
-/* Mosaicos de la portada: si la palabra más larga de un nombre («Señalización»: 6.05rem en tableta, 6.43rem de
-   1100 a 1359 px, 6.81rem desde 1360) no cabe en el mosaico, se parte con guion (la página es es-MX) y, como último
-   recurso, donde no quepa; los mosaicos de una fila conservan el mismo alto. El celular ya lo hace siempre (6.3). */
-@media (min-width: 700px) and (max-width: 1099px) {
-  @container lamina (width < calc(136px + 24.3rem)) {
-    .tile:not(.tile--wide) .tile__name { hyphens: auto; overflow-wrap: anywhere; }
-  }
-}
-@media (min-width: 1100px) and (max-width: 1359px) {
-  @container lamina (width < calc(226px + 38.7rem)) {
-    .tile:not(.tile--wide) .tile__name { hyphens: auto; overflow-wrap: anywhere; }
-  }
-}
-@media (min-width: 1360px) {
-  @container lamina (width < calc(274px + 41rem)) {
-    .tile:not(.tile--wide) .tile__name { hyphens: auto; overflow-wrap: anywhere; }
-  }
-}
-
 /* Celular más angosto que 20rem (con la letra normal no lo hay desde 320 px; con 200 % lo es hasta 640 px): la
    pregunta de un acordeón puede partir una palabra con guion para que el signo «+» quede entero en la pantalla. */
 @media (max-width: 699px) {
@@ -655,10 +644,10 @@
   }
 }
 /* La categoría de una tarjeta de producto («Vial y señalización», en mayúsculas espaciadas) se parte con guion y, en
-   último caso, donde no quepa, en lugar de salirse de la tarjeta (en el celular y en las cuatro columnas de
+   último caso, donde no quepa, en lugar de salirse de la tarjeta (en el celular y en las filas de cuatro de
    computadora). Solo con la letra agrandada (el interruptor de arriba).
    El nombre tampoco se sale: con la letra al 200 %, «desechable» ensanchaba la página en las dos columnas del
-   celular a 360 px y «Respirador» pisaba la tarjeta vecina en las cuatro columnas de computadora de 1360 a 1439 px.
+   celular a 360 px y «Respirador» pisaba la tarjeta vecina en cuatro columnas de computadora de 1360 a 1439 px.
    Una palabra que no cabe en su renglón pasa al siguiente por donde quepa. Donde el navegador deja fijar un mínimo
    de letras se parte con guion, y solo las palabras de ocho letras o más (con tres al menos a cada lado del guion):
    las más cortas caben casi siempre en la columna más angosta que se revisa (163 px para un nombre a 36 px, en esas
@@ -667,6 +656,7 @@
 @container lamina (width < calc((1rem - 16px) * 400)) {
   .product__cat { hyphens: auto; overflow-wrap: break-word; }
   .product__name { overflow-wrap: break-word; }
+  .cat__name { hyphens: auto; hyphenate-limit-chars: auto; }
 }
 @supports (hyphenate-limit-chars: 8 3 3) {
   @container lamina (width < calc((1rem - 16px) * 400)) {
@@ -675,7 +665,7 @@
 }
 /* Acciones de la tarjeta de producto: con la letra agrandada «Cotizar» baja a menudo a una segunda fila
    (components.css, «Las dos acciones van en una fila»). Su etiqueta empieza entonces donde la de «Ver ficha», en el
-   relleno de la celda, como en el celular y en el catálogo de cuatro columnas, y no 4 px más a la izquierda (12 px
+   relleno de la celda, como en el celular, y no 4 px más a la izquierda (12 px
    desde 1360 px). En una sola fila solo deja más aire antes de «Cotizar». Con la letra normal no cambia nada (el
    interruptor de arriba); con el espaciado de texto a tamaño normal quedan los 4 px. */
 @container lamina (width < calc((1rem - 16px) * 400)) {
@@ -693,10 +683,62 @@
 }
 
 /* Pasos de la portada: con la letra agrandada una palabra larga del paso («disponibilidad») se parte con guion
-   dentro de su celda en lugar de quedar cortada por la celda vecina (tableta y computadora, tres pasos por fila). */
-@media (min-width: 700px) {
-  @container lamina (width < calc((1rem - 16px) * 400)) {
-    .step__text { hyphens: auto; overflow-wrap: break-word; }
+   dentro de su celda en lugar de quedar cortada. */
+@container lamina (width < calc((1rem - 16px) * 400)) {
+  .step__text { hyphens: auto; overflow-wrap: break-word; }
+  /* Lo mismo los títulos («equipo» de la banda, «manejamos»), los enlaces con flecha, que dejan de ir en un renglón,
+     y el teléfono y el horario del pie y del contacto */
+  .t-h2, .t-title, .t-h3, .entry__title, .entry__kicker, .entry__text { overflow-wrap: break-word; }
+  .t-h2, .t-title, .entry__title, .entry__text { hyphens: auto; }
+  .more { max-width: 100%; white-space: normal; }
+  .footer__contact .t-code, .data__link .t-code { white-space: normal; }
+  .footer__hours { overflow-wrap: anywhere; }
+}
+
+/* Lámina angosta para su letra (menos de 17rem: con la letra normal no la hay desde 320 px, porque la lámina mide al
+   menos 280; con la letra al doble, hasta 584 px de ventana). Lo que iba de dos en dos o con sangría pasa a una
+   columna: las tarjetas de producto y las categorías, y la tarjeta de entrada con su icono arriba. */
+@container lamina (width < 17rem) {
+  .products > .product { grid-column: span 12; }
+  .cats { grid-template-columns: minmax(0, 1fr); }
+  .entry { padding: var(--s-5) var(--s-4) calc(var(--s-9) + var(--s-4)); }
+  .entry__icon { position: static; margin-bottom: var(--s-4); }
+  .entry__text { max-width: none; }
+  .data__row { padding-inline: var(--s-3); }
+  .data__link .icon { display: none; }
+  .data__link .email__part { font-size: 0.875em; }         /* «sercomactive.com» entero: solo se parte tras la «@» */
+  .hero__title { overflow-wrap: break-word; hyphens: auto; }
+  .step { padding-inline: var(--s-4); }
+}
+
+/* Lámina de equipo con la letra agrandada, en una lámina angosta para ella: los nombres ya no caben alrededor de las
+   piezas (se encimaban, salían de la pantalla o quedaban cortados). Las piezas pasan a una retícula, cada una con su
+   nombre debajo y sin líneas de referencia. El umbral crece más rápido que la letra, que es lo que les pasa a los
+   nombres junto a piezas que no crecen: a 125 % solo en 320 y 340 px, a 150 % hasta unos 480 y al doble hasta unos 750;
+   con la letra normal son 192 px y no se cumple. En computadora (abajo) la regla se repite. */
+@container lamina (width < calc(32rem - 320px)) {
+  .kit { aspect-ratio: auto; padding: var(--s-5) var(--s-3); }
+  .kit__list { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7em), 1fr)); gap: var(--s-6) var(--s-3); }
+  .kit__piece { position: static; width: auto; translate: none; }
+  .kit__art { width: min(100%, 140px); margin-inline: auto; }
+  .kit__piece .kit__label { position: static; translate: none; margin-top: var(--s-2); text-align: center; white-space: normal; overflow-wrap: break-word; hyphens: auto; }
+  .kit__piece .kit__label::before, .kit__piece .kit__label::after { display: none; }
+}
+/* Computadora con la letra al doble (hasta 1440 px): además el titular y la lámina de equipo se apilan, las entradas van una por fila y
+   las categorías de tres en tres. Con la letra normal la lámina mide 1004 px o más y nada de esto se cumple. */
+@media (min-width: 1100px) {
+  @container lamina (width < 44rem) {
+    .hero--kit .hero__row { grid-template-columns: minmax(0, 1fr); }
+    .entries > .entry { grid-column: span 12; }
+    .kit { aspect-ratio: auto; padding: var(--s-5) var(--s-3); }
+    .kit__list { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7em), 1fr)); gap: var(--s-6) var(--s-3); }
+    .kit__piece { position: static; width: auto; translate: none; }
+    .kit__art { width: min(100%, 140px); margin-inline: auto; }
+    .kit__piece .kit__label { position: static; translate: none; margin-top: var(--s-2); text-align: center; white-space: normal; overflow-wrap: break-word; hyphens: auto; }
+    .kit__piece .kit__label::before, .kit__piece .kit__label::after { display: none; }
+  }
+  @container lamina (width < 40rem) {
+    .cats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 }
 
@@ -707,17 +749,6 @@
   @container lamina (width < calc((1rem - 27px) * 100000)) {
     .data__row { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
   }
-}
-
-/* Campos de formulario (components.css 4.18): la opción más larga de las listas de hoy, «Talla o color por definir»,
-   mide 9.84rem; con el relleno del celular (2 × 20 px) y la flecha (32 px) no cabe en la lámina con la letra al 200 %
-   de 360 a 388 px. Chromium pasa el texto de la lista a otro renglón (components.css 4.18); un navegador que no lo
-   hace lo cortaría con «…»: ahí el campo toma 8 px de relleno lateral y la flecha se acerca al texto, y la opción
-   cabe en un renglón. Con la letra normal (y a 150 % desde 320 px) la condición no se cumple. Las páginas apilan sus campos antes de
-   que una columna quede tan angosta (en computadora y tableta este umbral nunca se cumple). */
-@container lamina (width < calc(9.9rem + 72px)) {
-  .field, .field--framed { padding-inline: var(--s-2); }
-  .select__control { padding-right: calc(20px + var(--s-1)); }
 }
 
 /* 6.10 Número de «Cotizar mi lista» (QuoteCount; su dibujo y su lugar en el bloque de computadora, components.css 4.2).

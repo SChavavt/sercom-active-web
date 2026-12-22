@@ -1,6 +1,6 @@
 ---
-// Selector de cantidad (`.stepper`): [−] [ 12 ] [+], tres casillas unidas por filetes azules de 1 px (dibuja su
-// propio filete: es un control dentro de una celda), los botones cuadrados de 44 px y el número centrado en cifras
+// Selector de cantidad (`.stepper`): [−] [ 12 ] [+], una sola casilla, con el contorno y el alto de los demás
+// controles, partida en tres por dos filetes suaves; los botones miden 44 px de ancho y el número va centrado en cifras
 // tabulares. Va en el slot de Field.
 //
 // SOLO MARCADO, sin <script>, a propósito: la página de cotización arma sus filas clonando un <template> que
@@ -24,9 +24,9 @@
 // `stepper:sync`, cuando la fila YA está en el documento, desde el campo o desde el contenedor de varias filas
 // (StepperScript.astro). Antes de insertarla el evento no llega al script.
 //
-// Ancho: llena su campo hasta 15rem. Mínimo: los dos botones (88 px), los filetes (4 px) y el campo, que no baja de
-// 6ch más su relleno para que «99,999» quepa entero: 154 px con la letra normal (unos 99 px + 3.44rem; 209 px al
-// 200 %). La página le da una celda con ese lugar más el relleno del campo, o la apila (consulta de contenedor).
+// Ancho: llena su campo. Mínimo: los dos botones (88 px), el contorno (2 px) y el campo, que no baja de
+// 6ch más su relleno para que «99,999» quepa entero: 152 px con la letra normal (unos 99 px + 3.44rem; 209 px al
+// 200 %). La página le da una columna con ese lugar o la apila (consulta de contenedor).
 //
 // Uso:  <Field label="Cantidad" for="cantidad" error><Stepper id="cantidad" name="cantidad" max={MAX_QUANTITY} /></Field>
 //       <StepperScript />   (una vez por página, fuera de cualquier <template>)

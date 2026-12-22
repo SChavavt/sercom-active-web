@@ -1,8 +1,8 @@
 // @ts-check
-// Celdas de relleno de las retículas de la lámina (docs/diseno.md, sección 3): cada fila llena las doce
-// columnas y lo que ninguna celda ocupa se pinta de blanco; el azul de la lámina solo se ve como filete.
-// Aritmética pura, sin datos ni APIs de Node o de Astro. La usan ProductGrid, CategoryPlate,
-// CategoryRegister, Steps y BrandCells (por medio de GridFill.astro, salvo BrandCells).
+// Celdas de relleno de los bloques con filete (docs/diseno.md, sección 3): cada fila llena las doce columnas y lo que
+// ninguna celda ocupa se pinta de blanco; el fondo del bloque solo se ve como filete entre celdas.
+// Aritmética pura, sin datos ni APIs de Node o de Astro. La usan CategoryRegister, Steps y BrandCells (por medio de
+// GridFill.astro, salvo BrandCells).
 //
 // Uso:
 //   fillSpans(7, 3)                  → [3]       siete tarjetas de 3 columnas: falta una celda de 3

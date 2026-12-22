@@ -26,32 +26,32 @@ const hasProducts = products.length > 0;
     breadcrumbs={[{ label: 'Inicio', href: routes.home }, { label: 'Privacidad' }]}
     lead="Este sitio es un catálogo de consulta: no pide datos personales para usarlo."
   />
-  <dl class="privacidad">
+  <dl>
     <div class="privacidad__row grid12">
-      <dt class="privacidad__key cell span-4">Qué datos pide este sitio</dt>
-      <dd class="privacidad__value cell span-8"><p>Ninguno para usarlo. No hay formularios de registro, cuentas de usuario ni cookies de seguimiento. Los campos de “Cotizar mi lista” y “Solicitud especial” solo arman el borrador de tu mensaje: el sitio no recibe lo que escribes en ellos.</p></dd>
+      <dt class="privacidad__key span-4">Qué datos pide este sitio</dt>
+      <dd class="privacidad__value span-8"><p>Ninguno para usarlo. No hay formularios de registro, cuentas de usuario ni cookies de seguimiento. Los campos de “Cotizar mi lista” y “Solicitud especial” solo arman el borrador de tu mensaje: el sitio no recibe lo que escribes en ellos.</p></dd>
     </div>
     {hasProducts && (
       <div class="privacidad__row grid12">
-        <dt class="privacidad__key cell span-4">Lo que agregas a tu cotización</dt>
-        <dd class="privacidad__value cell span-8"><p>Los productos, variantes, cantidades y unidades que agregas a tu cotización se guardan solo en este navegador, en este equipo. Se quedan ahí hasta que vacíes tu cotización o borres los datos del sitio; algunos navegadores, como Safari, los borran si pasan varios días sin que visites el sitio. No salen de tu navegador hasta que tú abres WhatsApp o tu correo, o copias tu solicitud.</p></dd>
+        <dt class="privacidad__key span-4">Lo que agregas a tu cotización</dt>
+        <dd class="privacidad__value span-8"><p>Los productos, variantes, cantidades y unidades que agregas a tu cotización se guardan solo en este navegador, en este equipo. Se quedan ahí hasta que vacíes tu cotización o borres los datos del sitio; algunos navegadores, como Safari, los borran si pasan varios días sin que visites el sitio. No salen de tu navegador hasta que tú abres WhatsApp o tu correo, o copias tu solicitud.</p></dd>
       </div>
     )}
     <div class="privacidad__row grid12">
-      <dt class="privacidad__key cell span-4">Lo que escribes en el sitio</dt>
-      <dd class="privacidad__value cell span-8"><p>Lo que escribes en “Cotizar mi lista” (tu lista escrita, el lugar de entrega y la fecha) se guarda solo en esta pestaña de tu navegador y se borra al cerrarla; si tu navegador vuelve a abrir la pestaña, puede recuperarlo. Lo que escribes en “Solicitud especial” no se guarda. Lo que buscas en el catálogo queda en la dirección de la página y en el historial de tu navegador, como en cualquier sitio.</p></dd>
+      <dt class="privacidad__key span-4">Lo que escribes en el sitio</dt>
+      <dd class="privacidad__value span-8"><p>Lo que escribes en “Cotizar mi lista” (tu lista escrita, el lugar de entrega y la fecha) se guarda solo en esta pestaña de tu navegador y se borra al cerrarla; si tu navegador vuelve a abrir la pestaña, puede recuperarlo. Lo que escribes en “Solicitud especial” no se guarda. Lo que buscas en el catálogo queda en la dirección de la página y en el historial de tu navegador, como en cualquier sitio.</p></dd>
     </div>
     <div class="privacidad__row grid12">
-      <dt class="privacidad__key cell span-4">Cuando nos escribes</dt>
-      <dd class="privacidad__value cell span-8"><p>Los botones de WhatsApp y de correo abren tu propia aplicación con un borrador que puedes editar. El sitio no envía el mensaje por ti ni recibe una copia.</p></dd>
+      <dt class="privacidad__key span-4">Cuando nos escribes</dt>
+      <dd class="privacidad__value span-8"><p>Los botones de WhatsApp y de correo abren tu propia aplicación con un borrador que puedes editar. El sitio no envía el mensaje por ti ni recibe una copia.</p></dd>
     </div>
     <div class="privacidad__row grid12">
-      <dt class="privacidad__key cell span-4">Lo que nos compartes</dt>
-      <dd class="privacidad__value cell span-8"><p>Lo que envíes por WhatsApp o por correo llega directamente a {businessName} para atender tu solicitud de cotización.</p></dd>
+      <dt class="privacidad__key span-4">Lo que nos compartes</dt>
+      <dd class="privacidad__value span-8"><p>Lo que envíes por WhatsApp o por correo llega directamente a {businessName} para atender tu solicitud de cotización.</p></dd>
     </div>
     <div class="privacidad__row grid12">
-      <dt class="privacidad__key cell span-4">Dudas sobre tus datos</dt>
-      <dd class="privacidad__value cell span-8"><p>Escríbenos a <a class="privacidad__link" href={mailtoUrl()} aria-label={contactDetails.email}><EmailAddress /></a>.</p></dd>
+      <dt class="privacidad__key span-4">Dudas sobre tus datos</dt>
+      <dd class="privacidad__value span-8"><p>Escríbenos a <a class="privacidad__link" href={mailtoUrl()} aria-label={contactDetails.email}><EmailAddress /></a>.</p></dd>
     </div>
   </dl>
 </BaseLayout>

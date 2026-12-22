@@ -56,7 +56,7 @@ const items = [
   title="Solicitud especial"
   description="Pide un producto que no aparece en el catálogo: envía una descripción, foto, marca o modelo y la cantidad por WhatsApp o por correo."
 >
-  <div class="solicitud__crumbs cell">
+  <div class="solicitud__crumbs">
     <Breadcrumbs items={[{ label: 'Inicio', href: routes.home }, { label: 'Solicitud especial' }]} />
   </div>
 
@@ -73,9 +73,9 @@ const items = [
       text="Envíanos una descripción, foto, marca o modelo y la cantidad que necesitas. Revisaremos opciones para conseguirlo y cotizarlo."
       action={{ href: request.whatsapp, label: 'Enviar mi solicitud por WhatsApp' }}
     />
-    <div class="grid12">
+    <div class="solicitud__below grid12">
       <ActionRow class="solicitud__mail span-4 span-md-12" href={request.mailto} icon="mail" data-long-label="Abrir mi correo para pegar mi solicitud">Enviar mi solicitud por correo</ActionRow>
-      <div class="solicitud__notes cell span-8 span-md-12">
+      <div class="solicitud__notes span-8 span-md-12">
         <div data-search-note hidden>
           <Note icon="search">Agregamos tu búsqueda “<bdi data-search-term></bdi>” al borrador.</Note>
         </div>
@@ -86,24 +86,24 @@ const items = [
 
   <section class="section" aria-labelledby="ayuda-title">
     <SectionHead title="Qué nos ayuda a encontrarlo" id="ayuda-title" />
-    <div class="grid12">
-      <div class="atencion__col span-8 span-md-12 no-js-only">
+    <div class="atencion__row grid12">
+      <div class="span-8 span-md-12 no-js-only">
         <ItemRegister items={items} />
       </div>
-      <div class="atencion__col solicitud__fields span-8 span-md-12 js-only">
+      <div class="solicitud__fields span-8 span-md-12 js-only">
         <Field label="Descripción o uso" for="solicitud-descripcion" hint="Qué es y para qué lo usas.">
           <textarea class="control control--area" id="solicitud-descripcion" name="descripcion" maxlength="600" autocomplete="off" aria-describedby="solicitud-descripcion-ayuda" data-request-field="description"></textarea>
         </Field>
-        <Field label="Marca o modelo (si lo tienes)" for="solicitud-modelo">
+        <Field label="Marca o modelo (si lo tienes)" for="solicitud-modelo" class="solicitud__pair">
           <input class="control" type="text" id="solicitud-modelo" name="modelo" maxlength="100" autocomplete="off" data-request-field="model" />
         </Field>
-        <Field label="Cantidad y unidad" for="solicitud-cantidad" hint="Por ejemplo: 20 piezas">
+        <Field label="Cantidad y unidad" for="solicitud-cantidad" hint="Por ejemplo: 20 piezas" class="solicitud__pair">
           <input class="control" type="text" id="solicitud-cantidad" name="cantidad" maxlength="100" autocomplete="off" aria-describedby="solicitud-cantidad-ayuda" data-request-field="quantity" />
         </Field>
-        <Field label="Lugar de entrega" for="solicitud-entrega" hint="Ciudad o código postal.">
+        <Field label="Lugar de entrega" for="solicitud-entrega" hint="Ciudad o código postal." class="solicitud__pair">
           <input class="control" type="text" id="solicitud-entrega" name="entrega" maxlength="100" autocomplete="off" aria-describedby="solicitud-entrega-ayuda" data-request-field="delivery" />
         </Field>
-        <Field label="Fecha requerida" for="solicitud-fecha" hint="Para cuándo lo necesitas.">
+        <Field label="Fecha requerida" for="solicitud-fecha" hint="Para cuándo lo necesitas." class="solicitud__pair">
           <input class="control" type="text" id="solicitud-fecha" name="fecha" maxlength="100" autocomplete="off" aria-describedby="solicitud-fecha-ayuda" data-request-field="date" />
         </Field>
         <Note icon="image">Si tienes una foto o un archivo, adjúntalo en la conversación de WhatsApp o en el correo.</Note>
@@ -120,7 +120,7 @@ const items = [
         />
       </div>
       <DraftMessage text={request.text} id="borrador-title" class="span-4 span-md-12 no-js-only" />
-      <DraftMessage text={request.text} id="mensaje-title" title="Así queda tu mensaje" class="span-4 span-md-12 js-only" data-message-draft />
+      <DraftMessage text={request.text} id="mensaje-title" title="Así queda tu mensaje" class="solicitud__draft span-4 span-md-12 js-only" data-message-draft />
     </div>
   </section>
 
@@ -130,9 +130,9 @@ const items = [
     </SectionHead>
     {/* Como en la portada y en Contacto: la entrada en 5 columnas y los datos a la derecha en 7; en tableta y
         celular se apilan en el mismo orden */}
-    <div class="grid12">
+    <div class="atencion__data grid12">
       <div class="atencion__side span-5 span-md-12">
-        <div class="atencion__intro"><p class="t-lead">Conoce las categorías y las marcas que manejamos.</p></div>
+        <p class="t-lead">Conoce las categorías y las marcas que manejamos.</p>
         <ActionRow href={routes.catalog}>Explorar catálogo</ActionRow>
       </div>
       <ContactData class="contact__data span-7" whatsappHref={request.whatsapp} mailHref={request.mailto} />

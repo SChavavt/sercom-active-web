@@ -1,0 +1,32 @@
+{
+  "equipo": [
+    { "categoria": "ropa", "producto": "jyrsa-eco-1020cr" },
+    { "categoria": "cabeza", "producto": "herhild-casco-tipo-cachucha" },
+    { "categoria": "auditiva", "producto": "3m-peltor-x4a" },
+    { "categoria": "respiratoria", "producto": "3m-6200" },
+    { "categoria": "manos", "producto": "mr-seguridad-katana-plus-sg1049" },
+    { "categoria": "calzado", "producto": "duramil-dakota-dielectrica" }
+  ],
+  "productos": [
+    "ansell-alphatec-solvex-37-175",
+    "3m-securefit-sf201af",
+    "jyrsa-eco-2017k",
+    "moldex-2200n95",
+    "herhild-a4a",
+    "dupont-tyvek-400-ty127s",
+    "duramil-dakota-dielectrica",
+    "mr-seguridad-sq1004"
+  ],
+  "categorias": {
+    "manos": "ansell-hyflex-11-840",
+    "ojos-y-cara": "3m-securefit-sf201af",
+    "cabeza": "msa-v-gard-cachucha",
+    "respiratoria": "msa-advantage-200-ls",
+    "auditiva": "3m-peltor-x4a",
+    "alturas": "msa-v-form",
+    "ropa": "lakeland-chemmax-1-c1s428y",
+    "calzado": "duramil-xr-2000",
+    "vial-y-senalizacion": "jyrsa-sr-3180",
+    "soldadura": "mcr-safety-red-ram-4840"
+  }
+}

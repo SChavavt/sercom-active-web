@@ -84,23 +84,25 @@ const items = [
       : <ActionRow class="js-only" href={`#${fieldsId}`} primary>Escribir mi lista</ActionRow>}
   </PageHeader>
 
-  <section class="section no-js-only" aria-labelledby="enviar-title">
+  <section class="section atencion__first no-js-only" aria-labelledby="enviar-title">
     <SectionHead title="Qué enviar" id="enviar-title" />
-    <div class="grid12">
-      <div class="atencion__col span-8 span-md-12">
+    <div class="atencion__row grid12">
+      <div class="span-8 span-md-12">
         <ItemRegister items={items} />
         <p class="atencion__enough">No necesitas tener todos los datos: con el producto o su descripción, la cantidad y la unidad podemos empezar.</p>
       </div>
       <DraftMessage text={list.text} id="borrador-title" class="span-4 span-md-12" />
     </div>
-    <Note>Los botones abren tu aplicación con un borrador que puedes editar antes de enviarlo.</Note>
-    <Note icon="file-text">Si tienes tu lista en Excel, PDF o foto, adjúntala en la conversación de WhatsApp o en el correo.</Note>
+    <div class="atencion__notes">
+      <Note>Los botones abren tu aplicación con un borrador que puedes editar antes de enviarlo.</Note>
+      <Note icon="file-text">Si tienes tu lista en Excel, PDF o foto, adjúntala en la conversación de WhatsApp o en el correo.</Note>
+    </div>
   </section>
 
   {/* Mi cotización. Sin productos al compilar, la sección queda oculta hasta que haya un renglón guardado que informar
       (una lista guardada por otra compilación no debe quedar invisible mientras el número junto a «Cotizar mi lista»
       la cuenta). */}
-  <section class="section js-only" aria-labelledby="lista-title" data-quote-section hidden={!hasProducts}>
+  <section class="section atencion__first js-only" aria-labelledby="lista-title" data-quote-section hidden={!hasProducts}>
     <SectionHead title="Mi cotización" id="lista-title" />
     {hasIndex && <script type="application/json" data-quote-index set:html={jsonForScript(index)}></script>}
     <ol
@@ -161,7 +163,7 @@ const items = [
     <StatusLine icon="alert-circle" data-quote-write-failed>Tu navegador no permitió guardar el cambio. Copia o manda tu solicitud antes de salir de esta página.</StatusLine>
     {hasProducts && (
       <Fragment>
-        <div class="grid12" data-quote-tools hidden>
+        <div class="cotizar__tools grid12" data-quote-tools hidden>
           <ActionRow class="span-6 span-sm-12" href={routes.catalog}>Seguir agregando productos</ActionRow>
           <ActionRow class="span-6 span-sm-12" type="button" icon="trash" data-quote-clear>Vaciar cotización</ActionRow>
         </div>
@@ -169,27 +171,27 @@ const items = [
         {/* Un renglón de un producto del índice. Sin ningún script dentro (cada clon lo correría otra vez): el del selector de
             cantidad es StepperScript, una vez al final de la página. Los ids y los nombres los pone el script. */}
         <template data-quote-row-template>
-          <li class="cotizar__row grid12">
-            <div class="cotizar__cell cotizar__product">
+          <li class="cotizar__row">
+            <div class="cotizar__product">
               {isPreview && <span class="cotizar__tag" data-row-tag><Tag>{EXAMPLE_TAG}</Tag></span>}
               <a class="cotizar__name" href={routes.catalog} data-row-link>Producto</a>
               <p class="cotizar__meta" data-row-meta></p>
               <button class="text-btn cotizar__remove" type="button" data-quote-remove><Icon name="trash" class="icon--18" /><span>Quitar</span></button>
             </div>
-            <Field label="Variante" for="fila-variante" class="cotizar__cell" data-row-variant-field>
+            <Field label="Variante" for="fila-variante" class="cotizar__variant" data-row-variant-field>
               <Select id="fila-variante" name="variante" data-row-variant>
                 <option value="">Talla o color por definir</option>
               </Select>
             </Field>
-            <div class="field cotizar__cell" data-row-variant-only>
+            <div class="field cotizar__variant" data-row-variant-only>
               <p class="field__label label">Variante</p>
               <p class="cotizar__value" data-row-variant-text></p>
             </div>
-            <div class="cotizar__cell cotizar__blank" aria-hidden="true" data-row-variant-none></div>
-            <Field label="Cantidad" for="fila-cantidad" error class="cotizar__cell">
+            <div class="cotizar__blank" aria-hidden="true" data-row-variant-none></div>
+            <Field label="Cantidad" for="fila-cantidad" error class="cotizar__quantity">
               <Stepper id="fila-cantidad" name="cantidad" max={MAX_QUANTITY} />
             </Field>
-            <Field label="Unidad" for="fila-unidad" class="cotizar__cell">
+            <Field label="Unidad" for="fila-unidad" class="cotizar__unit">
               <Select id="fila-unidad" name="unidad" data-row-unit></Select>
             </Field>
             <StatusLine icon="copy" class="cotizar__dup" data-row-dup>Este renglón es igual a otro de tu cotización.<button class="text-btn" slot="action" type="button" data-quote-merge><Icon name="layers" class="icon--18" /><span>Unirlos</span></button></StatusLine>
@@ -199,8 +201,8 @@ const items = [
     )}
     {hasIndex && (
       <template data-quote-retired-template>
-        <li class="cotizar__row grid12">
-          <div class="cotizar__cell cotizar__product">
+        <li class="cotizar__row">
+          <div class="cotizar__product">
             {isPreview && <span class="cotizar__tag" data-row-tag><Tag>{EXAMPLE_TAG}</Tag></span>}
             <a class="cotizar__name" href={routes.catalog} data-row-link>Producto</a>
             <p class="cotizar__meta" data-row-meta></p>
@@ -212,21 +214,21 @@ const items = [
     )}
   </section>
 
-  <section class="section js-only" aria-labelledby={fieldsId}>
+  <section class:list={['section', { atencion__first: !hasProducts }, 'js-only']} aria-labelledby={fieldsId}>
     <SectionHead title={fieldsTitle} id={fieldsId} />
-    <div class="grid12">
+    <div class="cotizar__fields">
       <Field
         label={hasProducts ? 'Otros productos o tu lista escrita' : 'Tu lista escrita'}
         for="lista-nota"
         hint="Un producto por renglón: marca y código o descripción, cantidad y unidad, talla o color."
-        class="span-12"
+        class="cotizar__note"
       >
         <textarea class="control control--area" id="lista-nota" name="nota" maxlength={DRAFT_LIMITS.note} autocomplete="off" aria-describedby="lista-nota-ayuda" data-draft-field="note"></textarea>
       </Field>
-      <Field label="Lugar de entrega" for="lista-entrega" hint="Ciudad o código postal." class="span-6 span-sm-12">
+      <Field label="Lugar de entrega" for="lista-entrega" hint="Ciudad o código postal.">
         <input class="control" type="text" id="lista-entrega" name="entrega" maxlength={DRAFT_LIMITS.delivery} autocomplete="off" aria-describedby="lista-entrega-ayuda" data-draft-field="delivery" />
       </Field>
-      <Field label="Fecha requerida" for="lista-fecha" hint="Para cuándo lo necesitas." class="span-6 span-sm-12">
+      <Field label="Fecha requerida" for="lista-fecha" hint="Para cuándo lo necesitas.">
         <input class="control" type="text" id="lista-fecha" name="fecha" maxlength={DRAFT_LIMITS.date} autocomplete="off" aria-describedby="lista-fecha-ayuda" data-draft-field="date" />
       </Field>
     </div>
@@ -234,7 +236,7 @@ const items = [
 
   <section class="section js-only" aria-labelledby="revisa-title">
     <SectionHead title="Revisa y envía" id="revisa-title" />
-    <div class="mensaje grid12">
+    <div class="mensaje atencion__row grid12">
       <MessageActions
         class="mensaje__side span-4 span-md-12"
         data-cotizar
@@ -248,16 +250,18 @@ const items = [
       />
       <DraftMessage text={list.text} id="mensaje-title" title="Así queda tu mensaje" class="mensaje__draft span-8 span-md-12" data-message-draft />
     </div>
-    <Note>Los botones abren tu aplicación con un borrador que puedes editar antes de enviarlo.</Note>
-    <Note icon="file-text">Si tienes tu lista en Excel, PDF o foto, adjúntala en la conversación de WhatsApp o en el correo.</Note>
-    <Note icon="shield-check"><span
-      data-storage-note
-      data-blocked="En este navegador no se guarda nada de lo que escribes aquí."
-      data-session-only={hasProducts ? 'Tu cotización no se guarda en este navegador. Lo que escribes en los campos se borra al cerrar esta pestaña.' : undefined}
-      data-list-only={hasProducts ? 'Los productos que agregas se guardan en este navegador. Lo que escribes en los campos no se guarda.' : undefined}
-    >{hasProducts
-      ? 'Los productos que agregas se guardan en este navegador. Lo que escribes en los campos se borra al cerrar esta pestaña.'
-      : 'Lo que escribes aquí se guarda solo en esta pestaña y se borra al cerrarla.'}</span> <a class="mensaje__privacy" href={routes.privacy}>Privacidad</a></Note>
+    <div class="atencion__notes">
+      <Note>Los botones abren tu aplicación con un borrador que puedes editar antes de enviarlo.</Note>
+      <Note icon="file-text">Si tienes tu lista en Excel, PDF o foto, adjúntala en la conversación de WhatsApp o en el correo.</Note>
+      <Note icon="shield-check"><span
+        data-storage-note
+        data-blocked="En este navegador no se guarda nada de lo que escribes aquí."
+        data-session-only={hasProducts ? 'Tu cotización no se guarda en este navegador. Lo que escribes en los campos se borra al cerrar esta pestaña.' : undefined}
+        data-list-only={hasProducts ? 'Los productos que agregas se guardan en este navegador. Lo que escribes en los campos no se guarda.' : undefined}
+      >{hasProducts
+        ? 'Los productos que agregas se guardan en este navegador. Lo que escribes en los campos se borra al cerrar esta pestaña.'
+        : 'Lo que escribes aquí se guarda solo en esta pestaña y se borra al cerrarla.'}</span> <a class="mensaje__privacy" href={routes.privacy}>Privacidad</a></Note>
+    </div>
     <p class="vh" role="status" data-live></p>
   </section>
 
@@ -267,9 +271,9 @@ const items = [
     </SectionHead>
     {/* Como en la portada y en Contacto: la entrada en 5 columnas y los datos a la derecha en 7; en tableta y
         celular se apilan en el mismo orden */}
-    <div class="grid12">
+    <div class="atencion__data grid12">
       <div class="atencion__side span-5 span-md-12">
-        <div class="atencion__intro"><p class="t-lead">Conoce las categorías y las marcas que manejamos.</p></div>
+        <p class="t-lead">Conoce las categorías y las marcas que manejamos.</p>
         <ActionRow href={routes.catalog}>Explorar catálogo</ActionRow>
       </div>
       <ContactData class="contact__data span-7" whatsappHref={list.whatsapp} mailHref={list.mailto} />
@@ -444,7 +448,7 @@ const items = [
         counter += 1;
         const id = `fila-${counter}`;
         const { product, line } = row;
-        // Variante: una lista con más de una, el texto con una sola, una celda blanca sin ninguna.
+        // Variante: una lista con más de una, el texto con una sola, un lugar vacío sin ninguna.
         const variantField = element.querySelector<HTMLElement>('[data-row-variant-field]');
         const variantOnly = element.querySelector<HTMLElement>('[data-row-variant-only]');
         const variantNone = element.querySelector<HTMLElement>('[data-row-variant-none]');

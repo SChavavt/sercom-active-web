@@ -466,21 +466,21 @@ test('la sonda dibuja una foto local con el mismo componente que las fichas: un 
   // relleno a cada lado, medido en el navegador).
   // Tarjeta de una lista, 4:3 (la foto de 1200 × 900 y la de 700 × 525): el alto de la caja por 4/3 en cada rango, con
   // la barra de 17 px descontada desde 700 px (src/lib/photo-sizes.mjs). La de 400 × 600 (2/3) y la de 999 × 1000, igual.
-  // Hasta 382 px de ventana la caja mide 142 px de alto (el marco de la tarjeta de celular no baja de 143): la de 4:3
-  // ocupa el ancho de la caja mientras es menor que 142 × 4/3 = 189.33 (hasta 379 px) y 189.3 después; la de 2/3,
-  // 94.6, y la de 999 × 1000, 141.8.
-  const cardSizes = '(max-width: 379px) calc(50vw - 0.5px), (max-width: 382px) 189.3px, (max-width: 699px) calc(50vw - 1.9px), (max-width: 1099px) calc(41.66vw - 29.7px), (max-width: 1359px) calc(25vw - 30.9px), (max-width: 1456px) calc(18.75vw - 32.8px), 240.4px';
+  // Hasta 437 px de ventana la caja mide 127 px de alto (el marco de la tarjeta de celular no baja de 143): la de 4:3
+  // ocupa el ancho de la caja mientras es menor que 127 × 4/3 = 169.33 (hasta 426 px) y 169.3 después; la de 2/3,
+  // 84.6, y la de 999 × 1000, 126.8.
+  const cardSizes = '(max-width: 426px) calc(50vw - 44px), (max-width: 437px) 169.3px, (max-width: 699px) calc(50vw - 49.4px), (max-width: 1099px) calc(50vw - 85.2px), (max-width: 1359px) calc(25vw - 87px), (max-width: 1456px) calc(25vw - 101.6px), 262.6px';
   // Ficha, 4:3: todo el ancho en celular y el alto de la caja por 4/3 en tableta y en computadora.
-  const pageSizes = '(max-width: 699px) calc(100vw - 40px), (max-width: 881px) calc(45.33vw - 53.4px), (max-width: 1099px) 346.5px, (max-width: 1359px) calc(58.33vw - 195.5px), (max-width: 1456px) calc(58.33vw - 223.5px), 626.4px';
+  const pageSizes = '(max-width: 699px) calc(100vw - 80px), (max-width: 881px) calc(45.33vw - 53.4px), (max-width: 1099px) 346.5px, (max-width: 1359px) calc(58.33vw - 146.7px), (max-width: 1456px) calc(58.33vw - 174.7px), 675.3px';
   const cases = [
     ['tarjeta', 'card', 'foto-sintetica', ['320w', '640w'], ['1200', '900'], cardSizes],
     ['ficha', 'page', 'foto-sintetica', ['320w', '640w', '1000w'], ['1200', '900'], pageSizes],
     ['tarjeta-700', 'card', 'foto-sintetica-700', ['320w', '640w'], ['700', '525'], cardSizes],
     ['ficha-700', 'page', 'foto-sintetica-700', ['320w', '640w', '700w'], ['700', '525'], pageSizes],
-    ['tarjeta-400', 'card', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 382px) 94.6px, (max-width: 699px) calc(25vw - 1px), (max-width: 1099px) calc(20.83vw - 14.9px), (max-width: 1359px) calc(12.5vw - 15.5px), (max-width: 1456px) calc(9.37vw - 16.4px), 120.2px'],
-    ['ficha-400', 'page', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 699px) calc(50vw - 16px), (max-width: 881px) calc(22.66vw - 26.7px), (max-width: 1099px) 173.2px, (max-width: 1359px) calc(29.16vw - 97.8px), (max-width: 1456px) calc(29.16vw - 111.8px), 313.2px'],
-    ['tarjeta-999', 'card', 'foto-sintetica-999', ['320w', '640w'], ['999', '1000'], '(max-width: 382px) 141.8px, (max-width: 699px) calc(37.46vw - 1.4px), (max-width: 1099px) calc(31.21vw - 22.3px), (max-width: 1359px) calc(18.73vw - 23.2px), (max-width: 1456px) calc(14.04vw - 24.6px), 180.1px'],
-    ['ficha-999', 'page', 'foto-sintetica-999', ['320w', '640w', '999w'], ['999', '1000'], '(max-width: 699px) calc(74.92vw - 24px), (max-width: 881px) calc(33.96vw - 40px), (max-width: 1099px) 259.6px, (max-width: 1359px) calc(43.7vw - 146.5px), (max-width: 1456px) calc(43.7vw - 167.5px), 469.3px'],
+    ['tarjeta-400', 'card', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 437px) 84.6px, (max-width: 699px) calc(25vw - 24.7px), (max-width: 1099px) calc(25vw - 42.6px), (max-width: 1359px) calc(12.5vw - 43.5px), (max-width: 1456px) calc(12.5vw - 50.8px), 131.3px'],
+    ['ficha-400', 'page', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 699px) calc(50vw - 36px), (max-width: 881px) calc(22.66vw - 26.7px), (max-width: 1099px) 173.2px, (max-width: 1359px) calc(29.16vw - 73.4px), (max-width: 1456px) calc(29.16vw - 87.4px), 337.6px'],
+    ['tarjeta-999', 'card', 'foto-sintetica-999', ['320w', '640w'], ['999', '1000'], '(max-width: 341px) calc(50vw - 44px), (max-width: 437px) 126.8px, (max-width: 699px) calc(37.46vw - 37px), (max-width: 1099px) calc(37.46vw - 63.9px), (max-width: 1359px) calc(18.73vw - 65.2px), (max-width: 1456px) calc(18.73vw - 76.2px), 196.8px'],
+    ['ficha-999', 'page', 'foto-sintetica-999', ['320w', '640w', '999w'], ['999', '1000'], '(max-width: 699px) calc(74.92vw - 54px), (max-width: 881px) calc(33.96vw - 40px), (max-width: 1099px) 259.6px, (max-width: 1359px) calc(43.7vw - 109.9px), (max-width: 1456px) calc(43.7vw - 130.9px), 505.9px'],
   ];
   const published = new Map();
   for (const [id, place, stem, widths, [width, height], sizes] of cases) {
@@ -1163,12 +1163,12 @@ test('la tarjeta de una fila de cuatro y la de una lista con barra lateral de la
   const { files } = builds.production;
   const attribute = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
   const withoutSizes = markup => markup.replace(/\ssizes="[^"]*"/, '');
-  // El componente de la foto: la de 1200 × 900 en los dos lugares de tarjeta. La de la fila declara desde 1360 px su
-  // caja de cuatro tarjetas sobre las 12 columnas (25vw − 41.5 × 18.75vw − 32.125, por 4/3) y desde 1446 la de 320 de
-  // ancho (239 × 4/3 = 318.67).
+  // El componente de la foto: la de 1200 × 900 en los dos lugares de tarjeta. La de la fila declara desde 1100 px su
+  // caja de cuatro tarjetas sobre las 12 columnas (25vw − 74.25 × 18.75vw − 63.69, y desde 1360, 25vw − 89.25 ×
+  // 18.75vw − 74.94; por 4/3) y desde 1457 la de 275 × 198.25 (198.25 × 4/3 = 264.33).
   const photo = files.get('foto/index.html');
   const block = id => photo.match(new RegExp(`<div id="${id}">([\\s\\S]*?)</div>`))[1].trim();
-  assert.equal(attribute(block('tarjeta-fila'), 'sizes'), '(max-width: 379px) calc(50vw - 0.5px), (max-width: 382px) 189.3px, (max-width: 699px) calc(50vw - 1.9px), (max-width: 1099px) calc(41.66vw - 29.7px), (max-width: 1359px) calc(25vw - 30.9px), (max-width: 1445px) calc(25vw - 42.9px), 318.6px');
+  assert.equal(attribute(block('tarjeta-fila'), 'sizes'), '(max-width: 426px) calc(50vw - 44px), (max-width: 437px) 169.3px, (max-width: 699px) calc(50vw - 49.4px), (max-width: 1099px) calc(50vw - 85.2px), (max-width: 1359px) calc(25vw - 85px), (max-width: 1456px) calc(25vw - 100px), 264.3px');
   assert.notEqual(attribute(block('tarjeta-fila'), 'sizes'), attribute(block('tarjeta'), 'sizes'));
   assert.equal(withoutSizes(block('tarjeta-fila')), withoutSizes(block('tarjeta')));
   // La tarjeta entera (ProductCard) de un producto del catálogo con foto, sin y con `row`: el mismo <article> salvo `sizes`.
@@ -1180,25 +1180,28 @@ test('la tarjeta de una fila de cuatro y la de una lista con barra lateral de la
   assert.equal(withoutSizes(card('fila')), withoutSizes(card('lista')));
 });
 
-// La foto de una tarjeta declara en `sizes` la caja de su lugar: en una lista con barra lateral el último tramo con
-// límite termina en 1456 px (desde 1457 la lámina tiene su ancho completo); en una fila de cuatro, en 1445 px (desde
-// 1446 la tarjeta mide 320 px). Los números salen de las cajas medidas, no de la función que escribe `sizes`.
-const cardPhotoSizes = html => [...html.matchAll(/<article class="product\b[^"]*">[\s\S]*?<\/article>/g)]
-  .flatMap(([card]) => [...card.matchAll(/<img\b[^>]*\bsizes="([^"]+)"/g)].map(match => match[1]));
+// La foto de una tarjeta declara en `sizes` la caja de su lugar. Lo que las distingue es la caja con la lámina ya en su
+// ancho completo (el último valor): 273.33 × 197 en una lista con barra lateral (tres por fila) y 275 × 198.25 en una
+// fila de cuatro. Los números salen de las cajas medidas, no de la función que escribe `sizes`; el margen de 0.5 px
+// cubre el redondeo del alto del archivo y es menor que la diferencia entre las dos cajas (1.25 px o más).
+const cardPhotos = html => [...html.matchAll(/<article class="product\b[^"]*">[\s\S]*?<\/article>/g)]
+  .flatMap(([card]) => [...card.matchAll(/<img\b[^>]*\bsizes="[^"]+"[^>]*>/g)].map(match => match[0]));
+function assertCardBox(img, boxWidth, boxHeight) {
+  const value = name => img.match(new RegExp(`\\s${name}="([^"]*)"`))[1];
+  const ratio = Number(value('width')) / Number(value('height'));
+  const last = Number(value('sizes').match(/ ([\d.]+)px$/)[1]);
+  // Una foto muy angosta ocupa tan poco que las dos cajas no se distinguen: no prueba nada.
+  if (ratio < 0.4) return;
+  assert.ok(Math.abs(last - Math.min(boxWidth, boxHeight * ratio)) < 0.5, value('sizes'));
+}
 const moreSection = page => page.match(/<section class="section" aria-labelledby="mas-title">([\s\S]*?)<\/section>/)?.[1] ?? '';
 
 test('la tarjeta de la fila de la portada y la de «Más productos…» declaran la caja de una fila de cuatro, y la de un listado la suya', () => {
   const { files } = builds.real;
-  const row = cardPhotoSizes(files.get('index.html'));
-  const more = [...files].filter(([path]) => path.startsWith('productos/')).flatMap(([, page]) => cardPhotoSizes(moreSection(page)));
-  const listing = [...files].filter(([path]) => /^categorias\/[^/]+\/index\.html$/.test(path)).flatMap(([, page]) => cardPhotoSizes(page));
+  const row = cardPhotos(files.get('index.html'));
+  const more = [...files].filter(([path]) => path.startsWith('productos/')).flatMap(([, page]) => cardPhotos(moreSection(page)));
+  const listing = [...files].filter(([path]) => /^categorias\/[^/]+\/index\.html$/.test(path)).flatMap(([, page]) => cardPhotos(page));
   assert.ok(row.length > 0 && more.length > 0 && listing.length > 0, `${row.length} · ${more.length} · ${listing.length}`);
-  for (const sizes of [...row, ...more]) {
-    assert.match(sizes, /\(max-width: 1445px\)/, sizes);
-    assert.doesNotMatch(sizes, /\(max-width: 1456px\)/, sizes);
-  }
-  for (const sizes of listing) {
-    assert.match(sizes, /\(max-width: 1456px\)/, sizes);
-    assert.doesNotMatch(sizes, /\(max-width: 1445px\)/, sizes);
-  }
+  for (const img of [...row, ...more]) assertCardBox(img, 275, 198.25);
+  for (const img of listing) assertCardBox(img, 820 / 3, 197);
 });

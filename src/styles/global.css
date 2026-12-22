@@ -11,4 +11,5 @@
 @import './layout.css';      /* 3. la lámina y la retícula de doce columnas */
 @import './components.css';  /* 4. componentes compartidos */
 @import './sections.css';    /* 5. secciones de la portada */
+@import './motion.css';      /* 5b. entradas, desplazamiento y paso de una página a otra */
 @import './responsive.css';  /* 6. adaptación por anchos, movimiento e impresión */

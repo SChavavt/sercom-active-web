@@ -1,9 +1,9 @@
 /* ==========================================================================
    3. Composición: la lámina y su retícula de doce columnas
    Parte de la hoja global del sitio (entrada: global.css). Guía: docs/diseno.md.
-   La idea en una línea: la página es una lámina. `.sheet` se pinta de azul Sercom y cada bloque
-   es una celda blanca; los huecos de 1 px entre celdas son los filetes. Ningún elemento dibuja su
-   propio borde, así que las líneas nunca se duplican y siempre caen en la misma retícula.
+   La idea en una línea: la página es una lámina blanca con una retícula de doce columnas. Los bloques de datos son
+   celdas blancas separadas por huecos de 1 px que dejan ver el filete tenue del fondo; las tarjetas (productos,
+   categorías, entradas) flotan sobre la lámina, con aire entre ellas, esquinas suaves y una sombra corta.
    ========================================================================== */
 /* Márgenes laterales: nunca menores que las zonas seguras del equipo (muesca o esquinas redondas en horizontal, con
    viewport-fit=cover). Sin zonas seguras valen var(--margin) y la lámina queda centrada como siempre; con una zona
@@ -15,12 +15,10 @@
 .sheet {
   --sheet-w: min(100% - var(--edge-left) - var(--edge-right), var(--sheet-max));
   width: var(--sheet-w);
-  margin: 0 0 var(--s-9) clamp(var(--edge-left), (100% - var(--sheet-w)) / 2, 100% - var(--sheet-w) - var(--edge-right));
-  padding: 0 var(--line) var(--line);
-  background: var(--rule);
+  margin: 0 0 0 clamp(var(--edge-left), (100% - var(--sheet-w)) / 2, 100% - var(--sheet-w) - var(--edge-right));
+  background: var(--surface);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  row-gap: var(--line);
   /* Contenedor de consultas: con @container lamina (responsive.css 6.9) una regla compara el ancho de la lámina con
      el tamaño de letra (rem), lo que una consulta de medios no puede: así las celdas se reacomodan solo cuando el
      texto agrandado ya no cabe. No cambia el dibujo de la lámina. */
@@ -31,8 +29,10 @@
 .section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  row-gap: var(--line);
 }
+/* Una sección sobre la bruma, de lado a lado de la ventana: la sombra pinta fuera de la lámina y el recorte la deja solo a
+   los lados (no agrega desplazamiento) */
+.section--tint { position: relative; margin-top: var(--section-top); padding-bottom: var(--section-top); background: var(--mist); box-shadow: 0 0 0 100vmax var(--mist); clip-path: inset(0 -100vmax); }
 .sheet > main:focus { outline: none; }
 
 /* Una fila de celdas. Todas las filas usan las mismas doce pistas, así que cada filete vertical

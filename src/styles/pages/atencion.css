@@ -1,30 +1,46 @@
 /* ==========================================================================
    Páginas de atención: Cotizar mi lista, Solicitud especial, Contacto, Privacidad y 404,
-   y los componentes que comparten (ItemRegister, DraftMessage).
-   Lo importan esas páginas y los dos componentes (Vite lo incluye una sola vez).
-   Mismas reglas que la hoja global: celdas blancas sobre la lámina azul, filetes por huecos de 1 px,
-   dentro de una celda solo el filete suave; solo variables de tokens.css y fonts.css.
-   Puntos de corte: 1099 (tableta) y 699 (celular), con max-width; 1100 con min-width (computadora, notas de la
-   solicitud especial, columnas de la lista y de las acciones del mensaje) y 1359 con max-width (el número de la 404).
+   y los componentes que comparten (ItemRegister, DraftMessage, MessageActions).
+   Lo importan esas páginas y los dos primeros componentes (Vite lo incluye una sola vez).
+   Mismas reglas que la hoja global: el texto suelto se alinea al borde de la lámina; una tarjeta (blanca, con filete) reúne
+   lo que va junto; la bruma lleva lo que se lee y no se toca (el borrador, la entrada de «Atención con …»); entre bloques,
+   aire y no líneas. Solo variables de tokens.css y fonts.css.
+   Puntos de corte: 1099 (tableta) y 699 (celular), con max-width; 1100 con min-width. El registro numerado y los renglones
+   de la lista se acomodan con su propio ancho medido en rem: la letra agrandada los apila sin reglas aparte.
    Lo que solo se ve con JavaScript (la lista de «Cotizar mi lista», los campos y las acciones del mensaje) usa clases
-   propias (`cotizar__…`, `mensaje__…`, `solicitud__fields`): sin JavaScript la página se dibuja igual que antes.
+   propias (`cotizar__…`, `mensaje__…`, `solicitud__fields`).
    ========================================================================== */
 
+/* --- Piezas comunes de las páginas del grupo ------------------------------- */
+/* Una fila de bloques sobre las doce columnas, con el aire de las tarjetas */
+.atencion__row { gap: var(--s-7) var(--gap); }
+/* La primera sección bajo el título de la página: el aire del título ya las separa */
+.atencion__first > .sec-head { padding-top: var(--s-8); }
+/* Notas seguidas bajo un bloque: un solo grupo */
+.atencion__notes { display: grid; gap: var(--s-3); margin-top: var(--s-6); }
+.atencion__notes .note { padding: 0; }
+
+/* «Atención con …» junto a los datos: la entrada y su acción sobre la bruma, como en la portada y en Contacto */
+.atencion__side { display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-7); padding: var(--s-7) var(--pad) var(--pad); border-radius: var(--radius-l); background: var(--mist); }
+.atencion__side .t-lead { max-width: 30ch; }
+.atencion__data { gap: var(--gap); }
+
 /* --- Registro numerado (ItemRegister) ------------------------------------- */
-.item-register { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--line); }
+/* Una lista con filete suave entre renglones: número, etiqueta y explicación. Si a la explicación no le quedan 12rem
+   (celular, letra agrandada), pasa bajo la etiqueta. */
+.item-register { container: registro / inline-size; border-top: var(--line) solid var(--rule); }
 .item-register__row {
   display: grid;
-  grid-template-columns: 2.5rem minmax(0, 13rem) minmax(0, 1fr);
+  grid-template-columns: 2.5rem minmax(0, 1fr);
   align-items: baseline;
-  align-content: center;
-  column-gap: var(--s-6);
-  min-height: 76px;
-  padding: var(--s-4) var(--pad);
-  background: var(--surface);
+  gap: 2px var(--s-4);
+  padding: var(--s-4) 0;
+  border-bottom: var(--line) solid var(--rule);
 }
 .item-register__num {                       /* el número de los pasos, a tamaño pequeño */
+  grid-row: span 2;
   font-family: var(--font-heading);
-  font-size: 2rem;
+  font-size: 1.75rem;
   font-weight: var(--type-h1-weight);
   font-stretch: var(--type-h1-width);
   line-height: 1;
@@ -32,206 +48,33 @@
   font-variant-numeric: tabular-nums;
 }
 .item-register__label { font-size: 1.125rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.005em; }
-.item-register__text { color: var(--grey-700); text-wrap: pretty; }
-/* Letra agrandada: las columnas del número (2.5rem) y de la etiqueta (13rem) crecen con la letra y dejaban a
-   la explicación una columna más angosta que sus palabras. Si no le quedan 12rem, la explicación pasa bajo la
-   etiqueta, como en el celular. El registro es su propio contenedor; con la letra normal mide 650 px o más y la
-   condición (27.5rem más el hueco y el relleno: 552 px) no se cumple. El celular tiene su propia regla. */
-.item-register { container: registro / inline-size; }
-@media (min-width: 700px) {
-  @container registro (width < calc(27.5rem + 112px)) {
-    .item-register__row { grid-template-columns: 2.5rem minmax(0, 1fr); row-gap: 2px; }
-    .item-register__num { grid-row: span 2; }
-    .item-register__text { grid-column: 2; }
-  }
+.item-register__text { grid-column: 2; color: var(--grey-700); text-wrap: pretty; }
+@container registro (width >= 31rem) {
+  .item-register__row { grid-template-columns: 2.5rem minmax(0, 13rem) minmax(0, 1fr); column-gap: var(--s-6); }
+  .item-register__num { grid-row: auto; }
+  .item-register__text { grid-column: auto; }
 }
+.atencion__enough { margin-top: var(--s-6); font-size: 1.0625rem; text-wrap: pretty; }
 
 /* --- Borrador del mensaje (DraftMessage) ----------------------------------- */
-.draft { display: flex; flex-direction: column; gap: var(--s-5); padding: var(--s-7) var(--pad) var(--s-8); background: var(--surface); }
-.draft__text { border-top: var(--line) solid var(--rule-soft); overflow-wrap: anywhere; }
-.draft__line {                              /* una línea del mensaje sobre su renglón de filete suave */
+/* Una hoja sobre la bruma, sin contorno: se lee, no se escribe en ella */
+.draft { align-self: start; padding: var(--s-6) var(--pad) var(--s-7); border-radius: var(--radius-l); background: var(--mist); }
+.draft__text { margin-top: var(--s-4); border-top: var(--line) solid var(--rule); overflow-wrap: anywhere; }
+.draft__line {                              /* una línea del mensaje sobre su renglón de filete */
   display: block;
-  min-height: 2rem;
-  padding: 4px 0 3px;
-  border-bottom: var(--line) solid var(--rule-soft);
+  min-height: 2.25rem;
+  padding: 6px 0 5px;
+  border-bottom: var(--line) solid var(--rule);
   line-height: 1.5;
 }
 
-/* --- Piezas comunes de las páginas del grupo ------------------------------- */
-/* Una fila de dos partes: columna de celdas (registro y su cierre) y la celda del borrador */
-.atencion__col { display: flex; flex-direction: column; gap: var(--line); }
-.atencion__col > :last-child { flex: 1; }
-.atencion__enough { padding: var(--s-6) var(--pad); background: var(--surface); font-size: 1.0625rem; text-wrap: pretty; }
-
-/* Celda con una entrada breve arriba y una fila de acción abajo (como PageHeader). En «Atención con …» es la
-   celda de 5 columnas a la izquierda de los datos, como la entrada de la portada: la entrada crece y la fila queda
-   abajo, así la celda llena el alto de la fila de la lámina sin dejar azul */
-.atencion__side { display: flex; flex-direction: column; gap: var(--line); }
-.atencion__intro { flex: 1; padding: var(--s-9) var(--pad) var(--s-7); background: var(--surface); }
-.atencion__intro .t-lead { max-width: 30ch; }
-
-@media (max-width: 1099px) {
-  .atencion__intro { padding: var(--s-7) var(--pad); }
-}
-
-@media (max-width: 699px) {
-  .item-register__row { grid-template-columns: 1.75rem minmax(0, 1fr); row-gap: 2px; column-gap: var(--s-4); min-height: 0; padding: var(--s-4) var(--pad); }
-  .item-register__num { grid-row: span 2; font-size: 1.75rem; }
-  .item-register__label { font-size: 1.0625rem; }
-  .item-register__text { grid-column: 2; font-size: 0.9375rem; line-height: 1.45; }
-  .draft { padding: var(--s-6) var(--pad) var(--s-7); }
-  .draft__text { font-size: 0.9375rem; }
-  .draft__line { min-height: 1.875rem; }
-  .atencion__enough { padding: var(--s-5) var(--pad); font-size: 1rem; }
-}
-
-/* --- Solicitud especial ----------------------------------------------------- */
-/* Ruta de navegación sobre la banda: una fila delgada */
-.solicitud__crumbs { padding: var(--s-5) var(--pad); }
-/* Celda junto a la acción de correo: la nota de los borradores y, encima, la de la búsqueda cuando llega una */
-.solicitud__notes { display: flex; flex-direction: column; justify-content: center; }
-/* La búsqueda la escribe el cliente: un término largo sin espacios se parte dentro de la nota en lugar de
-   salirse de la celda y desplazar la página de lado */
-.solicitud__notes [data-search-note] { overflow-wrap: anywhere; }
-/* En computadora la nota va a la izquierda y la acción a la derecha; en el marcado la acción va primero */
-@media (min-width: 1100px) {
-  .solicitud__notes { grid-column: 1 / span 8; grid-row: 1; }
-  .solicitud__mail { grid-column: 9 / span 4; grid-row: 1; }
-}
-
-@media (max-width: 1099px) {
-  .solicitud__crumbs { padding-block: var(--s-2); }
-}
-
-/* --- Contacto --------------------------------------------------------------- */
-/* La ubicación como etiqueta con el cuadro azul, igual que en la franja de servicio */
-.contacto__place { display: flex; align-items: center; gap: 10px; color: var(--ink); }
-.contacto__place::before { content: ""; flex: none; width: 10px; height: 10px; background: var(--blue); }
-
-/* --- Privacidad: filas de etiqueta y texto (4 + 8 columnas, como «Cómo funciona») --- */
-.privacidad { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--line); }
-.privacidad__key { padding: var(--s-7) var(--pad); font-size: var(--h3); font-weight: 700; line-height: 1.25; letter-spacing: -0.005em; text-wrap: balance; }
-.privacidad__value { padding: var(--s-7) var(--pad); font-size: var(--lead); line-height: var(--type-lead-leading); text-wrap: pretty; }
-.privacidad__value p { max-width: 64ch; }
-.privacidad__link { color: var(--blue); font-weight: 650; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; overflow-wrap: anywhere; }
-.privacidad__link:hover { text-decoration-thickness: 2px; }
-/* La dirección pasa entera al renglón siguiente si cabe ahí; solo si no cabe se parte después de «@» */
-.privacidad__link .email { display: inline-block; text-decoration: inherit; }
-
-@media (max-width: 1099px) {
-  .privacidad__link { padding-block: 13px; }        /* objetivo táctil de 44 px sin cambiar el renglón */
-  .privacidad__row { row-gap: 0; }                 /* etiqueta y texto forman una sola celda */
-  .privacidad__key, .privacidad__value { grid-column: span 12; }
-  .privacidad__key { padding-bottom: var(--s-2); }
-  .privacidad__value { padding-top: 0; }
-}
-@media (max-width: 699px) {
-  .privacidad__key { padding-top: var(--s-6); font-size: 1.125rem; }
-  .privacidad__value { padding-bottom: var(--s-6); }
-}
-
-/* --- 404: el número en el estilo de los pasos, el mensaje y dos filas de acción --- */
-.nf__num {
-  padding: var(--s-7) var(--pad);
-  font-family: var(--font-heading);
-  font-size: 9rem;
-  font-weight: var(--type-h1-weight);
-  font-stretch: var(--type-h1-width);
-  letter-spacing: var(--type-h1-tracking);
-  line-height: 0.9;
-  color: var(--blue);
-  font-variant-numeric: tabular-nums;
-}
-.nf__main { display: flex; flex-direction: column; gap: var(--line); }
-.nf__body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-5); min-height: 248px; padding: var(--s-7) var(--pad) var(--s-8); }
-.nf__title { margin-top: auto; max-width: 22ch; }
-.nf__text { max-width: 52ch; color: var(--grey-700); }
-
-@media (max-width: 1359px) {
-  .nf__num { font-size: 8rem; }
-}
-@media (max-width: 1099px) {
-  .nf__num { font-size: 5.5rem; }
-  .nf__body { min-height: 0; padding: var(--s-8) var(--pad) var(--s-7); }
-}
-/* Letra agrandada: si «404» (9.32rem en tableta, 13.56rem de 1100 a 1359 px, 15.26rem desde 1360, a 100 %)
-   no cabe en sus cuatro columnas, el número va en una fila propia sobre el mensaje, como en el celular, en lugar de
-   quedar cortado por la celda vecina. Con la letra normal no se cumple (lamina: layout.css; responsive.css 6.9). */
-@media (min-width: 700px) and (max-width: 1099px) {
-  @container lamina (width < calc(148px + 28rem)) {
-    .nf__row > .nf__num, .nf__row > .nf__main { grid-column: span 12; }
-  }
-}
-@media (min-width: 1100px) and (max-width: 1359px) {
-  @container lamina (width < calc(148px + 40.7rem)) {
-    .nf__row > .nf__num, .nf__row > .nf__main { grid-column: span 12; }
-  }
-}
-@media (min-width: 1360px) {
-  @container lamina (width < calc(196px + 45.8rem)) {
-    .nf__row > .nf__num, .nf__row > .nf__main { grid-column: span 12; }
-  }
-}
-@media (max-width: 699px) {
-  .nf__num { padding: var(--s-6) var(--pad) var(--s-1); font-size: 4rem; line-height: 1; }
-  .nf__body { padding: var(--s-4) var(--pad) var(--s-7); gap: var(--s-4); }
-  .nf__row { row-gap: 0; }                 /* número y mensaje forman una sola celda */
-}
-
-/* --- Cotizar mi lista: la lista que se arma en el sitio (solo con JavaScript) ------ */
-/* Un renglón es una fila de la lámina (li.grid12): producto, variante, cantidad y unidad. 3 + 3 + 3 + 3 desde 1100 px
-   (una celda de 2 columnas sería más angosta que el selector de cantidad, 154 px, y cortaría «caja con 100 piezas»);
-   6 + 6 y 6 + 6 en tableta; cada celda a todo lo ancho en el celular y con la letra agrandada. Un producto sin
-   variantes conserva su celda blanca de variante para llenar la fila (en el celular no hace falta). El aviso de
-   renglón repetido va debajo, a todo lo ancho. Un producto retirado: su celda y la frase en el resto de la fila. */
-.cotizar__rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--line); }
-.cotizar__line { display: grid; }
-.cotizar__row > * { grid-column: span 12; }
-@media (min-width: 1100px) {
-  .cotizar__row > .cotizar__cell { grid-column: span 3; }
-  .cotizar__row > .cotizar__retired { grid-column: span 9; }
-}
-@media (min-width: 700px) and (max-width: 1099px) {
-  .cotizar__row > .cotizar__cell, .cotizar__row > .cotizar__retired { grid-column: span 6; }
-}
-@media (max-width: 699px) {
-  .cotizar__row > .cotizar__blank { display: none; }
-}
-@container lamina (width < calc((1rem - 16px) * 400)) {
-  .cotizar__row > .cotizar__cell, .cotizar__row > .cotizar__retired { grid-column: span 12; }
-  .cotizar__row > .cotizar__blank { display: none; }
-}
-.cotizar__product { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: var(--s-4) var(--pad); background: var(--surface); }
-.cotizar__tag { margin-bottom: var(--s-2); }
-.cotizar__name { max-width: 100%; font-weight: 650; line-height: 1.35; text-decoration: none; overflow-wrap: break-word; }
-.cotizar__name:hover { color: var(--blue); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-/* El nombre es un enlace de un renglón de texto (21,6 px de alto). En tableta y celular su objetivo táctil crece a 44 px
-   con un relleno que no mueve nada (el margen negativo lo compensa); el anillo del foco se dibuja sobre el texto, no
-   sobre el relleno, para que no cruce la marca y el código del renglón de abajo. */
-@media (max-width: 1099px) {
-  .cotizar__name { position: relative; padding-block: 12px; margin-block: -12px; }
-  .cotizar__name:focus-visible { outline: none; }
-  .cotizar__name:focus-visible::after { content: ''; position: absolute; inset: 12px 0; outline: 3px solid var(--focus); outline-offset: 2px; pointer-events: none; }
-}
-.cotizar__meta { max-width: 100%; margin-top: var(--s-1); color: var(--grey-700); font-size: var(--small); line-height: var(--type-small-leading); overflow-wrap: break-word; }
-.cotizar__meta .t-code { color: var(--ink); white-space: normal; overflow-wrap: anywhere; }
-.cotizar__remove { margin-top: var(--s-2); }
-.cotizar__value { display: flex; align-items: center; min-height: 44px; padding: var(--s-2) 0; overflow-wrap: break-word; }
-.cotizar__blank { background: var(--surface); }
-.cotizar__retired { display: flex; align-items: center; min-width: 0; padding: var(--s-4) var(--pad); background: var(--surface); overflow-wrap: break-word; }
-
 /* --- Acciones del mensaje (MessageActions) y su borrador ----------------------- */
-/* Columna de celdas: aviso, acciones, estado de la copia y una celda blanca que la estira hasta el alto de la fila. En
-   computadora va a la derecha del borrador (4 + 8 columnas, como la columna lateral del título); en el marcado va
-   antes, y en tableta y celular queda antes del borrador. */
-.mensaje__actions { display: flex; flex-direction: column; gap: var(--line); }
-.mensaje__fill { flex: 1; background: var(--surface); }
+/* Columna de acciones: aviso, las tres acciones y el estado de la copia. En computadora va a la derecha del borrador; en
+   el marcado va antes, y en tableta y celular queda antes del borrador. */
+.mensaje__actions { display: flex; flex-direction: column; gap: var(--s-3); }
 @media (min-width: 1100px) {
   .mensaje > .mensaje__side { grid-column: 9 / span 4; grid-row: 1; }
   .mensaje > .mensaje__draft { grid-column: 1 / span 8; grid-row: 1; }
-}
-@media (max-width: 1099px) {
-  .mensaje__fill { display: none; }
 }
 /* El enlace «Privacidad» dentro de la nota de lo que se guarda */
 .mensaje__privacy { color: var(--blue); font-weight: 650; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
@@ -240,9 +83,172 @@
   .mensaje__privacy { display: inline-block; padding-block: 12px; margin-block: -12px; }   /* 44 px de objetivo táctil */
 }
 
-/* Colores forzados: las filas nuevas de la lámina y la columna de las acciones (responsive.css 6.8) */
-@media (forced-colors: active) {
-  :where(.cotizar__rows, .cotizar__line, .mensaje__actions) > :where(:not(.vh, script, style, template, .cotizar__row, .cotizar__line)) {
-    outline: var(--line) solid CanvasText;
+/* --- Cotizar mi lista: la lista que se arma en el sitio (solo con JavaScript) ------ */
+/* Una tarjeta con un renglón por producto y filete entre renglones. Las líneas de estado (deshacer, productos que la
+   página no ubica) van en su lugar dentro de la tarjeta; sin renglones no hay tarjeta y queda solo la línea. */
+.cotizar__rows { container: renglones / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); }
+.cotizar__line { padding-bottom: var(--s-3); }
+.cotizar__line:not([hidden]) ~ .cotizar__row,
+.cotizar__row ~ .cotizar__row,
+.cotizar__row ~ .cotizar__line { border-top: var(--line) solid var(--rule); }
+.cotizar__rows:has(> .cotizar__row) { border: var(--line) solid var(--rule); border-radius: var(--radius-l); box-shadow: var(--shadow-card); }
+.cotizar__rows:has(> .cotizar__row) > .cotizar__line { padding: var(--s-3); }
+.cotizar__rows ~ .status, .cotizar__tools { margin-top: var(--s-4); }
+.cotizar__tools { gap: var(--s-3); }
+
+/* Un renglón: producto, variante, cantidad y unidad. Del ancho de la tarjeta y del tamaño de la letra depende cuántos van
+   lado a lado: todos apilados; cantidad con unidad (celular desde 390 px); el producto sobre sus tres datos (tableta); los
+   cuatro en fila (computadora). En las dos últimas un producto sin variantes conserva su lugar vacío para que las columnas
+   coincidan. */
+.cotizar__row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--s-4) var(--s-3); padding: var(--s-5) var(--s-4); }
+.cotizar__row > * { grid-column: 1 / -1; }
+.cotizar__blank { display: none; }
+
+.cotizar__product { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.cotizar__tag { margin-bottom: var(--s-2); }
+.cotizar__name { max-width: 100%; font-size: 1.0625rem; font-weight: 650; line-height: 1.35; text-decoration: none; overflow-wrap: break-word; }
+.cotizar__name:hover { color: var(--blue); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+/* El nombre es un enlace de un renglón de texto. En tableta y celular su objetivo táctil crece a 44 px con un relleno que
+   no mueve nada (el margen negativo lo compensa); el anillo del foco se dibuja sobre el texto, no sobre el relleno, para
+   que no cruce la marca y el código del renglón de abajo. */
+@media (max-width: 1099px) {
+  .cotizar__name { position: relative; padding-block: 12px; margin-block: -12px; }
+  .cotizar__name:focus-visible { outline: none; }
+  .cotizar__name:focus-visible::after { content: ''; position: absolute; inset: 12px 0; outline: 3px solid var(--focus); outline-offset: 2px; pointer-events: none; }
+}
+.cotizar__meta { max-width: 100%; margin-top: var(--s-1); color: var(--grey-700); font-size: var(--small); line-height: var(--type-small-leading); overflow-wrap: break-word; }
+.cotizar__meta .t-code { color: var(--ink); white-space: normal; overflow-wrap: anywhere; }
+.cotizar__remove { margin-top: var(--s-2); }
+.cotizar__value { display: flex; align-items: center; min-height: 48px; margin-top: 6px; overflow-wrap: break-word; }   /* la única variante, a la altura de los campos vecinos */
+.cotizar__retired { min-width: 0; color: var(--grey-700); overflow-wrap: break-word; }
+@container renglones (width >= 21.5rem) {
+  .cotizar__row { grid-template-columns: minmax(10rem, 1fr) minmax(0, 1fr); }
+  .cotizar__quantity, .cotizar__unit { grid-column: auto; }
+}
+@container renglones (width >= 40rem) {
+  .cotizar__row { grid-template-columns: minmax(0, 1.5fr) 11rem minmax(0, 1fr); column-gap: var(--s-5); padding: var(--s-6); }
+  .cotizar__variant, .cotizar__blank { grid-column: auto; }
+  .cotizar__blank { display: block; }
+  .cotizar__product { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-6); justify-items: start; }
+  .cotizar__product > * { grid-column: 1; }
+  .cotizar__product > .cotizar__remove { grid-area: 1 / 2 / span 3; margin-top: 0; }
+}
+@container renglones (width >= 62rem) {
+  .cotizar__row { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1.2fr) 11rem minmax(0, 1fr); column-gap: var(--s-6); padding: var(--s-6) var(--s-7); }
+  .cotizar__product { grid-column: auto; display: flex; }
+  .cotizar__product > .cotizar__remove { margin-top: var(--s-2); }
+  .cotizar__retired { grid-column: 2 / -1; }
+}
+
+/* Los campos: en computadora la lista escrita a la izquierda y entrega y fecha a su derecha, a la misma altura */
+.cotizar__fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6) var(--gap); }
+@media (min-width: 700px) {
+  .cotizar__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cotizar__note { grid-column: 1 / -1; }
+}
+@media (min-width: 1100px) {
+  .cotizar__fields { grid-template-columns: calc((200% - var(--gap)) / 3) minmax(0, 1fr); }      /* las mismas 8 + 4 columnas de «Revisa y envía» */
+  .cotizar__note { grid-column: 1; grid-row: 1 / span 2; }
+  .cotizar__note .control--area { flex: 1; }
+}
+
+/* --- Solicitud especial ----------------------------------------------------- */
+/* Ruta de navegación sobre la banda, a la altura de la de las demás páginas */
+.solicitud__crumbs { padding: var(--s-7) 0 var(--s-5); }
+.section.solicitud__head > .band { margin-top: 0; }
+/* La acción de correo y las notas, bajo la banda. En computadora la acción queda bajo el botón de la banda y las notas a
+   la izquierda; en el marcado la acción va primero. */
+.solicitud__below { gap: var(--s-3) var(--gap); margin-top: var(--s-4); }
+.solicitud__notes { display: flex; flex-direction: column; justify-content: center; gap: var(--s-2); }
+.solicitud__notes .note { padding: 0; }
+/* La búsqueda la escribe el cliente: un término largo sin espacios se parte dentro de la nota en lugar de
+   salirse de la celda y desplazar la página de lado */
+.solicitud__notes [data-search-note] { overflow-wrap: anywhere; }
+@media (min-width: 1100px) {
+  .solicitud__notes { grid-column: 1 / span 8; grid-row: 1; }
+  .solicitud__mail { grid-column: 9 / span 4; grid-row: 1; }
+}
+@media (max-width: 1099px) {
+  .solicitud__crumbs { padding: var(--s-4) 0 var(--s-3); }
+}
+/* Los campos: la descripción a todo lo ancho y los datos breves por pares */
+.solicitud__fields { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s-6) var(--gap); }
+.solicitud__fields .note { padding: 0; }
+@media (min-width: 700px) {
+  .solicitud__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .solicitud__fields > :not(.solicitud__pair) { grid-column: 1 / -1; }
+}
+/* El borrador acompaña a los campos mientras se llenan, si cabe entero en la ventana */
+@media (min-width: 1100px) and (min-height: 760px) {
+  .solicitud__draft { position: sticky; top: calc(var(--masthead-shift, var(--masthead-h)) + var(--s-6)); }
+}
+
+/* --- Contacto --------------------------------------------------------------- */
+/* La ubicación como etiqueta con el cuadro azul, igual que en la franja de servicio */
+.contacto__place { display: flex; align-items: center; gap: 10px; color: var(--ink); }
+.contacto__place::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--blue); }
+
+/* --- Privacidad: filas de etiqueta y texto (4 + 8 columnas), con filete entre ellas --- */
+.privacidad__row { gap: var(--s-2) var(--gap); padding: var(--s-7) 0; border-top: var(--line) solid var(--rule); }
+.privacidad__key { font-size: var(--h3); font-weight: 700; line-height: 1.25; letter-spacing: -0.005em; text-wrap: balance; }
+.privacidad__value { font-size: 1.0625rem; line-height: 1.6; color: var(--grey-700); text-wrap: pretty; }
+.privacidad__value p { max-width: 68ch; }
+.privacidad__link { color: var(--blue); font-weight: 650; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; overflow-wrap: anywhere; }
+.privacidad__link:hover { text-decoration-thickness: 2px; }
+/* La dirección pasa entera al renglón siguiente si cabe ahí; solo si no cabe se parte después de «@» */
+.privacidad__link .email { display: inline-block; text-decoration: inherit; }
+@media (max-width: 1099px) {
+  .privacidad__link { padding-block: 13px; }        /* objetivo táctil de 44 px sin cambiar el renglón */
+  .privacidad__row { padding: var(--s-6) 0; }
+  .privacidad__key, .privacidad__value { grid-column: span 12; }
+}
+@media (max-width: 699px) {
+  .privacidad__key { font-size: 1.125rem; }
+  .privacidad__value { font-size: 1rem; }
+}
+
+/* --- 404: el mensaje y sus acciones a la izquierda y el número sobre el azul de la banda a la derecha, como la portada --- */
+.nf__row { gap: var(--s-7) var(--gap); padding-top: var(--s-7); }
+/* El número es un dibujo (oculto al lector; «Error 404» va escrito al lado): su tamaño sigue al ancho de la lámina */
+.nf__num {
+  display: grid;
+  place-items: center;
+  grid-column: 8 / span 5;
+  grid-row: 1;
+  min-height: 25cqi;
+  font-family: var(--font-heading);
+  font-size: 15cqi;
+  font-weight: var(--type-h1-weight);
+  font-stretch: var(--type-h1-width);
+  letter-spacing: var(--type-h1-tracking);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.nf__main { grid-column: 1 / span 7; grid-row: 1; display: flex; flex-direction: column; gap: var(--s-3); padding-block: var(--s-6); }
+.nf__body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--s-5); padding-bottom: var(--s-7); }
+.nf__title { max-width: 22ch; }
+.nf__text { max-width: 52ch; color: var(--grey-700); }
+.nf__more { margin-top: var(--s-10); }
+.nf__special { margin-top: var(--s-5); }
+@media (max-width: 1099px) {
+  .nf__row { padding-top: var(--s-5); }
+  .nf__main { padding-block: var(--s-3); }
+}
+/* Celular, y tableta con la letra agrandada: el número en una franja sobre el mensaje */
+@media (max-width: 699px) {
+  .nf__row > .nf__num, .nf__row > .nf__main { grid-column: 1 / -1; grid-row: auto; }
+  .nf__row { row-gap: var(--s-4); }
+  .nf__num { min-height: 42cqi; font-size: 28cqi; }
+  .nf__body { gap: var(--s-4); padding-bottom: var(--s-5); }
+  .nf__more { margin-top: var(--s-8); }
+}
+@media (max-width: 1099px) {
+  @container lamina (width < calc((1rem - 16px) * 400)) {
+    .nf__row > .nf__num, .nf__row > .nf__main { grid-column: 1 / -1; grid-row: auto; }
   }
+}
+
+/* Colores forzados: lo que solo se distingue por su fondo recibe un contorno (responsive.css 6.8) */
+@media (forced-colors: active) {
+  :where(.draft, .status, .atencion__side, .contact__intro, .nf__num) { outline: var(--line) solid CanvasText; }
 }

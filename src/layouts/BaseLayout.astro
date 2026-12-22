@@ -50,6 +50,25 @@ const canonical = hasCanonical && Astro.site ? new URL(Astro.url.pathname, Astro
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href={fontLatin} as="font" type="font/woff2" crossorigin />
     <script is:inline>document.documentElement.classList.add('js');</script>
+    {/* De una lista a una ficha y de regreso, la foto de la tarjeta y la de la ficha son la misma imagen en movimiento
+        (motion.css). El nombre `foto` solo puede llevarlo un elemento por página: se pone a la tarjeta de la ficha a
+        la que se va, o de la que se viene, y se quita al terminar. Va en línea y antes de pintar: `pagereveal` ocurre
+        antes del primer cuadro. Un navegador sin transiciones entre páginas no manda ninguno de los dos eventos. */}
+    <script is:inline>
+      (() => {
+        const name = (url, transition) => {
+          if (!url || !transition) return;
+          const path = new URL(url).pathname;
+          if (!path.startsWith('/productos/')) return;
+          const media = document.querySelector(`.product__action--sheet[href="${path}"]`)?.closest('.product')?.querySelector('.product__media');
+          if (!media) return;
+          media.style.viewTransitionName = 'foto';
+          transition.finished.finally(() => { media.style.viewTransitionName = ''; });
+        };
+        addEventListener('pageswap', event => name(event.activation?.entry?.url, event.viewTransition));
+        addEventListener('pagereveal', event => name(window.navigation?.activation?.from?.url, event.viewTransition));
+      })();
+    </script>
     {/* El sitio no está lanzado: ninguna página se indexa (se retira a propósito al publicar, junto con el aviso
         de sitio en preparación de abajo). */}
     <meta name="robots" content="noindex, nofollow" />

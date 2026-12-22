@@ -1,11 +1,9 @@
 ---
 // Retícula de tarjetas del catálogo (`.catalog-grid`), en el área de 9 columnas junto a la barra lateral:
-// cuatro por fila desde 1360 px (retícula anidada de cuatro pistas), tres a 1280 (cada tarjeta sobre tres
-// de las doce columnas), dos en tableta y celular. Las tarjetas de una fila tienen la misma altura.
-// La última fila casi nunca está completa: una celda blanca (`.catalog-grid__fill`) ocupa los lugares que
-// faltan, para que nunca se vea el azul de la lámina. Cuántos faltan se calcula aquí para la lista de la página
-// (atributos data-fill4, data-fill3 y data-fill2), y el script de la búsqueda del catálogo lo calcula para la retícula
-// de los resultados que arma.
+// tres por fila en computadora y dos en tableta y celular. Las tarjetas de una fila tienen la misma altura.
+// La lista termina en una celda de relleno (`.catalog-grid__fill`) con los lugares que faltan en la última fila
+// (data-fill4, data-fill3 y data-fill2; el script de la búsqueda calcula los de la retícula que arma). Entre tarjetas
+// sueltas no hay nada que tapar y la hoja de estilo no la muestra.
 // La búsqueda y los filtros del catálogo no leen las tarjetas: leen el índice del catálogo (/catalogo/indice.json).
 //
 // `template` (CatalogTemplates, solo el catálogo): la retícula de los resultados, con una sola tarjeta, la plantilla

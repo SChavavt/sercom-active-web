@@ -7,8 +7,7 @@
 //     (`data-message-send`); en el estado largo sus etiquetas pasan a las de `longWhatsapp` y `longMail`
 //     (`data-long-label`) y la de WhatsApp deja el dibujo principal;
 //   - «Copiar solicitud» (<button>, `data-copy-request`), que en el estado largo toma el dibujo principal;
-//   - la línea de estado de la copia (`data-copy-status`, con sus dos frases en data-copied y data-copy-failed);
-//   - una celda blanca vacía que estira la columna hasta el alto de la fila (junto al borrador).
+//   - la línea de estado de la copia (`data-copy-status`, con sus dos frases en data-copied y data-copy-failed).
 // SOLO MARCADO: lo atiende src/lib/message-page.mjs, que el script de cada página llama una vez. Los demás atributos
 // (el gancho de región de la página: `data-cotizar`, `data-solicitud`) pasan a la columna.
 // Abrir WhatsApp o el correo no es un envío: nada aquí dice que algo se envió.
@@ -42,5 +41,4 @@ const { whatsappHref, mailHref, whatsappLabel, mailLabel, longWhatsapp, longMail
     data-copied="Solicitud copiada. Pégala en WhatsApp o en tu correo."
     data-copy-failed="No pudimos copiarla automáticamente. Selecciona el texto de “Así queda tu mensaje” y cópialo."
   />
-  <div class="mensaje__fill" aria-hidden="true"></div>
 </div>

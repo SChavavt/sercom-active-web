@@ -12,6 +12,7 @@ html {
 
 body {
   margin: 0;
+  overflow-x: clip;                 /* las secciones de lado a lado pintan fuera de la lámina */
   background: var(--white);
   color: var(--ink);
   font-family: var(--font-body);

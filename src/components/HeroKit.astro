@@ -1,0 +1,57 @@
+---
+// Lámina de equipo de la portada (`.kit`): seis piezas reales del catálogo, recortadas, sobre el azul de la marca, cada
+// una con su línea de referencia y el nombre de su categoría, como en un dibujo técnico. Cada pieza es el enlace a su
+// categoría.
+//
+// Las piezas llegan de src/lib/portada.ts, que las lee de src/data/portada.json: qué producto representa a cada categoría.
+// Su recorte es src/assets/portada/{producto}.webp (lo hace scripts/recortar-portada.mjs con la foto de la ficha) y su
+// lugar en la lámina, la clase `kit__piece--{categoría}` de sections.css (5.2).
+//
+// Movimiento: las piezas llegan a su lugar una sola vez, al cargar (motion.css), y con un ratón se separan unos píxeles
+// según su profundidad (`--d`). Con movimiento reducido o sin JavaScript la lámina queda quieta y completa.
+import { Image } from 'astro:assets';
+import { formatCount } from '../lib/pagination.mjs';
+import type { kitPieces } from '../lib/portada.ts';
+
+interface Props {
+  pieces: typeof kitPieces;
+}
+
+const { pieces } = Astro.props;
+const count = (n: number) => `${formatCount(n)} ${n === 1 ? 'producto' : 'productos'}`;
+---
+<nav class="kit" aria-label="Equipo por categoría" data-kit>
+  <ul class="kit__list">
+    {pieces.map(({ category, cutout }, index) => (
+      <li class:list={['kit__piece', `kit__piece--${category.id}`]} style={`--i: ${index}`}>
+        <a class="kit__link" href={category.url}>
+          <span class="kit__art"><Image src={cutout} widths={[240, 480]} sizes="(max-width: 699px) 40vw, 240px" alt="" class="kit__img" loading="eager" decoding="async" /></span>
+          <span class="kit__label"><span class="kit__name">{category.shortName}</span> <span class="kit__count">{count(category.productCount)}</span></span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<script>
+  // Profundidad con el ratón: la lámina guarda dónde está el puntero (de -1 a 1) y la hoja de estilo mueve cada pieza
+  // según su `--d`. Solo con un puntero fino y sin la preferencia de movimiento reducido; al salir, todo vuelve.
+  const kit = document.querySelector<HTMLElement>('[data-kit]');
+  const fine = window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  if (kit) {
+    let frame = 0;
+    const place = (x: number, y: number) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        kit.style.setProperty('--px', x.toFixed(3));
+        kit.style.setProperty('--py', y.toFixed(3));
+      });
+    };
+    kit.addEventListener('pointermove', event => {
+      if (!fine.matches) return;
+      const box = kit.getBoundingClientRect();
+      place(((event.clientX - box.left) / box.width) * 2 - 1, ((event.clientY - box.top) / box.height) * 2 - 1);
+    });
+    kit.addEventListener('pointerleave', () => place(0, 0));
+  }
+</script>
