@@ -1,0 +1,38 @@
+/* ==========================================================================
+   5b. Movimiento
+   Parte de la hoja global del sitio (entrada: global.css). Guía: docs/diseno.md.
+   Tres reglas: (1) nada se mueve solo después de llegar a su lugar; (2) solo se animan `transform`, `opacity` y sombras,
+   que no mueven lo demás; (3) sin soporte, sin JavaScript, en papel o con movimiento reducido, la página está completa y
+   quieta desde el primer momento: ningún contenido espera a una animación para verse.
+   ========================================================================== */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* La lámina de equipo de la portada: cada pieza llega a su lugar y su etiqueta aparece después. Una sola vez. */
+  @keyframes kit-piece { from { opacity: 0; transform: translateY(34px) scale(0.92); } }
+  @keyframes kit-label { from { opacity: 0; } }
+  @keyframes kit-lead { from { transform: scale(0); } }
+  .kit__img { animation: kit-piece 900ms var(--ease-out) backwards; animation-delay: calc(80ms + var(--i) * 85ms); }
+  .kit__label { animation: kit-label 500ms ease backwards; animation-delay: calc(640ms + var(--i) * 85ms); }
+  .kit__label::before { animation: kit-lead 520ms var(--ease-out) backwards; animation-delay: calc(700ms + var(--i) * 85ms); }
+
+  /* Al bajar por la página: la línea azul de cada título se traza y las tarjetas suben unos píxeles. Lo mueve el propio
+     desplazamiento (animation-timeline), sin script; una tarjeta está completa cuando ha entrado un 70 %. */
+  @supports (animation-timeline: view()) {
+    @keyframes line-draw { from { transform: scaleX(0); } }
+    @keyframes rise { from { opacity: 0.35; transform: translateY(36px); } }
+    .sec-head::after { animation: line-draw linear both; animation-timeline: view(); animation-range: entry 100% cover 34%; }
+    .cats__item, .products > .product, .entries > .entry, .steps > .step {
+      animation: rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+
+  /* De una página a otra: fundido corto con la cabecera quieta. La foto de una tarjeta se convierte en la de su ficha
+     (BaseLayout pone el nombre `foto` a la tarjeta que se toca). Donde el navegador no lo tiene, la página cambia como
+     siempre. */
+  @view-transition { navigation: auto; }
+  .site-header { view-transition-name: cabecera; }
+  .producto__figure .producto__frame { view-transition-name: foto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; }
+  ::view-transition-group(foto) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+}

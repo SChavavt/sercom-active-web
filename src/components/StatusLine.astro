@@ -1,9 +1,9 @@
 ---
-// Línea de estado (`.status`): una fila blanca con un icono azul, una frase en tinta y, si hace falta, una acción al
+// Línea de estado (`.status`): una franja teñida de azul claro con un icono azul, una frase en tinta y, si hace falta, una acción al
 // final (un enlace `.more` o un botón `.text-btn`). Si la acción no cabe junto a la frase, baja al renglón siguiente,
 // alineada con el texto. Sirve para «Agregado a tu cotización…» + «Ver mi cotización», «Quitaste …» + «Deshacer»,
-// «Solicitud copiada…» y como aviso («Tu lista es larga…»). Es una celda: va en una columna de celdas o como fila
-// de una retícula.
+// «Solicitud copiada…» y como aviso («Tu lista es larga…»). El aire con lo de arriba lo pone la página (el hueco de una
+// columna o un margen).
 //
 // Se imprime oculta (`hidden`, por omisión) y vacía: el script de la página escribe la frase con textContent en
 // `[data-status-text]` y quita `hidden`. Con `icons` se imprimen varios iconos, cada uno dentro de un

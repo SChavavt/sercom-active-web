@@ -1,18 +1,16 @@
 ---
-// Inicio. Vista previa: idéntica a la maqueta aprobada («Lámina técnica»). Producción (sin categorías ni
-// productos aprobados): portada sin placa, aviso «Estamos preparando el catálogo» y las tres entradas
-// arriba; desaparecen las secciones de categorías y de productos. Todo se decide con los datos.
-// Textos: brief, sección 6.2.
+// Inicio: el titular junto a la lámina de equipo, las categorías con foto, ocho productos, las tres formas de pedir ayuda,
+// las marcas, la solicitud especial y la atención personal. Todo se decide con los datos: sin categorías públicas no hay
+// lámina ni mosaico, y las tres entradas suben bajo el aviso «Estamos preparando el catálogo».
 import BaseLayout from '../layouts/BaseLayout.astro';
-import ActionRow from '../components/ActionRow.astro';
 import Band from '../components/Band.astro';
 import BrandCells from '../components/BrandCells.astro';
 import Button from '../components/Button.astro';
-import CategoryPlate from '../components/CategoryPlate.astro';
-import CategoryRegister from '../components/CategoryRegister.astro';
+import CategoryTiles from '../components/CategoryTiles.astro';
 import ContactData from '../components/ContactData.astro';
 import EntryCard from '../components/EntryCard.astro';
 import Faq from '../components/Faq.astro';
+import HeroKit from '../components/HeroKit.astro';
 import Monogram from '../components/Monogram.astro';
 import Note from '../components/Note.astro';
 import ProductGrid from '../components/ProductGrid.astro';
@@ -20,10 +18,17 @@ import SectionHead from '../components/SectionHead.astro';
 import Steps from '../components/Steps.astro';
 import { faqs, helpEntries } from '../lib/ayuda.ts';
 import { contactDetails, contactLinks } from '../lib/contact.mjs';
-import { brands, categories, featuredProducts, routes } from '../lib/site-data.mjs';
+import { homeProducts, kitPieces } from '../lib/portada.ts';
+import { brands, categories, products, routes } from '../lib/site-data.mjs';
 
 const hasCategories = categories.length > 0;
-const featured = featuredProducts(8);
+const featured = homeProducts(8);
+// Las cifras de la portada, contadas de los datos de esta compilación.
+const facts = [
+  { value: products.length, label: products.length === 1 ? 'producto' : 'productos' },
+  { value: brands.length, label: brands.length === 1 ? 'marca' : 'marcas' },
+  { value: categories.length, label: categories.length === 1 ? 'categoría' : 'categorías' },
+];
 
 // Las tres formas de pedir ayuda: los textos viven una sola vez en src/lib/ayuda.ts (helpEntries).
 const entries = helpEntries.map(({ href, icon, title, kicker, text }) => ({ href, icon, title, kicker, text }));
@@ -37,62 +42,66 @@ const steps = [
 ---
 <BaseLayout>
   {/* 1. Portada */}
-  <section class="section hero" aria-labelledby="hero-title">
-    <div class="grid12">
-      <div class="hero__head cell span-8">
+  <section class:list={['section', 'hero', { 'hero--kit': kitPieces.length > 0 }]} aria-labelledby="hero-title">
+    <div class="hero__row">
+      <div class="hero__head">
         <p class="eyebrow label">Atención personal en Puebla</p>
         <h1 class="hero__title t-h1" id="hero-title"><span>Equipo de protección </span><span>y soluciones para </span><span>tu empresa.</span></h1>
+        <p class="hero__lead t-lead">Explora nuestras categorías y marcas. En Sercom Active te ayudamos a buscar opciones y preparar una cotización según lo que necesitas.</p>
+        <div class="hero__actions">
+          <Button href={routes.catalog} iconEnd="arrow-right">Explorar catálogo</Button>
+          <Button href={routes.quoteList} variant="outline" icon="clipboard-list">Cotizar mi lista</Button>
+        </div>
+        {products.length > 0 && (
+          <ul class="hero__facts">
+            {facts.map(({ value, label }) => <li><strong>{value.toLocaleString('es-MX')}</strong> {label}</li>)}
+          </ul>
+        )}
       </div>
-      <div class="hero__side span-4">
-        <div class="hero__lead"><p class="t-lead">Explora nuestras categorías y marcas. En Sercom Active te ayudamos a buscar opciones y preparar una cotización según lo que necesitas.</p></div>
-        <ActionRow href={routes.catalog} primary>Explorar catálogo</ActionRow>
-        <ActionRow href={routes.quoteList}>Cotizar mi lista</ActionRow>
-      </div>
+      {kitPieces.length > 0 && <HeroKit pieces={kitPieces} />}
     </div>
-    {hasCategories ? (
-      <CategoryPlate categories={categories} />
-    ) : (
+    {!hasCategories && (
       <Fragment>
         <Note class="hero__notice">Estamos preparando el catálogo</Note>
-        <div class="grid12">
+        <div class="grid12 entries">
           {entries.map(entry => <EntryCard {...entry} headingLevel={2} />)}
         </div>
       </Fragment>
     )}
   </section>
 
+  {/* 2. Categorías */}
   {hasCategories && (
-    <Fragment>
-      {/* 2. Tres formas de pedir ayuda */}
-      <section class="section" aria-labelledby="ayuda-title">
-        <SectionHead title="¿Cómo podemos ayudarte?" id="ayuda-title" />
-        <div class="grid12">
-          {entries.map(entry => <EntryCard {...entry} />)}
-        </div>
-      </section>
-
-      {/* 3. Categorías */}
-      <section class="section" id="categorias" aria-labelledby="categorias-title">
-        <SectionHead title="Explora nuestras categorías" id="categorias-title" />
-        <CategoryRegister categories={categories} />
-      </section>
-    </Fragment>
+    <section class="section" id="categorias" aria-labelledby="categorias-title">
+      <SectionHead title="Explora nuestras categorías" id="categorias-title" />
+      <CategoryTiles categories={categories} />
+    </section>
   )}
 
-  {/* 4. Marcas */}
+  {/* 3. Selección de productos */}
+  {featured.length > 0 && (
+    <section class="section section--tint" id="productos" aria-labelledby="productos-title">
+      <SectionHead title="Productos del catálogo" id="productos-title" more={{ href: routes.catalog, label: 'Ver todo el catálogo' }} />
+      <ProductGrid products={featured} />
+    </section>
+  )}
+
+  {/* 4. Tres formas de pedir ayuda */}
+  {hasCategories && (
+    <section class="section" aria-labelledby="ayuda-title">
+      <SectionHead title="¿Cómo podemos ayudarte?" id="ayuda-title" />
+      <div class="grid12 entries">
+        {entries.map(entry => <EntryCard {...entry} />)}
+      </div>
+    </section>
+  )}
+
+  {/* 5. Marcas */}
   <section class="section" id="marcas" aria-labelledby="marcas-title">
     <SectionHead title="Marcas que manejamos" id="marcas-title" />
     <BrandCells brands={brands} allLink={{ href: routes.brands, label: 'Ver todas las marcas' }} />
     <Note>Disponibilidad por marca y modelo sujeta a confirmación al cotizar.</Note>
   </section>
-
-  {/* 5. Selección de productos */}
-  {featured.length > 0 && (
-    <section class="section" id="productos" aria-labelledby="productos-title">
-      <SectionHead title="Productos del catálogo" id="productos-title" more={{ href: routes.catalog, label: 'Ver todo el catálogo' }} />
-      <ProductGrid products={featured} />
-    </section>
-  )}
 
   {/* 6. Solicitud especial */}
   <section class="section" aria-labelledby="especial-title">
@@ -109,8 +118,8 @@ const steps = [
     <SectionHead title={`Atención con ${contactDetails.contactName}`} id="atencion-title" eyebrow="Atención personal">
       <Monogram slot="side" />
     </SectionHead>
-    <div class="grid12">
-      <div class="contact__intro cell span-5">
+    <div class="grid12 contact__row">
+      <div class="contact__intro span-5">
         <p class="t-lead">Cuéntame qué necesita tu empresa y revisamos las opciones disponibles para cotizar.</p>
         <Button href={contactLinks.general().whatsapp} icon="whatsapp">Contactar por WhatsApp</Button>
       </div>

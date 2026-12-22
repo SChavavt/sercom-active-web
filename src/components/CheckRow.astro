@@ -1,8 +1,8 @@
 ---
 // Fila con casilla de verificación (`.check-row`) para una opción de filtro: la casilla nativa, dibujada encima
-// como un cuadro de 18 px (blanco con filete azul de 1 px; azul sólido con la palomita blanca del kit cuando está
-// marcada), el nombre y, a la derecha, el número de productos en cifras tabulares. Mismas medidas que las filas de la
-// barra lateral del catálogo (44 px de alto como mínimo, 48 en tableta y celular, filete suave entre filas). Toda la
+// como un cuadro de 20 px (blanco con el contorno neutro de los campos; azul sólido con la palomita blanca del kit cuando
+// está marcada), el nombre y, a la derecha, el número de productos en cifras tabulares. Mismas medidas que las filas de la
+// barra lateral del catálogo (44 px de alto como mínimo, 48 en tableta y celular; al pasar se tiñe con esquinas suaves). Toda la
 // fila es la etiqueta: un clic en cualquier parte marca o desmarca. El anillo de foco rodea el cuadro. En colores
 // forzados se ve la casilla nativa del sistema (responsive.css 6.8). Las opciones nunca se deshabilitan.
 // Un nombre largo pasa a otro renglón y el número se queda en el primero.
@@ -17,7 +17,7 @@
 // productos»). Así el texto del nombre en el HTML es solo el nombre; donde esa coma no se lea, la fila dice
 // «Protección de manos 12 productos».
 // Los demás atributos (`data-*`, `id`, `aria-*`, `form`) pasan a la casilla. Va dentro de un <li> de una lista
-// `.check-list` (o de cualquier lista: la fila lleva su filete superior).
+// `.check-list` (o de cualquier lista).
 //
 // Uso:  <ul class="check-list"><li><CheckRow name="categoria" value="manos" label="Protección de manos" count={12} /></li></ul>
 import type { HTMLAttributes } from 'astro/types';

@@ -1,0 +1,56 @@
+---
+// Mosaico de categorías de la portada y de la página de error (`.cats`): una tarjeta por categoría con la fotografía de uno de sus productos, su
+// nombre completo y cuántos productos tiene. Cinco por fila en computadora, tres en tableta y dos en celular.
+// La fotografía es la del producto que src/data/portada.json elige para la categoría; si ese producto no es público o no
+// tiene fotografía, la del primer producto de la categoría que la tenga; sin ninguna, el pictograma de la categoría.
+// La foto es decorativa (`alt` vacío): el nombre del enlace es el de la categoría y su número de productos, si tiene.
+import type { PublicCategory, PublicProduct } from '../types/site.ts';
+import { categoryIcon } from '../lib/icons.ts';
+import { resolvePhoto } from '../lib/product-photo-files.ts';
+import { photoWidths } from '../lib/photo-sizes.mjs';
+import { categoryPick } from '../lib/portada.ts';
+import { productsByCategory } from '../lib/site-data.mjs';
+import Icon from './Icon.astro';
+
+interface Props {
+  categories: readonly PublicCategory[];
+  /** Nivel del nombre de cada categoría; 3 por omisión (bajo el H2 de la sección). */
+  headingLevel?: 2 | 3 | 4;
+}
+
+const { categories, headingLevel = 3 } = Astro.props;
+const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
+const withPhoto = (product: PublicProduct | undefined) => (product?.image ? product : undefined);
+
+const tiles = await Promise.all(categories.map(async category => {
+  const product = withPhoto(categoryPick(category.id)) ?? productsByCategory(category.id).find(item => item.image);
+  const photo = product ? await resolvePhoto(product.image, 'card', product.id) : null;
+  if (!photo) return { category, image: null };
+  // Los mismos archivos que nombra la tarjeta del producto (320 y 640 px): la portada no agrega ninguno.
+  const files = 'files' in photo ? photo.files : [photo.url];
+  const widths = photoWidths('card', photo.width);
+  const srcset = 'files' in photo ? files.map((file, index) => `${file} ${widths[index]}w`).join(', ') : undefined;
+  return { category, image: { src: files.at(-1), srcset, sizes: srcset && '(max-width: 699px) 32vw, (max-width: 1099px) 23vw, 200px', width: photo.width, height: photo.height } };
+}));
+const count = (n: number) => `${n.toLocaleString('es-MX')} ${n === 1 ? 'producto' : 'productos'}`;
+---
+<ul class="cats">
+  {tiles.map(({ category, image }) => (
+    <li class="cats__item">
+      <a class="cat" href={category.url}>
+        <div class="cat__media">
+          {image
+            ? <img class="cat__img" {...image} alt="" loading="lazy" decoding="async" />
+            : <Icon name={categoryIcon(category.id)} class="cat__plate icon--fine" />}
+        </div>
+        <div class="cat__foot">
+          {image && <Icon name={categoryIcon(category.id)} class="cat__icon icon--art" />}
+          <div class="cat__text">
+            <Heading class="cat__name">{category.name}</Heading>
+            {category.productCount > 0 && <p class="cat__count">{count(category.productCount)}</p>}
+          </div>
+        </div>
+      </a>
+    </li>
+  ))}
+</ul>

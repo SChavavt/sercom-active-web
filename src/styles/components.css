@@ -10,7 +10,7 @@
   --sheet-w: min(100% - var(--edge-left) - var(--edge-right), var(--sheet-max));
   width: var(--sheet-w);
   margin-left: clamp(var(--edge-left), (100% - var(--sheet-w)) / 2, 100% - var(--sheet-w) - var(--edge-right));
-  padding: 9px calc(var(--pad) + var(--line));
+  padding: 9px 0;
   font-size: 0.8125rem;
   line-height: 1.4;
 }
@@ -25,9 +25,21 @@
   z-index: 50;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  row-gap: var(--line);
-  background: var(--rule);
-  box-shadow: 0 var(--line) 0 var(--rule);
+}
+/* El fondo del encabezado va de lado a lado de la ventana, detrás de la franja y de la cabecera. Al bajar por la página
+   toma una sombra: la línea de tiempo del desplazamiento la dibuja sola, sin script (donde el navegador no la tiene, queda
+   el filete). */
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  z-index: -1;
+  background: var(--surface);
+  border-bottom: var(--line) solid var(--rule);
+}
+@supports (animation-timeline: scroll()) {
+  .site-header::before { animation: header-lift linear both; animation-timeline: scroll(root); animation-range: 0 220px; }
+  @keyframes header-lift { to { border-color: transparent; box-shadow: 0 10px 34px -18px rgba(0, 48, 84, 0.42); } }
 }
 
 .utility {
@@ -37,8 +49,7 @@
   justify-content: space-between;
   gap: var(--s-1) var(--s-6);
   min-height: var(--utility-h);
-  padding: var(--s-1) var(--pad);
-  background: var(--surface);
+  padding: var(--s-1) 0;
   font-size: 0.8125rem;
   line-height: 1.2;
   color: var(--grey-700);
@@ -47,15 +58,14 @@
 .utility__item { display: flex; align-items: center; gap: var(--s-2); white-space: nowrap; }
 .utility__item + .utility__item::before { content: ""; width: var(--line); height: 14px; margin-right: calc(var(--s-5) - var(--s-2)); background: var(--rule); }
 .utility__place { color: var(--ink); font-size: var(--label-sm); }       /* con la letra agrandada pasa a dos renglones (responsive.css 6.9) */
-.utility__place::before { content: ""; width: 8px; height: 8px; background: var(--blue); }
+.utility__place::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--blue); }
 .utility__link { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--ink); text-decoration: none; }
 .utility__link:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
 .utility .icon { color: var(--blue); }
 
-.masthead { min-height: var(--masthead-h); }               /* mínimo, no fijo: con texto espaciado la cabecera crece */
-.masthead > * { background: var(--surface); }
+.masthead { min-height: var(--masthead-h); border-top: var(--line) solid var(--rule-soft); }               /* mínimo, no fijo: con texto espaciado la cabecera crece */
 
-.masthead__logo { display: flex; align-items: center; padding-left: var(--pad); }
+.masthead__logo { display: flex; align-items: center; }
 .masthead__logo:focus-visible { outline-offset: -3px; }
 .masthead__logo img { width: 156px; height: 59px; }        /* logo.svg sin margen propio: proporción 2.656 */
 
@@ -81,11 +91,12 @@
   left: var(--s-3);
   right: var(--s-3);
   bottom: 0;
-  height: 4px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
   background: var(--blue);
-  transform: scaleY(0);
-  transform-origin: bottom;
-  transition: transform var(--ease);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--ease-lift);
 }
 .masthead__nav-link:hover::after,
 .masthead__nav-link[aria-current]::after,                         /* página actual ("page") y su sección ("true") */
@@ -99,13 +110,18 @@
 /* Panel de categorías: una pequeña placa que cuelga de la cabecera */
 .catpanel {
   position: absolute;
-  top: 100%;
-  left: calc(-1 * var(--line));
-  right: calc(-1 * var(--line));
-  margin-top: var(--line);
-  padding: 0 var(--line) var(--line);
-  background: var(--rule);
+  top: calc(100% + var(--s-2));
+  left: 0;
+  right: 0;
+  padding: var(--s-3);
+  border: var(--line) solid var(--rule);
+  border-radius: var(--radius-l);
+  background: var(--surface);
   box-shadow: var(--shadow-overlay);
+}
+@media (min-width: 1100px) {
+  @keyframes panel-in { from { opacity: 0; transform: translateY(-8px); } }
+  .masthead__nav-cat[open] > .catpanel { animation: panel-in 260ms var(--ease-out); }
 }
 .catpanel__all { grid-column: span var(--catpanel-all-span, 4); }      /* completa la última fila (lo calcula SiteHeader) */
 .catpanel__link {
@@ -114,7 +130,8 @@
   gap: var(--s-3);
   height: 100%;
   min-height: 76px;
-  padding: var(--s-3) var(--s-5);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius);
   background: var(--surface);
   font-size: 0.9375rem;
   font-weight: 650;
@@ -131,8 +148,9 @@
 .catpanel__link--all:hover { background: var(--blue-100); }
 .catpanel__link[aria-current] { box-shadow: inset 4px 0 var(--blue); font-weight: 700; }      /* la categoría actual */
 
-.masthead__search { display: flex; align-items: center; min-width: 0; padding: 0 var(--s-2) 0 var(--s-5); }
-.masthead__search:focus-within { outline: 3px solid var(--focus); outline-offset: -3px; }
+.masthead__search { display: flex; align-self: center; align-items: center; min-width: 0; padding: 0 var(--s-1) 0 var(--s-4); border-radius: var(--radius); background: var(--mist); transition: background-color var(--ease), box-shadow var(--ease); }
+.masthead__search:hover { background: var(--blue-100); }
+.masthead__search:focus-within { background: var(--surface); outline: 3px solid var(--focus); outline-offset: -3px; }
 .masthead__search-field { position: relative; display: flex; flex: 1; min-width: 0; font-size: 0.9375rem; }   /* el campo toma de aquí su tamaño de letra */
 .masthead__search-input {
   flex: 1;
@@ -140,7 +158,7 @@
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-s);
   background: transparent;
   appearance: none;
   -webkit-appearance: none;
@@ -163,7 +181,7 @@
 }
 .masthead__search-input:not(:placeholder-shown) + .masthead__search-hint,
 .masthead__search-input:not(:placeholder-shown) + .masthead__search-hint > span { visibility: hidden; }   /* también en la línea: no depende de la herencia */
-.masthead__search-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--blue); }
+.masthead__search-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--blue); }
 .masthead__search-btn:hover { background: var(--surface-tint); }
 .masthead__search-btn:focus-visible { outline-offset: -3px; }
 
@@ -173,6 +191,8 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+  margin-block: var(--s-2);
+  border-radius: var(--radius);
   color: var(--blue);
   text-decoration: none;
   transition: background-color var(--ease);
@@ -185,7 +205,10 @@
   align-items: center;
   justify-content: center;
   gap: var(--s-3);
-  padding: 0 var(--s-4);
+  align-self: center;
+  min-height: 52px;
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--radius);
   background: var(--blue);
   color: var(--white);
   font-weight: var(--type-button-weight);
@@ -210,7 +233,8 @@
   position: absolute;
   z-index: 1;
   min-width: 1.5em;
-  padding: 0 0.2em;
+  padding: 0 0.3em;
+  border-radius: var(--radius-s);
   background: var(--blue);
   color: var(--white);
   /* 11 px con la letra normal; con la letra agrandada crece, a un cuarto del ritmo del texto (12.4 px al 150 %,
@@ -246,21 +270,23 @@
   text-align: center;
   text-decoration: none;
   text-wrap: balance;
-  transition: background-color var(--ease), border-color var(--ease), color var(--ease);
+  transition: background-color var(--ease), border-color var(--ease), color var(--ease), box-shadow var(--ease);
 }
-.btn:hover { background: var(--blue-700); border-color: var(--blue-700); }
+.btn .icon { transition: transform var(--ease); }
+.btn:hover > span + .icon { transform: translateX(4px); }              /* la flecha del final avanza; un icono del principio no se mueve */
+.btn:hover { background: var(--blue-700); border-color: var(--blue-700); box-shadow: 0 10px 22px -12px rgba(0, 48, 84, 0.6); }
 .btn:active { background: var(--blue-800); border-color: var(--blue-800); }
 .btn--inverse { background: var(--white); border-color: var(--white); color: var(--ink); }
 .btn--inverse:hover { background: var(--blue-100); border-color: var(--blue-100); }
 .btn--inverse:active { background: var(--blue-200); border-color: var(--blue-200); }
 .btn--outline { background: var(--surface); border-color: var(--blue); color: var(--blue); }   /* la acción secundaria de un bloque */
-.btn--outline:hover { background: var(--surface-tint); border-color: var(--blue); }
+.btn--outline:hover { background: var(--surface-tint); border-color: var(--blue); box-shadow: none; }
 .btn--outline:active { background: var(--blue-100); border-color: var(--blue); }
 .btn--block { display: flex; width: 100%; }
 /* Apagado (aria-disabled="true"): sigue en el orden del teclado; el script decide qué hace un clic */
 .btn[aria-disabled="true"],
 .btn[aria-disabled="true"]:hover,
-.btn[aria-disabled="true"]:active { background: var(--surface); border-color: var(--blue-300); color: var(--grey-600); cursor: default; }
+.btn[aria-disabled="true"]:active { background: var(--surface); border-color: var(--blue-300); color: var(--grey-600); box-shadow: none; cursor: default; }
 
 /* Fila de acción: un botón que ocupa toda una fila de la lámina (portada) */
 .action {
@@ -268,9 +294,11 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--s-4);
-  min-height: 68px;
-  padding: 0 var(--pad);
+  min-height: 60px;
+  padding: var(--s-2) var(--s-5);
+  border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: inset 0 0 0 var(--line) var(--blue);
   color: var(--ink);
   font-size: 1.125rem;
   font-weight: 700;
@@ -281,12 +309,12 @@
 .action .icon { color: var(--blue); transition: transform var(--ease); }
 .action:hover { background: var(--surface-tint); }
 .action:hover .icon { transform: translateX(4px); }
-.action--primary { background: var(--blue); color: var(--white); }
+.action--primary { background: var(--blue); color: var(--white); box-shadow: none; }
 .action--primary .icon { color: var(--white); }
 .action--primary:hover { background: var(--blue-700); }
 .action--primary:active { background: var(--blue-800); }
 /* ActionRow sin href: un <button> con el mismo dibujo que el enlace */
-button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius); text-align: left; }
+button.action { width: 100%; margin: 0; border: 0; text-align: left; }
 .action[aria-disabled="true"],
 .action[aria-disabled="true"]:hover,
 .action[aria-disabled="true"]:active { background: var(--surface); color: var(--grey-600); cursor: default; }
@@ -310,11 +338,12 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
 
 /* 4.4 Antetítulo y etiqueta -------------------------------------------------- */
 .eyebrow { display: flex; align-items: center; gap: 10px; color: var(--blue); }
-.eyebrow::before { content: ""; flex: none; width: 10px; height: 10px; background: var(--blue); }
+.eyebrow::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--blue); }
 
 .tag {
   display: inline-block;
   padding: 4px 8px 3px;
+  border-radius: var(--radius-s);
   background: var(--ink);
   color: var(--white);
   font-family: var(--font-label);
@@ -326,90 +355,68 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
   text-transform: uppercase;
 }
 
-/* 4.5 Cabeza de sección: título pesado apoyado en el filete azul ------------- */
+/* 4.5 Cabeza de sección: el título apoyado en su línea, como «Sercom» sobre la suya en el logotipo. El filete tenue va de
+   lado a lado; el azul se traza encima, de izquierda a derecha, cuando la sección entra en la pantalla. */
 .sec-head {
+  position: relative;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--s-7);
-  padding: var(--section-top) var(--pad) 14px;
-  background: var(--surface);
+  padding: var(--section-top) 0 var(--s-5);
+  margin-bottom: var(--s-7);
 }
+.section--tint > .sec-head { padding-top: 88px; }
+.sec-head::before,
+.sec-head::after { content: ""; position: absolute; left: 0; bottom: 0; height: 1px; }
+.sec-head::before { right: 0; background: var(--rule); }
+.section--tint > .sec-head::before { background: #CFDAE2; }
+.sec-head::after { width: 96px; height: 3px; border-radius: 3px; background: var(--blue); transform-origin: left; }
 .sec-head__more { margin-bottom: -6px; }
 
-/* 4.6 Mosaico de categoría (placa de la portada) ---------------------------- */
-.tile {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto 1fr;
-  row-gap: var(--s-4);
-  width: 100%;
-  min-height: 144px;
-  padding: var(--s-5) var(--s-3) 18px var(--pad);      /* borde izquierdo en el borde de texto; el nombre puede llegar a 12 px del derecho */
-  background: var(--surface);
-  text-decoration: none;
-  transition: background-color var(--ease);
-}
-.tile__icon { width: 64px; height: 64px; margin-left: -3px; color: var(--blue); }
-.tile__num { margin-right: var(--s-2); color: var(--grey-600); font-size: var(--label-sm); font-variant-numeric: tabular-nums; }
-.tile__name { grid-column: 1 / -1; align-self: end; font-size: 1.125rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.005em; }
-.tile:hover { background: var(--surface-tint); }
-.tile:hover .tile__name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--blue); }
-
-.tile--wide {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-rows: 1fr;
-  align-items: center;
-  column-gap: var(--s-5);
-  padding-inline: var(--pad);
-  background: var(--surface-tint);
-}
-.tile--wide .tile__icon { margin-left: 0; }
-.tile--wide .tile__name { grid-column: auto; align-self: center; font-size: 1.25rem; }
-.tile--wide .tile__kicker { display: block; margin-bottom: 6px; color: var(--blue); }
-.tile--wide .tile__go { color: var(--blue); transition: transform var(--ease); }
-.tile--wide:hover { background: var(--blue-100); }
-.tile--wide:hover .tile__go { transform: translateX(4px); }
-
 /* 4.7 Tarjeta de entrada (tres formas de pedir ayuda) ----------------------- */
+.entries { gap: var(--gap); }
 .entry {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 328px;
-  padding: var(--s-7) var(--pad) var(--s-8);
+  min-height: 300px;
+  padding: var(--s-7) var(--pad) var(--s-7);
+  border: var(--line) solid var(--rule);
+  border-radius: var(--radius-l);
   background: var(--surface);
-  transition: background-color var(--ease);
+  transition: border-color var(--ease), box-shadow var(--ease-lift), transform var(--ease-lift);
 }
 .entry__icon { width: 56px; height: 56px; margin: 0 0 var(--s-8) -2px; color: var(--blue); }
 .entry__body { margin-top: auto; }
-.entry__title { font-size: var(--h3-lg); font-weight: 700; line-height: 1.12; letter-spacing: -0.012em; }
+.entry__title { font-size: 1.625rem; font-weight: 700; line-height: 1.12; letter-spacing: -0.012em; }
 .entry__title a { text-decoration: none; }
-.entry__title a::after { content: ""; position: absolute; inset: 0; }
+.entry__title a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .entry__title a:focus-visible { outline: none; }
-.entry__title a:focus-visible::after { outline: 3px solid var(--focus); outline-offset: -3px; }
+.entry__title a:focus-visible::after { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-l); }
 .entry__kicker { margin-top: var(--s-3); color: var(--blue); }
-.entry__text { margin-top: var(--s-4); max-width: calc(100% - var(--s-6)); min-height: 4.65em; color: var(--grey-700); text-wrap: pretty; }   /* tres líneas reservadas: los títulos de las tres tarjetas comparten línea base */
+.entry__text { margin-top: var(--s-3); max-width: calc(100% - var(--s-8)); min-height: 4.65em; color: var(--grey-700); text-wrap: pretty; }   /* tres líneas reservadas: los títulos de las tres tarjetas comparten línea base */
 .entry__go {
   position: absolute;
-  right: 0;
-  bottom: 0;
+  right: var(--s-5);
+  bottom: var(--s-5);
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  background: var(--blue);
-  color: var(--white);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--blue-100);
+  color: var(--blue);
   pointer-events: none;                 /* decorativa: el clic pasa al enlace de la tarjeta que está debajo */
-  transition: background-color var(--ease);
+  transition: background-color var(--ease), color var(--ease);
 }
 .entry__go .icon { transition: transform var(--ease); }
-.entry:hover { background: var(--surface-tint); }
-.entry:hover .entry__go { background: var(--blue-700); }
+.entry:hover { border-color: transparent; box-shadow: var(--shadow-lift); transform: translateY(-4px); }
+.entry:hover .entry__go { background: var(--blue); color: var(--white); }
 .entry:hover .entry__go .icon { transform: translateX(3px); }
 
 /* 4.8 Fila de registro (categorías con sus subcategorías) ------------------- */
-.register { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--register-rows, 5), auto); grid-auto-flow: column; gap: var(--line); }
+.register { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--register-rows, 5), auto); grid-auto-flow: column; gap: var(--line); border: var(--line) solid var(--rule); border-radius: var(--radius-l); background: var(--rule); overflow: clip; }
 .register > li { display: flex; }
 .register__link {
   display: grid;
@@ -433,6 +440,7 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
 /* 4.9 Celda de marca (nombres en texto, un solo tratamiento) ---------------- */
 /* El enlace llena su celda: si otra celda de la fila crece (un nombre largo), esta crece con ella y el azul del
    fondo nunca queda a la vista debajo del enlace. */
+.brands { gap: var(--line); border: var(--line) solid var(--rule); border-radius: var(--radius-l); background: var(--rule); overflow: clip; }
 .brands > li { display: flex; }
 /* Alto mínimo fijo para los nombres de un renglón y aire arriba y abajo para un nombre largo, que hace crecer la
    celda en lugar de tocar los filetes (con los nombres reales el alto mínimo manda y la celda no cambia). */
@@ -442,7 +450,7 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
   justify-content: space-between;
   gap: var(--s-3);
   width: 100%;
-  min-height: 76px;
+  min-height: 84px;
   padding: var(--s-3) var(--pad);
   background: var(--surface);
   font-size: 1.375rem;
@@ -464,33 +472,44 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
 .brand__mark { position: absolute; top: 50%; left: calc((var(--pad) - 10px) / 2); width: 10px; height: 10px; margin-top: -5px; background: var(--blue); }
 
 /* Fila de nota bajo una retícula */
-.note { display: flex; align-items: center; gap: var(--s-3); padding: 14px var(--pad); background: var(--surface); color: var(--grey-700); }
+.note { display: flex; align-items: center; gap: var(--s-3); padding: 14px 0; color: var(--grey-700); }
 .note .icon { color: var(--blue); }
 
 /* 4.10 Tarjeta de producto --------------------------------------------------- */
-.product { position: relative; display: flex; flex-direction: column; background: var(--surface); }
+.products { gap: var(--gap); }
+.product {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-l);
+  border: var(--line) solid var(--rule);
+  background: var(--surface);
+  transition: border-color var(--ease), box-shadow var(--ease-lift), transform var(--ease-lift);
+}
+.product:hover { border-color: transparent; box-shadow: var(--shadow-lift); transform: translateY(-4px); }
 .product__media {
   position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: 4 / 3;
+  border-radius: calc(var(--radius-l) - var(--line)) calc(var(--radius-l) - var(--line)) 0 0;
+  overflow: clip;
   /* marcador mientras no hay fotos: rayado de corte, como en un plano técnico */
   background: repeating-linear-gradient(135deg, var(--blue-050) 0 7px, var(--blue-100) 7px 8px);
-  border-bottom: var(--line) solid var(--rule-soft);
 }
 .product__plate {
   display: grid;
   place-items: center;
   width: 44%;
   aspect-ratio: 1;
+  border-radius: var(--radius-l);
   background: var(--surface);
-  outline: var(--line) solid var(--blue);
   color: var(--blue);
 }
 .product__plate .icon { width: 58%; height: 58%; }
 /* sobre la fotografía; no recibe clics: la tarjeta entera sigue abriendo la ficha */
-.product__media .tag { position: absolute; z-index: 1; top: var(--s-4); left: var(--pad); pointer-events: none; }
-.product__body { display: flex; flex: 1; flex-direction: column; padding: var(--s-5) var(--pad) var(--s-5); }
+.product__media .tag { position: absolute; z-index: 1; top: var(--s-4); left: var(--card-pad); pointer-events: none; }
+.product__body { display: flex; flex: 1; flex-direction: column; padding: var(--s-4) var(--card-pad) var(--s-5); }
 .product__cat { color: var(--blue); font-size: var(--label-sm); }
 .product__name { margin-top: var(--s-2); min-height: 2.5em; padding-bottom: var(--s-3); font-size: 1.125rem; }
 .product__meta { margin-top: auto; color: var(--grey-700); }
@@ -505,9 +524,9 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
    El filete entre las dos mitades es el borde izquierdo de «Cotizar» y el que separa las dos filas es el borde
    inferior de «Ver ficha»: cada uno está corrido 1 px hacia fuera de su acción (margen negativo, que la primera
    mitad compensa con 1 px de base y de relleno) y la fila recorta lo que pasa de ella, así en una sola fila se ve
-   solo el filete vertical y en dos solo el horizontal, sin cambiar un píxel la fila de siempre. El celular y el
-   catálogo de cuatro columnas apilan las acciones con su propia regla (rejilla). */
-.product__actions { display: flex; flex-wrap: wrap; overflow: clip; border-top: var(--line) solid var(--rule-soft); }
+   solo el filete vertical y en dos solo el horizontal, sin cambiar un píxel la fila de siempre. El celular
+   apila las acciones con su propia regla (rejilla). */
+.product__actions { display: flex; flex-wrap: wrap; border-radius: 0 0 var(--radius-l) var(--radius-l); overflow: clip; border-top: var(--line) solid var(--rule-soft); }
 .product__action {
   display: flex;
   flex: 1 1 25%;
@@ -515,7 +534,7 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
   justify-content: space-between;
   gap: var(--s-2);
   min-height: 52px;
-  padding: 0 var(--s-5) 0 var(--pad);
+  padding: 0 var(--s-4) 0 var(--card-pad);
   font-size: 0.9375rem;
   font-weight: var(--type-button-weight);
   text-decoration: none;
@@ -524,7 +543,7 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
 .product__action .icon { color: var(--blue); transition: transform var(--ease); }
 .product__action > span { white-space: nowrap; }
 .product__action--sheet { flex-basis: calc(25% + var(--line)); margin-bottom: calc(-1 * var(--line)); padding-right: calc(var(--s-5) + var(--line)); border-bottom: var(--line) solid var(--rule-soft); }
-.product__action--sheet::after { content: ""; position: absolute; inset: 0; }                 /* toda la tarjeta abre la ficha */
+.product__action--sheet::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-l); }                 /* toda la tarjeta abre la ficha */
 .product__action--sheet:focus-visible { outline: none; }
 .product__action--sheet:focus-visible::after { outline: 3px solid var(--focus); outline-offset: -3px; }
 .product__action--quote { position: relative; z-index: 1; margin-left: calc(-1 * var(--line)); padding-left: var(--s-5); border-left: var(--line) solid var(--rule-soft); color: var(--blue); }
@@ -532,11 +551,33 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
 .product__action--quote:hover .icon { color: var(--white); }
 .product__action--quote:focus-visible { outline-offset: -3px; }
 .product:hover .product__action--sheet .icon { transform: translateX(4px); }
-.product:hover .product__name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--blue); }
+.product__name { transition: color var(--ease); }
+.product:hover .product__name { color: var(--blue); }
 
-/* 4.11 Banda: el bloque azul sólido ----------------------------------------- */
-.band { background: var(--blue-300); color: var(--white); }       /* el filete entre sus dos celdas, en un tinte que se lee sobre azul */
-.band > * { background: var(--blue); }
+/* 4.11 Banda: el bloque azul ------------------------------------------------- */
+/* La banda y la lámina de equipo de la portada comparten su fondo: el azul de la marca con una luz arriba a la derecha y la
+   cuadrícula de un plano, que se desvanece hacia los lados. */
+.band, .kit {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--radius-l);
+  background: radial-gradient(110% 120% at 82% 0%, #0E74BF 0%, var(--blue) 46%, #00518C 100%);
+  color: var(--white);
+  overflow: clip;
+}
+.band::before, .kit::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.11) 1px, transparent 1px) 0 0 / 100% 36px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.11) 1px, transparent 1px) 0 0 / 36px 100%;
+  -webkit-mask-image: radial-gradient(90% 110% at 78% 20%, #000 10%, transparent 78%);
+  mask-image: radial-gradient(90% 110% at 78% 20%, #000 10%, transparent 78%);
+}
+.band { gap: 0; }
+.section > .band:first-child { margin-top: var(--section-top); }
 .band :focus-visible { outline-color: var(--white); }
 .band__body { padding: var(--s-11) var(--pad); }
 .band__title--page { font-size: var(--type-title-size); line-height: var(--type-title-leading); }   /* Band con headingLevel={1}: título de la página */
@@ -551,8 +592,8 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
 .band__icon { width: 72px; height: 72px; }
 
 /* 4.12 Lista de datos (hoja de contacto) ------------------------------------ */
-.data { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--line); background: var(--rule); }
-.data__row { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; column-gap: var(--s-6); min-height: 76px; padding: var(--s-4) var(--pad); background: var(--surface); }
+.data { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--line); border: var(--line) solid var(--rule); border-radius: var(--radius-l); background: var(--rule); overflow: clip; }
+.data__row { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; column-gap: var(--s-6); min-height: 72px; padding: var(--s-3) var(--s-6); background: var(--surface); }
 .data__key { color: var(--grey-600); }
 .data__value { font-size: 1.25rem; font-weight: 650; line-height: 1.3; }
 .data__value--text { font-size: 1.0625rem; font-weight: 400; }
@@ -564,7 +605,8 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
 .email__part { white-space: nowrap; }
 
 /* 4.13 Pasos ----------------------------------------------------------------- */
-.step { position: relative; display: flex; flex-direction: column; gap: var(--s-7); min-height: 216px; padding: var(--s-7) var(--pad) var(--s-8); background: var(--surface); }
+.steps { gap: var(--gap); }
+.step { position: relative; display: flex; flex-direction: column; gap: var(--s-6); padding: var(--s-6) var(--s-6) var(--s-7); border-radius: var(--radius-l); background: var(--mist); }
 .step__num {
   font-family: var(--font-heading);
   font-size: 4rem;
@@ -575,24 +617,25 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
   font-variant-numeric: tabular-nums;
 }
 .step__text { max-width: 26ch; }                          /* alineado arriba: las primeras líneas de los tres pasos comparten línea base */
-.step__next { position: absolute; top: var(--s-7); right: var(--pad); color: var(--blue); }
+.step__next { position: absolute; top: var(--s-6); right: var(--s-6); color: var(--blue); }
 
 /* 4.14 Acordeón (details) ---------------------------------------------------- */
-.faq { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--line); }
-.faq__item { background: var(--surface); }
-.faq__q { display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); min-height: 84px; padding: var(--s-4) var(--pad); list-style: none; transition: background-color var(--ease); }
-.faq__q:hover { background: var(--surface-tint); }
+.faq { display: grid; grid-template-columns: minmax(0, 1fr); }
+.faq__item { border-bottom: var(--line) solid var(--rule); }
+.faq__q { display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); min-height: 84px; padding: var(--s-4) 0; list-style: none; transition: color var(--ease); }
+.faq__q:hover { color: var(--blue); }
 .faq__q:focus-visible { outline-offset: -3px; }
-.faq__sign { display: grid; place-items: center; flex: none; width: 44px; height: 44px; outline: var(--line) solid var(--blue); outline-offset: -1px; color: var(--blue); }
+.faq__sign { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--blue-100); color: var(--blue); transition: background-color var(--ease), color var(--ease); }
 .faq__sign .icon--minus { display: none; }
 .faq__item[open] .faq__sign { background: var(--blue); color: var(--white); }
 .faq__item[open] .faq__sign .icon--plus { display: none; }
 .faq__item[open] .faq__sign .icon--minus { display: block; }
-.faq__a { max-width: calc(68ch + 2 * var(--pad)); padding: 0 var(--pad) var(--s-7); font-size: 1.0625rem; color: var(--grey-700); text-wrap: pretty; }
+.faq__a { max-width: 68ch; padding: 0 0 var(--s-7); font-size: 1.0625rem; color: var(--grey-700); text-wrap: pretty; }
 
 /* 4.15 Pie de página --------------------------------------------------------- */
-.site-footer { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--line); }
-.footer__cell { padding: var(--s-9) var(--pad) var(--s-9); background: var(--surface); }
+.site-footer { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); margin-top: var(--section-top); background: var(--mist); box-shadow: 0 0 0 100vmax var(--mist); clip-path: inset(0 -100vmax); }
+.site-footer > .grid12 { column-gap: var(--gap); }
+.footer__cell { padding: var(--s-9) 0; }
 .footer__logo { display: inline-block; }
 .footer__logo img { width: 194px; height: 73px; }
 .footer__title { margin-bottom: var(--s-4); color: var(--blue); }
@@ -609,11 +652,11 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
 .footer__contact a:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
 .footer__contact .icon { color: var(--blue); }
 .footer__hours { color: var(--grey-700); }
-.footer__signoff { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-9); padding: var(--section-top) var(--pad) var(--s-5); background: var(--surface); }
+.footer__signoff { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-9); padding: 72px 0 var(--s-6); border-bottom: var(--line) solid #CFDAE2; }
 .footer__tagline { color: var(--blue); font-family: var(--font-heading); font-size: var(--h1); font-weight: 500; font-stretch: var(--type-h1-width); letter-spacing: var(--type-h1-tracking); line-height: 1; }
 .footer__about { max-width: 30ch; padding-bottom: 6px; color: var(--grey-700); text-wrap: balance; }
-.footer__notes { display: grid; gap: var(--s-1); padding: var(--s-5) var(--pad); background: var(--surface); color: var(--grey-700); }
-.footer__legal { display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); min-height: 52px; padding: 0 var(--pad); background: var(--surface); }
+.footer__notes { display: grid; gap: var(--s-1); padding: var(--s-5) 0; border-top: var(--line) solid #CFDAE2; color: var(--grey-700); }
+.footer__legal { display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); min-height: 52px; padding: 0 0 var(--s-6); }
 .footer__legal a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 3px; }
 .footer__legal a:hover { color: var(--blue); }
 
@@ -621,8 +664,7 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
 .dock { display: none; }
 
 /* 4.17 Componentes sin dibujo en la maqueta ------------------------------------
-   Diseñados dentro del mismo sistema: celdas blancas sobre la lámina, filete azul de 1 px,
-   esquinas rectas y las variables tipográficas del kit. */
+   Diseñados dentro del mismo sistema, con las variables tipográficas del kit. */
 
 /* Título de página interior (PageHeader): el H1 usa el tamaño del kit para páginas interiores */
 .t-title {
@@ -634,13 +676,14 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
   line-height: var(--type-title-leading);
   text-wrap: balance;
 }
-.page-head__main { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-5); min-height: 248px; padding: var(--s-7) var(--pad) var(--s-8); }
+.page-head__main { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-5); min-height: 224px; padding: var(--s-7) 0 var(--s-8); }
 .page-head__title { margin-top: auto; max-width: 22ch; }              /* el título se apoya en el filete, como en las secciones */
 .page-head__icon { width: 64px; height: 64px; margin-top: var(--s-3); margin-left: -3px; color: var(--blue); }
-.page-head__side { display: flex; flex-direction: column; gap: var(--line); }
-.page-head__intro { flex: 1; padding: var(--s-9) var(--pad) var(--s-7); background: var(--surface); }
+.page-head { column-gap: var(--s-9); }
+.page-head__side { display: flex; flex-direction: column; justify-content: flex-end; gap: var(--s-3); padding-bottom: var(--s-8); }
+.page-head__intro { padding: var(--s-7) 0 var(--s-3); }
 .page-head__intro .t-lead { color: var(--ink); }
-.page-head__fill { flex: 1; min-height: var(--s-8); background: var(--surface); }
+.page-head__fill { flex: 1; min-height: var(--s-8); }
 
 /* Ruta de navegación (Breadcrumbs): una etiqueta; los separadores son diagonales grises */
 .crumbs { color: var(--grey-600); }
@@ -658,7 +701,8 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
   align-items: center;
   column-gap: var(--s-7);
   padding: var(--s-9) var(--pad);
-  background: var(--surface);
+  border-radius: var(--radius-l);
+  background: var(--mist);
 }
 .empty__icon { width: 64px; height: 64px; color: var(--blue); }
 .empty__title { font-size: var(--h3-lg); font-weight: 700; line-height: 1.15; letter-spacing: -0.012em; text-wrap: balance; }
@@ -666,17 +710,20 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
 
 /* Fotografía real de producto: sobre blanco, completa, sin recortar. Va encima del área, sin ocupar lugar en
    ella: el área conserva su proporción con una foto vertical, horizontal o cuadrada y la foto se contiene. */
-.product__media--photo { background: var(--surface); }
-.product__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.product__media--photo { background: var(--mist); }
+.section--tint .product__media--photo { background: var(--surface); }      /* sobre la bruma, la tarjeta es blanca entera */
+/* La foto del fabricante viene sobre blanco: multiplicada, su fondo toma la bruma del marco y el producto queda solo */
+.product__img { position: absolute; inset: 0; width: 100%; height: 100%; padding: var(--s-4); object-fit: contain; mix-blend-mode: multiply; transition: transform var(--ease-lift); }
+.product:hover .product__img { transform: scale(1.05); }
 
 /* Celdas de marca altas (página de marcas) */
-.brands--lg .brand { min-height: 96px; padding-block: var(--s-4); }
+.brands--lg .brand { min-height: 104px; padding-block: var(--s-4); }
 /* Número de productos bajo el nombre de la marca (BrandCells con `counts`) */
 .brand__count { display: block; margin-top: var(--s-2); color: var(--grey-600); font-size: var(--label-sm); }
 /* Celda blanca que completa la última fila de marcas (BrandCells) */
 .brands__fill { background: var(--surface); }
 
-/* Celdas de relleno de las retículas (GridFill: ProductGrid, CategoryPlate, CategoryRegister y Steps): blancas,
+/* Celdas de relleno de las retículas (GridFill: CategoryRegister y Steps): blancas,
    con el ancho de computadora en --fill-lg; el de tableta, el de celular y data-hide (los puntos de corte donde
    una celda no hace falta) se aplican en 6.5 de responsive.css. Hijos directos de su retícula, como las
    celdas reales. */
@@ -685,29 +732,21 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
 
 
 /* 4.18 Formularios -------------------------------------------------------------
-   La base de los formularios del paso 2: campo, controles, lista desplegable, selector de cantidad, filas con
-   casilla, botón de pliegue, botón de texto y línea de estado. Todo dentro de la lámina: un campo es una celda (o,
-   con `field--framed`, una casilla con su propio filete dentro de una celda más ancha). Los controles nunca usan
-   letra de menos de 16 px (iOS agrandaría la página al enfocarlos) y miden al menos 44 px de alto en todo ancho.
-   Dibujan su propio filete azul de 1 px solo: `.field--framed`, `.stepper` (las casillas del selector de cantidad),
-   `.check-row__box` (el cuadro de la casilla), `.btn--outline` (4.3: blanco con filete azul, la acción secundaria de
-   un bloque) y un `.btn` apagado (`.btn[aria-disabled="true"]`, de cualquier variante: caja blanca con filete azul
-   claro). Fuera de eso, ningún control tiene borde propio (docs/diseno.md, sección 3). Sin colores de
-   estado: un error se marca con texto en tinta y peso, un icono y una barra de tinta. Componentes: Field, Select,
-   Stepper (+ StepperScript), CheckRow y StatusLine; ActionRow y Button sin href imprimen <button>. */
+   Campo, controles, lista desplegable, selector de cantidad, filas con casilla, botón de pliegue, botón de texto y línea
+   de estado. Un campo es, de arriba abajo: su etiqueta, la casilla del control, la ayuda y el error. El campo no tiene
+   relleno ni fondo: la página le da su lugar (una columna, una tarjeta) y el aire con los vecinos. La casilla es la misma
+   para todos los controles: fondo blanco, contorno neutro de 3:1 o más, esquina de --radius y 48 px de alto como mínimo;
+   azul al pasar y el anillo de siempre al enfocar. Es neutra a propósito: el contorno azul es el de las acciones (.action,
+   .btn--outline), y así un campo no se confunde con un botón. Los controles nunca usan letra de menos de 16 px (iOS
+   agrandaría la página al enfocarlos). Sin colores de estado: un error se marca con el contorno y una barra en tinta, un
+   icono y texto con peso. Componentes: Field, Select, Stepper (+ StepperScript), CheckRow y StatusLine; ActionRow y Button
+   sin href imprimen <button>. */
 
-/* Campo: etiqueta arriba, control, ayuda y error. La barra de error es un ::before: el campo es su referencia. */
-.field {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: var(--s-4) var(--pad) var(--s-3);
-  background: var(--surface);
-  transition: background-color var(--ease);
-}
-.field__label { color: var(--grey-600); overflow-wrap: break-word; }
-.field__hint { margin-top: var(--s-1); color: var(--grey-600); font-size: var(--small); line-height: var(--type-small-leading); text-wrap: pretty; }
+/* Campo: la referencia de la barra de error (un ::before, abajo) */
+.field { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.field__label { align-self: flex-start; max-width: 100%; color: var(--grey-700); overflow-wrap: break-word; }
+.field__label ~ :is(.control, .select, .stepper) { margin-top: 6px; }
+.field__hint { margin-top: 6px; color: var(--grey-600); font-size: var(--small); line-height: var(--type-small-leading); text-wrap: pretty; }
 .field__error {
   display: flex;
   align-items: flex-start;
@@ -724,48 +763,32 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
    línea: si se fuera en ese momento, lo que está debajo se movería y el clic, o el clic siguiente, caería en otro
    lado. Lo pone y lo quita el script de la página (cotizar). */
 .field__error--unseen { visibility: hidden; }
-/* Dentro de una celda blanca más ancha: su propio filete y un relleno más corto; dos seguidos comparten el filete */
-.field--framed { padding: var(--s-3) var(--s-4) var(--s-2); border: var(--line) solid var(--rule); }
-.field--framed + .field--framed { margin-top: calc(-1 * var(--line)); }
-/* Campos lado a lado dentro de UNA celda (por ejemplo «Cantidad» y «Unidad» en las 5 columnas de la ficha, donde una
-   división no caería sobre la retícula de la lámina): los separa el filete suave. Cada campo pide --field-min (14rem
-   por omisión); si no caben, se apilan solos, también con la letra agrandada (el mínimo crece con ella). Para pares. */
-.field-group {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--field-min, 14rem)), 1fr));
-  gap: var(--line);
-  background: var(--rule-soft);
-}
-/* Error: barra de tinta de 3 px en el borde izquierdo. `field--invalid` la pone el script donde no hay :has() */
-.field--invalid::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 3px; background: var(--ink); }
-@supports selector(:has(*)) {
-  .field:has([aria-invalid="true"])::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 3px; background: var(--ink); }
-  /* El anillo de foco y el tinte al pasar se dibujan en la casilla entera, no en el control (sin :has(), el control
-     conserva el anillo de siempre). Los botones y el campo del selector de cantidad llevan cada uno su anillo. */
-  .field:has(.control:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }
-  .field .control:focus-visible { outline: none; }
-  .field:has(.control:hover),
-  .field:has(.control):has(.field__label:hover) { background: var(--surface-tint); }
-}
+/* Campos lado a lado (por ejemplo «Cantidad» y «Unidad» en la ficha). Cada uno pide 11rem; si no caben, se apilan solos,
+   también con la letra agrandada (el mínimo crece con ella). Para pares. */
+.field-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--s-4); }
 
-/* Controles: una línea, varias líneas y lista; misma letra, mismo alto mínimo, sin borde ni fondo propios */
+/* Controles: una línea, varias líneas y lista; la misma casilla. Al pasar sobre la etiqueta también se tiñe: el navegador
+   da el :hover de una etiqueta a su control. */
 .control {
   display: block;
   width: 100%;
   min-width: 0;
-  min-height: 44px;
+  min-height: 48px;
   margin: 0;
-  padding: var(--s-2) 0;
-  border: 0;
+  padding: 10px 14px;
+  border: var(--line) solid var(--rule-field);
   border-radius: var(--radius);
-  background: transparent;
+  background: var(--surface);
   font-size: 1rem;
   line-height: 1.35;
   appearance: none;
   -webkit-appearance: none;
+  transition: border-color var(--ease), background-color var(--ease);
 }
+.control:hover { border-color: var(--blue); background: var(--surface-tint); }
+.control:focus { border-color: var(--blue); background: var(--surface); }
 .control::placeholder { color: var(--grey-600); opacity: 1; }
-.control--area { min-height: calc(4 * 1.5em + 2 * var(--s-2)); line-height: 1.5; resize: vertical; }
+.control--area { min-height: calc(4 * 1.5em + 2 * var(--s-3)); padding-block: var(--s-3); line-height: 1.5; resize: vertical; }
 @supports (field-sizing: content) {
   .control--area { field-sizing: content; }                /* crece con su texto; nunca menos de cuatro renglones */
 }
@@ -773,66 +796,77 @@ button.action { width: 100%; margin: 0; border: 0; border-radius: var(--radius);
    espaciado o agrandado, columna angosta) pasa al siguiente y la lista crece, donde el navegador lo permite con
    `appearance: none` (Chromium); donde no, se corta con «…» y la lista abierta la muestra entera. */
 .select { position: relative; min-width: 0; }
-.select__control { padding-right: calc(20px + var(--s-3)); cursor: pointer; white-space: normal; overflow-wrap: break-word; text-overflow: ellipsis; }
-.select__icon { position: absolute; top: 50%; right: 0; margin-top: -10px; color: var(--blue); pointer-events: none; }
+.select > .select__control { padding-right: calc(14px + 20px + var(--s-2)); cursor: pointer; white-space: normal; overflow-wrap: break-word; text-overflow: ellipsis; }
+.select__icon { position: absolute; top: 50%; right: 14px; margin-top: -10px; color: var(--blue); pointer-events: none; }
 
-/* Selector de cantidad: [−] [ 12 ] [+]; las casillas se separan con los huecos de 1 px sobre el azul, como la lámina */
+/* Selector de cantidad: [−] [ 12 ] [+], una casilla con dos divisiones suaves. Cada parte se tiñe y se enfoca sola. */
 .stepper {
   display: grid;
   grid-template-columns: 44px minmax(calc(6ch + 2 * var(--s-1)), 1fr) 44px;   /* «99,999» entero en el campo */
-  gap: var(--line);
   width: 100%;
-  max-width: 15rem;
-  padding: var(--line);
-  background: var(--rule);
+  border: var(--line) solid var(--rule-field);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: clip;
+  transition: border-color var(--ease);
 }
+.stepper:hover, .stepper:focus-within { border-color: var(--blue); }
 .stepper__btn {
   display: grid;
   place-items: center;
-  min-height: 44px;
+  min-height: 46px;                                          /* 48 px con el contorno, como los demás controles */
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: calc(var(--radius) - var(--line)) 0 0 calc(var(--radius) - var(--line));
+  background: transparent;
   color: var(--blue);
   touch-action: manipulation;                                /* dos toques seguidos no agrandan la página */
   transition: background-color var(--ease);
 }
-/* Sin JavaScript los dos botones no se imprimen a la vista (js-only): el campo ocupa todo el selector */
-html:not(.js) .stepper { grid-template-columns: minmax(0, 1fr); }
-.stepper__btn:hover { background: var(--surface-tint); }
-.stepper__btn:active { background: var(--blue-100); }
+.stepper__btn:last-child { border-radius: 0 calc(var(--radius) - var(--line)) calc(var(--radius) - var(--line)) 0; }
+.stepper__btn:hover { background: var(--blue-100); }
+.stepper__btn:active { background: var(--blue-200); }
 .stepper__btn[aria-disabled="true"],
 .stepper__btn[aria-disabled="true"]:hover,
-.stepper__btn[aria-disabled="true"]:active { background: var(--surface); color: var(--blue-300); cursor: default; }
+.stepper__btn[aria-disabled="true"]:active { background: transparent; color: var(--blue-300); cursor: default; }
 .stepper__input {
   min-width: 0;
-  min-height: 44px;
+  min-height: 46px;
   margin: 0;
-  padding: 0 var(--s-1);
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--surface);
+  padding: 9px var(--s-1);
+  border: solid var(--rule);
+  border-width: 0 var(--line);
+  border-radius: 0;
+  background: transparent;
   font-size: 1rem;                                           /* nunca menos de 16 px, tampoco dentro de un texto pequeño */
+  line-height: 1.35;
   font-variant-numeric: tabular-nums;
   text-align: center;
   appearance: none;
   -webkit-appearance: none;
 }
-.stepper__input:hover { background: var(--surface-tint); }
+/* Sin JavaScript los dos botones no se imprimen a la vista (js-only): el campo ocupa todo el selector */
+html:not(.js) .stepper { grid-template-columns: minmax(0, 1fr); }
+html:not(.js) .stepper__input { border-width: 0; }
 .stepper__btn:focus-visible,
-.stepper__input:focus-visible { outline-offset: -3px; }       /* dentro de su casilla: la vecina no lo tapa */
+.stepper__input:focus-visible { outline-offset: -3px; }       /* por dentro: el selector recorta sus esquinas */
+
+/* Campo con error (`field--invalid`, que pone el script junto con aria-invalid): el contorno en tinta y una barra de 3 px
+   en el margen izquierdo del campo. Ninguno de los dos ocupa lugar. */
+.field--invalid::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(-1 * var(--s-3)); width: 3px; border-radius: 3px; background: var(--ink); }
+.field--invalid > .control, .field--invalid > .control:hover,
+.field--invalid > .stepper, .field--invalid > .stepper:hover { border-color: var(--ink); }
 
 /* Filas con casilla (CheckRow): mismas medidas que las filas de la barra lateral del catálogo */
 .check-row {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
   align-content: center;
   column-gap: var(--s-3);
   min-height: 44px;
-  padding: var(--s-2) var(--pad);
-  border-top: var(--line) solid var(--rule-soft);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--radius);
   font-size: 0.9375rem;
   line-height: 1.35;
   cursor: pointer;
@@ -840,13 +874,13 @@ html:not(.js) .stepper { grid-template-columns: minmax(0, 1fr); }
 }
 .check-row:hover { background: var(--surface-tint); }
 /* El cuadro, centrado en el primer renglón del nombre; la casilla nativa, transparente, encima de él */
-.check-row__control { position: relative; align-self: start; width: 18px; height: 18px; margin-top: calc((1.35em - 18px) / 2); }
+.check-row__control { position: relative; align-self: start; width: 20px; height: 20px; margin-top: calc((1.35em - 20px) / 2); }
 .check-row__input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.check-row__box { display: grid; place-items: center; width: 18px; height: 18px; border: var(--line) solid var(--blue); background: var(--surface); color: var(--white); }
+.check-row__box { display: grid; place-items: center; width: 20px; height: 20px; border: var(--line) solid var(--rule-field); border-radius: var(--radius-s); background: var(--surface); color: var(--white); transition: background-color var(--ease), border-color var(--ease); }
 .check-row__box .icon { visibility: hidden; }
-.check-row__input:checked + .check-row__box { background: var(--blue); }
+.check-row__input:checked + .check-row__box { border-color: var(--blue); background: var(--blue); }
 .check-row__input:checked + .check-row__box .icon { visibility: visible; }
-.check-row:hover .check-row__input:not(:checked) + .check-row__box { background: var(--blue-100); }
+.check-row:hover .check-row__input:not(:checked) + .check-row__box { border-color: var(--blue); background: var(--blue-100); }
 .check-row:hover .check-row__input:checked + .check-row__box { background: var(--blue-700); border-color: var(--blue-700); }
 .check-row:active .check-row__input:not(:checked) + .check-row__box { background: var(--blue-200); }
 .check-row:active .check-row__input:checked + .check-row__box { background: var(--blue-800); }
@@ -864,9 +898,9 @@ html:not(.js) .stepper { grid-template-columns: minmax(0, 1fr); }
   justify-content: space-between;
   gap: var(--s-4);
   width: 100%;
-  min-height: 60px;
+  min-height: 52px;
   margin: 0;
-  padding: var(--s-2) var(--pad);
+  padding: var(--s-2) var(--s-3);
   border: 0;
   border-radius: var(--radius);
   background: var(--surface);
@@ -891,7 +925,7 @@ html:not(.js) .stepper { grid-template-columns: minmax(0, 1fr); }
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-s);
   background: none;
   color: var(--blue);
   font-weight: var(--type-button-weight);
@@ -903,15 +937,17 @@ html:not(.js) .stepper { grid-template-columns: minmax(0, 1fr); }
 .text-btn[aria-disabled="true"],
 .text-btn[aria-disabled="true"]:hover { color: var(--grey-600); text-decoration: none; cursor: default; }
 
-/* Línea de estado (StatusLine): icono azul, frase en tinta y la acción al final o, si no cabe, debajo del texto */
+/* Línea de estado (StatusLine): una franja teñida, distinta de los campos y de las acciones; icono azul, frase en tinta y
+   la acción al final o, si no cabe, debajo del texto */
 .status {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s-1) var(--s-5);
-  min-height: 56px;
-  padding: var(--s-3) var(--pad);
-  background: var(--surface);
+  min-height: 52px;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius);
+  background: var(--blue-100);
 }
 .status:focus-visible { outline-offset: -3px; }
 .status__body { display: flex; flex: 1 1 15rem; align-items: flex-start; gap: var(--s-3); min-width: 0; line-height: 1.45; }

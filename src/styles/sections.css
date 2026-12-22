@@ -3,15 +3,79 @@
    Parte de la hoja global del sitio (entrada: global.css). Guía: docs/diseno.md.
    ========================================================================== */
 
-/* 5.1 Portada (hero) */
-.hero__head { display: flex; flex-direction: column; justify-content: center; padding: var(--s-10) var(--pad) var(--s-11); }
+/* 5.1 Portada: el titular y sus dos acciones a la izquierda; la lámina de equipo a la derecha */
+.hero__row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: var(--s-9); padding-block: var(--s-7) 0; }
+.hero--kit .hero__row { grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr); }
 .hero__title { margin-top: var(--s-5); }
 .hero__title span { display: block; }
-.hero__side { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto auto; row-gap: var(--line); }
-.hero__lead { padding: var(--s-10) var(--pad) var(--s-7); background: var(--surface); }
-.plate > li { display: flex; }
+.hero--kit .hero__title { font-size: var(--h1-kit); }
+.hero__lead { margin-top: var(--s-6); max-width: 50ch; color: var(--grey-700); }
+.hero__actions { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-7); }
+.hero__actions .btn { min-height: 56px; }
+.hero__facts { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-7); margin-top: var(--s-8); color: var(--grey-700); font-size: 0.9375rem; }
+.hero__facts strong { color: var(--ink); font-size: 1.375rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+/* 5.2 Lámina de equipo (HeroKit): piezas del catálogo sobre el azul (el fondo y la cuadrícula: components.css 4.11). Las
+   posiciones son porcentajes de la lámina: a cualquier ancho guarda la misma composición. */
+.kit { width: 100%; aspect-ratio: 1 / 1.02; }
+.kit__list { position: absolute; inset: 0; }
+.kit__piece { position: absolute; left: var(--x); top: var(--y); width: var(--w); translate: calc(var(--px, 0) * var(--d) * -1px) calc(var(--py, 0) * var(--d) * -1px); transition: translate 600ms var(--ease-out); }
+.kit__link { display: block; color: var(--white); text-decoration: none; }
+.kit__link:focus-visible { outline: 3px solid var(--white); outline-offset: 6px; border-radius: var(--radius-s); }
+.kit__art { display: block; filter: drop-shadow(0 16px 18px rgba(0, 26, 48, 0.38)); }
+.kit__img { width: 100%; height: auto; transition: scale var(--ease-lift); }
+.kit__link:hover .kit__img { scale: 1.06; }
+.kit__label { position: absolute; left: 50%; top: calc(100% + 18px); display: block; translate: -50% 0; text-align: center; white-space: nowrap; line-height: 1.25; }
+.kit__name { display: block; font-size: 1.0625rem; font-weight: 700; }
+.kit__count { display: block; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.kit__link:hover .kit__name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+/* La línea de referencia: del nombre hacia arriba, hasta su punto sobre la pieza */
+.kit__label::before { content: ""; position: absolute; left: 50%; bottom: calc(100% + 3px); width: 1px; height: 24px; background: var(--white); transform-origin: bottom; }
+.kit__label::after { content: ""; position: absolute; left: calc(50% - 3px); bottom: calc(100% + 24px); width: 7px; height: 7px; border-radius: 50%; background: var(--white); }
+.kit__piece--ropa { --x: 32%; --y: 36%; --w: 36%; --d: 5; }
+.kit__piece--cabeza { --x: 31%; --y: 5%; --w: 38%; --d: 14; z-index: 2; }
+.kit__piece--auditiva { --x: 74%; --y: 10%; --w: 20%; --d: 20; }
+.kit__piece--respiratoria { --x: 5%; --y: 27%; --w: 25%; --d: 18; z-index: 1; }
+.kit__piece--manos { --x: 77%; --y: 51%; --w: 16%; --d: 24; z-index: 2; }
+.kit__piece--calzado { --x: 7%; --y: 57%; --w: 22%; --d: 22; z-index: 2; }
+/* El casco va sobre el chaleco: su nombre queda a la izquierda, con la línea en horizontal */
+.kit__piece--cabeza .kit__label { left: auto; right: calc(100% + 26px); top: 16%; translate: none; text-align: left; }
+.kit__piece--cabeza .kit__label::before { left: calc(100% + 8px); bottom: auto; top: 0.68rem; width: 44px; height: 1px; transform-origin: left; }
+.kit__piece--cabeza .kit__label::after { left: calc(100% + 49px); bottom: auto; top: calc(0.68rem - 3px); }
+
+/* 5.3 Categorías con fotografía (CategoryTiles) */
+.cats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gap); }
+.cats__item { display: flex; min-width: 0; }
+.cat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--radius-l);
+  border: var(--line) solid var(--rule);
+  background: var(--surface);
+  text-decoration: none;
+  transition: border-color var(--ease), box-shadow var(--ease-lift), transform var(--ease-lift);
+}
+.cat:hover { border-color: transparent; box-shadow: var(--shadow-lift); transform: translateY(-4px); }
+.cat:focus-visible { outline-offset: 3px; }
+.cat__media { position: relative; display: grid; place-items: center; aspect-ratio: 1 / 0.86; border-radius: calc(var(--radius-l) - var(--line)) calc(var(--radius-l) - var(--line)) 0 0; background: var(--mist); overflow: clip; transition: background-color var(--ease-lift); }
+.cat:hover .cat__media { background: var(--blue-100); }
+.cat__img { position: absolute; inset: 0; width: 100%; height: 100%; padding: var(--s-5); object-fit: contain; mix-blend-mode: multiply; transition: transform var(--ease-lift); }
+.cat:hover .cat__img { transform: scale(1.07); }
+.cat__plate { width: 72px; height: 72px; color: var(--blue); }
+.cat__foot { display: flex; flex: 1; align-items: flex-start; gap: var(--s-3); padding: var(--s-4) var(--s-4) var(--s-5); }
+.cat__icon { width: 30px; height: 30px; color: var(--blue); }
+.cat__text { min-width: 0; }
+.cat__name { font-size: 1.0625rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.005em; text-wrap: balance; overflow-wrap: break-word; }
+/* A 1100 px, con el texto espaciado, «señalización» no cabe junto al icono: solo una palabra así de larga se parte */
+@supports (hyphenate-limit-chars: 12 3 3) {
+  .cat__name { hyphens: auto; hyphenate-limit-chars: 12 3 3; }
+}
+.cat__count { margin-top: var(--s-1); color: var(--grey-600); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 
 /* 5.7 Atención personal */
+.contact__row { gap: var(--gap); }
 .sec-head--contact { align-items: flex-end; }
 .sec-head--contact .eyebrow { margin-bottom: var(--s-3); }
 .monogram {
@@ -20,7 +84,7 @@
   flex: none;
   width: 88px;
   height: 88px;
-  margin-bottom: -14px;                       /* se apoya en el filete, como el puño sobre la línea del logotipo */
+  border-radius: var(--radius-l);
   background: var(--blue);
   color: var(--white);
   font-family: var(--font-heading);
@@ -30,13 +94,15 @@
   letter-spacing: 0.01em;
   line-height: 1;
 }
-.contact__intro { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: var(--s-8); padding: var(--s-9) var(--pad); }
+.contact__intro { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: var(--s-7); padding: var(--s-7) var(--pad); border-radius: var(--radius-l); background: var(--mist); }
 .contact__intro .t-lead { max-width: 30ch; }
 
-/* 5.8 Cómo funciona: la celda del título y la de la explicación comparten filete */
-.sec-head--aside { justify-content: flex-start; padding-bottom: var(--s-5); }
+/* 5.8 Cómo funciona: el título y la explicación comparten línea; el trazo azul es solo del título */
+.steps-head { column-gap: 0; }
+.sec-head--aside { justify-content: flex-start; }
+.sec-head--aside::after { display: none; }
 .sec-head--aside p { max-width: 72ch; color: var(--grey-700); text-wrap: pretty; }
 
-/* 5.9 Portada en producción: aviso breve en lugar de la placa de categorías */
-.hero__notice { color: var(--ink); font-weight: var(--type-button-weight); }
+/* 5.9 Portada en producción: aviso breve en lugar de los datos del catálogo */
+.hero__notice { margin-block: var(--s-8) var(--s-5); color: var(--ink); font-weight: var(--type-button-weight); }
 

@@ -1,19 +1,19 @@
 /* ==========================================================================
    Ficha de producto (/productos/{id}/): src/pages/productos/[id].astro
-   Una hoja técnica sobre las doce columnas: imagen en 7, datos en 5, todo en celdas blancas
-   separadas por el filete de 1 px. Solo variables de tokens.css y fonts.css; sin bordes propios.
+   Sobre las doce columnas: imagen en 7 y datos en 5. La foto va sobre la bruma, los datos de marca y «Agregar a mi
+   cotización» en paneles con borde y lo demás, sobre la página, con filetes entre filas. Solo variables de
+   tokens.css y fonts.css.
    ========================================================================== */
 
 /* Fila de ruta ------------------------------------------------------------- */
-.producto__crumbs { padding: var(--s-3) var(--pad); }
+.producto__crumbs { padding: var(--s-5) 0 var(--s-4); }
+.producto { column-gap: var(--s-8); align-items: start; }
 
 /* Imagen: 7 columnas. El marco se queda a la vista mientras se leen los datos -------- */
 .producto__media {
   position: relative;
-  /* sin fotografía: el rayado de corte de las tarjetas */
-  background: repeating-linear-gradient(135deg, var(--blue-050) 0 7px, var(--blue-100) 7px 8px);
+  align-self: stretch;
 }
-.producto__media--photo { background: var(--surface); }
 /* Se queda bajo la cabecera fija: --masthead-shift es su alto real (SiteHeader), que crece con el texto espaciado o
    agrandado; sin JavaScript, el alto del diseño */
 .producto__frame {
@@ -21,6 +21,9 @@
   top: calc(var(--masthead-shift, var(--masthead-h)) + var(--line));
   display: grid;
   place-items: center;
+  border-radius: var(--radius-l);
+  /* sin fotografía: el rayado de corte de las tarjetas */
+  background: repeating-linear-gradient(135deg, var(--blue-050) 0 7px, var(--blue-100) 7px 8px);
   aspect-ratio: 4 / 3;
   max-height: calc(100vh - var(--masthead-shift, var(--masthead-h)) - var(--line));
 }
@@ -30,13 +33,13 @@
   place-items: center;
   width: 40%;
   aspect-ratio: 1;
+  border-radius: var(--radius-l);
   background: var(--surface);
-  outline: var(--line) solid var(--blue);
   color: var(--blue);
 }
 .producto__plate .icon { width: 58%; height: 58%; }
 /* la foto llena el marco sin deformarse ni recortarse, sea horizontal o vertical: el marco no crece con ella */
-.producto__img { position: absolute; inset: 0; width: 100%; height: 100%; padding: var(--s-9) var(--pad); object-fit: contain; }
+.producto__img { position: absolute; inset: 0; width: 100%; height: 100%; padding: var(--s-6); object-fit: contain; mix-blend-mode: multiply; }
 /* Con fotografía, el marco y su crédito («Foto: {marca}», con la página de donde viene la foto) van juntos en un
    <figure>: es el <figure> el que se queda a la vista, así el crédito acompaña siempre a la foto y nunca queda debajo
    de ella. El marco cede al crédito su alto para que los dos quepan en la pantalla. */
@@ -47,6 +50,7 @@
   margin: 0;
 }
 .producto__figure .producto__frame {
+  background: var(--mist);
   position: relative;
   top: auto;
   max-height: calc(100vh - var(--masthead-shift, var(--masthead-h)) - var(--line) - var(--credit-h));
@@ -57,7 +61,7 @@
   align-items: center;
   column-gap: 0.3em;
   min-height: var(--credit-h);
-  padding: var(--s-1) var(--pad);
+  padding: var(--s-1) 0;
   color: var(--grey-700);
 }
 .producto__credit-link {
@@ -71,17 +75,10 @@
   overflow-wrap: anywhere;
 }
 .producto__credit-link:hover { text-decoration-thickness: 2px; }
-/* En computadora el marco deja var(--s-9) bajo la foto: el crédito sube hasta quedar a var(--s-5) de una foto que
-   llena el alto del marco, como en tableta. Solo cubre el relleno vacío del marco (la foto no se mueve ni cambia de
-   tamaño), y va encima de la imagen (position: relative) para que su enlace reciba el clic. */
-@media (min-width: 1100px) {
-  .producto__figure .producto__credit { position: relative; margin-top: calc(var(--s-5) - var(--s-9)); }
-}
+/* Datos: 5 columnas, un bloque bajo otro ------------------------------------ */
+.producto__body { display: flex; flex-direction: column; gap: var(--s-5); min-width: 0; }
 
-/* Datos: 5 columnas, una columna de celdas ---------------------------------- */
-.producto__body { display: flex; flex-direction: column; gap: var(--line); min-width: 0; }
-
-.producto__head { padding: var(--s-7) var(--pad); }
+.producto__head { padding: var(--s-2) 0 0; }
 .producto__cat { display: inline-flex; align-items: center; min-height: 32px; color: var(--blue); text-decoration: none; }
 .producto__cat:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .producto__title { margin-top: var(--s-3); overflow-wrap: break-word; }
@@ -92,7 +89,7 @@
   .producto__title[data-long] { font-size: var(--type-h2-size); text-wrap: balance; }
   /* La fila de ruta del mismo nombre largo se queda en un renglón: el último elemento (el nombre, que el H1 da entero
      justo debajo y el lector lee completo) toma lo que queda de la fila y se corta con «…». Si ni 12em le quedan
-     (letra agrandada), baja entero al renglón siguiente y ahí se corta: la fila nunca sale de su celda. */
+     (letra agrandada), baja entero al renglón siguiente y ahí se corta: la fila nunca sale de su columna. */
   .producto__crumbs[data-long] .crumbs__item:last-child { flex: 1 1 0; min-width: min(100%, 12em); }
   .producto__crumbs[data-long] [aria-current="page"] { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }
@@ -100,42 +97,42 @@
 /* El código es lo que el comprador copia: completo, sin cambiar, y se selecciona entero de un clic */
 .producto__code { white-space: normal; overflow-wrap: anywhere; user-select: all; }
 
-.producto__summary { padding: var(--s-6) var(--pad) var(--s-7); }
+.producto__summary { padding: 0; }
 .producto__summary p { max-width: 62ch; font-size: 1.0625rem; text-wrap: pretty; }
 
 /* Bloques con título: Características, Especificaciones, Normas, Variantes, Documentación */
-.producto__part { display: grid; gap: var(--line); }
-.producto__part-title { padding: var(--s-7) var(--pad) var(--s-3); background: var(--surface); }
+.producto__part { display: grid; }
+.producto__part-title { padding: var(--s-6) 0 var(--s-3); border-bottom: var(--line) solid var(--rule); }
 
-.producto__list { display: grid; gap: var(--line); }
+.producto__list { display: grid; }
 .producto__item {
   display: grid;
   grid-template-columns: 2ch minmax(0, 1fr);
   align-items: baseline;
   column-gap: var(--s-5);
-  padding: var(--s-4) var(--pad);
-  background: var(--surface);
+  padding: var(--s-3) 0;
+  border-bottom: var(--line) solid var(--rule-soft);
   text-wrap: pretty;
 }
 .producto__num { color: var(--grey-600); font-size: var(--label-sm); font-variant-numeric: tabular-nums; }
 
-/* Normas: una fila por norma, tal como la imprime el fabricante; una designación larga se parte dentro de su celda
+/* Normas: una fila por norma, tal como la imprime el fabricante; una designación larga se parte dentro de su fila
    (también una sin espacios) y nunca sale de ella. Debajo, la nota de dónde salen (.note) */
-.producto__norms { display: grid; gap: var(--line); }
-.producto__norm { padding: var(--s-4) var(--pad); background: var(--surface); overflow-wrap: anywhere; text-wrap: pretty; }
+.producto__norms { display: grid; }
+.producto__norm { padding: var(--s-3) 0; border-bottom: var(--line) solid var(--rule-soft); overflow-wrap: anywhere; text-wrap: pretty; }
 
-/* Especificaciones: una fila blanca por dato, separadas por el filete, con su nombre en gris (como la clave de las
-   filas de datos) y su valor en peso normal, lado a lado mientras caben. Cuando la celda es angosta (celular) o la
+/* Especificaciones: una fila por dato, separadas por el filete, con su nombre en gris (como la clave de las
+   filas de datos) y su valor en peso normal, lado a lado mientras caben. Cuando la lista es angosta (celular) o la
    letra crece, el valor baja bajo el nombre: la lista es su propio contenedor y el umbral se mide en rem (diseno.md
-   11.4). Un nombre de 60 caracteres y un valor de 200 se parten dentro de su celda; ninguna fila tiene alto fijo. */
-.producto__specs { container: especificaciones / inline-size; display: grid; gap: var(--line); }
+   11.4). Un nombre de 60 caracteres y un valor de 200 se parten dentro de su fila; ninguna tiene alto fijo. */
+.producto__specs { container: especificaciones / inline-size; display: grid; }
 .producto__spec {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   align-items: baseline;
   gap: 2px var(--s-5);
-  padding: var(--s-4) var(--pad);
-  background: var(--surface);
+  padding: var(--s-3) 0;
+  border-bottom: var(--line) solid var(--rule-soft);
 }
 .producto__spec-name { color: var(--grey-600); overflow-wrap: anywhere; text-wrap: pretty; }
 .producto__spec-value { overflow-wrap: anywhere; text-wrap: pretty; }
@@ -143,15 +140,14 @@
   .producto__spec { grid-template-columns: minmax(0, 1fr); }
 }
 /* Letra agrandada: «Especificaciones», la palabra más larga de los títulos de la ficha, no cabe entera en un celular de
-   360 px con la letra al 200 %; se parte con guion dentro de su celda en lugar de ensanchar la página. */
+   360 px con la letra al 200 %; se parte con guion en lugar de ensanchar la página. */
 @container lamina (width < calc((1rem - 16px) * 400)) {
   .producto__part-title { overflow-wrap: anywhere; hyphens: auto; }
 }
 
 /* Variantes: información, no controles (sin cursor ni cambio al pasar). En computadora, una fila por variante
-   con su código a la derecha: en 5 columnas no cabe una división que caiga sobre la retícula. En tableta y
-   celular son celdas de 3 y de 6 columnas (cuatro y dos por fila), sobre las mismas pistas de la lámina. */
-.producto__chips { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--line); }
+   con su código a la derecha. En tableta van cuatro por fila y en celular dos. */
+.producto__chips { display: grid; grid-template-columns: minmax(0, 1fr); }
 .producto__chip {
   display: flex;
   flex-wrap: wrap;
@@ -159,24 +155,21 @@
   justify-content: space-between;
   gap: 2px var(--s-5);
   min-height: 56px;
-  padding: var(--s-4) var(--pad);
-  background: var(--surface);
+  padding: var(--s-3) 0;
+  border-bottom: var(--line) solid var(--rule-soft);
 }
-/* una etiqueta sin espacios («SOCKET,FEMALE,QDISC,HANSEN») se parte dentro de su celda, como un código */
+/* una etiqueta sin espacios («SOCKET,FEMALE,QDISC,HANSEN») se parte dentro de su lugar, como un código */
 .producto__chip-label { font-weight: var(--type-strong-weight); line-height: 1.3; overflow-wrap: anywhere; }
 .producto__chip-code { line-height: 1.3; white-space: normal; overflow-wrap: anywhere; }
-/* la celda final completa en blanco la última fila (solo en tableta y celular) */
-.producto__chip-fill { display: none; background: var(--surface); }
 
-.producto__docs { display: grid; gap: var(--line); }
+.producto__docs { display: grid; }
 .producto__doc {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   column-gap: var(--s-4);
   min-height: 64px;
-  padding: var(--s-3) var(--pad);
-  background: var(--surface);
+  padding: var(--s-3) 0;
   font-weight: var(--type-button-weight);
   line-height: 1.3;
   text-decoration: none;
@@ -186,16 +179,16 @@
 .producto__doc:hover { background: var(--surface-tint); }
 .producto__doc:hover .producto__doc-label { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--blue); }
 
-.producto__actions { display: grid; gap: var(--line); }
+.producto__actions { display: grid; gap: var(--s-3); }
 
-/* «Agregar a mi cotización» (QuoteAdd, solo con JavaScript): sigue la columna de celdas de las acciones, con los
-   filetes de 1 px entre las suyas: variante, cantidad y unidad (una celda, .field-group, que se apila sola), la nota,
-   el botón y la línea de estado. Mismo orden en todos los anchos. */
-.producto__quote { display: flex; flex-direction: column; gap: var(--line); }
+/* «Agregar a mi cotización» (QuoteAdd, solo con JavaScript): un panel bajo las acciones: variante,
+   cantidad y unidad (.field-group, que se apila sola), la nota, el botón y la línea de estado. Mismo orden en todos los anchos. */
+.producto__quote { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-5); border: var(--line) solid var(--rule); border-radius: var(--radius-l); }
+.producto__quote .note { padding: 0; }
 
 /* Producto retirado (RetiredProduct): aviso con la etiqueta del cuadro sólido en tinta, no en azul: es un
    estado, no un enlace ni una acción. Ocupa el alto que falte para que la columna llegue al pie del marco. */
-.producto__retired { flex: 1 0 auto; padding: var(--s-6) var(--pad) var(--s-7); }
+.producto__retired { flex: 1 0 auto; padding: var(--s-6); border-radius: var(--radius-l); background: var(--mist); }
 .producto__retired-label { color: var(--ink); }
 .producto__retired-label::before { background: var(--ink); }
 .producto__retired-lead,
@@ -223,17 +216,16 @@
   .producto__frame { position: relative; top: auto; aspect-ratio: auto; height: clamp(200px, 34vw, 300px); max-height: none; }
   .producto__figure { position: static; }
   .producto__figure .producto__frame { max-height: none; }
+  .producto__crumbs { padding-bottom: var(--s-5); }
   .producto__plate { width: auto; height: 64%; }
   .producto__img { padding: var(--s-5) var(--pad); }
+  .producto { column-gap: 0; row-gap: var(--s-4); }
 
   .producto__chips { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .producto__chip { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; justify-content: center; min-height: 68px; padding-block: var(--s-3); }
   .producto__chip-code { font-size: var(--small); }
-  .producto__chips[data-fill-4="1"] .producto__chip-fill { display: block; grid-column: span 1; }
-  .producto__chips[data-fill-4="2"] .producto__chip-fill { display: block; grid-column: span 2; }
-  .producto__chips[data-fill-4="3"] .producto__chip-fill { display: block; grid-column: span 3; }
-  /* Letra agrandada: una variante larga («Extragrande») se parte con guion dentro de su celda en lugar de
-     salirse de la pantalla (celular) o de quedar cortada por la celda vecina (tableta). Solo con la raíz de más de
+  /* Letra agrandada: una variante larga («Extragrande») se parte con guion dentro de su lugar en vez de
+     salirse de la pantalla (celular) o de quedar cortada por la vecina (tableta). Solo con la raíz de más de
      16 px: es el interruptor de la letra agrandada de responsive.css 6.9 sobre el contenedor lamina (layout.css). */
   @container lamina (width < calc((1rem - 16px) * 400)) {
     .producto__chip-label { max-width: 100%; hyphens: auto; }
@@ -248,10 +240,6 @@
 
   .producto__help .band__body { padding-bottom: var(--s-6); }
   .producto__help .band__action { padding-top: 0; }
-
-  /* dos tarjetas por fila: la celda final solo hace falta con un número impar */
-  .producto__more-fill { display: none; }
-  .producto__more-fill--odd { display: block; grid-column: span 6; }
 }
 
 @media (max-width: 699px) {
@@ -262,24 +250,14 @@
   .producto__figure .producto__img { padding: var(--s-3) var(--pad); }
   .producto__plate { height: 60%; }
   .producto__tag { top: var(--s-3); }
-  .producto__head { padding: var(--s-6) var(--pad); }
-  .producto__summary { padding: var(--s-5) var(--pad) var(--s-6); }
+  .producto__quote { padding: var(--s-4); }
   .producto__summary p { font-size: 1rem; }
-  .producto__retired { padding: var(--s-5) var(--pad) var(--s-6); }
   .producto__retired-lead, .producto__retired-text { font-size: 1rem; }
   .producto__part-title { padding-top: var(--s-6); }
   .producto__item { column-gap: var(--s-4); }
 
   .producto__chips:not(.producto__chips--rows) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .producto__chips[data-fill-4] .producto__chip-fill { display: none; }
-  .producto__chips[data-fill-2="1"] .producto__chip-fill { display: block; grid-column: span 1; }
   .producto__chip { min-height: 64px; }
 
   .producto__doc { column-gap: var(--s-3); }
-}
-
-/* Colores forzados: las celdas de «Agregar a mi cotización» reciben su contorno, como las demás de la columna
-   (responsive.css 6.8) */
-@media (forced-colors: active) {
-  :where(.producto__quote) > :where(:not(.vh, script, style, template)) { outline: var(--line) solid CanvasText; }
 }

@@ -471,6 +471,8 @@ const DATA_LAYER = {
   // Los archivos del importador se cargan con un patrón de su carpeta (y solo de ella: no alcanza las subcarpetas).
   'src/lib/site-data.mjs': ['/src/data/brands.json', '/src/data/catalog.json', '/src/data/preview/example-products.json', 'patrón /src/data/importado/*.json'],
   'src/lib/contact.mjs': ['/src/data/business.json'],
+  // Solo ids: qué productos públicos elige la portada; la ficha de cada uno la da site-data.mjs.
+  'src/lib/portada.ts': ['/src/data/portada.json'],
 };
 const DATA_DIRECTORIES = ['/src/data', '/research'];
 // Carpetas de datos que existen hoy, con sus subcarpetas: un patrón de import.meta.glob las alcanza si puede cargar

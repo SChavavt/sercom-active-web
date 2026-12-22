@@ -1,10 +1,10 @@
 ---
 // Celdas de relleno de una retícula (`.grid-fill`): celdas blancas, vacías, ocultas a los lectores de pantalla y
-// fuera del orden del teclado, que completan la última fila para que nunca quede a la vista el azul de la lámina
+// fuera del orden del teclado, que completan la última fila para que no quede a la vista el fondo del bloque
 // (docs/diseno.md, sección 3). Cada celda trae su ancho en computadora (`lg`, 1100 px o más), tableta (`md`,
 // 700 a 1099) y celular (`sm`, hasta 699); con 0 en un punto de corte esa celda no se muestra ahí.
 // Las calcula `gridFill` de src/lib/grid-fill.mjs; con la lista vacía no se imprime nada.
-// Van como hijos directos de la retícula, después de las celdas reales (o antes de la celda final de la placa).
+// Van como hijos directos de la retícula, después de las celdas reales.
 //
 // Uso:  <GridFill as="li" cells={gridFill(items.length, { lg: { span: 3 }, md: { span: 6 }, sm: { span: 6 } })} />
 interface Props {

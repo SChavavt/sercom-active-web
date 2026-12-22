@@ -30,12 +30,12 @@ const entries = [helpEntry('quoteList'), helpEntry('specialRequest'), helpEntry(
     <ActionRow href={general.mailto} icon="mail">Escribir por correo</ActionRow>
   </PageHeader>
 
-  <section class="section" aria-labelledby="atencion-title">
+  <section class="section atencion__first" aria-labelledby="atencion-title">
     <SectionHead title={`Atención con ${contactDetails.contactName}`} id="atencion-title" eyebrow="Atención personal">
       <Monogram slot="side" />
     </SectionHead>
-    <div class="grid12">
-      <div class="contact__intro contacto__intro cell span-5">
+    <div class="contact__row grid12">
+      <div class="contact__intro span-5">
         <p class="t-lead">Cuéntame qué necesita tu empresa y revisamos las opciones disponibles para cotizar.</p>
         <p class="contacto__place label">{contactDetails.locationLabel}</p>
       </div>
@@ -45,7 +45,7 @@ const entries = [helpEntry('quoteList'), helpEntry('specialRequest'), helpEntry(
 
   <section class="section" aria-labelledby="ayuda-title">
     <SectionHead title="¿Cómo podemos ayudarte?" id="ayuda-title" />
-    <div class="grid12">
+    <div class="entries grid12">
       {entries.map(entry => <EntryCard href={entry.href} icon={entry.icon} title={entry.title} kicker={entry.kicker} text={entry.text} />)}
     </div>
   </section>

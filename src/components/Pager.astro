@@ -1,6 +1,5 @@
 ---
-// Paginador de un listado (`.pager`): una fila de celdas blancas sobre el filete, bajo la retícula de tarjetas y dentro
-// del área de productos. Lo imprime CatalogListing solo cuando el listado tiene más de una página (pagination.mjs:
+// Paginador de un listado (`.pager`): una fila bajo la retícula de tarjetas, dentro del área de productos. Lo imprime CatalogListing solo cuando el listado tiene más de una página (pagination.mjs:
 // 48 productos por página); un listado que cabe en una página no lleva paginador.
 //   - «Anterior» (rel="prev") a la izquierda y «Siguiente» (rel="next") a la derecha, cada uno una celda que es todo el
 //     enlace. En la primera página no hay «Anterior» y en la última no hay «Siguiente»: su lugar queda como una celda
@@ -12,11 +11,9 @@
 //     celular), nueve celdas de 44 px no caben en una fila: se ve una a cada lado de la actual
 //     (`.pager__wide` se oculta y `.pager__narrow`, un «…» propio, aparece; catalogo.css 2.5). Lo oculto lleva
 //     display: none, así que tampoco lo leen las tecnologías de apoyo ni lo alcanza el teclado.
-//   - En computadora, las tres celdas en una fila (1 + 2 + 1, bajo las cuatro columnas de tarjetas; de 1100 a 1359 px,
-//     con tres columnas de tarjetas, Anterior, una celda vacía y Siguiente bajo ellas y los números debajo); en tableta
-//     y celular, y con la letra agrandada desde 1360 px, los dos enlaces lado a lado y los números debajo; en un
-//     celular angosto con la letra agrandada, uno debajo del otro (catalogo.css 2.5). Los números pasan a otro renglón
-//     cuando no caben; la página nunca se desplaza a los lados.
+//   - En computadora, las tres partes en una fila; en tableta y celular, y con la letra agrandada, los dos enlaces lado a
+//     lado y los números debajo; en un celular angosto con la letra agrandada, uno debajo del otro (catalogo.css 2.5).
+//     Los números pasan a otro renglón cuando no caben; la página nunca se desplaza a los lados.
 // Sin JavaScript: son enlaces; cada página del listado se alcanza desde las demás.
 //
 // `template` (CatalogTemplates, solo el catálogo): la plantilla del paginador de los resultados de una búsqueda

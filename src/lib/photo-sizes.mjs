@@ -21,53 +21,54 @@
 // ese ancho por la densidad de la pantalla. Si `sizes` dice más de lo que la foto ocupa, baja un archivo más grande de lo
 // necesario; si dice menos, puede bajar uno más chico y agrandarlo. Por eso `sizes` sigue a la caja de la foto (el <img>
 // menos su relleno) rango por rango (`PHOTO_BOXES`). Las cajas, medidas en Chromium en cada ancho de ventana de 320 a
-// 1920 px, de 20 en 20 y a los dos lados de cada frontera, sin barra de desplazamiento y con una de 15 px, coinciden
-// con estas fórmulas (que salen de components.css, layout.css, responsive.css, pages/catalogo.css y
+// 1920 px, de 20 en 20 y a los dos lados de cada frontera, sin barra de desplazamiento y con una de 15 y de 17 px,
+// coinciden con estas fórmulas (que salen de components.css, layout.css, responsive.css, pages/catalogo.css y
 // pages/producto.css) con menos de 0.02 px de diferencia; L es el ancho de la página (la ventana menos su barra) y V el
 // de la ventana:
-//   Tarjeta (las dos, hasta 1359 px):
-//     hasta 382:     0.5L − 0.5 de ancho (159.5 a 320, 190.5 a 382) y 142 de alto: en celular el marco de la tarjeta
-//                    no baja de 143 px (la fila de la etiqueta, la placa de 76 px, el aire de abajo y el filete, para
-//                    que una tarjeta con foto y una con pictograma midan lo mismo: responsive.css)
-//     383 a 699:     0.5L − 0.5 de ancho (191 a 383, 349 a 699) y 0.75 × ancho − 1 de alto (marco de 4:3 menos el filete)
-//     700 a 1099:    0.5L − 25.5 (324.5 a 700, 524 a 1099) y ancho ÷ 1.6 − 1 de alto (16:10)
-//     1100 a 1359:   0.25L − 25.25 (249.75 a 1100, 314.5 a 1359) y 0.75 × ancho − 1
-//   Tarjeta de una lista con barra lateral, desde 1360: 0.1875L − 28.1875 (226.8 a 1360) hasta que la lámina deja de
-//     crecer (L = 1440): 241.8 × 180.4.
-//   Tarjeta de una fila de cuatro, desde 1360: 0.25L − 37.25 (302.75 a 1360) hasta L = 1440: 322.75 × 241.06.
+//   Tarjeta (las dos, hasta 1099 px: dos por fila en listas y filas):
+//     hasta 437:     0.5L − 44 de ancho (116 a 320, 174.5 a 437) y 127 de alto: en celular el marco de la tarjeta no
+//                    baja de 143 px (la fila de la etiqueta, la placa de 76 px, el aire de abajo y el filete, para que
+//                    una tarjeta con foto y una con pictograma midan lo mismo: responsive.css)
+//     438 a 699:     0.5L − 44 de ancho (175 a 438, 305.5 a 699) y 0.375L − 37 de alto (marco de 4:3)
+//     700 a 1099:    0.5L − 66 (284 a 700, 483.5 a 1099) y 0.375L − 57.5
+//   Tarjeta de una lista con barra lateral (tres por fila) desde 1100: 0.25L − 72 × 0.1875L − 62 (203 × 144.25 a 1100,
+//     267.75 × 192.81 a 1359); desde 1360, 0.25L − 260/3 × 0.1875L − 73 (253.33 × 182 a 1360) hasta que la lámina deja
+//     de crecer (L = 1440): 273.33 × 197.
+//   Tarjeta de una fila de cuatro desde 1100: 0.25L − 70 × 0.1875L − 60.5 (205 × 145.75 a 1100, 269.75 × 194.31 a 1359);
+//     desde 1360, 0.25L − 85 × 0.1875L − 71.75 (255 × 183.25 a 1360) hasta L = 1440: 275 × 198.25.
 //   Ficha (el contenido del marco menos el relleno del <img>):
-//     hasta 699:     L − 40 × 0.75L − 24 (280 × 216 a 320, 659 × 500.25 a 699): el marco de 4:3 de todo el ancho
-//     700 a 881:     L − 98 × 0.34V − 40 (602 × 198 a 700, 783 × 259.5 a 881): el alto del marco es
+//     hasta 699:     L − 80 × 0.75L − 54 (240 × 186 a 320, 619 × 470.25 a 699): el marco de 4:3 de todo el ancho
+//     700 a 881:     L − 96 × 0.34V − 40 (604 × 198 a 700, 785 × 259.5 a 881): el alto del marco es
 //                    clamp(200px, 34vw, 300px) y vw cuenta la ventana, con su barra
-//     882 a 1099:    L − 98 × 260 (784 × 259.88 a 882, donde 34vw todavía no llega a 300; 1001 × 260 a 1099): se
+//     882 a 1099:    L − 96 × 260 (786 × 259.88 a 882, donde 34vw todavía no llega a 300; 1003 × 260 a 1099): se
 //                    declara 259.88 de alto en todo el rango
-//     1100 a 1359:   7L/12 − 105.58 × 0.4375L − 139.19 (536.08 × 342.06 a 1100, 687.16 × 455.36 a 1359): 7 de las 12
+//     1100 a 1359:   7L/12 − 362/3 × 0.4375L − 102.52 (521 × 378.73 a 1100, 672.08 × 492.04 a 1359): 7 de las 12
 //                    columnas, con el marco de 4:3
-//     desde 1360:    7L/12 − 149.58 × 0.4375L − 160.19 (643.75 × 434.81 a 1360) hasta L = 1440: 690.42 × 469.81
+//     desde 1360:    7L/12 − 446/3 × 0.4375L − 123.52 (644.67 × 471.48 a 1360) hasta L = 1440: 691.33 × 506.48
 //   En computadora el marco de la ficha tiene además un alto máximo, el de la pantalla menos la cabecera y el crédito
 //   (producto.css): las medidas son con 900 px de alto, donde no lo alcanza; en una pantalla de menos de unos 700 px de
 //   alto el marco es más bajo que esto y una foto que limita el alto ocupa menos de lo que se declara.
 // La barra de desplazamiento: en una computadora con Windows ocupa de 15 a 17 px. `vw` y las condiciones de `sizes`
 // cuentan la ventana con su barra y la página no: desde 700 px cada caja se declara para una barra de 17 px
 // (L = V − 17), así que `sizes` nunca dice más de lo que la foto ocupa, con barra o sin ella; sin barra (un teléfono,
-// una tableta, una Mac) dice hasta 17 × la pendiente de la caja menos: 17 px en la ficha de tableta (L − 98), 9.9 en la
-// ficha de computadora para una foto que llena el ancho (7L/12) y hasta 11.7 para una que llena el alto (17 × 0.4375 ×
-// su proporción; medido, 11.3), 8.5 en la tarjeta de tableta, 4.25 y 3.2 en las de computadora. Hasta 699 px se
-// declara la caja sin barra. Con 17 px la lámina llega a su ancho completo a 1457 px de ventana.
-// Medido (Chromium, de 320 a 1920 px de ventana, las fotos del repositorio y las de los extremos de un catálogo de 2000
-// productos, en los tres lugares): sin barra, lo declarado nunca pasa de lo que ocupa la foto más 0.02 px (la fórmula
-// contra la caja medida) ni baja de 0.93 × lo que ocupa − 2 px; la mayor diferencia por debajo es la de la barra, 17 px
-// (2.8 %) en la ficha de tableta a 700 px. Con una barra de 15 px desde 700, ninguna medida pasa de lo que ocupa
-// más 0.02 px; con una de 17 px, por cálculo, tampoco.
+// una tableta, una Mac) dice hasta 17 × la pendiente de la caja menos: 17 px en la ficha de tableta (L − 96), 9.9 en la
+// ficha de computadora para una foto que llena el ancho (7L/12) y unos 10.2 para una que llena el alto (17 × 0.4375 ×
+// su proporción), 8.5 en la tarjeta de tableta y unos 4.5 en las de computadora. Hasta 699 px se declara la caja sin
+// barra. Con 17 px la lámina llega a su ancho completo a 1457 px de ventana.
+// Las dos tarjetas miden en computadora menos de 320 px: a densidad 1 el navegador baja siempre el archivo de 320.
+// Medido (Chromium, de 320 a 1920 px de ventana, fotos horizontales, cuadradas y verticales en los tres lugares): lo
+// declarado nunca pasa de lo que ocupa la foto en más de 0.025 px (el navegador redondea la caja a 1/64 de px, y una
+// foto el doble de ancha que alta duplica ese redondeo), con barra de 0, 15 o 17 px desde 700, ni baja de 0.93 × lo que ocupa − 2 px sin barra; la mayor diferencia por debajo es la de la barra,
+// 17 px (2.8 %) en la ficha de tableta a 700 px.
 // Quedan fuera, sin prometer nada:
 //   - una ventana de menos de 320 px;
 //   - una ventana de computadora de menos de 700 px con barra: hasta 699 px se declara la caja sin barra, así que con
-//     una de 17 px se declaran hasta 17 px más de lo que ocupa la foto en la ficha (de 2.6 a 6.5 %) y 8.5 en la
-//     tarjeta;
+//     una de 17 px se declaran hasta 17 px más de lo que ocupa la foto en la ficha y 8.5 en la tarjeta;
 //   - la ficha en una pantalla de computadora de menos de unos 700 px de alto (arriba);
 //   - la letra agrandada en el navegador: en celular el mínimo del marco de la tarjeta crece con la fila de la etiqueta
-//     (157.9 px con la letra al doble, hasta 422 px de ventana), y una foto que limita el alto ocupa hasta un 11 % más
-//     de lo que se declara.
+//     (141.9 px de caja con la letra al doble, hasta unos 477 px de ventana), y una foto que limita el alto ocupa hasta
+//     un 12 % más de lo que se declara. Si además la lámina es angosta para su letra (menos de 17rem), las tarjetas van
+//     una por fila y la foto ocupa unas dos veces lo declarado: el navegador puede agrandar el archivo de 320.
 // La proporción de la foto (ancho ÷ alto) decide qué lado de la caja la limita: ocupa todo el ancho si es al menos la
 // de la caja, y si no, el alto por su proporción. La proporción de la caja cambia un poco dentro de un rango; cuando la
 // de la foto cae entre la del principio y la del final, el rango se parte en el ancho de ventana donde las dos son
@@ -104,42 +105,42 @@ const NARROWEST_WINDOW = 320;
  * @typedef {{ upTo: number | null, width: BoxLength, height: BoxLength }} BoxRange
  */
 
-/** @type {readonly BoxRange[]} Los cuatro primeros rangos, iguales para las dos tarjetas. */
-const CARD_UP_TO_1359 = [
-  // El marco no baja de 143 px (142 de caja): 0.375L − 1.375 lo alcanza a 382.3 px.
-  { upTo: 382, width: [0.5, -0.5], height: [0, 142] },
-  { upTo: 699, width: [0.5, -0.5], height: [0.375, -1.375] },
-  { upTo: 1099, width: [0.5, -25.5], height: [0.3125, -16.9375] },
-  { upTo: 1359, width: [0.25, -25.25], height: [0.1875, -19.9375] },
+/** @type {readonly BoxRange[]} Los tres primeros rangos, iguales para las dos tarjetas. */
+const CARD_UP_TO_1099 = [
+  // El marco no baja de 143 px (127 de caja con sus 8 px de relleno): 0.375L − 37 lo alcanza a 437.3 px.
+  { upTo: 437, width: [0.5, -44], height: [0, 127] },
+  { upTo: 699, width: [0.5, -44], height: [0.375, -37] },
+  { upTo: 1099, width: [0.5, -66], height: [0.375, -57.5] },
 ];
 
 /**
- * Las cajas de cada lugar, por rangos de menor a mayor.
+ * Las cajas de cada lugar, por rangos de menor a mayor. Desde 1456 px de ventana (con la barra de 17) la lámina ya no
+ * crece.
  * @type {Readonly<Record<PhotoPlace, readonly BoxRange[]>>}
  */
 export const PHOTO_BOXES = Object.freeze({
+  // Tres tarjetas en las 9 columnas junto a la barra lateral.
   card: Object.freeze(/** @type {BoxRange[]} */ ([
-    ...CARD_UP_TO_1359,
-    // Cuatro tarjetas en las 9 columnas junto a la barra lateral, hasta que la lámina deja de crecer (1456 con barra).
-    { upTo: 1456, width: [0.1875, -28.1875], height: [0.140625, -22.140625] },
-    { upTo: null, width: [0, 241.8125], height: [0, 180.359375] },
+    ...CARD_UP_TO_1099,
+    { upTo: 1359, width: [0.25, -72], height: [0.1875, -62] },
+    { upTo: 1456, width: [0.25, -260 / 3], height: [0.1875, -73] },
+    { upTo: null, width: [0, 820 / 3], height: [0, 197] },
   ])),
+  // Cuatro tarjetas sobre las 12 columnas.
   'card-row': Object.freeze(/** @type {BoxRange[]} */ ([
-    ...CARD_UP_TO_1359,
-    // Cuatro tarjetas sobre las 12 columnas. La caja llega a 322.75 px de ancho; desde que la fórmula declara 320
-    // (1446 px de ventana con la barra de 17) se declara 320 × 239, la caja de 320 de ancho: a densidad 1 el navegador
-    // baja el archivo de 320 y lo agranda 1 %, en lugar de bajar el de 640 por 2.75 px.
-    { upTo: 1445, width: [0.25, -37.25], height: [0.1875, -28.9375] },
-    { upTo: null, width: [0, 320], height: [0, 239] },
+    ...CARD_UP_TO_1099,
+    { upTo: 1359, width: [0.25, -70], height: [0.1875, -60.5] },
+    { upTo: 1456, width: [0.25, -85], height: [0.1875, -71.75] },
+    { upTo: null, width: [0, 275], height: [0, 198.25] },
   ])),
   page: Object.freeze(/** @type {BoxRange[]} */ ([
-    { upTo: 699, width: [1, -40], height: [0.75, -24] },
-    { upTo: 881, width: [1, -98], height: [0.34, -40, 'vw'] },
+    { upTo: 699, width: [1, -80], height: [0.75, -54] },
+    { upTo: 881, width: [1, -96], height: [0.34, -40, 'vw'] },
     // 260 px desde 883; a 882 el marco mide 299.88 (34vw) y la caja 259.88: se declara el menor.
-    { upTo: 1099, width: [1, -98], height: [0, 259.88] },
-    { upTo: 1359, width: [7 / 12, -1267 / 12], height: [0.4375, -139.1875] },
-    { upTo: 1456, width: [7 / 12, -1795 / 12], height: [0.4375, -160.1875] },
-    { upTo: null, width: [0, 8285 / 12], height: [0, 469.8125] },
+    { upTo: 1099, width: [1, -96], height: [0, 259.88] },
+    { upTo: 1359, width: [7 / 12, -362 / 3], height: [0.4375, -102.52] },
+    { upTo: 1456, width: [7 / 12, -446 / 3], height: [0.4375, -123.52] },
+    { upTo: null, width: [0, 2074 / 3], height: [0, 506.48] },
   ])),
 });
 

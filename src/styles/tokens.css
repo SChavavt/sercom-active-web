@@ -24,14 +24,17 @@
   --grey-300: #C9CACE;          /* diagonales de la ruta de navegación (.crumbs__sep); los controles apagados no lo usan (components.css, 4.3) */
 
   /* Funciones */
-  --rule: var(--blue);          /* el filete */
-  --rule-soft: var(--blue-200);
+  --rule: #DCE4EA;              /* el filete: una línea tenue que ordena sin pesar; el azul queda para lo que se toca o se señala */
+  --rule-soft: #E8EDF1;         /* filete dentro de una celda */
+  --rule-field: #88898E;        /* contorno de un campo o una casilla: 3.5:1 sobre blanco; neutro, el azul es de las acciones */
+  --mist: #F4F6F8;              /* fondo de una sección o de una fotografía: separa sin línea */
   --surface: var(--white);
   --surface-tint: var(--blue-050);
   --focus: var(--ink);
 
   /* Tamaños de letra del diseño (familia, pilas, pesos y anchos vienen de fonts.css) */
   --h1: clamp(2.25rem, 5.6vw, 5rem);                 /* 72 px a 1280 · 80 px desde 1430 (tableta y celular lo redefinen en responsive.css) */
+  --h1-kit: clamp(2.25rem, 4.7vw, 4.25rem);         /* 60 px a 1280 · 68 px desde 1448: el titular junto a la lámina de equipo */
   --h2: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem);     /* 44 px desde 1130 · 36 px a 768 (el celular usa el tamaño del kit) */
   --h3: 1.25rem;                                     /* 20 px: títulos de listas y pasos */
   --h3-lg: 1.75rem;                                  /* 28 px: tarjetas de entrada */
@@ -59,13 +62,25 @@
   --sheet-max: 1296px;          /* ancho de la lámina */
   --margin: 72px;               /* margen blanco fuera de la lámina */
   --pad: 32px;                  /* relleno horizontal de una celda */
+  --card-pad: 20px;             /* relleno horizontal de una tarjeta */
   --line: 1px;                  /* grosor del filete */
-  --section-top: 80px;          /* aire sobre el título de una sección */
+  --section-top: 112px;         /* aire sobre el título de una sección */
   --utility-h: 36px;
   --masthead-h: 84px;
+  --gap: 20px;                  /* aire entre tarjetas */
 
-  /* Forma, profundidad, movimiento */
-  --radius: 0;
-  --shadow-overlay: 0 28px 48px -20px rgba(25, 23, 26, 0.34);   /* solo para paneles que flotan sobre la página */
-  --ease: 150ms ease;
+  /* Forma: el radio corto de las letras del logotipo, en tres pasos */
+  --radius-s: 6px;              /* casillas, números, etiquetas */
+  --radius: 10px;               /* botones, campos, celdas al pasar */
+  --radius-l: 18px;             /* tarjetas y bloques */
+
+  /* Profundidad: la sombra lleva el azul oscuro de la marca, nunca negro puro */
+  --shadow-card: 0 1px 2px rgba(0, 48, 84, 0.05), 0 6px 20px -12px rgba(0, 48, 84, 0.16);
+  --shadow-lift: 0 2px 6px rgba(0, 48, 84, 0.06), 0 24px 44px -20px rgba(0, 48, 84, 0.34);
+  --shadow-overlay: 0 28px 56px -20px rgba(0, 48, 84, 0.36);   /* paneles que flotan sobre la página */
+
+  /* Movimiento */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease: 200ms cubic-bezier(0.2, 0.7, 0.2, 1);        /* color, flechas */
+  --ease-lift: 420ms cubic-bezier(0.2, 0.7, 0.2, 1);   /* una tarjeta que se levanta, una foto que se acerca */
 }
