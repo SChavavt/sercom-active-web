@@ -10,6 +10,7 @@
 // Movimiento: las piezas llegan a su lugar una sola vez, al cargar (motion.css), y con un ratón se separan unos píxeles
 // según su profundidad (`--d`). Con movimiento reducido o sin JavaScript la lámina queda quieta y completa.
 import { Image } from 'astro:assets';
+import { formatCount } from '../lib/pagination.mjs';
 import type { kitPieces } from '../lib/portada.ts';
 
 interface Props {
@@ -17,7 +18,7 @@ interface Props {
 }
 
 const { pieces } = Astro.props;
-const count = (n: number) => `${n.toLocaleString('es-MX')} ${n === 1 ? 'producto' : 'productos'}`;
+const count = (n: number) => `${formatCount(n)} ${n === 1 ? 'producto' : 'productos'}`;
 ---
 <nav class="kit" aria-label="Equipo por categoría" data-kit>
   <ul class="kit__list">

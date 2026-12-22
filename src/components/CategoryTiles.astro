@@ -8,6 +8,7 @@ import type { PublicCategory, PublicProduct } from '../types/site.ts';
 import { categoryIcon } from '../lib/icons.ts';
 import { resolvePhoto } from '../lib/product-photo-files.ts';
 import { photoWidths } from '../lib/photo-sizes.mjs';
+import { formatCount } from '../lib/pagination.mjs';
 import { categoryPick } from '../lib/portada.ts';
 import { productsByCategory } from '../lib/site-data.mjs';
 import Icon from './Icon.astro';
@@ -32,7 +33,7 @@ const tiles = await Promise.all(categories.map(async category => {
   const srcset = 'files' in photo ? files.map((file, index) => `${file} ${widths[index]}w`).join(', ') : undefined;
   return { category, image: { src: files.at(-1), srcset, sizes: srcset && '(max-width: 699px) 32vw, (max-width: 1099px) 23vw, 200px', width: photo.width, height: photo.height } };
 }));
-const count = (n: number) => `${n.toLocaleString('es-MX')} ${n === 1 ? 'producto' : 'productos'}`;
+const count = (n: number) => `${formatCount(n)} ${n === 1 ? 'producto' : 'productos'}`;
 ---
 <ul class="cats">
   {tiles.map(({ category, image }) => (
