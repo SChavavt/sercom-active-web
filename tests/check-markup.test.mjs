@@ -387,8 +387,8 @@ const crumbs = items => `<nav class="crumbs label" aria-label="Ruta de navegaci�
 const crumb = (label, href) => `<li class="crumbs__item"><a class="crumbs__link" href="${href}">${label}</a><span class="crumbs__sep" aria-hidden="true">/</span></li>`;
 const crumbHere = label => `<li class="crumbs__item"><span aria-current="page">${label}</span></li>`;
 const BRAND_MARK = '<span class="brand__mark" aria-hidden="true"></span>';
-const brandCell = (href, name, extra = '', inside = '') => `<li class="span-3"><a class="brand cell-link" href="${href}"${extra}>${inside}<span>${name}</span><svg class="icon" width="20" height="20"></svg></a></li>`;
-const brandCells = cells => `<ul class="brands grid12">${cells.join('')}<li class="span-3"><a class="brand brand--all cell-link" href="/marcas/"><span>Ver todas las marcas</span></a></li><li class="brands__fill span-3" aria-hidden="true"></li></ul>`;
+const brandCell = (href, name, extra = '', inside = '') => `<li class="span-2"><a class="brand cell-link" href="${href}"${extra}>${inside}<img class="brand-logo" src="/logo.svg" width="122" height="38" alt="${name}"></a></li>`;
+const brandCells = cells => `<ul class="brands grid12">${cells.join('')}<li class="span-2"><a class="brand brand--all cell-link" href="/marcas/"><span>Ver todas las marcas</span></a></li><li class="grid-fill" aria-hidden="true"></li></ul>`;
 const FOOTER_MARK = '<span class="footer__mark" aria-hidden="true"></span>';
 const FOOTER_LINKS = [['/catalogo/', 'Catálogo'], ['/marcas/', 'Marcas'], ['/contacto/', 'Contacto'], ['/privacidad/', 'Privacidad']];
 /** Pie con el enlace a `route` marcado como lo escribe SiteFooter; `change` altera ese pie para romper la regla. */
@@ -400,14 +400,14 @@ const withFooter = (route, body, change) => page({}, body).replace(EMPTY_FOOTER,
 
 test('U-04: una celda de relleno vacía, oculta y sin foco pasa; con contenido, visible para el lector o enfocable falla', async () => {
   const grid = fill => `<ul class="grid12"><li class="cell span-3">Uno</li>${fill}</ul>`;
-  const good = ['<li class="grid-fill" aria-hidden="true" data-hide="lg md" style="--fill-lg:9"></li>', '<li class="brands__fill span-3" aria-hidden="true"></li>',
+  const good = ['<li class="grid-fill" aria-hidden="true" data-hide="lg md" style="--fill-lg:9"></li>',
     '<div class="catalog-grid__fill" aria-hidden="true"></div>', '<li class="producto__more-fill" aria-hidden="true"></li>', '<li class="producto__chip-fill" aria-hidden="true"></li>',
     '<span class="pager__fill" aria-hidden="true"></span>'];
   assert.deepEqual(await check({ 'catalogo/index.html': page({}, grid(good.join(''))) }, { ids: ['U-04'] }), []);
   const bad = [
     ['<li class="grid-fill"></li>', /aria-hidden/],
     ['<li class="grid-fill" aria-hidden="false"></li>', /aria-hidden/],
-    ['<li class="brands__fill" aria-hidden="true">Ver más</li>', /contenido/],
+    ['<li class="grid-fill" aria-hidden="true">Ver más</li>', /contenido/],
     ['<div class="catalog-grid__fill" aria-hidden="true"><span></span></div>', /contenido/],
     ['<li class="producto__more-fill" aria-hidden="true" tabindex="0"></li>', /foco/],
     ['<a class="producto__chip-fill" aria-hidden="true" href="/catalogo/"></a>', /foco/],

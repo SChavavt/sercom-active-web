@@ -19,7 +19,6 @@
   .masthead__cta .icon { display: none; }
   .hero__row { gap: var(--s-8); }
   .cat__foot { padding-inline: var(--s-3); }
-  .brand { font-size: 1.25rem; }
 }
 /* Con búsqueda la navegación tiene 4 columnas: hasta 1199 px sus enlaces se aprietan para no invadir la celda
    de búsqueda (sin búsqueda tiene 7 columnas y no cambia) */
@@ -142,10 +141,6 @@
   .register__link .t-h3 { font-size: 1.0625rem; }
   .register__sub { font-size: 0.875rem; }
 
-  .brand { min-height: 64px; padding: var(--s-3) var(--s-3) var(--s-3) var(--pad); font-size: 1.125rem; }
-  .brand .icon { display: none; }
-  .brand--all { font-size: 1rem; }
-  .brand--all .icon { display: block; }
 
   .products > .product { grid-column: span 6; }
   .product__plate { width: auto; height: 56%; margin-top: var(--s-4); }
@@ -244,10 +239,9 @@
   .register { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
   .register__link { min-height: 88px; padding: var(--s-4) var(--s-4) var(--s-4) var(--pad); }
 
-  .brands > li { grid-column: span 6; }
-  .brand { min-height: 60px; padding: var(--s-2) var(--pad); }      /* 8 px: «Ver todas las marcas» en dos renglones cabe en los 60 px */
-  .brand .icon { display: none; }
-  .brand--all .icon { display: block; }
+  .brand { min-height: 88px; padding: var(--s-2) var(--s-3); }
+  .brand--all { flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--s-1); padding-inline: var(--s-3); font-size: 0.9375rem; }
+  .brand--all .icon { width: 18px; height: 18px; margin-left: -4px; }
   .note { align-items: flex-start; }
   .note .icon { margin-top: 1px; }
 
@@ -404,8 +398,7 @@
   .empty__action { grid-column: 1; width: 100%; }
   .product__media--photo { padding: 0; }      /* el mismo marco que el pictograma; la foto lo llena entero */
   .product__img { padding: var(--s-2); }      /* en una tarjeta de 134 px, 16 px a cada lado dejaban la foto en 100 */
-  .brands__fill--even { display: none; }        /* dos marcas por fila: con un número par no falta ninguna celda */
-  .brands--lg .brand { min-height: 72px; padding-block: var(--s-3); }      /* página de marcas: dos por fila, diez filas */
+  .brands--named .brand { min-height: 148px; padding-block: var(--s-5) var(--s-4); }
   .grid12 > .grid-fill, .register > .grid-fill { grid-column: span var(--fill-sm); }
   .grid12 > .grid-fill[data-hide~="sm"], .register > .grid-fill[data-hide~="sm"] { display: none; }   /* GridFill */
   /* ruta de tres o más elementos: la página actual sale de la vista (sigue para el lector) y con ella su diagonal */
@@ -475,7 +468,7 @@
   .masthead__search-hint { color: GrayText; }            /* la copia del placeholder, con el color del placeholder del sistema */
 
   /* logotipos: el azul y la tinta del dibujo se leen sobre su placa blanca, sea cual sea el fondo del sistema */
-  .masthead__logo img, .footer__logo img { forced-color-adjust: none; background: var(--white); outline: var(--s-2) solid var(--white); }
+  .masthead__logo img, .footer__logo img, .brand-logo { forced-color-adjust: none; background: var(--white); outline: var(--s-2) solid var(--white); }
 
   /* formularios (components.css 4.18). Las filas con casilla muestran la casilla nativa del sistema (marcada, foco) en
      lugar del cuadro dibujado. La barra de error y lo apagado toman colores del sistema, y el contorno de un botón de
@@ -607,32 +600,31 @@
   @container lamina (width < calc(64px + 9.7rem)) { .footer__links { columns: 1; } }
 }
 
-/* Celdas de marca: cuatro por fila desde 700 px y dos en el celular, mientras el nombre más largo
-   («Espomega», 5.69rem con la letra de tableta y celular, 6.32rem en computadora más su flecha) cabe en la celda.
-   Si no cabe, la mitad de celdas por fila: dos (y la celda de relleno solo con un número impar, como en el celular)
-   o una (sin relleno). */
-@media (max-width: 699px) {
-  @container lamina (width < calc(84px + 11.4rem)) {
-    .brands > li { grid-column: span 12; }
-    .brands > .brands__fill { display: none; }
+/* Celdas de marca: seis o tres por fila (en /marcas/, dos en el celular) mientras la palabra más larga de una celda
+   («marcas» más su flecha en «Ver todas las marcas», o «Seguridad» en /marcas/) cabe en ella. Si no cabe, el reparto
+   siguiente: tres, dos o una. */
+@media (min-width: 1100px) {
+  @container lamina (width < calc(456px + 29.4rem)) {
+    .brands > li { grid-column: span 4; }
+    .brands > .grid-fill { display: flex; grid-column: span var(--fill-md); }
+    .brands > .grid-fill[data-hide~="md"] { display: none; }
   }
 }
 @media (min-width: 700px) and (max-width: 1099px) {
-  @container lamina (width < calc(152px + 22.8rem)) {
+  @container lamina (width < calc(228px + 14.7rem)) {
     .brands > li { grid-column: span 6; }
-    .brands > .brands__fill--even { display: none; }
+    .brands > .grid-fill { display: flex; grid-column: span var(--fill-sm); }
+    .brands > .grid-fill[data-hide~="sm"] { display: none; }
   }
 }
-@media (min-width: 1100px) and (max-width: 1359px) {
-  @container lamina (width < calc(320px + 25.3rem)) {
-    .brands > li { grid-column: span 6; }
-    .brands > .brands__fill--even { display: none; }
+@media (max-width: 699px) {
+  @container lamina (width < calc(72px + 11rem)) {
+    .brands:not(.brands--named) > li { grid-column: span 6; }
+    .brands:not(.brands--named) > .grid-fill { display: none; }
   }
-}
-@media (min-width: 1360px) {
-  @container lamina (width < calc(384px + 27.9rem)) {
-    .brands > li { grid-column: span 6; }
-    .brands > .brands__fill--even { display: none; }
+  @container lamina (width < calc(120px + 9.8rem)) {
+    .brands--named > li { grid-column: span 12; }
+    .brands--named > .grid-fill { display: none; }
   }
 }
 

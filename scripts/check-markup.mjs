@@ -634,7 +634,7 @@ export function expectedLocation(route) {
 }
 
 // Celdas que solo completan en blanco la última fila de una retícula (docs/diseno.md).
-const FILL_CLASSES = ['grid-fill', 'brands__fill', 'catalog-grid__fill', 'producto__more-fill', 'producto__chip-fill', 'pager__fill'];
+const FILL_CLASSES = ['grid-fill', 'catalog-grid__fill', 'producto__more-fill', 'producto__chip-fill', 'pager__fill'];
 const FOCUSABLE = ['a', 'button', 'input', 'select', 'textarea', 'summary'];
 /** El primer hijo de `element` si lleva la clase `name`; si no, `null`. */
 const leadingMark = (element, name) => (element.children[0] && hasClass(element.children[0], name) ? element.children[0] : null);
@@ -1583,7 +1583,8 @@ export const CHECKS = [
       for (const cell of cells) {
         const value = cell.attributes.get('aria-current') ?? null;
         const mark = leadingMark(cell, 'brand__mark');
-        const name = textOf(cell);
+        // El nombre de una celda con solo su logotipo es el texto alternativo de la imagen.
+        const name = textOf(cell) || allElements(cell).find(element => element.name === 'img')?.attributes.get('alt') || '';
         if (onBrandPage && own.includes(cell)) {
           if (value !== 'page') problems.push(`la celda de la marca actual («${name}») no lleva aria-current="page"`);
           if (!mark) problems.push(`la celda de la marca actual («${name}») no empieza con el cuadro que la señala (span.brand__mark)`);

@@ -1,0 +1,18 @@
+---
+// El logotipo de una marca, en sus colores y sobre blanco, con la misma superficie que los demás (src/lib/brand-logos.ts).
+// `alt` va vacío donde el nombre está escrito al lado. Nunca se recolorea, se estira ni se recorta.
+import { brandLogo } from '../lib/brand-logos.ts';
+
+interface Props {
+  brandId: string;
+  alt: string;
+  /** 1 en una celda; más grande en el título de la página de la marca. */
+  scale?: number;
+  class?: string;
+  loading?: 'lazy' | 'eager';
+}
+
+const { brandId, alt, scale, class: className, loading = 'lazy' } = Astro.props;
+const logo = brandLogo(brandId, scale);
+---
+{logo && <img class:list={['brand-logo', className]} {...logo} alt={alt} loading={loading} decoding="async" />}

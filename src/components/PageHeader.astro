@@ -1,11 +1,12 @@
 ---
 // Bloque de título de las páginas interiores: la misma división que la portada.
-//   celda de 8 columnas: ruta de navegación (como etiqueta) o antetítulo, pictograma opcional y el H1 de la
-//   página;
+//   celda de 8 columnas: ruta de navegación (como etiqueta) o antetítulo, pictograma o logotipo opcional y el H1 de
+//   la página;
 //   celda de 4 columnas: `lead` (entrada) arriba y, debajo, lo que llegue por el slot (normalmente
 //   ActionRow con la acción clave). Sin `lead` ni slot, el título ocupa las doce columnas.
 // Debe ser el primer bloque dentro de <BaseLayout>; la página lleva un solo H1 (este).
 import type { IconName } from '../lib/icons.ts';
+import BrandLogo from './BrandLogo.astro';
 import Breadcrumbs, { type Crumb } from './Breadcrumbs.astro';
 import Icon from './Icon.astro';
 
@@ -17,13 +18,15 @@ interface Props {
   eyebrow?: string;
   /** Pictograma de 64 px sobre el título (por ejemplo el de la categoría). */
   icon?: IconName;
+  /** Marca cuyo logotipo va sobre el título (la página de una marca). */
+  brandId?: string;
   /** Entrada de la página, en la celda de 4 columnas. */
   lead?: string;
   /** id del H1; por omisión `titulo`. */
   id?: string;
 }
 
-const { title, breadcrumbs, eyebrow, icon, lead, id = 'titulo' } = Astro.props;
+const { title, breadcrumbs, eyebrow, icon, brandId, lead, id = 'titulo' } = Astro.props;
 const hasActions = Astro.slots.has('default');
 const hasSide = Boolean(lead) || hasActions;
 ---
@@ -32,6 +35,7 @@ const hasSide = Boolean(lead) || hasActions;
     {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
     {eyebrow && <p class="eyebrow label">{eyebrow}</p>}
     {icon && <Icon name={icon} class="page-head__icon icon--fine" />}
+    {brandId && <BrandLogo brandId={brandId} alt="" scale={1.35} class="page-head__logo" loading="eager" />}
     <h1 class="page-head__title t-title" id={id}>{title}</h1>
   </div>
   {hasSide && (

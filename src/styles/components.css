@@ -437,39 +437,44 @@ button.action { width: 100%; margin: 0; border: 0; text-align: left; }
 .register__link:hover { background: var(--surface-tint); }
 .register__link:hover .register__go { transform: translateX(4px); }
 
-/* 4.9 Celda de marca (nombres en texto, un solo tratamiento) ---------------- */
-/* El enlace llena su celda: si otra celda de la fila crece (un nombre largo), esta crece con ella y el azul del
-   fondo nunca queda a la vista debajo del enlace. */
+/* 4.9 Celda de marca (el logotipo de cada marca, centrado) ------------------- */
+/* El enlace llena su celda: si otra celda de la fila crece, esta crece con ella y el fondo del bloque nunca queda a la
+   vista debajo del enlace. */
 .brands { gap: var(--line); border: var(--line) solid var(--rule); border-radius: var(--radius-l); background: var(--rule); overflow: clip; }
 .brands > li { display: flex; }
-/* Alto mínimo fijo para los nombres de un renglón y aire arriba y abajo para un nombre largo, que hace crecer la
-   celda en lugar de tocar los filetes (con los nombres reales el alto mínimo manda y la celda no cambia). */
 .brand {
+  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
+  justify-content: center;
+  gap: var(--s-4);
   width: 100%;
-  min-height: 84px;
-  padding: var(--s-3) var(--pad);
+  min-height: 128px;
+  padding: var(--s-4) var(--s-5);
   background: var(--surface);
-  font-size: 1.375rem;
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.008em;
+  line-height: 1.2;
+  text-align: center;
   text-decoration: none;
   transition: background-color var(--ease);
 }
-.brand .icon { color: var(--blue-300); transition: transform var(--ease), color var(--ease); }
 .brand:hover { background: var(--surface-tint); }
-.brand:hover .icon { color: var(--blue); transform: translateX(4px); }
-.brand--all { background: var(--blue); color: var(--white); font-size: 1.125rem; letter-spacing: 0; }
-.brand--all .icon { color: var(--white); }
+/* El logotipo se dibuja en sus colores y completo: solo se achica si su celda es más angosta que él */
+.brand-logo { max-width: 100%; height: auto; }
+.brand .brand-logo { transition: transform var(--ease-lift); }
+.brand:hover .brand-logo { transform: scale(1.06); }
+.brand--all { flex-direction: row; justify-content: space-between; gap: var(--s-3); background: var(--blue); color: var(--white); font-size: 1.125rem; text-align: left; }
+.brand--all .icon { transition: transform var(--ease); }
 .brand--all:hover { background: var(--blue-700); }
-.brand--all:hover .icon { color: var(--white); }
-/* Marca de la página actual (BrandCells con currentId): el cuadro azul en el margen; el nombre no se mueve */
-.brand[aria-current="page"] { position: relative; }
-.brand__mark { position: absolute; top: 50%; left: calc((var(--pad) - 10px) / 2); width: 10px; height: 10px; margin-top: -5px; background: var(--blue); }
+.brand--all:hover .icon { transform: translateX(4px); }
+/* Con nombre y número de productos (/marcas/): los logotipos de una fila comparten su línea y los nombres, la suya */
+.brands--named .brand { justify-content: flex-start; gap: var(--s-3); min-height: 168px; padding-block: var(--s-6) var(--s-5); }
+.brands--named .brand-logo { flex: none; max-height: 64px; margin-block: auto; object-fit: contain; }
+.brands--named .brand__name { min-height: calc(2.4em + var(--s-1)); }      /* sin número de productos, el nombre queda en la línea de los demás */
+.brand__count { display: block; margin-top: var(--s-1); color: var(--grey-600); font-size: var(--label-sm); }
+/* Marca de la página actual (BrandCells con currentId): el cuadro azul en el margen; el logotipo no se mueve */
+.brand__mark { position: absolute; top: 50%; left: 5px; width: 10px; height: 10px; margin-top: -5px; background: var(--blue); }
 
 /* Fila de nota bajo una retícula */
 .note { display: flex; align-items: center; gap: var(--s-3); padding: 14px 0; color: var(--grey-700); }
@@ -679,6 +684,8 @@ button.action { width: 100%; margin: 0; border: 0; text-align: left; }
 .page-head__main { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-5); min-height: 224px; padding: var(--s-7) 0 var(--s-8); }
 .page-head__title { margin-top: auto; max-width: 22ch; }              /* el título se apoya en el filete, como en las secciones */
 .page-head__icon { width: 64px; height: 64px; margin-top: var(--s-3); margin-left: -3px; color: var(--blue); }
+.page-head__logo { margin-top: var(--s-5); }
+.page-head__logo + .page-head__title { margin-top: 0; }
 .page-head { column-gap: var(--s-9); }
 .page-head__side { display: flex; flex-direction: column; justify-content: flex-end; gap: var(--s-3); padding-bottom: var(--s-8); }
 .page-head__intro { padding: var(--s-7) 0 var(--s-3); }
@@ -716,14 +723,7 @@ button.action { width: 100%; margin: 0; border: 0; text-align: left; }
 .product__img { position: absolute; inset: 0; width: 100%; height: 100%; padding: var(--s-4); object-fit: contain; mix-blend-mode: multiply; transition: transform var(--ease-lift); }
 .product:hover .product__img { transform: scale(1.05); }
 
-/* Celdas de marca altas (página de marcas) */
-.brands--lg .brand { min-height: 104px; padding-block: var(--s-4); }
-/* Número de productos bajo el nombre de la marca (BrandCells con `counts`) */
-.brand__count { display: block; margin-top: var(--s-2); color: var(--grey-600); font-size: var(--label-sm); }
-/* Celda blanca que completa la última fila de marcas (BrandCells) */
-.brands__fill { background: var(--surface); }
-
-/* Celdas de relleno de las retículas (GridFill: CategoryRegister y Steps): blancas,
+/* Celdas de relleno de las retículas (GridFill: CategoryRegister, Steps y BrandCells): blancas,
    con el ancho de computadora en --fill-lg; el de tableta, el de celular y data-hide (los puntos de corte donde
    una celda no hace falta) se aplican en 6.5 de responsive.css. Hijos directos de su retícula, como las
    celdas reales. */
