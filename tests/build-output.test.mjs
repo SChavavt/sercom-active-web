@@ -471,16 +471,16 @@ test('la sonda dibuja una foto local con el mismo componente que las fichas: un 
   // 84.6, y la de 999 × 1000, 126.8.
   const cardSizes = '(max-width: 426px) calc(50vw - 44px), (max-width: 437px) 169.3px, (max-width: 699px) calc(50vw - 49.4px), (max-width: 1099px) calc(50vw - 85.2px), (max-width: 1359px) calc(25vw - 87px), (max-width: 1456px) calc(25vw - 101.6px), 262.6px';
   // Ficha, 4:3: todo el ancho en celular y el alto de la caja por 4/3 en tableta y en computadora.
-  const pageSizes = '(max-width: 699px) calc(88.88vw - 60.5px), (max-width: 881px) calc(45.33vw - 53.4px), (max-width: 1099px) 346.5px, (max-width: 1359px) calc(58.33vw - 146.7px), (max-width: 1456px) calc(58.33vw - 174.7px), 675.3px';
+  const pageSizes = '(max-width: 699px) calc(88.88vw - 67.6px), (max-width: 881px) calc(45.33vw - 53.4px), (max-width: 1099px) 346.5px, (max-width: 1359px) calc(58.33vw - 146.7px), (max-width: 1456px) calc(58.33vw - 174.7px), 675.3px';
   const cases = [
     ['tarjeta', 'card', 'foto-sintetica', ['320w', '640w'], ['1200', '900'], cardSizes],
     ['ficha', 'page', 'foto-sintetica', ['320w', '640w', '1000w'], ['1200', '900'], pageSizes],
     ['tarjeta-700', 'card', 'foto-sintetica-700', ['320w', '640w'], ['700', '525'], cardSizes],
     ['ficha-700', 'page', 'foto-sintetica-700', ['320w', '640w', '700w'], ['700', '525'], pageSizes],
     ['tarjeta-400', 'card', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 437px) 84.6px, (max-width: 699px) calc(25vw - 24.7px), (max-width: 1099px) calc(25vw - 42.6px), (max-width: 1359px) calc(12.5vw - 43.5px), (max-width: 1456px) calc(12.5vw - 50.8px), 131.3px'],
-    ['ficha-400', 'page', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 699px) calc(50vw - 36px), (max-width: 881px) calc(22.66vw - 26.7px), (max-width: 1099px) 173.2px, (max-width: 1359px) calc(29.16vw - 73.4px), (max-width: 1456px) calc(29.16vw - 87.4px), 337.6px'],
+    ['ficha-400', 'page', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 699px) calc(44.44vw - 33.8px), (max-width: 881px) calc(22.66vw - 26.7px), (max-width: 1099px) 173.2px, (max-width: 1359px) calc(29.16vw - 73.4px), (max-width: 1456px) calc(29.16vw - 87.4px), 337.6px'],
     ['tarjeta-999', 'card', 'foto-sintetica-999', ['320w', '640w'], ['999', '1000'], '(max-width: 341px) calc(50vw - 44px), (max-width: 437px) 126.8px, (max-width: 699px) calc(37.46vw - 37px), (max-width: 1099px) calc(37.46vw - 63.9px), (max-width: 1359px) calc(18.73vw - 65.2px), (max-width: 1456px) calc(18.73vw - 76.2px), 196.8px'],
-    ['ficha-999', 'page', 'foto-sintetica-999', ['320w', '640w', '999w'], ['999', '1000'], '(max-width: 699px) calc(74.92vw - 54px), (max-width: 881px) calc(33.96vw - 40px), (max-width: 1099px) 259.6px, (max-width: 1359px) calc(43.7vw - 109.9px), (max-width: 1456px) calc(43.7vw - 130.9px), 505.9px'],
+    ['ficha-999', 'page', 'foto-sintetica-999', ['320w', '640w', '999w'], ['999', '1000'], '(max-width: 699px) calc(66.6vw - 50.7px), (max-width: 881px) calc(33.96vw - 40px), (max-width: 1099px) 259.6px, (max-width: 1359px) calc(43.7vw - 109.9px), (max-width: 1456px) calc(43.7vw - 130.9px), 505.9px'],
   ];
   const published = new Map();
   for (const [id, place, stem, widths, [width, height], sizes] of cases) {

@@ -28,21 +28,21 @@ test('tarjeta: una foto de 4:3 llena el marco; una cuadrada y una alta ocupan el
 
 test('ficha: una foto más ancha que la caja ocupa todo el ancho, y una más alta el alto por su proporción, en cada rango', () => {
   // La caja de la ficha (V: ancho de la ventana; desde 700 px, con la barra de 17 px descontada del ancho):
-  // celular 100vw − 80 × 66.67vw − 45.33 (el marco es de 3:2); 700 a 881 100vw − 113 × 34vw − 40 (el alto del marco es 34vw, que cuenta la
+  // celular 100vw − 80 × 66.67vw − 50.67 (el marco es de 3:2 y mide 100vw − 40); 700 a 881 100vw − 113 × 34vw − 40 (el alto del marco es 34vw, que cuenta la
   // barra); 882 a 1099 100vw − 113 × 259.88; 1100 a 1359 58.33vw − 130.58 × 43.75vw − 109.96; 1360 a 1456
   // 58.33vw − 158.58 × 43.75vw − 130.96; desde 1457, 691.33 × 506.48.
-  // 4:3: el alto por 4/3 en todos: en celular 88.89vw − 60.44; 45.33vw − 53.33; 346.51; 58.33vw − 146.61; 174.61; 675.31.
-  assert.equal(photoSizes('page', 4 / 3), '(max-width: 699px) calc(88.88vw - 60.5px), (max-width: 881px) calc(45.33vw - 53.4px), (max-width: 1099px) 346.5px, (max-width: 1359px) calc(58.33vw - 146.7px), (max-width: 1456px) calc(58.33vw - 174.7px), 675.3px');
-  // 1.45: en celular la caja pasa de 1.429 (320 px) a 1.471 (699): todo el ancho hasta 100vw − 80 = 1.45 × (66.67vw −
-  // 45.33), a 428 px, y el alto por 1.45 después (96.67vw − 65.73).
-  assert.ok(photoSizes('page', 1.45).startsWith('(max-width: 427px) calc(100vw - 80px), (max-width: 699px) calc(96.66vw - 65.8px), (max-width: 881px) calc(49.3vw - 58px), '));
-  // 1.3: 66.67 × 1.3 = 86.67 y 45.33 × 1.3 = 58.93.
-  assert.equal(photoSizes('page', 1.3), '(max-width: 699px) calc(86.66vw - 59px), (max-width: 881px) calc(44.2vw - 52px), (max-width: 1099px) 337.8px, (max-width: 1359px) calc(56.87vw - 143px), (max-width: 1456px) calc(56.87vw - 170.3px), 658.4px');
-  // 1.28: 66.67 × 1.28 = 85.33 y 45.33 × 1.28 = 58.03.
-  assert.equal(photoSizes('page', 1.28), '(max-width: 699px) calc(85.33vw - 58.1px), (max-width: 881px) calc(43.52vw - 51.2px), (max-width: 1099px) 332.6px, (max-width: 1359px) calc(56vw - 140.8px), (max-width: 1456px) calc(56vw - 167.7px), 648.2px');
-  assert.equal(photoSizes('page', 1), '(max-width: 699px) calc(66.66vw - 45.4px), (max-width: 881px) calc(34vw - 40px), (max-width: 1099px) 259.8px, (max-width: 1359px) calc(43.75vw - 110px), (max-width: 1456px) calc(43.75vw - 131px), 506.4px');
-  // 0.6: 40vw − 27.2; 20.4vw − 24; 155.93; 26.25vw − 65.98; 26.25vw − 78.58; 303.89.
-  assert.equal(photoSizes('page', 0.6), '(max-width: 699px) calc(40vw - 27.2px), (max-width: 881px) calc(20.4vw - 24px), (max-width: 1099px) 155.9px, (max-width: 1359px) calc(26.25vw - 66px), (max-width: 1456px) calc(26.25vw - 78.6px), 303.8px');
+  // 4:3: el alto por 4/3 en todos: en celular 88.89vw − 67.56; 45.33vw − 53.33; 346.51; 58.33vw − 146.61; 174.61; 675.31.
+  assert.equal(photoSizes('page', 4 / 3), '(max-width: 699px) calc(88.88vw - 67.6px), (max-width: 881px) calc(45.33vw - 53.4px), (max-width: 1099px) 346.5px, (max-width: 1359px) calc(58.33vw - 146.7px), (max-width: 1456px) calc(58.33vw - 174.7px), 675.3px');
+  // 1.48: en celular la caja pasa de 1.475 (320 px) a 1.490 (699): todo el ancho hasta 100vw − 80 = 1.48 × (66.67vw −
+  // 50.67), a 376 px, y el alto por 1.48 después (98.67vw − 74.99).
+  assert.ok(photoSizes('page', 1.48).startsWith('(max-width: 375px) calc(100vw - 80px), (max-width: 699px) calc(98.66vw - 75px), (max-width: 881px) calc(50.32vw - 59.2px), '));
+  // 1.3: 66.67 × 1.3 = 86.67 y 50.67 × 1.3 = 65.87.
+  assert.equal(photoSizes('page', 1.3), '(max-width: 699px) calc(86.66vw - 65.9px), (max-width: 881px) calc(44.2vw - 52px), (max-width: 1099px) 337.8px, (max-width: 1359px) calc(56.87vw - 143px), (max-width: 1456px) calc(56.87vw - 170.3px), 658.4px');
+  // 1.28: 66.67 × 1.28 = 85.33 y 50.67 × 1.28 = 64.85.
+  assert.equal(photoSizes('page', 1.28), '(max-width: 699px) calc(85.33vw - 64.9px), (max-width: 881px) calc(43.52vw - 51.2px), (max-width: 1099px) 332.6px, (max-width: 1359px) calc(56vw - 140.8px), (max-width: 1456px) calc(56vw - 167.7px), 648.2px');
+  assert.equal(photoSizes('page', 1), '(max-width: 699px) calc(66.66vw - 50.7px), (max-width: 881px) calc(34vw - 40px), (max-width: 1099px) 259.8px, (max-width: 1359px) calc(43.75vw - 110px), (max-width: 1456px) calc(43.75vw - 131px), 506.4px');
+  // 0.6: 40vw − 30.4; 20.4vw − 24; 155.93; 26.25vw − 65.98; 26.25vw − 78.58; 303.89.
+  assert.equal(photoSizes('page', 0.6), '(max-width: 699px) calc(40vw - 30.4px), (max-width: 881px) calc(20.4vw - 24px), (max-width: 1099px) 155.9px, (max-width: 1359px) calc(26.25vw - 66px), (max-width: 1456px) calc(26.25vw - 78.6px), 303.8px');
   // Muy ancha: el ancho de la caja en todos los rangos.
   assert.equal(photoSizes('page', 1000 / 189), '(max-width: 699px) calc(100vw - 80px), (max-width: 881px) calc(100vw - 113px), (max-width: 1099px) calc(100vw - 113px), (max-width: 1359px) calc(58.33vw - 130.6px), (max-width: 1456px) calc(58.33vw - 158.6px), 691.3px');
 });
@@ -256,24 +256,24 @@ test('la tarjeta de una fila de cuatro nombra los mismos archivos que la de una 
 // La caja de la foto de la ficha, medida como la de la tarjeta (ver cardBox).
 function pageBox(width, scrollbar) {
   const L = width - scrollbar;
-  if (width <= 699) return [L - 80, (2 * L) / 3 - 136 / 3];
+  if (width <= 699) return [L - 80, (2 * L) / 3 - 152 / 3];
   if (width <= 1099) return [L - 96, Math.min(Math.max(200, 0.34 * width), 300) - 40];
   if (width <= 1359) return [(7 * L) / 12 - 362 / 3, 0.4375 * L - 102.5];
   return [(7 * Math.min(L, 1440)) / 12 - 446 / 3, 0.4375 * Math.min(L, 1440) - 123.5];
 }
 
 test('ficha: `sizes` exacto de seis proporciones, escrito a mano desde las cajas medidas', () => {
-  // 3:2: todo el ancho en celular (más ancha que 1.471); el alto en tableta (51vw − 60; 259.88 × 1.5 = 389.82); todo el
-  // ancho desde 1100 (la caja, de 1.376 a 1.365). 1:2: 33.33vw − 22.67; 17vw − 20; 129.94; 21.875vw − 54.98;
-  // 21.875vw − 65.48; 253.24. 124 × 600 (0.2067): 13.78vw − 9.37; 7.027vw − 8.27; 53.71; 9.042vw − 22.72;
+  // 3:2: todo el ancho en celular (más ancha que 1.490); el alto en tableta (51vw − 60; 259.88 × 1.5 = 389.82); todo el
+  // ancho desde 1100 (la caja, de 1.376 a 1.365). 1:2: 33.33vw − 25.33; 17vw − 20; 129.94; 21.875vw − 54.98;
+  // 21.875vw − 65.48; 253.24. 124 × 600 (0.2067): 13.78vw − 10.47; 7.027vw − 8.27; 53.71; 9.042vw − 22.72;
   // 9.042vw − 27.07; 104.67.
   const expected = [
     '(max-width: 699px) calc(100vw - 80px), (max-width: 881px) calc(100vw - 113px), (max-width: 1099px) calc(100vw - 113px), (max-width: 1359px) calc(58.33vw - 130.6px), (max-width: 1456px) calc(58.33vw - 158.6px), 691.3px',
     '(max-width: 699px) calc(100vw - 80px), (max-width: 881px) calc(51vw - 60px), (max-width: 1099px) 389.8px, (max-width: 1359px) calc(58.33vw - 130.6px), (max-width: 1456px) calc(58.33vw - 158.6px), 691.3px',
-    '(max-width: 699px) calc(88.88vw - 60.5px), (max-width: 881px) calc(45.33vw - 53.4px), (max-width: 1099px) 346.5px, (max-width: 1359px) calc(58.33vw - 146.7px), (max-width: 1456px) calc(58.33vw - 174.7px), 675.3px',
-    '(max-width: 699px) calc(66.66vw - 45.4px), (max-width: 881px) calc(34vw - 40px), (max-width: 1099px) 259.8px, (max-width: 1359px) calc(43.75vw - 110px), (max-width: 1456px) calc(43.75vw - 131px), 506.4px',
-    '(max-width: 699px) calc(33.33vw - 22.7px), (max-width: 881px) calc(17vw - 20px), (max-width: 1099px) 129.9px, (max-width: 1359px) calc(21.87vw - 55px), (max-width: 1456px) calc(21.87vw - 65.5px), 253.2px',
-    '(max-width: 699px) calc(13.77vw - 9.4px), (max-width: 881px) calc(7.02vw - 8.3px), (max-width: 1099px) 53.7px, (max-width: 1359px) calc(9.04vw - 22.8px), (max-width: 1456px) calc(9.04vw - 27.1px), 104.6px',
+    '(max-width: 699px) calc(88.88vw - 67.6px), (max-width: 881px) calc(45.33vw - 53.4px), (max-width: 1099px) 346.5px, (max-width: 1359px) calc(58.33vw - 146.7px), (max-width: 1456px) calc(58.33vw - 174.7px), 675.3px',
+    '(max-width: 699px) calc(66.66vw - 50.7px), (max-width: 881px) calc(34vw - 40px), (max-width: 1099px) 259.8px, (max-width: 1359px) calc(43.75vw - 110px), (max-width: 1456px) calc(43.75vw - 131px), 506.4px',
+    '(max-width: 699px) calc(33.33vw - 25.4px), (max-width: 881px) calc(17vw - 20px), (max-width: 1099px) 129.9px, (max-width: 1359px) calc(21.87vw - 55px), (max-width: 1456px) calc(21.87vw - 65.5px), 253.2px',
+    '(max-width: 699px) calc(13.77vw - 10.5px), (max-width: 881px) calc(7.02vw - 8.3px), (max-width: 1099px) 53.7px, (max-width: 1359px) calc(9.04vw - 22.8px), (max-width: 1456px) calc(9.04vw - 27.1px), 104.6px',
   ];
   CARD_RATIOS.forEach(([name, ratio], index) => assert.equal(photoSizes('page', ratio), expected[index], name));
 });
@@ -281,7 +281,7 @@ test('ficha: `sizes` exacto de seis proporciones, escrito a mano desde las cajas
 test('ficha: una proporción entre la de la caja al principio y al final de un rango lo parte donde se igualan', () => {
   // 3.2: de 882 a 1099 la caja pasa de 2.99 a 3.79: la limita el ancho hasta V − 113 = 259.88 × 3.2 = 831.62, a 944.6 px.
   assert.equal(photoSizes('page', 3.2), '(max-width: 699px) calc(100vw - 80px), (max-width: 881px) calc(100vw - 113px), (max-width: 944px) calc(100vw - 113px), (max-width: 1099px) 831.6px, (max-width: 1359px) calc(58.33vw - 130.6px), (max-width: 1456px) calc(58.33vw - 158.6px), 691.3px');
-  // 1.45: en celular la caja pasa de 1.429 a 1.471: todo el ancho hasta 427 px y el alto después (arriba).
+  // 1.48: en celular la caja pasa de 1.475 a 1.490: todo el ancho hasta 375 px y el alto después (arriba).
   // 1.53: más ancha que la caja desde 1100 px y en celular; en tableta la limita el alto (52.02vw − 61.2; 397.6).
   assert.equal(photoSizes('page', 1.53), '(max-width: 699px) calc(100vw - 80px), (max-width: 881px) calc(52.02vw - 61.2px), (max-width: 1099px) 397.6px, (max-width: 1359px) calc(58.33vw - 130.6px), (max-width: 1456px) calc(58.33vw - 158.6px), 691.3px');
 });
