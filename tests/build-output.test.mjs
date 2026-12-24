@@ -1043,41 +1043,62 @@ test('en un listado de dos páginas la barra lateral marca la fila del listado: 
   }
 });
 
-test('la barra lateral de una categoría pone primero las marcas con más productos en ella, y la de una marca, las que más tienen en el catálogo; sin productos, al final', () => {
+test('una categoría lista las marcas que tiene, y una marca sus categorías, de la que más productos a la que menos, con ese número y los dos filtros del catálogo; las demás marcas de la barra lateral, con su total', () => {
   const build = 'norms';
   const index = parseCatalogIndex(builds[build].files.get('catalogo/indice.json'));
   assert.ok(index.ok, index.reason);
+  const { products } = index;
   const byName = (a, b) => a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' }) || (a.id < b.id ? -1 : 1);
-  /** Las marcas de brands.json de más a menos productos según `count`, y por nombre con el mismo número. */
-  const expected = count => [...data.brands].sort((a, b) => count(b.id) - count(a.id) || byName(a, b)).map(brand => `/marcas/${brand.id}/`);
-  const total = id => index.products.filter(product => product.brandId === id).length;
-  const pages = [
-    ...data.catalog.categories.map(category => [`categorias/${category.id}/index.html`, id => index.products.filter(product => product.brandId === id && product.categoryIds.includes(category.id)).length]),
-    [`marcas/${PAGED_BRAND.id}/index.html`, total], [`marcas/${BRAND.id}/index.html`, total],
-  ].filter(([path]) => builds[build].files.has(path));
-  assert.ok(pages.length >= 3, 'la copia tiene páginas de categoría y de marca con productos');
-  for (const [path, count] of pages) {
-    const elements = pageElements(build, path);
-    // La forma de computadora (.catalog-nav__groups): sus filas de marca, visibles y plegadas, en el orden de la página.
-    const groups = elements.find(element => hasClass(element, 'catalog-nav__groups'));
-    if (!groups) continue;
-    const rows = allElements(groups).filter(element => element.name === 'a' && hasClass(element, 'catalog-nav__link') && (element.attributes.get('href') ?? '').startsWith('/marcas/'));
-    // La fila de la marca actual puede adelantarse al pliegue; en la página de una categoría no hay marca actual.
-    if (path.startsWith('marcas/')) continue;
-    assert.deepEqual(rows.map(row => row.attributes.get('href')), expected(count), `${path}: las marcas de la barra lateral`);
-  }
-  // En la página de una marca, la barra lateral lleva el mismo orden que el catálogo completo, con la fila de la marca en su lugar.
-  for (const [path] of pages.filter(([path]) => path.startsWith('marcas/'))) {
+  /** `entries` de más a menos productos según `count`, y por nombre con el mismo número. */
+  const sorted = (entries, count) => [...entries].sort((a, b) => count(b.id) - count(a.id) || byName(a, b));
+  const spoken = n => `${n.toLocaleString('en-US')} ${n === 1 ? 'producto' : 'productos'}`;
+  /** Los enlaces de una parte de la página, visibles y plegados, en su orden: [dirección, nombre accesible]. */
+  const linksOf = part => allElements(part).filter(element => element.name === 'a').map(link => [(link.attributes.get('href') ?? '').replaceAll('&amp;', '&'), link.attributes.get('aria-label') ?? textOf(link)]);
+  // La forma de computadora de la barra (.catalog-nav__groups): sus grupos, por título.
+  const groupsOf = path => {
     const groups = pageElements(build, path).find(element => hasClass(element, 'catalog-nav__groups'));
     assert.ok(groups, `${path}: la barra lateral`);
-    const rows = allElements(groups).filter(element => element.name === 'a' && hasClass(element, 'catalog-nav__link') && (element.attributes.get('href') ?? '').startsWith('/marcas/'));
-    const order = expected(total);
-    const own = `/${path.replace(/index\.html$/, '')}`;
-    const shown = rows.map(row => row.attributes.get('href'));
-    // La propia marca nunca queda plegada: si estaba después de la octava, se muestra justo después de las visibles.
+    return new Map(allElements(groups).filter(element => hasClass(element, 'catalog-nav__group')).map(group => [textOf(allElements(group).find(element => element.name === 'h2')), linksOf(group)]));
+  };
+
+  const categories = data.catalog.categories.filter(category => products.some(product => product.categoryIds.includes(category.id)));
+  assert.ok(categories.length >= 1, 'la copia tiene categorías con productos');
+  let narrowed = 0;
+  for (const category of categories) {
+    const path = `categorias/${category.id}/index.html`;
+    const inIt = products.filter(product => product.categoryIds.includes(category.id));
+    const count = id => inIt.filter(product => product.brandId === id).length;
+    const wanted = sorted(data.brands.filter(brand => count(brand.id) > 0), count)
+      .map(brand => [`/catalogo/?categoria=${category.id}&marca=${brand.id}`, `${brand.name}, ${spoken(count(brand.id))}`]);
+    narrowed += wanted.length;
+    const groups = groupsOf(path);
+    assert.deepEqual(groups.get('Marcas en esta categoría') ?? [], wanted, `${path}: las marcas de la barra lateral`);
+    assert.ok((groups.get('Categorías') ?? []).some(([href]) => href === `/categorias/${category.id}/`), `${path}: «Categorías» sigue llevando a cada categoría`);
+    // La lista de arriba (R-CAT-05), igual que la barra; solo en la página 1.
+    const elements = pageElements(build, path);
+    const strip = elements.find(element => hasClass(element, 'catalog-related__list'));
+    assert.deepEqual(strip ? linksOf(strip) : [], wanted.map(([href, name]) => [href, name.replace(', ', ' ')]), `${path}: «Marcas en esta categoría»`);
+    // El total de la categoría, junto a su título.
+    assert.deepEqual(elements.filter(element => hasClass(element, 'page-head__count')).map(textOf), [spoken(inIt.length)], `${path}: el total bajo el título`);
+  }
+  assert.ok(narrowed > 0, 'la copia tiene marcas en sus categorías');
+
+  const total = id => products.filter(product => product.brandId === id).length;
+  for (const { id } of [PAGED_BRAND, BRAND]) {
+    const path = `marcas/${id}/index.html`;
+    if (!builds[build].files.has(path) || total(id) === 0) continue;
+    const count = category => products.filter(product => product.brandId === id && product.categoryIds.includes(category)).length;
+    const groups = groupsOf(path);
+    const names = new Map(products.flatMap(product => product.categoryIds.map((category, at) => [category, product.categoryNames[at]])));
+    assert.deepEqual(groups.get('Categorías de esta marca'), sorted([...names].map(([category, name]) => ({ id: category, name })).filter(category => count(category.id) > 0), count)
+      .map(category => [`/catalogo/?categoria=${category.id}&marca=${id}`, `${category.name}, ${spoken(count(category.id))}`]), `${path}: las categorías de la barra lateral`);
+    // «Marcas» sigue llevando a cada marca, en el orden del catálogo completo. La propia nunca queda plegada: si estaba
+    // después de la octava, se muestra justo después de las visibles.
+    const order = sorted(data.brands, total).map(brand => `/marcas/${brand.id}/`);
+    const own = `/marcas/${id}/`;
     const visible = order.slice(0, 8);
-    const wanted = visible.includes(own) ? order : [...visible, own, ...order.slice(8).filter(href => href !== own)];
-    assert.deepEqual(shown, wanted, `${path}: las marcas de la barra lateral`);
+    assert.deepEqual((groups.get('Marcas') ?? []).map(([href]) => href), visible.includes(own) ? order : [...visible, own, ...order.slice(8).filter(href => href !== own)], `${path}: las marcas de la barra lateral`);
+    assert.deepEqual(pageElements(build, path).filter(element => hasClass(element, 'page-head__count')).map(textOf), [spoken(total(id))], `${path}: el total bajo el título`);
   }
 });
 

@@ -2,8 +2,8 @@
 // El orden de los productos en cada listado (docs/diseno.md, «Orden de los productos»). Funciones puras, sin datos ni
 // APIs de Node o de Astro: `createSiteData` (site-data-core.mjs) ordena con ellas, una vez por compilación, la lista
 // pública `products` (el catálogo, la búsqueda, los destacados) y el listado de cada categoría y de cada marca, y
-// prepara con `createMoreProducts` los «Más productos…» de cada ficha. `brandsByCount` ordena las marcas de la barra
-// lateral de una categoría o de una marca.
+// prepara con `createMoreProducts` los «Más productos…» de cada ficha. `productCounts` y `byProductCount` cuentan y
+// ordenan las marcas de una categoría y las categorías de una marca (CatalogNav y «Marcas en esta categoría»).
 //
 //   - Categoría: un producto de cada marca por turnos, las marcas en el orden de brands.json; dentro de una marca,
 //     primero los que tienen foto y después los demás, cada grupo por nombre. Así la primera página muestra la variedad
@@ -141,19 +141,33 @@ export function orderCatalog(list, { brandIds, categoryIds }) {
 }
 
 /**
- * Las marcas de la barra lateral de un listado (CatalogNav, en las páginas de categoría y de marca): primero las que más
- * productos tienen en ese listado (`countOf`), de más a menos; con el mismo número, por nombre (como los productos:
- * `localeCompare` con 'es') y, con el mismo nombre, por id. Las que no tienen ninguno quedan al final, también por nombre.
- * Así, las marcas que alguien busca en ese listado están antes del pliegue «Ver todas las marcas». Devuelve una lista nueva.
- * `brandsByCount([{ id: 'a', name: 'Alfa' }, { id: 'b', name: 'Beta' }], brand => (brand.id === 'b' ? 3 : 0))` → Beta, Alfa.
+ * Cuántos productos de `list` tiene cada clave (`keysOf`: las marcas o las categorías de un producto, cada una una vez).
+ * @template T
+ * @param {readonly T[]} list
+ * @param {(product: T) => readonly (string | null)[]} keysOf Un `null` (la marca de un ejemplo) no cuenta.
+ * @returns {Map<string, number>}
+ */
+export function productCounts(list, keysOf) {
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  for (const product of list) for (const key of keysOf(product)) if (key !== null) counts.set(key, (counts.get(key) ?? 0) + 1);
+  return counts;
+}
+
+/**
+ * Marcas o categorías, de la que más productos tiene (`countOf`) a la que menos; con el mismo número, por nombre (como
+ * los productos: `localeCompare` con 'es') y, con el mismo nombre, por id. Las que no tienen ninguno quedan al final,
+ * también por nombre. Así, las marcas que alguien busca en un listado están antes del pliegue «Ver todas las marcas».
+ * Devuelve una lista nueva.
+ * `byProductCount([{ id: 'a', name: 'Alfa' }, { id: 'b', name: 'Beta' }], brand => (brand.id === 'b' ? 3 : 0))` → Beta, Alfa.
  * @template {{ id: string, name: string }} T
- * @param {readonly T[]} brands
- * @param {(brand: T) => number} countOf
+ * @param {readonly T[]} entries
+ * @param {(entry: T) => number} countOf
  * @returns {T[]}
  */
-export function brandsByCount(brands, countOf) {
-  const counts = new Map(brands.map(brand => [brand, Math.max(0, Number(countOf(brand)) || 0)]));
-  return [...brands].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0)
+export function byProductCount(entries, countOf) {
+  const counts = new Map(entries.map(entry => [entry, Math.max(0, Number(countOf(entry)) || 0)]));
+  return [...entries].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0)
     || collator.compare(a.name, b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 

@@ -10,7 +10,7 @@ const products = [
   {
     id: 'guante-sintetico-de-prueba', url: '/productos/guante-sintetico-de-prueba/', name: 'Guante sintético de prueba', code: 'SP-1',
     brandId: 'marca-alfa', brandName: 'Marca Alfa', categoryIds: ['manos', 'soldadura'], categoryNames: ['Protección de manos', 'Soldadura'],
-    variants: [{ code: 'SP-1-8', label: 'Talla 8' }, { code: '', label: 'Talla 9' }],
+    variants: [{ code: 'SP-1-8', label: 'Talla 8' }, { code: '', label: 'Talla 9' }], keywords: ['nitrilo', 'en388', 'guante!'],
     photo: { width: 1000, height: 800, alt: 'Guante sintético visto de frente', files: [file('a-320'), file('a-640')] }, isExample: false,
   },
   {
@@ -21,7 +21,7 @@ const products = [
   {
     id: 'bota-sintetica-de-prueba', url: '/productos/bota-sintetica-de-prueba/', name: 'Bota sintética de prueba', code: 'SP-3',
     brandId: 'marca-alfa', brandName: 'Marca Alfa', categoryIds: ['calzado'], categoryNames: ['Calzado industrial'],
-    variants: [{ code: 'SP-3-27', label: 'Talla 27' }],
+    variants: [{ code: 'SP-3-27', label: 'Talla 27' }], keywords: ['nitrilo'],
     photo: { width: 400, height: 600, alt: 'Bota sintética de perfil', files: [file('b-320'), file('b-400')] }, isExample: false,
   },
   {
@@ -52,18 +52,23 @@ const failure = (index, why) => {
 test('el índice va y vuelve: cada producto llega con la forma de la tarjeta, en su orden', () => {
   const index = buildCatalogIndex(products);
   assert.equal(index.version, CATALOG_INDEX_VERSION);
-  assert.deepEqual(parsed(JSON.stringify(index)), products);
+  // Las palabras de la ficha vuelven en el orden de su tabla (de la más a la menos usada); quien no tiene, no las lleva.
+  const read = parsed(JSON.stringify(index));
+  assert.deepEqual(read.map(({ keywords, ...card }) => card), products.map(({ keywords, ...card }) => card));
+  assert.deepEqual(read.map(item => item.keywords), [['nitrilo', 'en388', 'guante!'], undefined, ['nitrilo'], undefined]);
+  assert.ok(!('keywords' in read[1]));
   // También sin productos: una lista vacía, no una falla.
   assert.deepEqual(parsed(JSON.stringify(buildCatalogIndex([]))), []);
 });
 
-test('el índice es compacto: una tabla de marcas y una de categorías, cada fila una vez, y cada producto las nombra por su posición', () => {
+test('el índice es compacto: una tabla de marcas, una de categorías y una de palabras, cada fila una vez, y cada producto las nombra por su posición', () => {
   const index = buildCatalogIndex(products);
-  assert.deepEqual(Object.keys(index), ['version', 'brands', 'categories', 'products']);
+  assert.deepEqual(Object.keys(index), ['version', 'brands', 'categories', 'words', 'products']);
   assert.deepEqual(index.brands, [['marca-alfa', 'Marca Alfa'], ['marca-beta', 'Marca Beta']]);
   assert.deepEqual(index.categories, [['manos', 'Protección de manos'], ['soldadura', 'Soldadura'], ['cabeza', 'Protección de cabeza'], ['calzado', 'Calzado industrial'], ['ojos-y-cara', 'Protección de ojos y cara']]);
-  assert.deepEqual(index.products[0], ['guante-sintetico-de-prueba', 'Guante sintético de prueba', 'SP-1', 0, [0, 1], [1000, 800, 'Guante sintético visto de frente', [file('a-320'), file('a-640')]], ['SP-1-8', 'Talla 8', '', 'Talla 9']]);
-  assert.deepEqual(index.products[1], ['casco-sintetico-de-prueba', 'Casco sintético de prueba', '', 1, [2], 0, []]);
+  assert.deepEqual(index.words, ['nitrilo', 'en388', 'guante!']);
+  assert.deepEqual(index.products[0], ['guante-sintetico-de-prueba', 'Guante sintético de prueba', 'SP-1', 0, [0, 1], [1000, 800, 'Guante sintético visto de frente', [file('a-320'), file('a-640')]], ['SP-1-8', 'Talla 8', '', 'Talla 9'], [0, 1, 2]]);
+  assert.deepEqual(index.products[1], ['casco-sintetico-de-prueba', 'Casco sintético de prueba', '', 1, [2], 0, [], []]);
   assert.deepEqual(index.products[3][5], [900, 600, 'Lente sintético', 'https://fabricante.example/lente.jpg']);
   // Lo que el navegador calcula no va: ni la dirección de la ficha, ni el texto de búsqueda, ni el mensaje de «Cotizar».
   const text = JSON.stringify(index);
@@ -72,11 +77,11 @@ test('el índice es compacto: una tabla de marcas y una de categorías, cada fil
   assert.ok(!/wa\.me|Cotizar|sizes|srcset/.test(text));
 });
 
-test('un ejemplo de la vista previa lleva un octavo campo, 1, y su marca sin página entra con el id de su opción de filtro', () => {
+test('un ejemplo de la vista previa lleva un noveno campo, 1, y su marca sin página entra con el id de su opción de filtro', () => {
   const index = buildCatalogIndex([products[1], example]);
   assert.deepEqual(index.brands, [['marca-beta', 'Marca Beta'], ['marca-sintetica-nandu', 'Marca Sintética Ñandú']]);
-  assert.equal(index.products[0].length, 7);
-  assert.deepEqual(index.products[1].slice(7), [1]);
+  assert.equal(index.products[0].length, 8);
+  assert.deepEqual(index.products[1].slice(8), [1]);
   const [plain, marked] = parsed(JSON.stringify(index));
   assert.equal(plain.isExample, false);
   assert.equal(marked.isExample, true);
@@ -92,26 +97,28 @@ test('un índice dañado es una falla, nunca una lista más corta', () => {
     return failure(index, why);
   };
   failure('', 'texto vacío');
-  failure('{"version":1,', 'JSON cortado');
+  failure('{"version":2,', 'JSON cortado');
   failure('[]', 'una lista');
   failure('null', 'null');
   // Otra versión, sin versión o con otro tipo.
-  assert.match(damaged(index => { index.version = 2; }, 'versión 2'), /versión 2/);
+  assert.match(damaged(index => { index.version = 1; }, 'la versión anterior'), /versión 1/);
   damaged(index => { delete index.version; }, 'sin versión');
-  damaged(index => { index.version = '1'; }, 'versión como texto');
+  damaged(index => { index.version = '2'; }, 'versión como texto');
   // Una clave que esta versión no conoce.
   assert.match(damaged(index => { index.extra = []; }, 'clave de más'), /extra/);
   // Una tabla que falta o que no tiene la forma.
   damaged(index => { delete index.brands; }, 'sin tabla de marcas');
   damaged(index => { delete index.categories; }, 'sin tabla de categorías');
+  damaged(index => { delete index.words; }, 'sin tabla de palabras');
+  for (const word of ['', 'dos palabras', 'Nitrilo', 'ácido', 7, null, '!']) damaged(index => { index.words[0] = word; }, `la palabra ${JSON.stringify(word)}`);
   damaged(index => { delete index.products; }, 'sin productos');
   damaged(index => { index.products = {}; }, 'productos que no son una lista');
   damaged(index => { index.brands[0] = ['marca-alfa']; }, 'una fila de marca sin nombre');
   damaged(index => { index.brands[0] = ['Marca Alfa', 'Marca Alfa']; }, 'un id de marca que no tiene forma de id');
   damaged(index => { index.categories[1] = ['soldadura', 7]; }, 'un nombre de categoría que no es texto');
   // Un producto con un campo de otro tipo, de más o de menos.
-  damaged(index => { index.products[0] = index.products[0].slice(0, 6); }, 'un producto con seis campos');
-  damaged(index => { index.products[0].push(1, 1); }, 'un producto con nueve campos');
+  damaged(index => { index.products[0] = index.products[0].slice(0, 7); }, 'un producto con siete campos');
+  damaged(index => { index.products[0].push(1, 1); }, 'un producto con diez campos');
   damaged(index => { index.products[0][0] = 'Guante Sintético'; }, 'un id que no tiene forma de id');
   damaged(index => { index.products[1][0] = index.products[0][0]; }, 'un id repetido');
   damaged(index => { index.products[0][1] = ''; }, 'sin nombre');
@@ -123,7 +130,10 @@ test('un índice dañado es una falla, nunca una lista más corta', () => {
   damaged(index => { index.products[0][4] = 0; }, 'categorías que no son una lista');
   damaged(index => { index.products[0][6] = ['SP-1-8']; }, 'variantes que no van en pares');
   damaged(index => { index.products[0][6] = ['SP-1-8', 8]; }, 'una etiqueta que no es texto');
-  damaged(index => { index.products[1].push(0); }, 'un octavo campo que no es 1');
+  damaged(index => { index.products[0][7] = [0, 3]; }, 'una palabra fuera de su tabla');
+  damaged(index => { index.products[0][7] = [0, 0]; }, 'una palabra repetida');
+  damaged(index => { index.products[0][7] = 'nitrilo'; }, 'palabras que no son una lista');
+  damaged(index => { index.products[1].push(0); }, 'un noveno campo que no es 1');
   // Una foto que no se entiende.
   damaged(index => { index.products[1][5] = null; }, 'una foto nula');
   damaged(index => { index.products[0][5] = [1000, 800, 'Guante', [file('a-320')]]; }, 'una foto con un archivo de menos');

@@ -7,7 +7,7 @@ import {
   applyCatalogState, catalogHref, catalogReturnHref, clampPage, emptyFilters, facetText, PAGE_PARAM, pageParam, parseCatalogState,
 } from '../src/lib/catalog-filters.mjs';
 import { pagerItemClass, pagerSequence } from '../src/lib/pagination.mjs';
-import { orderResults, searchText, wordStartMatcher } from '../src/lib/search.mjs';
+import { filterProducts, orderResults, searchText } from '../src/lib/search.mjs';
 
 const filters = (categoria = [], marca = []) => ({ categoria, marca });
 
@@ -110,12 +110,12 @@ test('el orden de los resultados: primero los que la búsqueda nombra exactament
   // El código de una variante.
   assert.deepEqual(ids(orderResults(list, 'sp-300-9')), ['d', 'a', 'b', 'c', 'e', 'f']);
   // Un nombre de varias palabras, sin acentos ni mayúsculas: dos productos que se llaman igual, en su orden.
-  assert.deepEqual(ids(orderResults(list, 'GUANTE ANTICORTE')), ['c', 'e', 'a', 'b', 'd', 'f']);
+  assert.deepEqual(ids(orderResults(list, 'GUANTE ANTICORTE')), ['c', 'e', 'a', 'd', 'b', 'f']);
   assert.deepEqual(ids(orderResults(list, 'casco de seguridad')), ['b', 'a', 'c', 'd', 'e', 'f']);
-  // Ninguno nombrado exactamente: primero aquellos donde cada palabra empieza una palabra, en el orden del catálogo; los
-  // que no tienen la palabra (aquí llegan todos, también los que no coinciden) van después, en su orden.
+  // Ninguno nombrado exactamente: primero los que son un guante, en el orden del catálogo; los que no tienen la palabra
+  // (aquí llegan todos, también los que no coinciden) van después, en su orden.
   assert.deepEqual(ids(orderResults(list, 'guante')), ['a', 'c', 'd', 'e', 'b', 'f']);
-  assert.deepEqual(ids(orderResults(list, 'anticorte guante')), ['c', 'e', 'a', 'b', 'd', 'f']);
+  assert.deepEqual(ids(orderResults(list, 'anticorte guante')), ['c', 'e', 'a', 'd', 'b', 'f']);
   // Sin búsqueda, o con una que no lo es: el orden del catálogo.
   assert.deepEqual(ids(orderResults(list, '')), ['a', 'b', 'c', 'd', 'e', 'f']);
   assert.deepEqual(ids(orderResults(list, '%%')), ['a', 'b', 'c', 'd', 'e', 'f']);
@@ -163,20 +163,49 @@ test('después de los nombrados exactamente, los productos donde cada palabra em
   // Varias palabras: cada una debe empezar una palabra. «cono sint»: w2 y w4 tienen las dos al principio; w1 tiene
   // «sint» al principio pero «cono» solo dentro, y va después. w5 no tiene «sint» y no coincide.
   assert.deepEqual(wordOrder('cono sint'), ['w2', 'w4', 'w1']);
-  // El plural: «conos» busca también «cono» (4 letras: al principio de una palabra); sin la palabra exacta, los que la
-  // tienen al principio.
-  assert.deepEqual(wordOrder('conos'), ['w2', 'w4', 'w6', 'w7']);
+  // El plural: «conos» busca también «cono» (4 letras: al principio de una palabra). Primero los que son un cono (w2 y
+  // w6), después la base para cono y la malla que lo mencionan.
+  assert.deepEqual(wordOrder('conos'), ['w2', 'w6', 'w4', 'w7']);
   // Un código sin separadores empieza su forma compacta: «cono6» nombra exactamente el CONO-6.
   assert.deepEqual(wordOrder('cono6'), ['w6']);
   // La función con su texto: el navegador pasa el texto que ya calculó, y da lo mismo.
   const texts = new Map(words.map(item => [item, searchText(item)]));
   assert.deepEqual(ids(orderResults(words, 'cono', item => texts.get(item) ?? '')), ids(orderResults(words, 'cono')));
-  // wordStartMatcher, solo: al principio del texto, después de un espacio o de un signo, y no dentro de una palabra.
-  assert.equal(wordStartMatcher('cono')('cono de prueba'), true);
-  assert.equal(wordStartMatcher('cono')('base-cono'), true);
-  assert.equal(wordStartMatcher('cono')('economuff'), false);
-  assert.equal(wordStartMatcher('cono guante')('cono economuff'), false);
-  assert.equal(wordStartMatcher('')('lo que sea'), true);
+});
+
+test('los productos que SON lo que se busca van antes que los que solo lo mencionan, y las palabras de su ficha van al final', () => {
+  const cabeza = { categoryIds: ['cabeza'], categoryNames: ['Protección de cabeza'] };
+  const helmets = [
+    product('suspension', 'Suspensión de cuatro puntos para casco', 'H-1', cabeza),
+    product('lampara', 'Lámpara sintética', 'H-2', { ...cabeza, keywords: ['casco', 'led'] }),
+    product('v-gard', 'V-Gard 930 Casco sintético sin ventilación', 'H-3', cabeza),
+    product('casco', 'Casco sintético', 'H-4', { ...cabeza, variants: [{ code: 'H-4-A', label: 'Amarillo' }, { code: 'H-4-B', label: 'Azul' }] }),
+    product('barbiquejo', 'Barbiquejo amarillo para casco', 'H-5', cabeza),
+    product('ficha', 'Modelo H-6', 'H-6', { ...cabeza, keywords: ['casco!', 'polietileno'] }),
+    product('goggle', 'Goggle montable en casco', 'H-7', cabeza),
+  ];
+  const order = query => {
+    const matches = filterProducts(helmets, query);
+    return ids(orderResults(matches, query));
+  };
+  // Primero el que empieza por «casco»; después los que lo dicen antes de la primera palabra de relleno (o cuya ficha dice
+  // que lo son: «casco!»); después los que lo mencionan en su nombre, y al final el que solo lo lleva en su ficha.
+  assert.deepEqual(order('casco'), ['casco', 'v-gard', 'ficha', 'suspension', 'barbiquejo', 'goggle', 'lampara']);
+  assert.deepEqual(order('cascos'), order('casco'));
+  // La primera palabra de la consulta es la cosa: el casco que se hace en amarillo antes que el barbiquejo amarillo.
+  assert.deepEqual(order('casco amarillo'), ['casco', 'barbiquejo']);
+  assert.deepEqual(order('barbiquejo casco'), ['barbiquejo']);
+  // «sin ventilación» son dos palabras juntas, y «ventilación» sola no encuentra el casco que no la tiene.
+  assert.deepEqual(order('casco sin ventilacion'), ['v-gard']);
+  assert.deepEqual(order('casco con ventilacion'), []);
+  // Las palabras de relleno no cuentan y las que valen para casi todo no filtran.
+  assert.deepEqual(order('un casco de seguridad para el trabajo'), order('casco'));
+  // Un sinónimo de una sola dirección va después de lo que se escribió.
+  const masks = [
+    product('respirador', 'Respirador desechable sintético', 'M-1', { categoryIds: ['respiratoria'], categoryNames: ['Protección respiratoria'] }),
+    product('cubrebocas', 'Cubrebocas sintético', 'M-2', { categoryIds: ['respiratoria'], categoryNames: ['Protección respiratoria'] }),
+  ];
+  assert.deepEqual(ids(orderResults(masks, 'tapabocas')), ['cubrebocas', 'respirador']);
 });
 
 test('pagerItemClass: lo que solo se ve en el paginador ancho, solo en el angosto, o en los dos', () => {

@@ -25,8 +25,8 @@
 //     la página en `data-catalog-total`: muestra el bloque de falla con «Reintentar») y el texto de búsqueda (`searchText`) y las fichas de filtro
 //     (`facetText`) de cada producto se calculan una vez, al llegar.
 //   - Aplicar en modo resultados: `applyCatalogState` sobre todo el índice (también los números de cada opción de los
-//     filtros), los que coinciden en el orden de `orderResults` (primero los que la búsqueda nombra exactamente, después
-//     aquellos donde cada palabra empieza una palabra, con el texto de búsqueda calculado al llegar el índice), la
+//     filtros), los que coinciden en el orden de `orderResults` (primero los que la búsqueda nombra exactamente, después los
+//     que son lo que se busca y después los que lo mencionan, con el texto de búsqueda calculado al llegar el índice), la
 //     página `clampPage` de `pageCount` páginas y sus tarjetas (`pageSlice`). Cada tarjeta se arma una vez por producto
 //     con la plantilla: `fillCard` (card-template.mjs) llena la tarjeta modelo con `cardFields`, la misma función de
 //     ProductCard (textos con textContent y atributos con setAttribute, nunca HTML), y la revisión del marcado arma con
@@ -72,6 +72,13 @@
 //     desplazamiento: por eso, en modo resultados el historial lleva `scrollRestoration = 'manual'` y el script guarda la
 //     posición en el estado de su entrada del historial (`history.state.catalogScroll`, al dejar de desplazarse y al
 //     salir de la página) y la restaura al armar los primeros resultados. En modo listado el navegador la restaura solo.
+//   - Llevar a la vista lo que cambió. Por debajo de 1100 px, enviar la búsqueda cierra el teclado (el campo suelta el
+//     foco) y sube la línea de resultados, con las primeras tarjetas, a la primera pantalla; llegar con una búsqueda o
+//     un filtro en la dirección, también, pero no al volver ni al recargar: esa entrada del historial trae su
+//     desplazamiento. Marcar una casilla no mueve la página: «Ver N resultados», al pie de la lista abierta
+//     ([data-filter-apply]), la cierra, lleva ahí y pasa el foco al área. Desde 1100 px, marcar una casilla o «Limpiar
+//     filtros» lleva al principio del área de productos solo si no se ve. Sin el índice todavía, se repite cuando
+//     llega, salvo que el visitante se haya movido o escrito. El desplazamiento no se anima.
 //   - El estado del script para las sondas: `data-catalog-state` en <html> («cargando», «listo» o «error»).
 //   - Eventos: cambio de una casilla, escribir y enviar la búsqueda, «Limpiar búsqueda», «Limpiar filtros» (el foco
 //     pasa al título del primer grupo, o al campo de búsqueda si se pulsó en el estado sin resultados), los títulos de
@@ -180,7 +187,7 @@ const loadingLine = 'Buscando en el catálogo…';
   import { completePageLink } from '../lib/page-link.mjs';
   import { formatCount, pageCount, pageSlice, pagerItemClass, pagerSentence, pagerSequence } from '../lib/pagination.mjs';
   import { cardFields } from '../lib/product-card.mjs';
-  import { SEARCH_PARAM, displayQuery, isActiveQuery, orderResults, resultSummary, resultSummaryParts, searchText } from '../lib/search.mjs';
+  import { SEARCH_PARAM, displayQuery, isActiveQuery, orderResults, resultSummary, resultSummaryParts, searchText, seeResultsLabel } from '../lib/search.mjs';
 
   type CatalogFilters = ReturnType<typeof emptyFilters>;
   type FacetGroup = NonNullable<Parameters<typeof applyCatalogState>[2]>[number];
@@ -197,7 +204,9 @@ const loadingLine = 'Buscando en el catálogo…';
   const clearSearch = document.querySelector<HTMLAnchorElement>('[data-catalog-clear]');
   const staticGrid = document.querySelector<HTMLElement>('[data-catalog-grid]');
   const results = document.querySelector<HTMLElement>('[data-catalog-results]');
-  const staticPager = results?.parentElement?.querySelector<HTMLElement>(':scope > nav.pager') ?? null;
+  // El área de productos: las tarjetas de la página, los resultados y los estados sin resultados y de falla.
+  const area = results?.parentElement ?? null;
+  const staticPager = area?.querySelector<HTMLElement>(':scope > nav.pager') ?? null;
   const live = document.querySelector<HTMLElement>('[data-catalog-live]');
   const empty = document.querySelector<HTMLElement>('[data-catalog-empty]');
   const failure = document.querySelector<HTMLElement>('[data-catalog-failure]');
@@ -318,6 +327,7 @@ const loadingLine = 'Buscando en el catálogo…';
         // espera, como cualquier tecla: la región viva no dice la frase de una consulta a medio escribir ni se piden las
         // fotos de sus resultados. Si no, se aplica en el acto.
         if (typing === 0) apply({ restoreScroll: true });
+        if (awaited) bringIntoView(awaited);
         // Después de «Reintentar» el foco va a los resultados (o al campo, si no hay ninguno), o vuelve al botón si
         // tampoco esta vez llegó el índice.
         if (focusAfterLoad) {
@@ -551,6 +561,8 @@ const loadingLine = 'Buscando en el catálogo…';
   let page = 1;
   /** La búsqueda y los filtros de la última vez que se aplicó, para saber si cambiaron. */
   let appliedKey: string | null = null;
+  /** Cuántos resultados se muestran, o `null` en modo listado o mientras no hay índice. */
+  let shownCount: number | null = null;
   /** La frase del paginador de los resultados que se muestran (la dice la región viva al cambiar de página). */
   let pagerSentenceShown = '';
   /** El desplazamiento guardado en la entrada del historial, que se restaura una vez, con los primeros resultados. */
@@ -603,6 +615,7 @@ const loadingLine = 'Buscando en el catálogo…';
       if (empty) empty.hidden = true;
       if (failure) failure.hidden = true;
       if (count) say(count, compiledSummary);
+      shownCount = null;
       writeOptionCounts(null);
       root.dataset.catalogState = 'listo';
     } else if (indexStatus !== 'ready' || !catalog) {
@@ -617,6 +630,7 @@ const loadingLine = 'Buscando en el catálogo…';
         failure.hidden = !failed;
       }
       if (count) say(count, failed ? '' : loadingLine);
+      shownCount = null;
       root.dataset.catalogState = failed ? 'error' : 'cargando';
       address = catalogHref({ query, filters, page });
     } else {
@@ -645,6 +659,7 @@ const loadingLine = 'Buscando en el catálogo…';
         if (requestLabel) requestLabel.textContent = empty.getAttribute(`data-empty-action-${situation}`) ?? requestLabel.textContent;
       }
       if (count) writeSummary(count, matched.length, query, filtered);
+      shownCount = matched.length;
       writeOptionCounts(result.optionCounts);
       root.dataset.catalogState = 'listo';
       address = catalogHref({ query, filters, page });
@@ -653,6 +668,7 @@ const loadingLine = 'Buscando en el catálogo…';
       }
       pendingScroll = null;
     }
+    writeApplyRows();
     root.removeAttribute('data-catalog-pending');
     if (`${window.location.pathname}${window.location.search}` !== address) history.replaceState(history.state, '', address);
   }
@@ -666,6 +682,9 @@ const loadingLine = 'Buscando en el catálogo…';
     window.clearTimeout(typing);
     typing = window.setTimeout(() => apply(), TYPING_DELAY);
   };
+
+  /** ¿La página muestra una búsqueda o un filtro (modo resultados)? */
+  const shownState = () => isActiveQuery(input?.value ?? '') || hasActiveFilters(checkedFilters());
 
   /** Lee la dirección y deja los campos, las casillas y la página como dice. */
   function readAddress() {
@@ -703,16 +722,64 @@ const loadingLine = 'Buscando en el catálogo…';
   window.addEventListener('pagehide', saveScroll);
 
   // ---------------------------------------------------------------------------------------------------------------
+  // Llevar a la vista lo que una búsqueda o un filtro acaba de cambiar
+  // ---------------------------------------------------------------------------------------------------------------
+
+  /**
+   * Qué se lleva a la vista: `line`, la línea de resultados y lo que sigue (celular y tableta: debajo van los filtros
+   * plegados y las primeras tarjetas); `area`, el principio del área de productos (computadora: la columna de filtros
+   * fija empieza a la misma altura y no se mueve).
+   */
+  type Place = 'line' | 'area';
+  /** Lo pedido sin el índice todavía: se repite cuando llega, si el visitante no se movió por su cuenta. */
+  let awaited: Place | null = null;
+
+  /**
+   * Lleva `place` arriba de la ventana, debajo del encabezado (el `scroll-padding` de la página), en el acto: la hoja no
+   * anima el desplazamiento y así vale también con prefers-reduced-motion. No mueve el foco.
+   */
+  function bringIntoView(place: Place) {
+    awaited = indexStatus === 'loading' ? place : null;
+    (place === 'line' ? count?.parentElement : area)?.scrollIntoView({ block: 'start' });
+  }
+
+  /** Computadora: después de un filtro, el principio del área de productos, si no se ve (los resultados son otros). */
+  function showAreaStart() {
+    if (!area) return;
+    const top = area.getBoundingClientRect().top;
+    // 1 px de margen: el desplazamiento se redondea. Abajo cuenta como fuera si no se ve ni una franja de tarjeta.
+    const hidden = top < (Number.parseFloat(getComputedStyle(root).scrollPaddingTop) || 0) - 1 || top > window.innerHeight - 160;
+    if (hidden) bringIntoView('area');
+    else if (indexStatus === 'loading') awaited = 'area';
+  }
+
+  // Quien se desplaza, escribe o usa el teclado mientras llega el índice manda: la página ya no se mueve sola.
+  for (const type of ['wheel', 'touchmove', 'keydown', 'input']) window.addEventListener(type, () => { awaited = null; }, { passive: true });
+
+  // ---------------------------------------------------------------------------------------------------------------
   // Pliegues y «Limpiar filtros» de la columna
   // ---------------------------------------------------------------------------------------------------------------
 
   /** Pliegues: abiertos desde 1100 px, cerrados por debajo. */
   const wide = window.matchMedia('(min-width: 1100px)');
   const panelOf = (toggle: HTMLButtonElement) => document.getElementById(toggle.getAttribute('aria-controls') ?? '');
+  /** «Ver N resultados» de un grupo, al pie de su lista; se oculta su fila entera. */
+  const applyButtonOf = (toggle: HTMLButtonElement) => panelOf(toggle)?.parentElement?.querySelector<HTMLButtonElement>('[data-filter-apply]') ?? null;
+  /** «Ver N resultados» al pie de cada lista abierta, solo con resultados que ver (la hoja lo oculta desde 1100 px). */
+  function writeApplyRows() {
+    for (const toggle of toggles) {
+      const button = applyButtonOf(toggle);
+      const row = button?.parentElement;
+      if (!button || !row) continue;
+      if (shownCount !== null) say(button, seeResultsLabel(shownCount));
+      row.hidden = shownCount === null || toggle.getAttribute('aria-expanded') !== 'true';
+    }
+  }
   function setOpen(toggle: HTMLButtonElement, open: boolean) {
     toggle.setAttribute('aria-expanded', String(open));
     const panel = panelOf(toggle);
     if (panel) panel.hidden = !open;
+    writeApplyRows();
   }
   /** Cada pliegue a su estado del ancho; el que tiene el foco dentro de su lista se queda abierto. */
   function resetFolds() {
@@ -752,7 +819,12 @@ const loadingLine = 'Buscando en el catálogo…';
       field.removeAttribute('data-catalog-prefill');
     }
     readAddress();
+    const returning = pendingScroll !== null;
     apply();
+    // Celular y tableta, al llegar con una búsqueda o un filtro en la dirección (la lupa del encabezado, un enlace): el
+    // título y el campo llenan la primera pantalla, así que la página empieza en la línea de resultados. No al volver o
+    // al recargar (la entrada del historial trae su desplazamiento) ni si el visitante ya se movió.
+    if (!wide.matches && !returning && shownState() && window.scrollY === 0) bringIntoView('line');
   }
 
   wide.addEventListener('change', () => {
@@ -768,7 +840,22 @@ const loadingLine = 'Buscando en el catálogo…';
   const wantIndex = () => loadIndex();
   for (const type of ['pointerdown', 'keydown', 'focusin']) filtersBlock?.addEventListener(type, wantIndex);
 
-  for (const box of boxes) box.addEventListener('change', () => apply());
+  for (const box of boxes) {
+    box.addEventListener('change', () => {
+      apply();
+      if (wide.matches) showAreaStart();
+    });
+  }
+
+  // «Ver N resultados» (celular y tableta): cierra su lista y lleva a los resultados. El botón desaparece, así que el
+  // foco va al área de los resultados, como al cambiar de página, o al título del grupo si no hay ninguno.
+  for (const toggle of toggles) {
+    applyButtonOf(toggle)?.addEventListener('click', () => {
+      setOpen(toggle, false);
+      (results && !results.hidden ? results : toggle).focus({ preventScroll: true });
+      bringIntoView('line');
+    });
+  }
 
   for (const button of filterClears) {
     button.addEventListener('click', () => {
@@ -778,6 +865,7 @@ const loadingLine = 'Buscando en el catálogo…';
       // El botón desaparece: el foco va a un lugar que sigue a la vista.
       if (inEmpty) input?.focus();
       else (toggles[0] ?? input)?.focus();
+      if (wide.matches && !inEmpty) showAreaStart();
     });
   }
 
@@ -815,6 +903,12 @@ const loadingLine = 'Buscando en el catálogo…';
     form.addEventListener('submit', event => {
       event.preventDefault();
       apply();
+      // Celular y tableta: el teclado se cierra (el campo suelta el foco; el orden del teclado sigue desde él) y se ven
+      // la línea de resultados, que la región viva dice, y las primeras tarjetas.
+      if (!wide.matches && shownState()) {
+        input.blur();
+        bringIntoView('line');
+      }
     });
 
     clearSearch?.addEventListener('click', event => {

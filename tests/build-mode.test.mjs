@@ -770,7 +770,7 @@ const BROWSER_MODULES = {
 const BROWSER_PACKAGES = {};
 // Lo que solo corre al compilar: la capa de datos, lo que la arma y la valida, y cualquier archivo de datos. Un script
 // que alcanza uno lleva los datos al navegador; la revisión no sigue lo que ese módulo importa.
-const BUILD_ONLY = /^src\/data\/|\.json$|^src\/lib\/(?:site-data|site-data-core|contact|catalog-policy|catalog-merge|build-mode)\.mjs$/;
+const BUILD_ONLY = /^src\/data\/|\.json$|^src\/lib\/(?:site-data|site-data-core|contact|catalog-policy|catalog-merge|build-mode|search-keywords)\.mjs$/;
 // Lo que no usa el código de un módulo para el navegador ni el de un <script> (leído sin comentarios).
 const BROWSER_FORBIDDEN = /\bnode:|\bastro:|\bprocess\.|import\.meta|\brequire\(|\.json\b|__CATALOG_PREVIEW__/;
 // Un bloque de datos (`<script type="application/json">`): el navegador no lo ejecuta.

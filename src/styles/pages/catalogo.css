@@ -231,6 +231,25 @@ html[data-catalog-fallback] .catalog-nav.no-js-only { display: block !important;
   padding: var(--s-4) var(--s-3);
 }
 .catalog-filters__clear:focus-visible { outline-offset: -3px; }
+/* «Ver N resultados», al pie de una lista abierta: solo en tableta y celular (sección 4) */
+.catalog-filters__apply { display: none; }
+/* En computadora la columna acompaña a las tarjetas mientras se recorren, con su propio desplazamiento: es más alta que
+   la ventana. Se queda debajo del encabezado, a la altura a la que el script deja el principio de los resultados, así
+   al marcar una casilla la columna no se mueve. La barra de desplazamiento cae en el aire entre columnas. En una ventana
+   baja (o con la letra muy agrandada, que la deja en pocas filas) la columna es normal. */
+@media screen and (min-width: 1100px) and (min-height: 37.5em) {
+  .catalog-filters {
+    position: sticky;
+    top: calc(var(--masthead-shift, var(--masthead-h)) + var(--s-6));
+    align-self: start;
+    max-height: calc(100vh - var(--masthead-shift, var(--masthead-h)) - 2 * var(--s-6));
+    margin-right: calc(-1 * var(--s-6));
+    padding-right: var(--s-3);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--rule-field) transparent;
+  }
+}
 
 /* Letra agrandada, desde 1100 px: en el área de 9 columnas, las acciones del estado sin resultados al lado del texto
    lo dejaban en una columna angosta (el título en siete renglones a 200 %). Pasan debajo del texto, como en la
@@ -387,6 +406,8 @@ a.pager__number:focus-visible { outline-offset: -3px; }
 /* Un nombre de marca que no cabe en la fila (uno largo, con el texto espaciado, en un celular angosto) baja a un segundo
    renglón dentro de su enlace en lugar de empujar la página hacia un lado. El que cabe sigue en un renglón. */
 .catalog-related__list .more { max-width: 100%; white-space: normal; }
+/* Cuántos productos de la categoría son de la marca, como en la barra lateral */
+.catalog-related__count { margin-left: 2px; color: var(--grey-600); font-size: var(--small); font-weight: 400; font-variant-numeric: tabular-nums; }
 
 /* 4. Tableta y celular: la barra lateral se pliega en dos filas sobre las tarjetas ------------------------- */
 @media (max-width: 1099px) {
@@ -395,6 +416,9 @@ a.pager__number:focus-visible { outline-offset: -3px; }
   /* La línea y «Limpiar búsqueda» en una fila; en un celular angosto (menos de unos 370 px) la línea no tendría
      11em a su lado y una consulta corriente («lentes de seguridad») no cabría en dos renglones: el enlace baja. */
   .catalog-search__status { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--s-5); min-height: 48px; padding: var(--s-1) 0; }
+  /* Al llevarla a la vista (CatalogSearch) queda pegada al encabezado: el aire que guarda la página (scroll-padding,
+     --s-6) dejaría ver, cortado, el pie de «Buscar» */
+  .catalog-search__status { scroll-margin-top: calc(-1 * var(--s-6)); }
   .catalog-search__count { flex: 1 1 0; min-width: min(100%, 11em); }
   .catalog-search__clear { flex: none; min-height: 44px; }
 
@@ -431,6 +455,19 @@ a.pager__number:focus-visible { outline-offset: -3px; }
   .catalog-filters__cells { gap: var(--s-2); }
   .catalog-filters__group { border: var(--line) solid var(--rule); border-radius: var(--radius); }
   .catalog-filters__clear { align-items: center; min-height: 60px; padding-block: var(--s-2); }
+  /* «Ver N resultados»: una franja que se queda a la vista, sobre la barra fija del celular, mientras se recorre la
+     lista, y termina al pie de ella. La casilla con el foco no queda debajo de la franja. */
+  .catalog-filters__apply {
+    display: block;
+    position: sticky;
+    bottom: var(--dock-space, var(--dock-fallback, 0px));
+    z-index: 1;
+    padding: var(--s-3);
+    border-top: var(--line) solid var(--rule);
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: var(--surface);
+  }
+  .catalog-filters__panel .check-row__input { scroll-margin-bottom: 6rem; }
   .catalog-filters:not([data-filters-ready]) .catalog-filters__panel { display: none; }
   .catalog-filters:not([data-filters-ready]) .disclosure .icon { transform: none; }
   /* Estado sin resultados con dos acciones: bajo el texto, lado a lado si caben */

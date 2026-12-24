@@ -7,7 +7,9 @@
 //     (solo mientras hay algo marcado) y los dos grupos abiertos debajo.
 //   - Tableta y celular: los títulos de los grupos son filas a todo lo ancho sobre las tarjetas, cerradas al cargar;
 //     cada lista se abre bajo su título y «Limpiar filtros» va en una fila después de ellos (el script lo pasa al
-//     final del documento por debajo de 1100 px: el orden del teclado es el que se ve).
+//     final del documento por debajo de 1100 px: el orden del teclado es el que se ve). Al pie de la lista abierta, y a
+//     la vista mientras se recorre, «Ver N resultados» la cierra y lleva a los resultados: marcar una casilla cambia
+//     lo que hay debajo de una lista más alta que la pantalla, y sin él no se vería nada.
 // El título de cada grupo es un botón de pliegue (`.disclosure`, aria-expanded y aria-controls) que funciona en
 // todos los anchos. Sin JavaScript nada de esto se ve.
 //
@@ -19,6 +21,9 @@
 //   [data-filter-selected]          dentro del título: « (2 seleccionadas)», oculto con 0; la cifra visible va en
 //                                   [data-filter-selected-count] y el resto, solo para el lector, en
 //                                   [data-filter-selected-text] (los dos salen de selectedLabel de catalog-filters.mjs);
+//   [data-filter-apply]             «Ver N resultados», al pie de cada grupo (seeResultsLabel de search.mjs); el
+//                                   script oculta su fila con hidden mientras no hay resultados que ver o la lista
+//                                   está cerrada, y la hoja desde 1100 px;
 //   [data-filter-option]            cada casilla: name = parámetro del grupo, value = id de la opción;
 //   [data-check-count-value/-text]  el número de cada opción (CheckRow).
 // Los grupos y sus opciones los calcula la página al compilar (buildFacetGroups de catalog-filters.mjs).
@@ -48,6 +53,7 @@ const { groups, class: className } = Astro.props;
             <li><CheckRow name={group.param} value={option.id} label={option.label} count={option.count} autocomplete="off" data-filter-option /></li>
           ))}
         </ul>
+        <div class="catalog-filters__apply" hidden><button class="btn btn--block" type="button" data-filter-apply>Ver resultados</button></div>
       </div>
     ))}
   </div>
