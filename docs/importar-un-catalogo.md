@@ -110,22 +110,22 @@ commit**. El camino completo:
 5. Abrir la solicitud de cambios. GitHub corre ahí las comprobaciones completas (el flujo «Verificar catálogo y
    sitio»: `npm ci`, `check`, `test`, `build` y `verify`).
 
-**Lo que pesa.** Con las descargas de noviembre de 2026 de las ocho primeras marcas y la de Safe-Fit, las nueve marcas
-suben 1,615 archivos y 83,004,919 bytes: los 9 archivos de las marcas (3,318,254 bytes), sus 9 manifiestos (335,829) y
-1,597 fotos WebP (79,350,836). Los 9 informes, que no se suben, pesan 211,528 bytes. Por marca (archivo, manifiesto y
-fotos):
+**Lo que pesa.** Con las descargas de noviembre de 2026 de las ocho primeras marcas, la de Safe-Fit y las fotos elegidas
+en `mainPhotos` (24 de diciembre de 2026), las nueve marcas suben 1,622 archivos y 82,963,828 bytes: los 9 archivos de
+las marcas (3,313,825 bytes), sus 9 manifiestos (335,829) y 1,604 fotos WebP (79,314,174). Los 9 informes, que no se
+suben, pesan alrededor de 210 KB. Por marca (archivo, manifiesto y fotos):
 
 | Marca | Fotos | Bytes |
 | --- | --- | --- |
-| Golden Eagle | 158 | 3,453,675 |
-| MR Seguridad | 199 | 5,774,877 |
-| Derma Care | 230 | 8,482,150 |
-| JYRSA | 280 | 16,334,214 |
+| Golden Eagle | 158 | 3,448,359 |
+| MR Seguridad | 199 | 5,774,689 |
+| Derma Care | 229 | 8,422,726 |
+| JYRSA | 280 | 16,333,860 |
 | DuPont | 6 | 70,967 |
-| UVEX | 1 | 18,856 |
-| MCR Safety | 311 | 14,474,871 |
-| MSA | 192 | 7,607,301 |
-| Safe-Fit | 220 | 26,788,008 |
+| UVEX | 3 | 38,121 |
+| MCR Safety | 312 | 14,372,048 |
+| MSA | 197 | 7,714,518 |
+| Safe-Fit | 220 | 26,788,540 |
 
 ## Lo que hace con cada página
 

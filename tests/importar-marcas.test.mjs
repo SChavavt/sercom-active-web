@@ -8,7 +8,8 @@ import { validateModule } from '../scripts/importar/ajustes.mjs';
 import { MODULES_DIRECTORY } from '../scripts/importar/orden.mjs';
 import { transformRows } from '../scripts/importar/transformar.mjs';
 import { auditRows } from '../scripts/importar/auditoria.mjs';
-import { readJson } from './helpers.mjs';
+import { brokenTextsFor, sentencesOf, textChecksum } from '../scripts/importar/contenido.mjs';
+import { loadProjectData, readJson } from './helpers.mjs';
 
 // Los módulos de las marcas (scripts/importar/marcas/): cada uno es de una marca de brands.json y su configuración
 // pasa la revisión estricta, con las categorías del catálogo; y lo que cada uno decide, con filas sintéticas.
@@ -589,4 +590,22 @@ test('MSA: la protección auditiva de los cascos Gallet va a cabeza y a auditiva
   const { stops, records } = await transform('msa', [{ url, title: 'Protección auditiva sintética', categories: ['Los cascos de bomberos', 'Sistemas de comunicación'] }]);
   assert.deepEqual(stops, []);
   assert.deepEqual(records.map(record => record.categoryIds), [['cabeza', 'auditiva']]);
+});
+
+// Los archivos importados del repositorio, contra la configuración de su marca: cambiar un ajuste sin volver a importar
+// dejaría publicado el texto que el ajuste deja fuera.
+test('ninguna ficha importada publica un texto que la configuración de su marca deja fuera por su huella, ni la foto de un producto que va sin ella', async () => {
+  const { catalog: published } = await loadProjectData();
+  for (const product of published.products) {
+    if (!published.origins[product.id]) continue;
+    const { settings } = await moduleOf(product.brandId);
+    const model = product.model ?? product.id;
+    const broken = brokenTextsFor(settings, model, product.source.url);
+    if (broken.size) {
+      const texts = [product.description, ...sentencesOf(product.description ?? '').map(sentence => sentence.text), ...(product.characteristics ?? []),
+        ...(product.specifications ?? []).map(row => row.value), ...(product.variants ?? []).map(variant => variant.label)].filter(Boolean);
+      assert.deepEqual(texts.filter(text => broken.has(textChecksum(text))), [], product.id);
+    }
+    if ((settings.withoutPhoto ?? []).some(entry => entry.model === model || entry.url === product.source.url)) assert.equal(product.image, undefined, product.id);
+  }
 });
