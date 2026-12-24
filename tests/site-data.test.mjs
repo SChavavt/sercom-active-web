@@ -484,7 +484,7 @@ test('aviso de sitio en preparación de la compilación de producción, hasta el
 
 // --- Módulo de entrada que usan las páginas -----------------------------------------------------------------
 // Astro define la constante __CATALOG_PREVIEW__ al compilar; aquí se define a mano antes de cargar el módulo.
-const EXPORTS = ['DEVELOPMENT_NOTICE', 'EXAMPLE_TAG', 'PREVIEW_NOTICE', 'brands', 'categories', 'featuredProducts', 'getBrand', 'getCategory', 'getProduct', 'getRetiredProduct', 'isPreview', 'mode', 'moreProducts', 'paths', 'products', 'productsByBrand', 'productsByCategory', 'retiredProducts', 'routes'];
+const EXPORTS = ['DEVELOPMENT_NOTICE', 'EXAMPLE_TAG', 'PREVIEW_NOTICE', 'brands', 'categories', 'documentLanguage', 'featuredProducts', 'getBrand', 'getCategory', 'getProduct', 'getRetiredProduct', 'isPreview', 'mode', 'moreProducts', 'paths', 'products', 'productsByBrand', 'productsByCategory', 'retiredProducts', 'routes'];
 
 test('site-data.mjs en producción: solo las categorías y las fichas aprobadas, sin ejemplos', async () => {
   globalThis.__CATALOG_PREVIEW__ = false;
@@ -679,6 +679,12 @@ test('una ficha que cita un documento impreso que su marca declara en brands.jso
     assert.deepEqual(Object.keys(product ?? {}), PRODUCT_KEYS, mode);
     assert.deepEqual(site.getBrand('ansell')?.printedDocuments, [FOLLETO], mode);
     assert.deepEqual(site.getBrand('3m')?.printedDocuments, [], mode);
+    // El folleto no declara idioma (está en español); con uno, la ficha lo usa para marcar lo que copia de él.
+    assert.equal(site.documentLanguage(FOLLETO), undefined, mode);
+    assert.equal(site.documentLanguage(''), undefined, mode);
+    const inEnglish = structuredClone(withFolleto);
+    inEnglish.find(brand => brand.id === 'ansell').printedDocuments[0].language = 'en';
+    assert.equal(createSiteData({ mode, catalog, brands: inEnglish, exampleProducts: examples }).documentLanguage(FOLLETO), 'en', mode);
     // Nada de lo publicado es una dirección del documento, ni su fecha.
     assert.doesNotMatch(JSON.stringify(printable(site)), /2026-11"|printed_document/, mode);
   }

@@ -84,7 +84,7 @@ const FOLLETO = 'Folleto sintético de la prueba de compilación (edición 1)';
 const STORE_PHOTO = { file: 'msa-discovery-ii.jpg', alt: 'Foto sintética de una tienda en la prueba de compilación.', sourceUrl: 'https://tienda-sintetica.example/p/guante', via: 'Tienda Sintética', usageConfirmed: true };
 const FOLLETO_PHOTO = { file: 'msa-v-form.jpg', alt: 'Otra foto sintética de la prueba de compilación.', document: FOLLETO, usageConfirmed: true };
 const FOLLETO_NORM = 'Norma sintética SONDA-F7';
-const COPY_BRANDS = data.brands.map((brand, index) => (index === 0 ? { ...brand, printedDocuments: [{ name: FOLLETO, date: '2026-11' }] } : brand));
+const COPY_BRANDS = data.brands.map((brand, index) => (index === 0 ? { ...brand, printedDocuments: [{ name: FOLLETO, date: '2026-11', language: 'en' }] } : brand));
 const COPY_REGISTRY = { ...data.registry, sources: data.registry.sources.map(source => (source.entity_id === data.brands[0].id
   ? { ...source, resources: [...source.resources, { label: 'Folleto sintético', document: FOLLETO, type: 'printed_document', verification: 'sintético' }] }
   : source)) };
@@ -471,7 +471,7 @@ test('la sonda dibuja una foto local con el mismo componente que las fichas: un 
   // 84.6, y la de 999 × 1000, 126.8.
   const cardSizes = '(max-width: 426px) calc(50vw - 44px), (max-width: 437px) 169.3px, (max-width: 699px) calc(50vw - 49.4px), (max-width: 1099px) calc(50vw - 85.2px), (max-width: 1359px) calc(25vw - 87px), (max-width: 1456px) calc(25vw - 101.6px), 262.6px';
   // Ficha, 4:3: todo el ancho en celular y el alto de la caja por 4/3 en tableta y en computadora.
-  const pageSizes = '(max-width: 699px) calc(100vw - 80px), (max-width: 881px) calc(45.33vw - 53.4px), (max-width: 1099px) 346.5px, (max-width: 1359px) calc(58.33vw - 146.7px), (max-width: 1456px) calc(58.33vw - 174.7px), 675.3px';
+  const pageSizes = '(max-width: 699px) calc(88.88vw - 60.5px), (max-width: 881px) calc(45.33vw - 53.4px), (max-width: 1099px) 346.5px, (max-width: 1359px) calc(58.33vw - 146.7px), (max-width: 1456px) calc(58.33vw - 174.7px), 675.3px';
   const cases = [
     ['tarjeta', 'card', 'foto-sintetica', ['320w', '640w'], ['1200', '900'], cardSizes],
     ['ficha', 'page', 'foto-sintetica', ['320w', '640w', '1000w'], ['1200', '900'], pageSizes],
@@ -688,7 +688,7 @@ test('una foto que viene de la página de una tienda dice «Foto: marca, vía ti
   assert.ok((tag.match(/\brel="([^"]*)"/)?.[1] ?? '').split(/\s+/).includes('noopener'), tag);
 });
 
-test('una ficha desde un documento impreso lo nombra como texto, en el crédito de la foto y en la fila «Fuente»; la página de su marca también, sin enlace', () => {
+test('una ficha desde un documento impreso lo nombra como texto, en el crédito de la foto y en una nota al final; la página de su marca también, sin enlace', () => {
   const { files } = builds.norms;
   const page = files.get('productos/guante-con-folleto/index.html');
   assert.ok(page, 'la ficha desde el folleto debe compilarse');
@@ -696,10 +696,15 @@ test('una ficha desde un documento impreso lo nombra como texto, en el crédito 
   assert.ok(credit !== undefined, 'la ficha desde el folleto lleva el crédito de la foto');
   assert.doesNotMatch(credit, /<a\b/, 'el crédito no enlaza nada');
   assert.equal(unescape(credit.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim(), `Foto: ${data.brands[0].name} · ${FOLLETO}`);
-  // La fila «Fuente», con el nombre del documento como texto; la ficha con su fuente en una página no la lleva.
-  const row = page.match(/<dt class="data__key label">Fuente<\/dt>\s*<dd class="data__value">([^<]*)<\/dd>/)?.[1];
-  assert.equal(unescape(row ?? ''), FOLLETO);
-  assert.doesNotMatch(files.get('productos/guante-con-foto/index.html'), /<dt class="data__key label">Fuente<\/dt>/);
+  // La nota «Fuente: …», con el nombre del documento como texto, después de «Documentación»; ya no es una fila de datos.
+  // La ficha con su fuente en una página no la lleva.
+  assert.equal(page.split(`Fuente: ${FOLLETO}.`).length, 2, 'la ficha nombra su fuente una vez');
+  assert.ok(page.indexOf(`Fuente: ${FOLLETO}.`) > page.indexOf('id="documentacion-title"'), 'después de «Documentación»');
+  assert.doesNotMatch(page, /<dt class="data__key label">Fuente<\/dt>/);
+  assert.doesNotMatch(files.get('productos/guante-con-foto/index.html'), /Fuente: /);
+  // El documento está en inglés: lo que la ficha copia de él lleva su idioma; la que sale de una página, no.
+  assert.match(page, /<ol class="producto__list" lang="en">/);
+  assert.doesNotMatch(files.get('productos/guante-con-foto/index.html'), / lang="en"/);
   // La norma se publica con su texto; el documento no se enlaza en ningún lugar de la ficha.
   assert.ok(page.includes(FOLLETO_NORM), 'la norma de la ficha desde el folleto');
   for (const [, attributes, inner] of page.matchAll(/<a ([^>]*)>([\s\S]*?)<\/a>/g)) assert.ok(!unescape(`${attributes} ${inner}`).includes(FOLLETO), `un enlace nombra el documento: ${attributes}`);
@@ -800,7 +805,11 @@ test('el mensaje directo de una ficha con una sola variante la nombra; con ningu
   for (const product of real.approvedProducts) {
     const page = files.get(`productos/${product.id}/index.html`);
     const direct = [...page.matchAll(/<a [^>]*\bhref="([^"]*)"[^>]*\bdata-quote-direct\b/g)].map(match => unescape(match[1]));
-    assert.equal(direct.length, 2, `${product.id}: «Cotizar este producto» y «Cotizar por correo»`);
+    // «Cotizar este producto» y «Cotizar por correo», y con el mismo mensaje el WhatsApp y el correo del encabezado y el
+    // WhatsApp de la barra fija del celular: seis enlaces, dos direcciones.
+    assert.equal(direct.length, 6, `${product.id}: los enlaces con el mensaje de la ficha`);
+    const [whatsapp, mail] = [direct.filter(href => href.startsWith('https://wa.me/')), direct.filter(href => href.startsWith('mailto:'))];
+    assert.deepEqual([whatsapp.length, mail.length, new Set(whatsapp).size, new Set(mail).size], [4, 2, 1, 1], product.id);
     const card = catalogPage.match(new RegExp(`href="/productos/${product.id}/"[\\s\\S]*?<a class="product__action product__action--quote" href="([^"]*)"`))?.[1];
     assert.ok(card, `${product.id}: su tarjeta en el catálogo`);
     const variants = product.variants ?? [];
@@ -810,7 +819,7 @@ test('el mensaje directo de una ficha con una sola variante la nombra; con ningu
       expected += manufacturerCode && manufacturerCode !== label ? `${label} (${manufacturerCode})` : label;
       counts.one += 1;
     } else counts.other += 1;
-    for (const [where, href] of [['WhatsApp', direct[0]], ['correo', direct[1]], ['tarjeta', unescape(card)]]) {
+    for (const [where, href] of [['WhatsApp', whatsapp[0]], ['correo', mail[0]], ['tarjeta', unescape(card)]]) {
       assert.equal(variantLineOf(href), expected, `${product.id}, ${where}`);
     }
   }
@@ -919,12 +928,13 @@ test('cada variante muestra su código una vez: la que lleva su código como eti
   assert.equal(textOf(first).split('PRB-0001').length - 1, 1, `${path}: la variante cuya etiqueta es su código lo imprime ${textOf(first).split('PRB-0001').length - 1} veces`);
 });
 
-test('una ficha importada sin descripción deja la descripción del sitio en la página y no imprime un resumen vacío', () => {
+test('una ficha importada sin descripción se describe con sus propios datos y no imprime un resumen vacío', () => {
   const path = pathOf(NO_DESCRIPTION);
   const elements = pageElements('norms', path);
   const meta = elements.filter(element => element.name === 'meta' && element.attributes.get('name') === 'description');
-  assert.deepEqual(meta.map(element => element.attributes.get('content')), ['Venta, entrega y asesoría de productos de seguridad industrial. Atención comercial en Puebla.'],
-    `${path}: la ficha sin descripción debe llevar la descripción del sitio en <meta name="description">`);
+  const hands = data.catalog.categories.find(category => category.id === 'manos').name;
+  assert.deepEqual(meta.map(element => element.attributes.get('content')), [`${NO_DESCRIPTION.name} · ${BRAND.name} SONDA-SDE · ${hands}. Cotízalo con ${data.business.name}, atención comercial en Puebla.`],
+    `${path}: la ficha sin descripción debe decir su nombre, su marca, su código y su categoría en <meta name="description">`);
   assert.deepEqual(withClass(elements, 'producto__summary').map(textOf), [], `${path}: la ficha sin descripción imprime un resumen`);
 });
 

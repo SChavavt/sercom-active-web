@@ -36,7 +36,7 @@ const LINKS = {
 const WITHOUT_LINK = ['espomega', 'pip'];
 // Los únicos documentos impresos que declara una marca (PIP, decisión de quien dirige el proyecto del 20 de diciembre de
 // 2026): sus fichas los citan en lugar de una dirección, y la página los nombra como texto.
-const PRINTED = { pip: [{ name: 'Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)', date: '2016-12' }] };
+const PRINTED = { pip: [{ name: 'Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)', date: '2016-12', language: 'en' }] };
 const LINK_URLS = Object.values(LINKS).flat().map(link => link.url);
 const BLOCKED_TYPES = ['deprecated', 'unverified_current', 'gated_landing'];
 
@@ -115,10 +115,10 @@ test('cada enlace es un recurso de esa marca en el registro, verificado como acc
 });
 
 test('del registro no se copia nada más: solo id, nombre, tipo, los enlaces aprobados y los documentos impresos acordados', () => {
-  assert.deepEqual([...new Set(allKeys(brands))].sort(), ['date', 'edition', 'id', 'kind', 'label', 'manufacturerLinks', 'megabytes', 'name', 'printedDocuments', 'url']);
+  assert.deepEqual([...new Set(allKeys(brands))].sort(), ['date', 'edition', 'id', 'kind', 'label', 'language', 'manufacturerLinks', 'megabytes', 'name', 'printedDocuments', 'url']);
   for (const brand of brands) assert.deepEqual(Object.keys(brand), ['id', 'name', 'kind', 'manufacturerLinks', ...(PRINTED[brand.id] ? ['printedDocuments'] : [])]);
   assert.deepEqual(Object.fromEntries(brands.filter(brand => brand.printedDocuments).map(brand => [brand.id, brand.printedDocuments])), PRINTED);
-  const printed = Object.values(PRINTED).flat().flatMap(document => [document.name, document.date]);
+  const printed = Object.values(PRINTED).flat().flatMap(document => [document.name, document.date, document.language]);
   const allowed = new Set([...ORDER, ...registry.sources.map(source => source.name), 'brand', 'supplier', PDF, ONLINE, SITE, ...LINK_URLS, '2023', '2026 v1.1', '2026', ...printed]);
   for (const text of allStrings(brands)) assert.ok(allowed.has(text), `texto inesperado en brands.json: ${text}`);
   // Ninguna nota, etiqueta, estado ni otro enlace del registro aparece en el archivo público.
@@ -508,6 +508,9 @@ test('validateBrands revisa los documentos impresos de una marca: una lista de o
     assert.deepEqual(errorsOf(brand => { brand.printedDocuments[0].date = date; }), [`${at}[0].date: «${date}» no es una fecha; escribe el mes del documento como AAAA-MM, o el día como AAAA-MM-DD, como lo imprime.`], String(date));
   }
   assert.deepEqual(errorsOf(brand => { delete brand.printedDocuments[0].date; }), [`${at}[0].date: falta; escribe el mes del documento como AAAA-MM, o el día como AAAA-MM-DD, como lo imprime.`]);
+  // El idioma: solo si no es español, y solo uno que se declara.
+  for (const language of ['es', 'EN', '', null, true]) assert.deepEqual(errorsOf(brand => { brand.printedDocuments[0].language = language; }), [`${at}[0].language: «${String(language)}» no es uno de los idiomas que se declaran (en); un documento en español no lleva la clave.`], String(language));
+  assert.deepEqual(errorsOf(brand => { delete brand.printedDocuments[0].language; }), []);
   for (const date of ['2016-12', '2016-12-01']) assert.deepEqual(errorsOf(brand => { brand.printedDocuments[0].date = date; }), [], date);
   // El mismo nombre en dos documentos, de la misma marca o de otra: un documento es de una sola marca.
   assert.deepEqual(errorsOf(brand => { brand.printedDocuments.push({ ...brand.printedDocuments[0] }); }), [`${at}[1].name: «${PIP_DOCUMENT}» ya está en ${at}[0]; cada documento se declara una vez, en su marca.`]);

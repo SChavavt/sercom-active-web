@@ -111,7 +111,9 @@ const hasWord = (/** @type {string} */ haystack, /** @type {string} */ needle) =
 };
 
 const BRAND_KEYS = ['id', 'name', 'kind', 'manufacturerLinks', 'printedDocuments'];
-const PRINTED_DOCUMENT_KEYS = ['name', 'date'];
+const PRINTED_DOCUMENT_KEYS = ['name', 'date', 'language'];
+/** Idiomas en que un documento impreso puede estar escrito, además del español, que no se declara. */
+const PRINTED_DOCUMENT_LANGUAGES = ['en'];
 /** Largo máximo del nombre de un documento impreso de una marca, contado como lo lee una persona. */
 export const MAX_PRINTED_DOCUMENT_NAME = 120;
 /** La fecha de un documento impreso, como la imprime: un mes (AAAA-MM) o un día (AAAA-MM-DD) que existen. */
@@ -157,7 +159,8 @@ export function validateBrands(brands) {
 /**
  * Revisa los documentos impresos que declara una marca (`printedDocuments`, opcional): una lista de 1 o más objetos con
  * `name` (un texto limpio de una línea, de 1 a `MAX_PRINTED_DOCUMENT_NAME` caracteres, que no se repite en ninguna
- * marca: así cada documento es de una sola) y `date` (AAAA-MM o AAAA-MM-DD). Son los documentos que las fichas de la
+ * marca: así cada documento es de una sola), `date` (AAAA-MM o AAAA-MM-DD) y, solo si no está en español, `language`
+ * (`en`): la ficha marca con ese idioma lo que copia de él, para que un lector de pantalla lo pronuncie bien. Son los documentos que las fichas de la
  * marca pueden citar en lugar de una dirección (`PRINTED_DOCUMENT_TYPE`, catalog-policy.mjs); la página de la marca los
  * nombra como texto. Que el registro declare los mismos lo revisa `crossCheckBrands`.
  * @param {unknown} documents
@@ -182,6 +185,7 @@ function printedDocumentErrors(documents, path, names) {
     else if (names.has(name)) errors.push(`${where}.name: «${name}» ya está en ${names.get(name)}; cada documento se declara una vez, en su marca.`);
     else names.set(name, where);
     if (!printedDate(date)) errors.push(`${where}.date: ${date === undefined ? 'falta' : `«${String(date)}» no es una fecha`}; escribe el mes del documento como AAAA-MM, o el día como AAAA-MM-DD, como lo imprime.`);
+    if (Object.hasOwn(document, 'language') && !PRINTED_DOCUMENT_LANGUAGES.includes(/** @type {string} */ (document.language))) errors.push(`${where}.language: «${String(document.language)}» no es uno de los idiomas que se declaran (${PRINTED_DOCUMENT_LANGUAGES.join(', ')}); un documento en español no lleva la clave.`);
   });
   return errors;
 }
@@ -584,7 +588,7 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
           ? { file: product.image.file, alt: product.image.alt }
           : { url: product.image.url, width: product.image.width, height: product.image.height, alt: product.image.alt }),
         ...(product.image.document !== undefined ? { document: product.image.document } : { sourceUrl: /** @type {string} */ (product.image.sourceUrl), ...(product.image.via !== undefined ? { via: product.image.via } : {}) }) },
-        // El documento impreso de donde sale la ficha, que la página nombra en la fila «Fuente»; `''` sin él.
+        // El documento impreso de donde sale la ficha, que la página nombra al final; `''` sin él.
         sourceDocument: product.sourceDocument,
         documents: product.documents.map(document => ({ label: document.label, url: document.url })),
         isExample: false,
@@ -747,6 +751,10 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
     return item ? chooseMore(item, limit) : { fromCategory: false, items: [] };
   };
 
+  // El idioma de cada documento impreso que no está en español, por su nombre.
+  /** @type {Map<string, 'en'>} */
+  const documentLanguages = new Map(brandRecords.flatMap(brand => (brand.printedDocuments ?? []).flatMap(document => (document.language ? [/** @type {[string, 'en']} */ ([document.name, document.language])] : []))));
+
   /** @type {SiteData} */
   const site = {
     mode,
@@ -768,6 +776,7 @@ export function createSiteData({ mode, catalog, brands, exampleProducts = [] }) 
     productsByBrand,
     featuredProducts,
     moreProducts,
+    documentLanguage: name => documentLanguages.get(name),
   };
   return Object.freeze(site);
 }

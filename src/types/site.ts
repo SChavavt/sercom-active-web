@@ -131,7 +131,7 @@ export interface PublicProduct {
   /** `null` cuando no hay fotografía (una ficha aprobada sin foto y todos los ejemplos): la página muestra el icono de la categoría. */
   readonly image: PublicImage | null;
   /**
-   * El documento impreso de su fabricante de donde sale la ficha, que la página nombra como texto en la fila «Fuente»;
+   * El documento impreso de su fabricante de donde sale la ficha, que la página nombra como texto al final de los datos;
    * `''` cuando su fuente es una página del fabricante y en todos los ejemplos.
    */
   readonly sourceDocument: string;
@@ -200,6 +200,8 @@ export interface SiteData {
    * `false` cuando ningún otro producto tiene esa categoría, y entonces la lista es una selección del catálogo.
    */
   moreProducts(id: string, limit?: number): { fromCategory: boolean, items: PublicProduct[] };
+  /** El idioma de un documento impreso de un fabricante (`en`), por su nombre; `undefined` si está en español. */
+  documentLanguage(name: string): 'en' | undefined;
 }
 
 /** Datos que recibe `createSiteData`. Se validan al construir; por eso llegan sin tipo estricto. */
@@ -222,10 +224,10 @@ export interface BrandRecord {
   manufacturerLinks: { label: string; url: string; edition?: string; megabytes?: number }[];
   /**
    * Opcional: los documentos impresos del fabricante que pueden citar las fichas de la marca en lugar de una dirección,
-   * cada uno con su nombre y su fecha (AAAA-MM o AAAA-MM-DD). Los valida `validateBrands`; `crossCheckBrands` exige que
+   * cada uno con su nombre, su fecha (AAAA-MM o AAAA-MM-DD) y, si no está en español, su idioma. Los valida `validateBrands`; `crossCheckBrands` exige que
    * el registro de investigación declare los mismos.
    */
-  printedDocuments?: { name: string; date: string }[];
+  printedDocuments?: { name: string; date: string; language?: 'en' }[];
 }
 
 /** Registro de `src/data/preview/example-products.json`. No es una ficha del catálogo. */

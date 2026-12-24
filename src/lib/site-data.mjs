@@ -81,4 +81,6 @@ export const {
   featuredProducts,
   /** «Más productos…» de la ficha de un producto o de un retirado: `{ fromCategory, items }`. */
   moreProducts,
+  /** El idioma de un documento impreso (`en`), por su nombre; `undefined` si está en español. */
+  documentLanguage,
 } = site;
