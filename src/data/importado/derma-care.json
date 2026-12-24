@@ -359,7 +359,7 @@
       "id": "derma-care-44-114",
       "brandId": "derma-care",
       "model": "44-114",
-      "name": "Guante negro con una inmersión de pvc consoporte de algodón 14 pulgadas 44-114",
+      "name": "Guante negro con revestimiento de PVC 44-114",
       "categoryIds": [
         "manos"
       ],
@@ -379,7 +379,7 @@
       ],
       "image": {
         "file": "derma-care-44-114.webp",
-        "alt": "Guante negro con una inmersión de pvc consoporte de algodón 14 pulgadas 44-114",
+        "alt": "Guante negro con revestimiento de PVC 44-114",
         "sourceUrl": "https://dermacare.mx/guante-negro-con-una-inmersion-de-pvc-consoporte-de-algodon-14-pulgadas/",
         "usageConfirmed": true
       },
@@ -672,12 +672,6 @@
           "url": "https://dermacare.mx/manga-anticorte-nivel-5-unitalla-14-pulgadas-1-pieza/"
         }
       ],
-      "image": {
-        "file": "derma-care-50-614-d.webp",
-        "alt": "Manga anticorte nivel 5, unitalla, 14 pulgadas (1 pieza) 50-614-D",
-        "sourceUrl": "https://dermacare.mx/manga-anticorte-nivel-5-unitalla-14-pulgadas-1-pieza/",
-        "usageConfirmed": true
-      },
       "source": {
         "url": "https://dermacare.mx/manga-anticorte-nivel-5-unitalla-14-pulgadas-1-pieza/",
         "checkedOn": "2026-11-23"
@@ -3269,7 +3263,8 @@
       "model": "93-400",
       "name": "Guante de Carnaza Corto – 10 pulgadas 93-400",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "El Guante de Carnaza Corto de 10 pulgadas de la marca DermaCare, modelo 93-400. Este guante de seguridad industrial está fabricado en carnaza de res de color marrón y cuenta con hilos de poliéster.",
@@ -3305,7 +3300,8 @@
       "model": "93-414",
       "name": "Guante de carnaza largo de 14 pulgadas 93-414",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "El modelo Guante de carnaza corto de 14 pulgadas de la marca DermaCare. Este guante de seguridad industrial está fabricado en carnaza de res con hilos de poliéster, lo que lo hace altamente resistente a cortes, abrasión y contacto con chispa.",
@@ -3341,7 +3337,8 @@
       "model": "93-780",
       "name": "Guante tipo Operador de piel de cerdo sin cintilla 93-780",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "El guante operador en piel de cerdo de la marca DermaCare, modelo 93-780, es un guante de seguridad industrial fabricado con piel de cerdo curtida al cromo. Cuenta con doble engrase en el puño y aplicación de carnaza, lo que lo hace altamente resistente a cortes, abrasión y contacto con chispa.",
@@ -3377,7 +3374,8 @@
       "model": "93-781",
       "name": "Guante tipo Operador de piel de cerdo con cintilla 93-781",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "El guante operador en piel de cerdo con cintilla de la reconocida marca DermaCare, modelo 93-781. Este guante de seguridad industrial está fabricado con piel de cerdo curtida al cromo, lo que le confiere una alta resistencia a cortes, abrasión y contacto con chispas.",
@@ -3409,7 +3407,8 @@
       "model": "93-790",
       "name": "Guante Argonero de Piel de Cerdo con Elástico 93-790",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "El guante argonero de piel de cerdo de la marca DermaCare, modelo 93-790. Este guante de seguridad industrial está fabricado en piel de cerdo y cuenta con un puño abierto con elástico para un mejor ajuste alrededor de la muñeca del trabajador.",
@@ -3519,7 +3518,8 @@
       "model": "93-880",
       "name": "Guante tipo Operador de piel de res sin cintilla 93-880",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "El guante de operador en piel de res de la marca DermaCare, modelo 93-880. Este guante de seguridad industrial está fabricado con piel de res curtida al cromo y doble engrase, lo que lo hace altamente resistente y flexible.",
@@ -3555,7 +3555,8 @@
       "model": "93-881",
       "name": "Guante tipo Operador de piel de res con cintilla 93-881",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "El guante tipo operador en piel de res de la marca DermaCare, modelo 93-881. Este guante de seguridad industrial está fabricado con piel de res curtida al cromo, lo que lo hace altamente resistente y flexible.",
@@ -3587,7 +3588,8 @@
       "model": "93-890",
       "name": "Guante Argonero de Piel de Res con Elástico 93-890",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "El guante argonero en piel de res de la marca DermaCare, modelo 93-890, es un guante de seguridad industrial fabricado en piel de res con puño abierto y elástico para un mejor ajuste. Su diseño está pensado para proteger al usuario de riesgos como el contacto con chispas y la abrasión.",
@@ -3623,7 +3625,8 @@
       "model": "93-891",
       "name": "Guante Argonero de Piel de Res con Cintilla 93-891",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "El guante argonero en piel de res con cintilla de la reconocida marca DermaCare, modelo 93-891. Este guante está especialmente diseñado para brindar protección en entornos industriales, ya que está fabricado en piel de res de color amarillo, altamente resistente y flexible.",
@@ -3695,7 +3698,8 @@
       "model": "99-500",
       "name": "Guante grisli 99-500",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "El guante grisli de la marca DermaCare, modelo 99-500, es un guante de seguridad industrial fabricado en carnaza de res con aplicación tipo mezclilla. Cuenta con elástico en el dorso y puño de seguridad plastificado, así como forro interno en nudillos y uñeros.",
@@ -3737,7 +3741,8 @@
       "model": "99-602",
       "name": "Guante grisli reforzado 99-602",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "standards": [
@@ -3821,7 +3826,8 @@
       "model": "99-814R",
       "name": "Guantes industriales King Cobra rojo derecho (1 pieza) 99-814R",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "El guante rojo de la marca DermaCare, modelo 99-814R, está fabricado en carnaza y consturas con kevlar, un material que tiene la misma resistencia que una pieza de acero, lo que le confiere una vida útil más larga. Tiene un forro acolchado en el interior para proporcionar la máxima comodidad.",
@@ -3863,7 +3869,8 @@
       "model": "99-818",
       "name": "Guante King Cobra de Carnaza – Azul 99-818",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "El guante de carnaza de res color azul de la marca DermaCare, modelo 99-818, cuenta con costuras de hilo kevlar, un material resistente al calor que evita que las costuras se quemen al manejar altas temperaturas.",
@@ -3948,7 +3955,8 @@
       "model": "99-890",
       "name": "Guante shark tipo argonero 99-890",
       "categoryIds": [
-        "manos"
+        "manos",
+        "soldadura"
       ],
       "status": "approved",
       "description": "– Protege contra abrasión, cortes y riesgos mecánicos.",
@@ -6651,7 +6659,6 @@
         "calzado"
       ],
       "status": "approved",
-      "description": "Las botas fabricadas con PVC negro de alta resistencia son flexibles y cómodas de usar. Además, cuentan con un forro interno de algodón poliéster que proporciona frescura y comodidad. Estas botas también tienen una suela antideslizante y están aprobadas por la FDA para el manejo de alimentos.",
       "documents": [
         {
           "label": "Página del producto en el sitio del fabricante",
