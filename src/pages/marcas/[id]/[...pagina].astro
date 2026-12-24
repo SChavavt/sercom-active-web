@@ -79,7 +79,7 @@ const crumbs = [
 ];
 const pager = { page, count, total: list.length, href: (n: number) => routes.brandPage(brand.id, n), name: brand.name };
 ---
-<BaseLayout title={first ? brand.name : `${brand.name}, página ${page} de ${count}`} description={description}>
+<BaseLayout title={first ? brand.name : `${brand.name}, página ${page} de ${count}`} description={first ? description : `${description} Página ${page} de ${count}.`}>
   {first && (hasSources || hasProducts) ? (
     <PageHeader title={brand.name} breadcrumbs={crumbs} brandId={brand.id} count={total}>
       {brand.manufacturerLinks.map(link => link.kind === 'site' ? (

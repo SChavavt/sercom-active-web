@@ -65,7 +65,7 @@ const crumbs = [
 ];
 const pager = { page, count, total: list.length, href: (n: number) => routes.categoryPage(category.id, n), name: category.name };
 ---
-<BaseLayout title={first ? category.name : `${category.name}, página ${page} de ${count}`} description={description}>
+<BaseLayout title={first ? category.name : `${category.name}, página ${page} de ${count}`} description={first ? description : `${description} Página ${page} de ${count}.`}>
   <PageHeader
     title={category.name}
     breadcrumbs={crumbs}

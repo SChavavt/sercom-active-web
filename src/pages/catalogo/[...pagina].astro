@@ -75,7 +75,7 @@ const lead = hasProducts
   : 'Estamos preparando el catálogo. Mientras tanto, dinos qué necesitas y te ayudamos a cotizarlo.';
 const pager = { page, count, total: products.length, href: (n: number) => routes.catalogPage(n), name: 'Catálogo', label: 'Páginas del catálogo' };
 ---
-<BaseLayout title={first ? 'Catálogo' : `Catálogo, página ${page} de ${count}`} description={`${lead} ${contactDetails.locationLabel}.`}>
+<BaseLayout title={first ? 'Catálogo' : `Catálogo, página ${page} de ${count}`} description={`${lead} ${contactDetails.locationLabel}.${first ? '' : ` ${pageLabel}.`}`}>
   {hasProducts ? (
     <Fragment>
       <PageHeader title="Catálogo" breadcrumbs={breadcrumbs} lead={first ? lead : pagerSentence(page, products.length)} />
