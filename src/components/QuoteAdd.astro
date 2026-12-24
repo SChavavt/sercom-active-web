@@ -5,11 +5,12 @@
 //
 // Solo con JavaScript (`js-only`): sin él no se imprime nada a la vista y la ficha es la de siempre. Las celdas, en
 // este orden:
-//   - «Variante» (`name="variante"`), solo si el producto tiene más de una: «Talla o color por definir» (valor vacío,
-//     elegida) y una opción por variante (texto: su etiqueta; valor: su id). Con una sola variante no hay control (se
+//   - «Variante» (`name="variante"`), solo si el producto tiene más de una: «Talla o color por definir», u «Opción por
+//     definir» si no son tallas ni colores (`variantPrompt` de quote-list.mjs; valor vacío, elegida) y una opción por variante (texto: su etiqueta; valor: su id). Con una sola variante no hay control (se
 //     guarda esa) y sin variantes no hay nada (se guarda `variantId` vacío);
 //   - «Cantidad» (Stepper, 1, hasta MAX_QUANTITY, con su contenedor de error) y «Unidad» (`unitOptions` de la unidad de
-//     venta, la primera elegida), lado a lado en UNA celda (`.field-group`: se apilan solos cuando no caben);
+//     venta, la primera elegida; un guante o un calzado sin unidad de venta empieza en «par»: `suggestedUnit` de
+//     sale-unit.mjs), lado a lado en UNA celda (`.field-group`: se apilan solos cuando no caben);
 //   - la nota que explica que lo elegido también va en los dos enlaces de arriba;
 //   - el botón «Agregar a mi cotización» (no es la acción principal de la página: esa es «Cotizar este producto»);
 //   - la línea de estado (oculta hasta que se usa) con «Ver mi cotización», y la región viva oculta a la vista.
@@ -39,7 +40,8 @@
 //     mientras la cantidad no es válida; lo decide `directLinkValues` de quote-list.mjs). Con `withFieldValues` sobre el
 //     `href` de cada enlace: no guarda una copia. Un producto con una sola variante no tiene ese campo: su línea
 //     «Variante» viene escrita al compilar (`onlyVariantText`) y cambiar la cantidad o la unidad no la toca.
-import { buildQuoteIndex, jsonForScript, LIST_FULL_MESSAGE, MAX_QUANTITY, QUANTITY_ERROR, unitOptions } from '../lib/quote-list.mjs';
+import { buildQuoteIndex, jsonForScript, LIST_FULL_MESSAGE, MAX_QUANTITY, QUANTITY_ERROR, unitOptions, variantPrompt } from '../lib/quote-list.mjs';
+import { suggestedUnit } from '../lib/sale-unit.mjs';
 import { routes } from '../lib/site-data.mjs';
 import type { PublicProduct } from '../types/site.ts';
 import ActionRow from './ActionRow.astro';
@@ -57,7 +59,7 @@ interface Props {
 const { product } = Astro.props;
 // La entrada pública del producto para el script: un índice de un solo producto.
 const index = buildQuoteIndex([product], []);
-const units = unitOptions(product.saleUnit);
+const units = unitOptions(product.saleUnit || suggestedUnit(product));
 const chooseVariant = product.variants.length > 1;
 ---
 <form
@@ -72,7 +74,7 @@ const chooseVariant = product.variants.length > 1;
   {chooseVariant && (
     <Field label="Variante" for="agregar-variante">
       <Select id="agregar-variante" name="variante">
-        <option value="" selected>Talla o color por definir</option>
+        <option value="" selected>{variantPrompt(product)}</option>
         {product.variants.map(variant => <option value={variant.id}>{variant.label}</option>)}
       </Select>
     </Field>

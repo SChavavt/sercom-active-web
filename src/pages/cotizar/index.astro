@@ -290,7 +290,7 @@ const items = [
     import {
       canMerge, duplicateOf, duplicateStates, indexMaps, isRepeatedPress, listMessageItems, mergedMessage, mergeLines, nameLabel,
       parseQuantity, parseQuoteIndex, QUANTITY_ERROR, quantityLabel, reconcileList, removedMessage, removeLines, restoredMessage,
-      rowControlNames, storageNoteText, undoLines, unknownLinesMessage, updateLine, variantText,
+      rowControlNames, storageNoteText, undoLines, unknownLinesMessage, updateLine, variantPrompt, variantText,
     } from '../../lib/quote-list.mjs';
     import { quoteStore } from '../../lib/quote-store.mjs';
     import type { QuoteDuplicate, QuoteIndexProduct, QuoteIndexRetired, QuoteLine, QuoteRow, QuoteUndo } from '../../types/quote.ts';
@@ -458,6 +458,9 @@ const items = [
           const select = variantField.querySelector<HTMLSelectElement>('[data-row-variant]');
           if (select) {
             renameControl(variantField, select, `${id}-variante`);
+            // La primera opción, la de «ninguna elegida», según lo que son las variantes de este producto.
+            const none = select.options[0];
+            if (none) none.textContent = variantPrompt(product);
             select.append(...product.variants.map(variant => option(variant.id, variantText(product, variant))));
             select.value = line.variantId;
           }

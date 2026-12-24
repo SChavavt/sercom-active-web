@@ -2,13 +2,14 @@
 // las frases. Los productos son sintéticos de prueba; nunca se importan en el sitio.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import {
   addedMessage, addLine, addStatusStands, badgeText, buildQuoteIndex, canMerge, cleanUnit, directLinkValues, DRAFT_LIMITS, duplicateOf,
   duplicateStates, formatQuantity, indexMaps, isNewerList, isRepeatedPress, isUnitWord, isValidLine, jsonForScript, lineKey, lineSummary, LIST_FULL_MESSAGE,
   listCountLabel, listMessageItems, MAX_LINES, MAX_QUANTITY, MAX_UNIT_LENGTH, mergedMessage, mergeLines, nameLabel, parseList, parseQuantity, parseQuoteIndex,
   QUANTITY_ERROR, quantityLabel, QUOTE_DRAFT_KEY, QUOTE_STORAGE_KEY, reconcileList, removedMessage, removeLines, REPEATED_PRESS, restoredMessage,
   restoreLines, rowControlNames, rowLabelName, serializeList, singularUnit, STANDARD_UNITS, storageNoteText, undoLines, unitKey, unitOptions,
-  unknownLinesMessage, updateLine, variantText, onlyVariantText,
+  unknownLinesMessage, updateLine, variantPending, variantPrompt, variantText, onlyVariantText,
 } from '../src/lib/quote-list.mjs';
 
 const line = (productId, quantity = 1, unit = 'par', variantId = '') => ({ productId, variantId, quantity, unit });
@@ -495,6 +496,32 @@ test('onlyVariantText: la única variante de un producto, escrita como la lista;
   assert.equal(onlyVariantText({ variants: [{ id: 'mediana', label: 'Talla mediana', code: '6200/07025(AAD)' }] }), 'Talla mediana (6200/07025(AAD))');
   assert.equal(onlyVariantText(null), '');
   assert.equal(onlyVariantText({ variants: [] }), '');
+});
+
+test('variantPending: «talla o color» solo si la mayoría de las variantes son tallas o colores', () => {
+  const of = (...labels) => ({ variants: labels.map((label, i) => ({ id: `v-${i}`, label, code: '' })) });
+  for (const labels of [
+    ['Talla 8', 'Talla 9'], ['7', '8', '9', '10'], ['24', '25.5'], ['S', 'M', 'L', '2X'], ['X - Small', 'Small'], ['Azul rey', 'Verde hi-vis'],
+    ['26 / Poliuretano', '27 / Poliuretano'], ['Chica / Sencillo', 'Mediana / Sencillo'], ['Clara antiempaño', 'Ámbar antiempaño'],
+    ['Casco Skullgard, Verde', 'Casco Skullgard, Café Natural'], ['Unitalla / 1', 'Unitalla / 2'],
+  ]) assert.equal(variantPending(of(...labels)), 'talla o color por definir', labels.join(' | '));
+  for (const labels of [
+    ['Con cordón', 'Sin cordón'], ['90 cm / 2.9 ft', '150 cm / 4.9 ft'], ['1.83 m / 6 ft', '1.20 m / 4 ft'], ['1', '2'], ['20ft', '30ft'],
+    ['660CFSW', '660CFSB'], ['LIQUIDO DESINFECTANTE', '10022871', 'Maleta Negra'], ['12”', '18”'], ['Corto', 'Largo'],
+  ]) assert.equal(variantPending(of(...labels)), 'opción por definir', labels.join(' | '));
+  assert.equal(variantPrompt(of('Talla 8', 'Talla 9')), 'Talla o color por definir');
+  assert.equal(variantPrompt(of('Corto', 'Largo')), 'Opción por definir');
+  // El mensaje, la línea de estado y el nombre del renglón dicen lo mismo que la lista de la página.
+  const cable = { id: 'cable', name: 'Cable de prueba', ...of('Corto', 'Largo') };
+  assert.equal(variantText(cable, null), 'opción por definir');
+  assert.equal(rowLabelName({ status: 'ok', product: cable, variant: null, line: line('cable'), unit: 'par', units: ['par'] }), 'Cable de prueba, opción por definir');
+});
+
+test('los módulos del navegador no usan Object.hasOwn, que falta en iOS 15.3 y anteriores', async () => {
+  for (const name of ['quote-list.mjs', 'quote-store.mjs', 'photo-sizes.mjs']) {
+    const code = (await readFile(new URL(`../src/lib/${name}`, import.meta.url), 'utf8')).replace(/^\s*(?:\/\/|\*|\/\*).*$/gm, '');
+    assert.ok(!code.includes('Object.hasOwn('), name);
+  }
 });
 
 test('frases del mensaje y de las líneas de estado', () => {
