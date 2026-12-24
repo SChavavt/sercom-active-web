@@ -4,7 +4,7 @@
    Cada bloque corresponde a un componente de src/components/ (ver docs/diseno.md).
    ========================================================================== */
 
-/* 4.1 Aviso de arriba: vista previa, o sitio en preparación hasta el lanzamiento */
+/* 4.1 Aviso de arriba: solo en la vista previa */
 .site-notice { background: var(--ink); color: var(--white); }
 .site-notice__text {                                      /* mismos márgenes que la lámina (layout.css) */
   --sheet-w: min(100% - var(--edge-left) - var(--edge-right), var(--sheet-max));

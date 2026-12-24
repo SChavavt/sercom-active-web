@@ -3,6 +3,27 @@
 // La usa `astro.config.mjs`, que la convierte en la constante `__CATALOG_PREVIEW__`.
 // Regla de seguridad: solo «1» o «true» activan la vista previa; cualquier otro valor (o ninguno) es producción.
 // Y la vista previa nunca se escribe en `dist/`, la carpeta que publica el alojamiento.
+// También aquí, porque la lee la misma configuración: la dirección pública del sitio (`PUBLIC_SITE_URL`).
+
+/**
+ * La dirección pública del sitio, sin diagonal final. Es el ÚNICO lugar donde se escribe: de aquí salen la dirección
+ * canónica, `og:url` y `og:image` de cada página, el mapa del sitio, `robots.txt` y la línea «Enlace» de los mensajes.
+ * Al pasar a un dominio propio se cambia esta línea y se vuelve a publicar. El QR impreso apunta a la dirección de
+ * Vercel: después del cambio esa dirección tiene que seguir activa o redirigir a la nueva (docs/publicacion.md).
+ */
+export const PUBLIC_SITE_URL = 'https://sercom-catalogo.vercel.app';
+
+/**
+ * La dirección con que se compila: `SITE_URL` del entorno si está; si no, `PUBLIC_SITE_URL` en producción y ninguna en
+ * la vista previa, que no es el sitio y no declara direcciones suyas.
+ * @param {unknown} value Valor de la variable de entorno `SITE_URL`.
+ * @param {boolean} preview
+ * @returns {string | undefined}
+ */
+export function siteAddress(value, preview) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  return text || (preview ? undefined : PUBLIC_SITE_URL);
+}
 
 /** Nombre de la variable de entorno. */
 export const PREVIEW_FLAG = 'CATALOG_PREVIEW';

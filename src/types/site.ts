@@ -273,3 +273,22 @@ export interface SiteRoutes {
   /** `/catalogo/?q=...`; sin consulta devuelve `/catalogo/`. */
   search(query?: string | null): string;
 }
+
+/** La imagen con que se comparte una página (`og:image`), con una ruta de este sitio. */
+export interface ShareImage {
+  readonly src: string;
+  readonly type: 'image/png' | 'image/jpeg';
+  readonly width: number;
+  readonly height: number;
+  readonly alt: string;
+}
+
+/** Los enlaces de contacto del encabezado y de la barra fija del celular. */
+export interface PageContact {
+  readonly whatsapp: string;
+  readonly mailto: string;
+  /** Ruta de la ficha, cuando el mensaje todavía no lleva su dirección (`data-page-link`). */
+  readonly pageLink?: string;
+  /** El mensaje es el de un producto: «Agregar a mi cotización» lo completa (`data-quote-direct`). */
+  readonly quote?: boolean;
+}

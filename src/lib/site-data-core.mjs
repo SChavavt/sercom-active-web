@@ -21,8 +21,8 @@ export const EXAMPLE_TAG = 'Ejemplo';
  */
 export const PREVIEW_NOTICE = `Vista previa para revisión. Los productos marcados «${EXAMPLE_TAG}» son ejemplos de diseño, no artículos reales.`;
 /**
- * Aviso que lleva cada página de la compilación de producción hasta el lanzamiento (R-RULE-12, F.21). Se retira a
- * propósito al publicar, junto con `noindex` (BaseLayout.astro); el escáner lo exige antes y lo prohíbe con --launch.
+ * Aviso que llevó cada página de producción hasta el lanzamiento (24 de diciembre de 2026). Ninguna página lo imprime;
+ * el escáner usa este texto para impedir que vuelva (R-PUB-03, con --launch).
  */
 export const DEVELOPMENT_NOTICE = 'Sitio en preparación · Versión inicial para revisión';
 /** Marca del primer producto de ejemplo. Nunca es una marca real. */

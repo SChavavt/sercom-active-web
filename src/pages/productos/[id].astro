@@ -56,6 +56,7 @@ import SectionHead from '../../components/SectionHead.astro';
 import StepperScript from '../../components/StepperScript.astro';
 import Tag from '../../components/Tag.astro';
 import { categoryIcon } from '../../lib/icons.ts';
+import { shareImage } from '../../lib/product-photo-files.ts';
 import { isLongProductName } from '../../lib/product-title.mjs';
 import { absoluteUrl, contactDetails, contactLinks } from '../../lib/contact.mjs';
 import { onlyVariantText } from '../../lib/quote-list.mjs';
@@ -78,7 +79,7 @@ const brand = item.brandId ? getBrand(item.brandId) : undefined;
 // Nombre largo (más de 50 caracteres): en computadora el H1 baja un paso y la ruta se queda en un renglón (producto.css).
 const longName = product ? isLongProductName(product.name) : false;
 
-// Mensajes de cotización: llevan la dirección de la ficha. Sin SITE_URL la agrega PageLinkScript al cargar la página.
+// Mensajes de cotización: llevan la dirección de la ficha. En la vista previa la agrega PageLinkScript al cargar la página.
 const pageUrl = absoluteUrl(item.url, Astro.site);
 const pageLink = pageUrl ? undefined : item.url;
 const reference = { brandName: item.brandName, code: item.code, name: item.name, url: pageUrl };
@@ -87,9 +88,14 @@ const quote = contactLinks.product({ ...reference, variant: product ? onlyVarian
 const datasheet = contactLinks.datasheet(reference);
 // Producto retirado: el mensaje pide una alternativa, con la misma regla para la línea «Enlace».
 const alternatives = contactLinks.retired(reference);
+// WhatsApp y el correo del encabezado y de la barra fija del celular llevan el mismo mensaje que la ficha.
+const contact = product ? { ...quote, pageLink, quote: true } : { ...alternatives, pageLink };
+// La foto con que se comparte la ficha; solo con la dirección del sitio, que es cuando BaseLayout la imprime.
+const image = product && Astro.site ? await shareImage(product.image) : undefined;
 const title = product ? product.name : `${item.name} (producto retirado)`;
-// Un producto importado sin descripción (`summary: ''`) deja el texto del sitio que pone BaseLayout, nunca uno vacío.
-const description = product ? product.summary || undefined : `Este producto ya no forma parte del catálogo. ${contactDetails.locationLabel} para revisar alternativas.`;
+// Un producto importado sin descripción (`summary: ''`) se describe con sus propios datos: nombre, marca, código y categoría.
+const facts = [item.name, [item.brandName, item.code].filter(Boolean).join(' '), category?.name].filter(Boolean).join(' · ');
+const description = product ? product.summary || `${facts}. Cotízalo con ${contactDetails.businessName}, ${contactDetails.locationLabel.toLowerCase()}.` : `Este producto ya no forma parte del catálogo. ${contactDetails.locationLabel} para revisar alternativas.`;
 
 // Variantes: una fila por variante en computadora, cuatro por fila en tableta y dos en celular.
 const variantCount = product?.variants.length ?? 0;
@@ -113,7 +119,7 @@ const MORE_LIMIT = 4;
 const nearby = moreProducts(item.id, MORE_LIMIT);
 const more = { title: nearby.fromCategory ? 'Más productos de esta categoría' : 'Más productos del catálogo', items: nearby.items };
 ---
-<BaseLayout title={title} description={description}>
+<BaseLayout title={title} description={description} image={image} contact={contact}>
   <div class="producto__crumbs cell" data-long={longName ? '' : undefined}>
     <Breadcrumbs
       items={[
