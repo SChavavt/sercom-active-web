@@ -3,15 +3,24 @@
 // /catalogo/, /categorias/{id}/ y /marcas/{id}/ por medio de CatalogListing, para que las tres páginas no se separen.
 // En /catalogo/ va con `no-js-only`: con JavaScript, en su lugar están los filtros combinables (CatalogFilters).
 //   - Computadora (1100 px o más): dos grupos con título, «Categorías» y «Marcas», en una celda de 3 columnas;
-//     las marcas se pliegan después de la octava con «Ver todas las marcas». Van en el orden en que llegan: las
-//     páginas de categoría y de marca las ordenan de la que más productos tiene a la que menos (brandsByCount de
-//     product-order.mjs); el catálogo, en el de brands.json.
+//     las marcas se pliegan después de la octava con «Ver todas las marcas». Van en el orden en que llegan: la página
+//     de una marca las ordena de la que más productos tiene a la que menos (byProductCount de product-order.mjs); el
+//     catálogo, en el de brands.json.
 //   - Tableta y celular: dos filas plegables (<details>, cerradas al cargar) sobre las tarjetas.
 // Las dos formas están en el HTML y el CSS muestra una; la oculta no llega a los lectores de pantalla.
-// Un grupo sin filas no se imprime (en producción hoy no hay categorías).
+// Un grupo sin filas no se imprime.
 //
-// Uso:  <CatalogNav categories={categories} brands={brands} currentCategoryId={category.id} class="span-3 span-md-12" />
+// Con `counts` (las páginas de categoría y de marca), el otro grupo acota el listado de la página: en una categoría,
+// «Marcas en esta categoría»; en una marca, «Categorías de esta marca». Solo van las que tienen productos en él, de la
+// que más a la que menos, cada una con su número en este listado, y llevan al catálogo con los dos filtros puestos
+// (/catalogo/?categoria=manos&marca=ansell): el número es el de los productos que se van a ver. El grupo propio
+// («Categorías» en una categoría, «Marcas» en una marca) sigue siendo la navegación entre listados, con el total de
+// cada uno. Sin JavaScript no hay filtros y esas direcciones muestran el catálogo entero.
+//
+// Uso:  <CatalogNav categories={categories} brands={brands} currentCategoryId={category.id} counts={inCategory} class="span-3 span-md-12" />
 import type { PublicBrand, PublicCategory } from '../types/site.ts';
+import { catalogHref } from '../lib/catalog-filters.mjs';
+import { byProductCount } from '../lib/product-order.mjs';
 import CatalogNavList, { type CatalogNavItem } from './CatalogNavList.astro';
 import Icon from './Icon.astro';
 
@@ -22,18 +31,32 @@ interface Props {
   currentCategoryId?: string;
   /** Marca de la página actual: su fila se marca y nunca queda plegada. */
   currentBrandId?: string;
+  /**
+   * Productos de este listado por marca (en una categoría) o por categoría (en una marca): con él, ese grupo acota el
+   * listado en lugar de llevar a otro.
+   */
+  counts?: ReadonlyMap<string, number>;
   /** Clases de columna. */
   class?: string;
 }
 
-const { categories, brands, currentCategoryId, currentBrandId, class: className } = Astro.props;
-const categoryItems: CatalogNavItem[] = categories.map(category => ({
+const { categories, brands, currentCategoryId, currentBrandId, counts, class: className } = Astro.props;
+/** Las filas de un grupo que acota el listado: las que tienen productos en él, con su número y los dos filtros. */
+const narrowing = (entries: readonly { id: string; name: string }[], hrefOf: (id: string) => string): CatalogNavItem[] => {
+  const countOf = (entry: { id: string }) => counts?.get(entry.id) ?? 0;
+  return byProductCount(entries.filter(entry => countOf(entry) > 0), countOf).map(entry => ({ label: entry.name, href: hrefOf(entry.id), count: countOf(entry) }));
+};
+const inCategory = counts && currentCategoryId ? currentCategoryId : undefined;
+const inBrand = counts && currentBrandId ? currentBrandId : undefined;
+const categoryTitle = inBrand ? 'Categorías de esta marca' : 'Categorías';
+const brandTitle = inCategory ? 'Marcas en esta categoría' : 'Marcas';
+const categoryItems = inBrand ? narrowing(categories, id => catalogHref({ filters: { categoria: [id], marca: [inBrand] } })) : categories.map((category): CatalogNavItem => ({
   label: category.name,
   href: category.url,
   count: category.productCount,
   current: category.id === currentCategoryId,
 }));
-const brandItems: CatalogNavItem[] = brands.map(brand => ({
+const brandItems = inCategory ? narrowing(brands, id => catalogHref({ filters: { categoria: [inCategory], marca: [id] } })) : brands.map((brand): CatalogNavItem => ({
   label: brand.name,
   href: brand.url,
   count: brand.productCount,
@@ -45,13 +68,13 @@ const brandList = { items: brandItems, collapseAfter: 8, moreLabel: 'Ver todas l
   <div class="catalog-nav__groups">
     {categoryItems.length > 0 && (
       <div class="catalog-nav__group">
-        <h2 class="catalog-nav__title label">Categorías</h2>
+        <h2 class="catalog-nav__title label">{categoryTitle}</h2>
         <CatalogNavList items={categoryItems} />
       </div>
     )}
     {brandItems.length > 0 && (
       <div class="catalog-nav__group">
-        <h2 class="catalog-nav__title label">Marcas</h2>
+        <h2 class="catalog-nav__title label">{brandTitle}</h2>
         <CatalogNavList {...brandList} />
       </div>
     )}
@@ -59,13 +82,13 @@ const brandList = { items: brandItems, collapseAfter: 8, moreLabel: 'Ver todas l
   <div class="catalog-nav__folds">
     {categoryItems.length > 0 && (
       <details class="catalog-nav__fold">
-        <summary class="catalog-nav__summary"><span>Categorías</span><Icon name="chevron-down" /></summary>
+        <summary class="catalog-nav__summary"><span>{categoryTitle}</span><Icon name="chevron-down" /></summary>
         <CatalogNavList items={categoryItems} />
       </details>
     )}
     {brandItems.length > 0 && (
       <details class="catalog-nav__fold">
-        <summary class="catalog-nav__summary"><span>Marcas</span><Icon name="chevron-down" /></summary>
+        <summary class="catalog-nav__summary"><span>{brandTitle}</span><Icon name="chevron-down" /></summary>
         <CatalogNavList {...brandList} />
       </details>
     )}

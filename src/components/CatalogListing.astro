@@ -12,6 +12,10 @@
 // combinables (CatalogFilters, `js-only`) para quien sí. Sin `facets` nada cambia: las páginas de categoría y de marca
 // imprimen lo mismo que antes. Los filtros y la búsqueda leen el índice del catálogo, no las tarjetas.
 //
+// `counts` (opcional; las categorías y las marcas lo pasan, productCounts de product-order.mjs): cuántos productos del
+// listado tiene cada marca, en una categoría, o cada categoría, en una marca. Con él, ese grupo de la barra lateral
+// lleva al catálogo con los dos filtros (ver CatalogNav).
+//
 // `pager` (opcional; el catálogo, las categorías y las marcas lo pasan): con él, `products` son solo los de la página
 // actual (pageSlice de pagination.mjs) y bajo la
 // retícula, dentro del área de productos, va el paginador (Pager) con lo que necesita: la página, el número de
@@ -19,7 +23,7 @@
 // imprime con una sola página, así que un listado de 48 productos o menos imprime lo mismo que sin `pager` (por eso
 // va pegado a la retícula, en la misma línea: así no agrega ni un espacio).
 //
-// Uso:  <CatalogListing products={list} categories={categories} brands={brands} currentBrandId={brand.id} />
+// Uso:  <CatalogListing products={list} categories={categories} brands={brands} currentBrandId={brand.id} counts={byCategory} />
 //       <CatalogListing products={pageSlice(list, n)} … pager={{ page: n, count, total: list.length, href, name }} />
 //       <CatalogListing products={pageSlice(products, n)} … facets={facetGroups} pager={…}>…</CatalogListing>   (el catálogo)
 import type { FacetGroup } from '../types/catalog-filters.ts';
@@ -35,13 +39,15 @@ interface Props {
   brands: readonly PublicBrand[];
   currentCategoryId?: string;
   currentBrandId?: string;
+  /** Productos del listado por marca (en una categoría) o por categoría (en una marca). */
+  counts?: ReadonlyMap<string, number>;
   /** Grupos de los filtros combinables (solo el catálogo). */
   facets?: readonly FacetGroup[];
   /** Paginador del listado (ver Pager): solo cuando `products` es una página de un listado más largo. */
   pager?: { page: number; count: number; total: number; href: (n: number) => string; name: string; label?: string };
 }
 
-const { products, categories, brands, currentCategoryId, currentBrandId, facets, pager } = Astro.props;
+const { products, categories, brands, currentCategoryId, currentBrandId, counts, facets, pager } = Astro.props;
 ---
 <div class="catalog-body grid12">
   {facets ? (
@@ -50,7 +56,7 @@ const { products, categories, brands, currentCategoryId, currentBrandId, facets,
       <CatalogFilters class="span-3 span-md-12 js-only" groups={facets} />
     </Fragment>
   ) : (
-    <CatalogNav class="span-3 span-md-12" categories={categories} brands={brands} currentCategoryId={currentCategoryId} currentBrandId={currentBrandId} />
+    <CatalogNav class="span-3 span-md-12" categories={categories} brands={brands} currentCategoryId={currentCategoryId} currentBrandId={currentBrandId} counts={counts} />
   )}
   <section class="catalog-body__results span-9 span-md-12" aria-labelledby="productos-title">
     <h2 class="vh" id="productos-title">Productos</h2>

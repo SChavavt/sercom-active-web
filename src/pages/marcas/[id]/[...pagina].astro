@@ -2,7 +2,8 @@
 // Página de marca (/marcas/{id}/): una por cada marca de «Marcas que manejamos», en los dos modos; si la marca tiene
 // más de 48 productos, sus páginas siguientes (/marcas/{id}/pagina/{n}/, de la 2 a la última) salen de este mismo
 // archivo.
-// Página 1: bloque de título con el logotipo de la marca, su nombre como H1 y, en la columna lateral, una fila por
+// Página 1: bloque de título con el logotipo de la marca, su nombre como H1 con el total de productos bajo él (si tiene)
+// y, en la columna lateral, una fila por
 // enlace del fabricante, en el orden de los datos (todos abren otra pestaña): el catálogo en PDF y el catálogo en
 // línea, cada uno una fila de acción con el icono de enlace externo (el PDF con su edición y su tamaño en una segunda
 // línea pequeña), y «Sitio del fabricante» como enlace de texto; debajo, solo con productos, la fila sólida «Contactar
@@ -20,8 +21,10 @@
 // productos 49 a 96 de 454»: en un celular la ruta no muestra su último elemento; la columna de los enlaces del
 // fabricante y de WhatsApp es de la página 1), la misma barra lateral y la retícula con los productos de esa página.
 // Con más de una página, el paginador (Pager) va bajo la retícula en todas. El orden de los productos es el de su
-// listado (productsByBrand: por categoría). En la barra lateral, las marcas van de la que más productos tiene a la que
-// menos (brandsByCount), y las que no tienen ninguno al final.
+// listado (productsByBrand: por categoría). En la barra lateral, «Categorías de esta marca» lleva las categorías con
+// productos de la marca, de la que más tiene a la que menos, cada una con ese número, y cada fila abre el catálogo con los
+// dos filtros puestos (CatalogNav con `counts`); «Marcas» lleva a las demás marcas, con el total de cada una, de la que
+// más productos tiene a la que menos (byProductCount), y las que no tienen ninguno al final.
 // Ninguna frase sobre la disponibilidad del portafolio de la marca ni sobre una relación con ella (R-CAT-12);
 // un proveedor (`kind: supplier`) no recibe un texto distinto. Al final, la banda de solicitud especial.
 import type { GetStaticPaths } from 'astro';
@@ -37,7 +40,8 @@ import PageHeader from '../../../components/PageHeader.astro';
 import SectionHead from '../../../components/SectionHead.astro';
 import { contactDetails, contactLinks } from '../../../lib/contact.mjs';
 import { pageCount, pageSlice, pagerSentence } from '../../../lib/pagination.mjs';
-import { brandsByCount } from '../../../lib/product-order.mjs';
+import { byProductCount, productCounts } from '../../../lib/product-order.mjs';
+import { resultSummary } from '../../../lib/search.mjs';
 import { brands, categories, getBrand, paths, productsByBrand, routes } from '../../../lib/site-data.mjs';
 import '../../../styles/pages/catalogo.css';
 
@@ -60,7 +64,10 @@ const first = page === 1;
 const hasProducts = list.length > 0;
 // La barra lateral: primero las marcas con más productos en el catálogo (el número que muestra cada fila); las que no
 // tienen ninguno, al final. Sin esto, en la página de una marca todas las demás tendrían cero en su listado.
-const navBrands = brandsByCount(brands, entry => entry.productCount);
+const navBrands = byProductCount(brands, entry => entry.productCount);
+// Cuántos productos de la marca hay en cada categoría (un producto con varias cuenta en cada una).
+const byCategory = productCounts(list, product => product.categoryIds);
+const total = first && hasProducts ? resultSummary(list.length) : undefined;
 const whatsapp = contactLinks.brand(brand.name).whatsapp;
 const description = `${brand.name}, una de las marcas que manejamos. ${contactDetails.locationLabel}.`;
 // La columna lateral de la página 1: los enlaces del fabricante y los documentos impresos de la marca.
@@ -74,7 +81,7 @@ const pager = { page, count, total: list.length, href: (n: number) => routes.bra
 ---
 <BaseLayout title={first ? brand.name : `${brand.name}, página ${page} de ${count}`} description={description}>
   {first && (hasSources || hasProducts) ? (
-    <PageHeader title={brand.name} breadcrumbs={crumbs} brandId={brand.id}>
+    <PageHeader title={brand.name} breadcrumbs={crumbs} brandId={brand.id} count={total}>
       {brand.manufacturerLinks.map(link => link.kind === 'site' ? (
         <div class="catalog-brand__links">
           <MoreLink href={link.url} external>{link.label}</MoreLink>
@@ -97,7 +104,7 @@ const pager = { page, count, total: list.length, href: (n: number) => routes.bra
   )}
 
   {hasProducts ? (
-    <CatalogListing products={pageSlice(list, page)} categories={categories} brands={navBrands} currentBrandId={brand.id} pager={pager} />
+    <CatalogListing products={pageSlice(list, page)} categories={categories} brands={navBrands} currentBrandId={brand.id} counts={byCategory} pager={pager} />
   ) : (
     <Fragment>
       <EmptyState
