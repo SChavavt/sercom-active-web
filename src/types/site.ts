@@ -248,6 +248,8 @@ export interface ExampleProductRecord {
 /** Campos de un producto que usa la búsqueda. */
 export type SearchableProduct = Pick<PublicProduct, 'name' | 'brandName' | 'code' | 'categoryNames'> & {
   readonly variants: readonly Pick<PublicVariant, 'code' | 'label'>[];
+  /** Las palabras de su ficha que llegan en el índice del catálogo (`productKeywords`, search-keywords.mjs). */
+  readonly keywords?: readonly string[];
 };
 
 /** Rutas del sitio. Todas terminan en diagonal. */
