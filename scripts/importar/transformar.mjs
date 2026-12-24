@@ -33,7 +33,7 @@ import { MAX_ID_LENGTH, validateCatalog } from '../../src/lib/catalog-policy.mjs
 import { registryLeaks } from '../scan-dist.mjs';
 import { answered, fixAddress, listOf, pageAddress, rowName, textOf } from './entrada.mjs';
 import { byCodeOrPage, categoriesOf, claimOf, idOf, modelOf, nameOf, otherBrandIn } from './identidad.mjs';
-import { COMPOSITION_RULE, brokenTextsFor, characteristicsOf, compositionClaim, descriptionOf, dropText, englishPage, englishTextsFor, noteComposition, noteRepair, otherModelsOf, specificationsOf, standardsOf, textChecksum, textContext, valuesToDrop } from './contenido.mjs';
+import { COMPOSITION_RULE, brokenTextsFor, characteristicsOf, compositionClaim, descriptionOf, dropText, englishPage, englishTextsFor, noteComposition, noteRepair, otherModelsOf, pageSentences, specificationsOf, standardsOf, textChecksum, textContext, valuesToDrop } from './contenido.mjs';
 import { checkPhotoPages, photoJobFor, photoTakenDown, PLACEHOLDER_REASON, unusedMainPhotos, unusedWithoutPhoto, WITHOUT_PHOTO_REASON, withoutPhoto } from './fotos.mjs';
 import { pageLines, proveOrigin, siblingTexts } from './origen.mjs';
 import { documentsOf, variantsOf } from './variantes.mjs';
@@ -188,7 +188,7 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
   const deliberatelyOut = new Set();
 
   const candidates = [];
-  /** Las huellas de las líneas de cada página leída, con su código: para ver si cada entrada de `brokenTexts` sigue en lo bajado. */
+  /** Las huellas de las líneas y de las frases de cada página leída, con su código: para ver si cada entrada de `brokenTexts` sigue en lo bajado. */
   const pageChecksums = [];
   /** Las páginas leídas esta vez: una ficha de antes cuya página se leyó y no salió quedó retenida. */
   const readPages = new Set();
@@ -218,7 +218,7 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     if (skip) { report.omitted.push(entry(`la configuración la deja fuera: ${skip.reason}`)); deliberatelyOut.add(pageAddress(url)); continue; }
 
     const { model, problem: modelProblem } = modelOf(row, settings, url, leaks);
-    pageChecksums.push({ model, url, checksums: new Set(pageLines(raw).map(textChecksum)) });
+    pageChecksums.push({ model, url, checksums: new Set([...pageLines(raw), ...pageSentences(raw, settings)].map(textChecksum)) });
     const byModel = model !== undefined && listOf(settings.skip).find(item => item.model !== undefined && modelKey(item.model) === modelKey(model));
     if (byModel) { report.omitted.push(entry(`la configuración la deja fuera: ${byModel.reason}`)); deliberatelyOut.add(pageAddress(url)); continue; }
     // Un producto que la configuración retiene: no se importa, se lista entre los retenidos y su ficha de antes no se
@@ -281,8 +281,8 @@ export function transformRows({ brand, rows, module, handWritten, otherFiles = [
     candidates.push({ record, raw, row, title, url, nameBase: named });
   }
 
-  // Una entrada de `brokenTexts` cuya huella no está en ninguna línea de las páginas de sus productos en lo bajado: la
-  // página cambió y la entrada ya no deja fuera nada. El informe la nombra para que alguien revise el ajuste.
+  // Una entrada de `brokenTexts` cuya huella no está en ninguna línea ni en ninguna frase de las páginas de sus productos
+  // en lo bajado: la página cambió y la entrada ya no deja fuera nada. El informe la nombra para que alguien revise el ajuste.
   for (const entry of listOf(settings.brokenTexts)) {
     const products = listOf(entry?.products).map(String);
     const mine = page => products.some(product => (product.startsWith('https://') ? pageAddress(product) === pageAddress(page.url) : page.model !== undefined && modelKey(product) === modelKey(page.model)));

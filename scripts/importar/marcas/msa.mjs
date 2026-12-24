@@ -17,6 +17,10 @@
 // Las características, los valores de la tabla y las etiquetas de variante que la página publica en inglés se dejan fuera
 // por su huella (`englishTexts`): la variante lleva entonces su número de parte. Los nombres de producto y de marca en
 // inglés quedan, también dentro de una etiqueta en español, y una talla sola.
+//
+// Los textos que la página publica rotos (letras cambiadas por otros signos, palabras pegadas o sin una letra, la mitad de
+// una frase, una medida que no puede ser, la descripción de otro producto) se dejan fuera por su huella (`brokenTexts`),
+// sin copiarlos aquí ni corregirlos: la variante lleva entonces su número de parte.
 
 const ENGLISH_TITLE = 'Su título está en inglés: el nombre no se puede publicar.';
 const PAGE = 'https://mx.msasafety.com/';
@@ -24,6 +28,22 @@ const PAGE = 'https://mx.msasafety.com/';
 const ENGLISH_FEATURE = 'Una característica que la página publica en inglés.';
 const englishValue = row => `El valor de la fila «${row}» está en inglés, entero o en uno de sus elementos.`;
 const ENGLISH_LABEL = 'Una etiqueta de variante que la página publica en inglés: la variante lleva su número de parte.';
+/** Las páginas de los textos rotos (`brokenTexts`). */
+const PAGES = {
+  filtrationBox: `${PAGE}Equipos-de-suministro-de-aire/Componentes-y-accesorios-para-l%C3%ADnea-de-aire/Caja-de-filtraci%C3%B3n-del-sistema-de-distribuci%C3%B3n-de-aire-respirable/p/000010001200002300?locale=es`,
+  telemetry: `${PAGE}Equipos-de-suministro-de-aire/Productos-complementarios-para-ERA/Sistema-de-Telemetr%C3%ADa-/p/000010000700003030?locale=es`,
+  capEarmuffs: `${PAGE}Protecci%C3%B3n-auditiva/Montaje-en-casco%2C-orejeras-pasivas/Orejeras-left-Right-montables-al-casco/p/000060007200001056?locale=es`,
+  optimairAccessories: `${PAGE}Respiradores-Purificadores-de-Aire/Equipos-respiratorios-filtrantes-asistidos-%28PAPR%29/Accesorios-OptimAir%C2%AE-3000/p/000100003000002630?locale=es`,
+  advantage4100: `${PAGE}Respiradores-Purificadores-de-Aire/M%C3%A1scara-de-Cara-Completa/M%C3%A1scara-de-cara-completa-Advantage-4100/p/000010001800001004?locale=es`,
+  sureClimb: `${PAGE}Protecci%C3%B3n-Contra-Ca%C3%ADdas/Sistemas-horizontales-y-verticales/Sistema-temporal-de-cable-Sure-Climb%E2%84%A2/p/000230001100001002?locale=es`,
+  w65: `${PAGE}Respiradores-Purificadores-de-Aire/Equipos-respiratorios-de-escape/Autorrescatador-W65/p/000270000500001501?locale=es`,
+  clearview: `${PAGE}Protecci%C3%B3n-visual/Gafas-de-seguridad/Lente-de-Seguridad-Clearview/p/000030000500001478?locale=es`,
+  flexiChem: `${PAGE}Protecci%C3%B3n-visual/Gafas-integrales-de-seguridad/Lente-Google-Flexi-Chem/p/000030000700001164?locale=es`,
+  premaireEscape: `${PAGE}Equipos-de-suministro-de-aire/Equipos-respiratorios-con-l%C3%ADnea-de-aire/Respirador-de-escape-PremAire%26reg/p/000010001700001004?locale=es`,
+};
+/** Los motivos de los textos rotos, sin copiarlos. */
+const BROKEN_LABEL = 'La etiqueta trae letras cambiadas por otros signos: la variante lleva su número de parte.';
+const GLUED_FEATURE = 'La característica trae palabras pegadas una a otra.';
 
 export const settings = {
   approvedOn: '2026-11-23',
@@ -269,6 +289,22 @@ export const settings = {
       'fef7a351f5bb0ee16cdaaa75b85fe9600357675483c700fa638adf684b144147',
     ].map(sha256 => ({ sha256, reason: ENGLISH_LABEL })),
   ],
+  brokenTexts: [
+    { sha256: '1b06fbc6825cbc2c12287ccad99cb940b589799d68f2ec3a9dd4535e09206188', products: [PAGES.filtrationBox], reason: BROKEN_LABEL },
+    { sha256: 'ed790c842cc4c826229f260ead75a4ab1d8e675370b0195a0087284ac7c7a5e6', products: [PAGES.filtrationBox], reason: BROKEN_LABEL },
+    { sha256: '34f66f13ea145a290678b708f13f52e62db23e438877c454d80bd3be3b66271e', products: [PAGES.telemetry], reason: BROKEN_LABEL },
+    { sha256: '114f5665d6d7bea445ea196bec196d14b33926fd89931e3ec05c7856080e23f3', products: [PAGES.capEarmuffs], reason: BROKEN_LABEL },
+    { sha256: '80f290b57f837c25b8691b7718afba912fc4306ae914ac2e5ef94dd51bd2fd5e', products: [PAGES.optimairAccessories], reason: 'La primera palabra de la etiqueta trae dos cifras en lugar de sus letras: la variante lleva su número de parte.' },
+    { sha256: 'da6c60af75f26f6c097a0a90383395ef3b7a83cf641116b32366f06eeef2001e', products: [PAGES.advantage4100], reason: 'La etiqueta trae dos palabras pegadas: la variante lleva su número de parte.' },
+    { sha256: 'b7701d705a3f898807b90ca666443cee141d58d10ae88575778e28d46ba5d542', products: [PAGES.sureClimb], reason: 'La etiqueta da una longitud que no puede ser: sus dos unidades dicen cantidades distintas. La variante lleva su número de parte.' },
+    { sha256: '7f492b5ccc07ebb34c7ad6e44215904fa294941959322d0ec499e6a945e55bd3', products: [PAGES.filtrationBox], reason: GLUED_FEATURE },
+    { sha256: '74dc1c2b0da55c10169386429502b6ca7af90ba0da03163873d4bb6cc0dfbb77', products: [PAGES.filtrationBox], reason: GLUED_FEATURE },
+    { sha256: 'ae3ae56e95befadc66f29f5cdff724c173d60e85a1b093b04ba594efd09ac5d2', products: [PAGES.w65], reason: GLUED_FEATURE },
+    { sha256: '4bd2962775d85f66a7ee5a5dc0355c89c020788df660155ff5072b7e47f95961', products: [PAGES.clearview], reason: GLUED_FEATURE },
+    { sha256: '00c80dd79c1e7a8d933868910cd1e0137433dfb4b3f5225895e64c55c1e24cda', products: [PAGES.flexiChem], reason: 'La característica trae una palabra sin sus primeras letras.' },
+    { sha256: '3dee903f15086e20586af55f735c0a3c4f1755678f67ef4157816db6548977a5', products: [PAGES.flexiChem], reason: 'La descripción es la de otro lente de la marca (Vault) y contradice el material del suyo.' },
+    { sha256: '5c8039def0f17608bc2709b8b2c5c7d94d72eb37e33f8286ba6d020ed117dd3f', products: [PAGES.premaireEscape], reason: 'La característica es la segunda mitad de una frase, sola.' },
+  ],
   hold: [
     `${PAGE}Equipos-de-suministro-de-aire/Piezas-y-accesorios-para-ERA/p/000010001400003300?locale=es`,
     `${PAGE}Equipos-de-suministro-de-aire/Piezas-y-accesorios-para-ERA/p/000010000500003000?locale=es`,
@@ -326,8 +362,10 @@ export const settings = {
   // Lo que es para soldar va también a soldadura, como lo dicen su título y su texto («para soldadura», «Soldador»,
   // «Ideales para soldadura por gas»): también el lente que ofrece una mica de tono 5 para soldar, el filtro que su
   // página dice hecho para ir bajo la careta de soldador (y la soldadura entre sus aplicaciones), y los accesorios de la
-  // máscara 3S, que incluyen un adaptador para soldadura.
+  // máscara 3S, que incluyen un adaptador para soldadura. La protección auditiva de los cascos Gallet, que el fabricante
+  // lista entre los cascos de bomberos, va también a auditiva: lo dicen su título y sus orejeras con atenuación de ruido.
   productCategories: {
+    [`${PAGE}Los-cascos-de-bomberos/Sistemas-de-comunicaci%C3%B3n/Protecci%C3%B3n-auditiva-Gallet-FIXF-y-auriculares-de-comunicaci%C3%B3n/p/000380006100001050?locale=es`]: ['cabeza', 'auditiva'],
     [`${PAGE}Protecci%C3%B3n-Contra-Ca%C3%ADdas/Arneses-de-cuerpo-completo/Arn%C3%A9s-de-cuerpo-entero-para-soldadura-V-FORM%C2%AE/p/000200010400001021?locale=es`]: ['alturas', 'soldadura'],
     [`${PAGE}Protecci%C3%B3n-Contra-Ca%C3%ADdas/L%C3%ADneas-de-vida-con-absorbedor-de-impacto/L%C3%ADneas-de-Vida-Soldador-V-SERIES/p/000230000200004004?locale=es`]: ['alturas', 'soldadura'],
     [`${PAGE}Protecci%C3%B3n-facial/Visores/Soldadura%2C-cortado-y-aplicaciones-de-soldadura-fuerte/p/000060007000001250?locale=es`]: ['ojos-y-cara', 'soldadura'],

@@ -612,6 +612,27 @@ test('una línea que la configuración dice rota (brokenTexts, por la huella de 
   assert.equal(run([joined], undefined, broken(line)).report.unusedBrokenTexts, undefined);
 });
 
+test('una huella de brokenTexts puede ser la de una sola frase: la descripción se detiene antes de ella, conserva las anteriores y el informe la encuentra en la página', () => {
+  const hash = text => createHash('sha256').update(text, 'utf8').digest('hex');
+  const summary = 'Eslinga sintética de ensayo. Longitud sintética: 1 m / 9 ft. Otra frase sintética.';
+  const broken = sentence => ({ brokenTexts: [{ sha256: hash(sentence), products: ['SIN-100'], reason: 'Una medida sintética que no puede ser.' }] });
+  const page = row({ summary, features: ['Longitud sintética: 1 m / 9 ft.', 'Línea sintética sana'] });
+  const result = run([page], undefined, broken('Longitud sintética: 1 m / 9 ft.'));
+  assert.deepEqual(result.stops, []);
+  assert.equal(result.records[0].description, 'Eslinga sintética de ensayo.');
+  // La misma frase, sola en una línea, tampoco es una característica.
+  assert.deepEqual(result.records[0].characteristics, ['Línea sintética sana']);
+  assert.equal(result.report.unusedBrokenTexts, undefined);
+  // En un párrafo de la descripción que esta marca no lee, también se encuentra: la página no cambió.
+  const second = row({ summary: 'Eslinga sintética de ensayo.', description: ['Primer párrafo sintético.', 'Segundo párrafo sintético. Frase sintética con la medida.'] });
+  assert.equal(run([second], undefined, broken('Frase sintética con la medida.')).report.unusedBrokenTexts, undefined);
+  // La primera frase: no hay descripción. La mitad de una frase no es una frase: no deja fuera nada, y el informe lo dice.
+  assert.equal(run([page], undefined, broken('Eslinga sintética de ensayo.')).records[0].description, undefined);
+  const half = run([page], undefined, broken('Longitud sintética: 1 m'));
+  assert.equal(half.records[0].description, summary);
+  assert.equal(half.report.unusedBrokenTexts.length, 1);
+});
+
 test('el sustantivo de un producto (nouns) que su página dice solo en una línea rota vale: la línea no se publica, pero dice qué es el producto', () => {
   const line = 'Peto sintético de ensayo.Color sintético.';
   const hash = createHash('sha256').update(line, 'utf8').digest('hex');
