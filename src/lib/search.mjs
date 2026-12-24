@@ -603,3 +603,14 @@ export function resultSummary(count, query = '', options = {}) {
   const { lead, term, end } = resultSummaryParts(count, query, options);
   return `${lead}${term}${end}`;
 }
+
+/**
+ * El botón que lleva de un grupo de filtros abierto a los resultados (celular y tableta): «Ver 154 resultados», «Ver 1
+ * resultado».
+ * @param {number} count
+ * @returns {string}
+ */
+export function seeResultsLabel(count) {
+  const total = Math.max(0, Math.trunc(Number(count)) || 0);
+  return `Ver ${formatCount(total)} ${total === 1 ? 'resultado' : 'resultados'}`;
+}

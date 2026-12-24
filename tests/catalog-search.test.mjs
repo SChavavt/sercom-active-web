@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { displayQuery, isActiveQuery, matchesSearchText, MAX_QUERY_LENGTH, queryTokens, resultSummary, resultSummaryParts } from '../src/lib/search.mjs';
+import { displayQuery, isActiveQuery, matchesSearchText, MAX_QUERY_LENGTH, queryTokens, resultSummary, resultSummaryParts, seeResultsLabel } from '../src/lib/search.mjs';
 import { cleanQuery } from '../src/lib/text.mjs';
 
 test('resultSummary sin búsqueda: conteo de productos con el plural correcto', () => {
@@ -8,6 +8,13 @@ test('resultSummary sin búsqueda: conteo de productos con el plural correcto', 
   assert.equal(resultSummary(1), '1 producto');
   assert.equal(resultSummary(0), '0 productos');
   assert.equal(resultSummary(2, ''), '2 productos');
+});
+
+test('seeResultsLabel: el botón que lleva de los filtros a los resultados, con el plural y la coma de los miles', () => {
+  assert.equal(seeResultsLabel(154), 'Ver 154 resultados');
+  assert.equal(seeResultsLabel(1), 'Ver 1 resultado');
+  assert.equal(seeResultsLabel(0), 'Ver 0 resultados');
+  assert.equal(seeResultsLabel(1234), 'Ver 1,234 resultados');
 });
 
 test('resultSummary y resultSummaryParts: desde 1,000 el número lleva la coma de los miles, en cada frase', () => {
