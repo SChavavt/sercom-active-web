@@ -2180,8 +2180,7 @@
         "Diseñado con carnaza roja de res curtida al cromo",
         "Confeccionado con puño largo",
         "Unión de piezas con hilo de kevlar",
-        "Forro interno tipo felpa",
-        "Otorga un rango completo de protección “"
+        "Forro interno tipo felpa"
       ],
       "documents": [
         {
@@ -4842,7 +4841,7 @@
         "vial-y-senalizacion"
       ],
       "status": "approved",
-      "description": "Base negra de caucho. 8 puntos de fijación unificado. Base rígida rotegida ante rayos uv.",
+      "description": "Base negra de caucho. 8 puntos de fijación unificado.",
       "characteristics": [
         "Cono flexible fabricado en PVC color verde brillante.",
         "Su base está desarrollada con tecnología patentada.",
@@ -4880,7 +4879,7 @@
         "vial-y-senalizacion"
       ],
       "status": "approved",
-      "description": "Base negra de caucho. 8 puntos de fijación unificado. Base rígida rotegida ante rayos uv.",
+      "description": "Base negra de caucho. 8 puntos de fijación unificado.",
       "characteristics": [
         "Cono flexible fabricado en PVC color verde brillante.",
         "Su base está desarrollada con tecnología patentada.",
@@ -4918,7 +4917,7 @@
         "vial-y-senalizacion"
       ],
       "status": "approved",
-      "description": "Base negra de caucho. 8 puntos de fijación unificado. Base rígida rotegida ante rayos uv.",
+      "description": "Base negra de caucho. 8 puntos de fijación unificado.",
       "characteristics": [
         "Cono flexible fabricado en PVC color verde brillante.",
         "Su base está desarrollada con tecnología patentada.",
@@ -5650,8 +5649,11 @@
         "vial-y-senalizacion"
       ],
       "status": "approved",
-      "description": "Negra de caucho. 8 puntos de fijación. Unifacado a base rígida protegida ante rayos uv. Alta resistencia al impacto. Inyección 100% pvc.",
       "characteristics": [
+        "8 puntos de fijación.",
+        "Unifacado a base rígida protegida ante rayos uv.",
+        "Alta resistencia al impacto.",
+        "Inyección 100% pvc.",
         "Cono flexible fabricado en PVC color naranja brillante.",
         "Su base está desarrollada con 8 puntos de estabilidad.",
         "Contiene estabilizador de rayos UV para mayor durabilidad.",
@@ -5688,8 +5690,11 @@
         "vial-y-senalizacion"
       ],
       "status": "approved",
-      "description": "Negra de caucho. 8 puntos de fijación. Unifacado a base rígida protegida ante rayos uv. Alta resistencia al impacto. Inyección 100% pvc.",
       "characteristics": [
+        "8 puntos de fijación.",
+        "Unifacado a base rígida protegida ante rayos uv.",
+        "Alta resistencia al impacto.",
+        "Inyección 100% pvc.",
         "Cono flexible fabricado en PVC color naranja brillante.",
         "Su base está desarrollada con 8 puntos de estabilidad.",
         "Contiene estabilizador de rayos UV para mayor durabilidad.",
@@ -5726,8 +5731,10 @@
         "vial-y-senalizacion"
       ],
       "status": "approved",
-      "description": "Negra de caucho. 8 puntos de fijación. Unifacado a base rígida protegida ante rayos uv. Alta resistencia al impacto. Inyecció 100% pvc.",
       "characteristics": [
+        "8 puntos de fijación.",
+        "Unifacado a base rígida protegida ante rayos uv.",
+        "Alta resistencia al impacto.",
         "Cono flexible fabricado en PVC color naranja brillante.",
         "Su base está desarrollada con 8 puntos de estabilidad.",
         "Contiene estabilizador de rayos UV para mayor durabilidad.",
