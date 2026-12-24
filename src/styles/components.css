@@ -464,10 +464,6 @@ button.action { width: 100%; margin: 0; border: 0; text-align: left; }
 .brand-logo { max-width: 100%; height: auto; }
 .brand .brand-logo { transition: transform var(--ease-lift); }
 .brand:hover .brand-logo { transform: scale(1.06); }
-.brand--all { flex-direction: row; justify-content: space-between; gap: var(--s-3); background: var(--blue); color: var(--white); font-size: 1.125rem; text-align: left; }
-.brand--all .icon { transition: transform var(--ease); }
-.brand--all:hover { background: var(--blue-700); }
-.brand--all:hover .icon { transform: translateX(4px); }
 /* Con nombre y número de productos (/marcas/): los logotipos de una fila comparten su línea y los nombres, la suya */
 .brands--named .brand { justify-content: flex-start; gap: var(--s-3); min-height: 168px; padding-block: var(--s-6) var(--s-5); }
 .brands--named .brand-logo { flex: none; max-height: 64px; margin-block: auto; object-fit: contain; }

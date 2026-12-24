@@ -106,7 +106,7 @@ test('cada ejemplo es inconfundible: id «ejemplo-», códigos «EJ-», nombre �
 });
 
 test('ningún campo de un ejemplo menciona una marca real del registro ni la marca excluida', () => {
-  assert.equal(registry.sources.length, 21);
+  assert.equal(registry.sources.length, 22);
   for (const example of examples) {
     const text = normalizeText(allStrings(example).join(' | '));
     for (const source of registry.sources) {
