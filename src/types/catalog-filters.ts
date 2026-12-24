@@ -78,6 +78,8 @@ export interface CardProduct {
   readonly categoryIds: readonly string[];
   readonly categoryNames: readonly string[];
   readonly variants: readonly { readonly code: string; readonly label: string }[];
+  /** Las palabras de su ficha, para la búsqueda (`productKeywords`): solo en el índice, y solo si las tiene. */
+  readonly keywords?: readonly string[];
   readonly photo: CardPhoto | null;
   readonly isExample: boolean;
 }
