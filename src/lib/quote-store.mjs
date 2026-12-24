@@ -30,6 +30,8 @@ import { DRAFT_LIMITS, isNewerList, isValidLine, MAX_LINES, parseList, QUOTE_DRA
 const cut = (value, limit) => (typeof value === 'string' ? Array.from(value).slice(0, limit).join('') : '');
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
 const isRecord = value => typeof value === 'object' && value !== null && !Array.isArray(value);
+/** ¿Es un campo propio del objeto? (Como en quote-list.mjs, sin `Object.hasOwn`.) @param {object} record @param {string} key */
+const has = (record, key) => Object.prototype.hasOwnProperty.call(record, key);
 
 /**
  * Un error de quien escucha no interrumpe a los demás ni la escritura: se informa aparte (en la consola del navegador,
@@ -198,9 +200,9 @@ export function createQuoteStore({ local, session, target } = {}) {
         const data = typeof raw === 'string' ? JSON.parse(raw) : null;
         if (!isRecord(data)) return draft;
         return {
-          note: cut(Object.hasOwn(data, 'note') ? data.note : '', DRAFT_LIMITS.note),
-          delivery: cut(Object.hasOwn(data, 'delivery') ? data.delivery : '', DRAFT_LIMITS.delivery),
-          date: cut(Object.hasOwn(data, 'date') ? data.date : '', DRAFT_LIMITS.date),
+          note: cut(has(data, 'note') ? data.note : '', DRAFT_LIMITS.note),
+          delivery: cut(has(data, 'delivery') ? data.delivery : '', DRAFT_LIMITS.delivery),
+          date: cut(has(data, 'date') ? data.date : '', DRAFT_LIMITS.date),
         };
       } catch {
         return draft;
