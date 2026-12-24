@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
-import { isPreviewFlag, previewFlagWarning, previewOutDirError } from './src/lib/build-mode.mjs';
+import { isPreviewFlag, previewFlagWarning, previewOutDirError, siteAddress } from './src/lib/build-mode.mjs';
 
 // Modo de compilación (docs/datos-y-modos.md). CATALOG_PREVIEW=1 (o true) activa la vista previa de diseño:
 // categorías en borrador y productos de ejemplo. Sin la variable, o con otro valor, se compila producción.
@@ -34,7 +34,8 @@ const previewOutsideDist = {
 export default defineConfig({
   output: 'static',
   integrations: [previewOutsideDist],
-  site: process.env.SITE_URL || undefined,
+  // Producción: PUBLIC_SITE_URL (src/lib/build-mode.mjs), salvo que el entorno diga otra en SITE_URL.
+  site: siteAddress(process.env.SITE_URL, catalogPreview),
   // Todas las rutas del sitio terminan en diagonal (/catalogo/); así una diagonal olvidada falla al revisar.
   trailingSlash: 'always',
   // Espacios en blanco fieles al HTML (comportamiento de Astro 6). El valor por omisión de Astro 7 ('jsx')

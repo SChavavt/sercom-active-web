@@ -5,6 +5,8 @@
 // Lo que depende de los datos se decide aquí, nunca con un interruptor escrito a mano:
 //   - sin categorías públicas (producción hoy) no hay entrada «Categorías» ni panel;
 //   - sin productos públicos no hay campo de búsqueda ni botón Buscar.
+// Los enlaces de WhatsApp y de correo llevan el mensaje que da la página (`contact`, BaseLayout): el general o, en la
+// ficha de un producto, el suyo, que «Agregar a mi cotización» completa igual que «Cotizar este producto».
 // La página actual se marca con aria-current="page" (y "true" en su sección: una marca en «Marcas», una categoría
 // en «Categorías», una ficha en «Catálogo»); la marca se ve a todos los anchos (ver components.css y responsive.css).
 // El script es mejora progresiva: sin JavaScript la navegación y la búsqueda quedan visibles y
@@ -13,18 +15,24 @@
 // del menú de tableta y celular (y Dock, en la barra fija); su script (QuoteCountScript) se imprime una vez, al final
 // de este encabezado. Oculto con la lista vacía y sin JavaScript: la cabecera es la de siempre.
 import logo from '../assets/brand/logo.svg';
-import { contactDetails, contactLinks } from '../lib/contact.mjs';
+import { contactDetails } from '../lib/contact.mjs';
 import { MAX_QUERY_LENGTH, SEARCH_PARAM } from '../lib/search.mjs';
 import { categories, products, routes } from '../lib/site-data.mjs';
 import Icon from './Icon.astro';
 import QuoteCount from './QuoteCount.astro';
 import QuoteCountScript from './QuoteCountScript.astro';
 import { categoryIcon } from '../lib/icons.ts';
+import type { PageContact } from '../types/site.ts';
+
+interface Props {
+  contact: PageContact;
+}
+const { contact } = Astro.props;
 
 const path = Astro.url.pathname;
 const hasCategories = categories.length > 0;
 const hasSearch = products.length > 0;
-const whatsapp = contactLinks.general().whatsapp;
+const contactHooks = { 'data-page-link': contact.pageLink, 'data-quote-direct': contact.quote ? '' : undefined };
 
 // Prefijo de las fichas de producto («/productos/»): una ficha está dentro de la sección Catálogo.
 const inProducts = path.startsWith(routes.product('').slice(0, -1));
@@ -49,8 +57,8 @@ const searchHint = 'Buscar en el catálogo';
       <li class="utility__item utility__hours"><Icon name="clock" class="icon--16" />{contactDetails.hoursShortText}</li>
     </ul>
     <ul class="utility__group utility__contact">
-      <li class="utility__item"><a class="utility__link" href={whatsapp}><Icon name="whatsapp" class="icon--16" /><span class="vh">WhatsApp </span><span class="t-code">{contactDetails.whatsappDisplay}</span></a></li>
-      <li class="utility__item"><a class="utility__link" href={contactLinks.general().mailto}><Icon name="mail" class="icon--16" />{contactDetails.email}</a></li>
+      <li class="utility__item"><a class="utility__link" href={contact.whatsapp} {...contactHooks}><Icon name="whatsapp" class="icon--16" /><span class="vh">WhatsApp </span><span class="t-code">{contactDetails.whatsappDisplay}</span></a></li>
+      <li class="utility__item"><a class="utility__link" href={contact.mailto} {...contactHooks}><Icon name="mail" class="icon--16" />{contactDetails.email}</a></li>
     </ul>
   </div>
 
@@ -105,7 +113,7 @@ const searchHint = 'Buscar en el catálogo';
       </form>
     )}
 
-    <a class="masthead__wa" href={whatsapp}><Icon name="whatsapp" class="icon--24" /><span class="label">WhatsApp</span></a>
+    <a class="masthead__wa" href={contact.whatsapp} {...contactHooks}><Icon name="whatsapp" class="icon--24" /><span class="label">WhatsApp</span></a>
     <a class="masthead__cta span-2" href={routes.quoteList} aria-current={current(routes.quoteList)}><Icon name="clipboard-list" /><span>Cotizar mi lista <QuoteCount /></span></a>
   </div>
 </header>

@@ -16,7 +16,7 @@ El propietario aprobó cuatro pasos el 18 de noviembre de 2026, con la indicaci�
 
 **Se acepta cuando** la búsqueda encuentra por código, marca y sin acentos; los filtros se combinan; la lista funciona con teclado, vacía y con muchos productos, con cantidades y unidades; ninguna página dice «recibimos tu solicitud» al abrir otra aplicación. Registrar la recepción en un sistema exigiría un servidor y un canal real, que no forman parte de este paso.
 
-**Estado.** Aprobado el 23 de noviembre de 2026, al integrar en `main` la solicitud de cambios n.º 2. Nada está publicado. Cada criterio, con su evidencia, está en [`ESTADO.md`](ESTADO.md#45-criterios-de-aceptación-del-paso-2); lo que solo se puede probar en un teléfono real o en otro navegador queda para antes del lanzamiento ([`ESTADO.md`](ESTADO.md#46-lo-que-nadie-ha-verificado-todavía)). Los filtros por talla, material, recubrimiento o tipo esperan los datos reales del paso 3.
+**Estado.** Aprobado el 23 de noviembre de 2026, al integrar en `main` la solicitud de cambios n.º 2. Cada criterio, con su evidencia, está en [`ESTADO.md`](ESTADO.md#45-criterios-de-aceptación-del-paso-2); lo que solo se puede probar en un teléfono real o en otro navegador queda para antes del lanzamiento ([`ESTADO.md`](ESTADO.md#46-lo-que-nadie-ha-verificado-todavía)). Los filtros por talla, material, recubrimiento o tipo esperan los datos reales del paso 3.
 
 ## Paso 3. Catálogo con los productos de los proveedores — en curso
 
@@ -28,9 +28,11 @@ El propietario aprobó cuatro pasos el 18 de noviembre de 2026, con la indicaci�
 
 **Se acepta cuando** cada ficha pasa el validador y las comprobaciones, la compilación de producción muestra las categorías y los productos aprobados, y quien dirige el proyecto revisa cada entrega y la integra o pide cambios. El procedimiento de una ficha está en [`catalogo-y-actualizaciones.md`](catalogo-y-actualizaciones.md); la evidencia, en [`ESTADO.md`](ESTADO.md#47-criterios-de-aceptación-del-paso-3).
 
-## Paso 4. Publicación y QR — pendiente
+## Paso 4. Publicación y QR — publicado; faltan las pruebas en teléfonos
 
-**Entrega.** Alojamiento creado en una cuenta del propietario o de Sercom (propuesta: Cloudflare Pages en su plan gratuito); dirección estable de producción; retiro en producción de `noindex`, del `robots.txt` bloqueante y del aviso de sitio en preparación, después de decidir qué pasa con la vista previa, que comparte los dos primeros; `SITE_URL`, sitemap y metadatos para compartir; el QR en SVG y PNG, una guía breve y la hoja de seguimiento comercial que pide el plan. La lista completa está en [`publicacion.md`](publicacion.md#4-lista-de-lanzamiento).
+**Hecho.** El sitio está en Vercel desde diciembre de 2026, en <https://sercom-catalogo.vercel.app>. El 24 de diciembre de 2026, a pedido de quien dirige el proyecto, producción dejó de llevar el aviso de sitio en preparación y los bloqueos a los buscadores, y ganó dirección canónica, mapa del sitio, metadatos para compartir y encabezados seguros; la vista previa conserva su aviso y sus bloqueos. Ese día se entregó un QR hacia esa dirección. **Falta** lo que pide el negocio, probar los contactos y el sitio en teléfonos reales y decidir si habrá dominio propio.
+
+**Entrega, como se aprobó.** Alojamiento creado en una cuenta del propietario o de Sercom (propuesta: Cloudflare Pages en su plan gratuito); dirección estable de producción; retiro en producción de `noindex`, del `robots.txt` bloqueante y del aviso de sitio en preparación, después de decidir qué pasa con la vista previa, que comparte los dos primeros; `SITE_URL`, sitemap y metadatos para compartir; el QR en SVG y PNG, una guía breve y la hoja de seguimiento comercial que pide el plan. La lista completa está en [`publicacion.md`](publicacion.md#4-lista-de-lanzamiento).
 
 **Se acepta cuando** las confirmaciones del negocio que bloquean la publicación están resueltas, el escáner pasa con `--launch`, los contactos se probaron en un teléfono real, el sitio se revisó en computadora, tableta y celular, está documentado cómo volver a una versión anterior y el QR impreso en tamaño real abre el sitio en varios teléfonos.
 
@@ -58,7 +60,7 @@ La lista al día, con quién responde y lo que bloquea cada punto, está en [`ES
 - La aprobación de todos los textos del sitio por el contacto comercial, incluidos los del paso 2, los de las 46 fichas escritas a mano del paso 3 y el aviso de privacidad, que la empresa revisa. El texto de una ficha importada es el de su fabricante, tal como lo publica.
 - La prueba del número de WhatsApp en un teléfono real.
 - El material de las seis marcas que no dejan bajar sus productos con un programa (Ansell, 3M, Lakeland, Moldex, Herhild y Duramil): una lista de modelos o sus catálogos en archivo, y qué hacer con las fotos de sus 22 fichas escritas a mano.
-- «Derma Care» o «Safety Guardian» en la lista de marcas.
+- De Safety Guardian, que entró el 24 de diciembre de 2026 sin productos: su logotipo original y su catálogo.
 - La dirección y los teléfonos de Puebla, y si se recibe a clientes en persona.
 - El logotipo vectorial original.
 - Las condiciones comerciales (facturación, mínimos, cobertura, pagos, entregas, devoluciones) y si se pueden usar afirmaciones como «más de 25 años», los servicios o la tienda en línea.

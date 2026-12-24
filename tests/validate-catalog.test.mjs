@@ -185,7 +185,7 @@ test('el resumen de las marcas dice cuántas tienen algún enlace, cuántas un c
   assert.equal(brandSummary(many), 'Marcas públicas: 1,200 / 1,100 con algún enlace del fabricante / 1,000 con catálogo del fabricante (1,000 en PDF).');
   // Con los datos del repositorio, la línea contada a mano desde la tabla de enlaces acordada.
   const { lines } = await validate(catalogOf());
-  assert.ok(lines.includes('Marcas públicas: 17 / 15 con algún enlace del fabricante / 15 con catálogo del fabricante (7 en PDF).'), lines.join('\n'));
+  assert.ok(lines.includes('Marcas públicas: 18 / 15 con algún enlace del fabricante / 15 con catálogo del fabricante (7 en PDF).'), lines.join('\n'));
 });
 
 test('la foto de una ficha aprobada viene de un sitio de su fabricante en el registro; si no, el mensaje dice de dónde viene y qué hacer', async () => {

@@ -10,16 +10,17 @@
 // ficha). La dirección del índice no se escribe aquí (un módulo del navegador no nombra archivos .json: lo revisa
 // tests/build-mode.test.mjs): la da el nombre de la ruta estática y la página la pasa al script en un atributo.
 //
-// Forma (versión 1), en JSON, sin espacios:
+// Forma (versión 2), en JSON, sin espacios:
 //
 //   {
-//     "version": 1,
+//     "version": 2,
 //     "brands": [[id, nombre], …],          las marcas, cada una una vez: el id de su opción de filtro (`brandId`, o
 //                                           `facetId(brandName)` para una marca sin página, como los ejemplos) y su nombre
 //     "categories": [[id, nombre], …],      las categorías, cada una una vez, en el orden en que aparecen por primera vez
+//     "words": [palabra, …],                las palabras de las fichas, cada una una vez, de la más a la menos usada
 //     "products": [                         en el orden del catálogo
-//       [id, nombre, código, marca, [categoría, …], foto, [código, etiqueta, código, etiqueta, …]]
-//       [… , 1]                             con un octavo elemento, 1, solo un ejemplo de la vista previa
+//       [id, nombre, código, marca, [categoría, …], foto, [código, etiqueta, código, etiqueta, …], [palabra, …]]
+//       [… , 1]                             con un noveno elemento, 1, solo un ejemplo de la vista previa
 //     ]
 //   }
 //
@@ -29,7 +30,11 @@
 //   - foto: 0 sin foto; [ancho, alto, alt, [archivo, …]] para una foto de src/assets/productos/ (un archivo por ancho de
 //     `photoWidths('card', ancho)`, de menor a mayor: el último es el `src`); [ancho, alto, alt, "https://…"] para una
 //     foto por dirección. Ancho y alto son los del original;
-//   - variantes: de cada una solo su código ('' sin código propio) y su etiqueta, en pares, en su orden.
+//   - variantes: de cada una solo su código ('' sin código propio) y su etiqueta, en pares, en su orden;
+//   - palabras: las de la ficha que su nombre, su marca, sus códigos, su categoría y sus variantes no dicen, elegidas al
+//     compilar (`productKeywords`, search-keywords.mjs: materiales, protección, uso, normas), como posiciones de `words`.
+//     La búsqueda las lee por debajo de lo demás; una puede llevar al final `PRODUCT_WORD_MARK` («lente!»: lo que el
+//     producto es, cuando su nombre no lo dice).
 //
 // No va en el índice lo que el navegador calcula con una función pura que ya tiene: el texto de búsqueda (`searchText`),
 // la dirección de la ficha (`routes.product`), `sizes` y `srcset` (photo-sizes.mjs) ni el mensaje de «Cotizar»
@@ -49,21 +54,23 @@ import { photoWidths } from './photo-sizes.mjs';
 import { routes } from './routes.mjs';
 
 /** Versión de la forma del índice: cambia cuando cambia la forma, y el navegador rechaza cualquier otra. */
-export const CATALOG_INDEX_VERSION = 1;
+export const CATALOG_INDEX_VERSION = 2;
 
 /** Las claves del índice, todas obligatorias y ninguna más. */
-const INDEX_KEYS = ['version', 'brands', 'categories', 'products'];
+const INDEX_KEYS = ['version', 'brands', 'categories', 'words', 'products'];
 
 /** Un id de producto, de marca o de categoría: minúsculas, cifras y guiones sueltos, como los de los datos. */
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** Una ruta de este sitio: una sola «/» al principio, sin espacios ni comas (irían mal en un `srcset`). */
 const SITE_PATH = /^\/(?![/\\])[^\s,\\]*$/;
+/** Una palabra de una ficha: normalizada, sin espacios; con `PRODUCT_WORD_MARK` al final, lo que el producto es. */
+const KEYWORD = /^[a-z0-9][a-z0-9.]*!?$/;
 
 /**
  * El índice de unos productos públicos, en su orden. Cada producto lleva su foto ya resuelta (`photo`: los archivos
  * que nombra su tarjeta, o su dirección) porque los nombres de los archivos los da la compilación.
  * @param {readonly CardProduct[]} products
- * @returns {{ version: number, brands: [string, string][], categories: [string, string][], products: unknown[][] }}
+ * @returns {{ version: number, brands: [string, string][], categories: [string, string][], words: string[], products: unknown[][] }}
  */
 export function buildCatalogIndex(products) {
   /** @type {[string, string][]} */
@@ -83,6 +90,12 @@ export function buildCatalogIndex(products) {
     }
     return /** @type {number} */ (at.get(key));
   };
+  // La tabla de palabras, de la más a la menos usada: las posiciones que más se repiten son las más cortas.
+  /** @type {Map<string, number>} */
+  const uses = new Map();
+  for (const word of products.flatMap(product => product.keywords ?? [])) uses.set(word, (uses.get(word) ?? 0) + 1);
+  const words = [...uses].sort(([a, timesA], [b, timesB]) => timesB - timesA || (a < b ? -1 : 1)).map(([word]) => word);
+  const wordAt = new Map(words.map((word, at) => [word, at]));
   const rows = products.map(product => {
     const brand = position(brands, brandAt, product.brandId || facetId(product.brandName), product.brandName);
     const cats = product.categoryIds.map((id, index) => position(categories, categoryAt, id, product.categoryNames[index] ?? ''));
@@ -90,11 +103,12 @@ export function buildCatalogIndex(products) {
       : 'url' in product.photo ? [product.photo.width, product.photo.height, product.photo.alt, product.photo.url]
         : [product.photo.width, product.photo.height, product.photo.alt, [...product.photo.files]];
     const variants = product.variants.flatMap(variant => [variant.code, variant.label]);
-    const row = [product.id, product.name, product.code, brand, cats, photo, variants];
+    const keywords = (product.keywords ?? []).map(word => /** @type {number} */ (wordAt.get(word))).sort((a, b) => a - b);
+    const row = [product.id, product.name, product.code, brand, cats, photo, variants, keywords];
     if (product.isExample) row.push(1);
     return row;
   });
-  return { version: CATALOG_INDEX_VERSION, brands, categories, products: rows };
+  return { version: CATALOG_INDEX_VERSION, brands, categories, words, products: rows };
 }
 
 /** @param {unknown} value @returns {value is string} */
@@ -177,14 +191,16 @@ export function parseCatalogIndex(text, options = {}) {
   if (!brands) return { ok: false, reason: 'la tabla de marcas falta o no es una lista de [id, nombre]' };
   const categories = table(index.categories);
   if (!categories) return { ok: false, reason: 'la tabla de categorías falta o no es una lista de [id, nombre]' };
+  const words = index.words;
+  if (!Array.isArray(words) || !words.every(word => isText(word) && KEYWORD.test(word))) return { ok: false, reason: 'la tabla de palabras falta o no es una lista de palabras' };
   if (!Array.isArray(index.products)) return { ok: false, reason: 'la lista de productos falta' };
   /** @type {CardProduct[]} */
   const products = [];
   const seen = new Set();
   for (const [at, row] of index.products.entries()) {
     const fail = (/** @type {string} */ what) => ({ ok: /** @type {const} */ (false), reason: `producto ${at + 1}: ${what}` });
-    if (!Array.isArray(row) || (row.length !== 7 && row.length !== 8)) return fail('no es una lista de 7 u 8 campos');
-    const [id, name, code, brand, cats, photoValue, variants, example] = row;
+    if (!Array.isArray(row) || (row.length !== 8 && row.length !== 9)) return fail('no es una lista de 8 o 9 campos');
+    const [id, name, code, brand, cats, photoValue, variants, keywords, example] = row;
     if (!isText(id) || !ID.test(id)) return fail('el id no tiene forma de id');
     if (seen.has(id)) return fail(`el id «${id}» se repite`);
     seen.add(id);
@@ -195,7 +211,8 @@ export function parseCatalogIndex(text, options = {}) {
     const photo = photoOf(photoValue);
     if (photo === undefined) return fail('la foto no tiene una forma que se lea');
     if (!Array.isArray(variants) || variants.length % 2 !== 0 || !variants.every(isText)) return fail('las variantes no son pares de código y etiqueta');
-    if (row.length === 8 && example !== 1) return fail('el octavo campo solo puede ser 1 (un ejemplo)');
+    if (!Array.isArray(keywords) || !keywords.every(position => isPosition(position, words.length)) || new Set(keywords).size !== keywords.length) return fail('las palabras no son posiciones distintas de la tabla de palabras');
+    if (row.length === 9 && example !== 1) return fail('el noveno campo solo puede ser 1 (un ejemplo)');
     /** @type {{ code: string, label: string }[]} */
     const pairs = [];
     for (let i = 0; i < variants.length; i += 2) pairs.push({ code: variants[i], label: variants[i + 1] });
@@ -210,8 +227,10 @@ export function parseCatalogIndex(text, options = {}) {
       categoryIds: cats.map(position => categories[position][0]),
       categoryNames: cats.map(position => categories[position][1]),
       variants: pairs,
+      // Solo si las tiene: con el índice, la tarjeta de un producto sin palabras es la misma de siempre.
+      ...(keywords.length ? { keywords: keywords.map(position => words[position]) } : {}),
       photo,
-      isExample: row.length === 8,
+      isExample: row.length === 9,
     });
   }
   if (count !== undefined) {

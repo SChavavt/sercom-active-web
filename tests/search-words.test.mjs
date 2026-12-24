@@ -1,7 +1,8 @@
-// Búsqueda por palabras: plurales, los tres grupos de sinónimos revisados y la línea de resultados con filtros.
+// Búsqueda por palabras: palabras de relleno, «sin», plurales, sinónimos y la línea de resultados con filtros. Lo que
+// devuelve cada búsqueda en el catálogo real está en tests/search-queries.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterProducts, matchesQuery, matchesSearchText, resultSummary, resultSummaryParts, SEARCH_SYNONYMS, searchMatcher, searchText, singularForms, tokenAlternatives } from '../src/lib/search.mjs';
+import { FILLER_WORDS, filterProducts, matchesQuery, matchesSearchText, resultSummary, resultSummaryParts, SEARCH_SYNONYMS, searchMatcher, searchText, singularForms, tokenAlternatives } from '../src/lib/search.mjs';
 import { createSiteData } from '../src/lib/site-data-core.mjs';
 import { emptiedCatalog, loadProjectData } from './helpers.mjs';
 
@@ -43,31 +44,122 @@ test('singularForms: la primera regla que aplica da las formas singulares', () =
 });
 
 test('tokenAlternatives: la palabra, sus singulares y los sinónimos de esas formas, sin repetir', () => {
-  assert.deepEqual(tokenAlternatives('lentes'), ['lentes', 'lente', 'gafa']);
-  assert.deepEqual(tokenAlternatives('respiradores'), ['respiradores', 'respirador']);
+  assert.deepEqual(tokenAlternatives('lentes'), ['lentes', 'lente', 'gafa', 'anteojo']);
+  assert.deepEqual(tokenAlternatives('gafas'), ['gafas', 'gafa', 'lente', 'anteojo']);
+  assert.deepEqual(tokenAlternatives('lente'), ['lente', 'gafa', 'anteojo']);
+  assert.deepEqual(tokenAlternatives('casco'), ['casco']);
   assert.deepEqual(tokenAlternatives('lapices'), ['lapices', 'lapiz', 'lapice']);
-  assert.deepEqual(tokenAlternatives('guante'), ['guante']);
   assert.deepEqual(tokenAlternatives('gris'), ['gris']);
-  assert.deepEqual(tokenAlternatives('gafas'), ['gafas', 'gafa', 'lente']);
-  assert.deepEqual(tokenAlternatives('lente'), ['lente', 'gafa']);
-  assert.deepEqual(tokenAlternatives('botas'), ['botas', 'bota', 'calzado']);
-  assert.deepEqual(tokenAlternatives('calzado'), ['calzado', 'bota']);
-  assert.deepEqual(tokenAlternatives('orejeras'), ['orejeras', 'orejera', 'auditiva', 'auditivo']);
-  assert.deepEqual(tokenAlternatives('auditiva'), ['auditiva', 'orejera', 'auditivo']);
-  assert.deepEqual(tokenAlternatives('auditivos'), ['auditivos', 'auditivo', 'orejera', 'auditiva']);
+  assert.deepEqual(tokenAlternatives('botas'), ['botas', 'bota', 'calzado', 'zapato', 'botin', 'borcegui']);
+  assert.deepEqual(tokenAlternatives('calzado'), ['calzado', 'bota', 'zapato', 'botin', 'borcegui']);
+  // Lo que va en una sola dirección (`also`) va al final.
+  assert.deepEqual(tokenAlternatives('respiradores'), ['respiradores', 'respirador', 'mascarilla', 'mascara respiratoria']);
+  assert.deepEqual(tokenAlternatives('auditiva'), ['auditiva', 'auditivo', 'oido', 'protector auditivo', 'orejera', 'tapon']);
+  assert.deepEqual(tokenAlternatives('orejeras'), ['orejeras', 'orejera']);
+  // Un plural de «goggle» se escribe «goggles», y la regla 2 le quitaría «es».
+  assert.ok(tokenAlternatives('goggles').includes('gogle'));
+  // Un adjetivo de los que una ficha escribe en sus dos géneros, en singular y en plural; un color que no cambia, no.
+  assert.deepEqual(tokenAlternatives('claros'), ['claros', 'claro', 'clara']);
+  assert.deepEqual(tokenAlternatives('dielectrica'), ['dielectrica', 'dielectrico']);
+  assert.deepEqual(tokenAlternatives('casaca'), ['casaca']);
 });
 
-test('SEARCH_SYNONYMS son exactamente los tres grupos revisados, congelados', () => {
-  // «Orejeras / protección auditiva» lleva el adjetivo en sus dos géneros: «auditiva» y «auditivo».
-  assert.deepEqual(SEARCH_SYNONYMS, [['lente', 'gafa'], ['bota', 'calzado'], ['orejera', 'auditiva', 'auditivo']]);
-  assert.ok(Object.isFrozen(SEARCH_SYNONYMS) && SEARCH_SYNONYMS.every(group => Object.isFrozen(group)));
-  // Nada fuera de los tres grupos es un sinónimo.
-  for (const word of ['zapato', 'goggle', 'careta', 'casco', 'cachucha', 'tapon', 'respirador', 'mascarilla', 'anteojo', 'tenis', 'protector']) {
-    assert.deepEqual(tokenAlternatives(word), [word], word);
+test('SEARCH_SYNONYMS: grupos congelados, de palabras ya normalizadas y en singular, sin una palabra en dos grupos', () => {
+  assert.ok(Object.isFrozen(SEARCH_SYNONYMS));
+  const seen = new Set();
+  for (const group of SEARCH_SYNONYMS) {
+    assert.ok(Object.isFrozen(group) && Object.isFrozen(group.words) && Object.isFrozen(group.also));
+    assert.ok(group.words.length + group.also.length >= 2, `«${group.words}» no dice nada`);
+    for (const entry of [...group.words, ...group.also]) {
+      assert.match(entry, /^[a-z0-9]+(?:[ _][a-z0-9]+)*$/, entry);
+      for (const word of entry.split(/[ _]/)) assert.deepEqual(singularForms(word), [], `«${word}» de «${entry}» está en plural`);
+    }
+    // Una palabra en dos grupos solo usaría el primero.
+    for (const entry of group.words) {
+      assert.ok(!seen.has(entry), `«${entry}» está en dos grupos`);
+      seen.add(entry);
+    }
   }
-  assert.equal(finds(product('Zapato sintético de prueba', ['Ropa']), 'bota'), false);
-  assert.equal(finds(product('Careta sintética de prueba', ['Soldadura']), 'lentes'), false);
-  assert.equal(finds(product('Tapón sintético de prueba', ['Ropa']), 'orejera'), false);
+  // Los tres grupos del plan siguen: lentes y gafas, botas y calzado, orejeras y protección auditiva.
+  for (const [asked, found] of [['lentes', 'gafa'], ['gafas', 'lente'], ['botas', 'calzado'], ['calzado', 'bota'], ['auditivo', 'orejera']]) {
+    assert.ok(tokenAlternatives(asked).includes(found), `${asked} → ${found}`);
+  }
+  // Palabras que se parecen y no son lo mismo.
+  for (const [asked, name] of [['lentes', 'Careta sintética de prueba'], ['gogles', 'Lente sintético de prueba'], ['casco', 'Gorra sintética de prueba'], ['orejera', 'Tapón sintético de prueba'], ['guante', 'Manga sintética de prueba']]) {
+    assert.equal(finds(product(name, ['Ropa']), asked), false, `${asked} → ${name}`);
+  }
+});
+
+test('las palabras con que un comprador busca encuentran las que dice la ficha', () => {
+  for (const [query, name] of [
+    ['cubrebocas', 'Mascarilla desechable sintética'], ['tapabocas', 'Respirador desechable sintético'], ['tapabocas', 'Cubrebocas sintético'],
+    ['gogles', 'Goggle sintético'], ['goggles', 'Gogle sintético'], ['google', 'Goggles sintéticos'], ['anteojos', 'Lente sintético'],
+    ['zapatos', 'Borceguí sintético'], ['zapato', 'Bota sintética'], ['botín', 'Calzado sintético'], ['bota puntera', 'Bota sintética con casquillo'],
+    ['careta', 'Protector facial sintético'], ['protector facial', 'Careta sintética'], ['careta para soldar', 'Careta sintética para soldador'],
+    ['careta', 'Máscara para soldar sintética'], ['tapón auditivo', 'Tapón sintético'], ['protectores auditivos', 'Orejera sintética'], ['coverol', 'Overol sintético'],
+    ['anticorte', 'Guante sintético resistente al corte'], ['reflejante', 'Chaleco sintético de alta visibilidad'],
+    ['chaleco de alta visibilidad', 'Chaleco sintético reflejante'], ['delantal', 'Mandil sintético'], ['faja', 'Soporte sacrolumbar sintético'],
+    ['para la lluvia', 'Impermeable sintético'], ['cinta de precaución', 'Cinta sintética de peligro'],
+  ]) {
+    assert.equal(finds(product(name, ['Ropa']), query), true, `${query} → ${name}`);
+  }
+  // Una entrada de varias palabras las pide todas: un respirador que no es desechable no es un cubrebocas.
+  assert.equal(finds(product('Respirador sintético de media cara', ['Ropa']), 'cubrebocas'), false);
+  // «mascara_para_solda» van juntas: una máscara respiratoria no es una careta.
+  assert.equal(finds(product('Máscara sintética completa', ['Protección respiratoria']), 'careta'), false);
+});
+
+test('las palabras de relleno no cuentan, salvo que la búsqueda sea solo eso', () => {
+  const guante = product('Guante sintético largo', ['Ropa']);
+  assert.equal(finds(guante, 'guante de carnaza'), false);
+  assert.equal(finds(guante, 'un guante para el que sea largo'), false, '«sea» sí cuenta');
+  assert.equal(finds(guante, 'unos guantes para la lona'), false);
+  assert.equal(finds(guante, 'unos guantes sintéticos con y para los'), true);
+  assert.equal(finds(guante, 'de'), false, 'solo relleno: se busca tal cual');
+  assert.equal(finds(product('Guante de prueba'), 'de'), true);
+  assert.ok(!FILLER_WORDS.has('sin'), '«sin» cambia lo que se pide');
+  // Una norma escrita en dos palabras: «EN 388» no pierde su «en».
+  assert.equal(finds(product('Guante sintético EN388'), 'guante en 388'), true);
+  assert.equal(finds(product('Guante sintético 388'), 'guante en 388'), false);
+});
+
+test('las palabras que valen para casi todo el catálogo no filtran, salvo que la búsqueda sea solo eso', () => {
+  const bota = product('Borceguí sintético', ['Calzado']);
+  assert.equal(finds(bota, 'zapatos de seguridad'), true);
+  assert.equal(finds(bota, 'botas industriales de trabajo'), true);
+  assert.equal(finds(bota, 'seguridad'), false);
+  assert.equal(finds(product('Malla de seguridad'), 'seguridad'), true);
+});
+
+test('«sin» se busca con la palabra que sigue, y lo que un producto no tiene no lo encuentra', () => {
+  const without = product('Tapón sintético sin cordón', ['Protección auditiva']);
+  const withCord = product('Tapón sintético con cordón', ['Protección auditiva']);
+  assert.equal(finds(without, 'tapones sin cordón'), true);
+  assert.equal(finds(withCord, 'tapones sin cordón'), false);
+  assert.equal(finds(withCord, 'tapones con cordón'), true);
+  assert.equal(finds(without, 'tapones con cordón'), false);
+  // La ficha también lo dice como «libre de», y el índice lo guarda en una palabra («sinpolvo»).
+  assert.equal(finds(product('Guante sintético libre de polvo'), 'guantes sin polvo'), true);
+  assert.equal(finds(product('Guante sintético', undefined, { keywords: ['sinpolvo'] }), 'guantes sin polvo'), true);
+  assert.equal(finds(product('Guante sintético', undefined, { keywords: ['polvo'] }), 'guantes sin polvo'), false);
+  // «sin» sola se busca tal cual.
+  assert.equal(finds(without, 'sin'), true);
+});
+
+test('las palabras de la ficha se buscan solo por su principio', () => {
+  const guante = product('Modelo SP-100', undefined, { keywords: ['guante!', 'nitrilo', 'antiderrapante'] });
+  for (const query of ['nitrilo', 'nitr', 'guante de nitrilo', 'guantes', 'antiderrapante', 'antideslizante']) assert.equal(finds(guante, query), true, query);
+  for (const query of ['trilo', 'derrapante', 'carnaza']) assert.equal(finds(guante, query), false, query);
+});
+
+test('una palabra corta escrita solo se busca al principio de una palabra, y una terminación casual no cuenta', () => {
+  assert.equal(finds(product('Bandola sintética de 1.83m'), '3m'), false);
+  assert.equal(finds(product('Cartucho sintético', undefined, { brandName: '3M' }), '3m'), true);
+  // «repelente» no es un lente, ni «térmica» una mica.
+  assert.equal(finds(product('Chamarra sintética repelente'), 'lente'), false);
+  assert.equal(finds(product('Chamarra sintética repelente'), 'lentes'), false);
+  assert.equal(finds(product('Chamarra sintética térmica'), 'mica'), false);
+  assert.equal(finds(product('Sobrelente sintético'), 'lente'), true);
 });
 
 test('un plural encuentra el singular con cada una de las tres reglas', () => {
@@ -185,7 +277,7 @@ test('«gris» no tiene singular y no encuentra un producto que solo dice «grip
   assert.equal(finds(product('Guante sintético gris'), 'gris'), true);
 });
 
-test('los tres grupos funcionan en las dos direcciones', () => {
+test('los tres grupos del plan: lentes y gafas, botas y calzado en las dos direcciones; auditiva encuentra orejeras, y no al revés', () => {
   const lente = product('Lente sintético de prueba', ['Protección de ojos y cara']);
   const gafa = product('Gafa sintética de prueba', ['Protección de ojos y cara']);
   const bota = product('Bota sintética de prueba', ['Ropa']);
@@ -195,12 +287,12 @@ test('los tres grupos funcionan en las dos direcciones', () => {
   assert.equal(finds(gafa, 'lentes'), true);
   assert.equal(finds(bota, 'calzado'), true);
   assert.equal(finds(product('Calzado sintético de prueba', ['Ropa']), 'botas'), true);
-  assert.equal(finds(auditiva, 'orejeras'), true);
+  // Quien escribe «orejeras» no pide tapones; quien escribe «protección auditiva» pide las dos cosas.
+  assert.equal(finds(auditiva, 'orejeras'), false);
   assert.equal(finds(orejera, 'auditiva'), true);
   // El adjetivo en masculino: «tapones auditivos» y «protector auditivo» son la misma protección.
   assert.equal(finds(orejera, 'auditivo'), true);
   assert.equal(finds(orejera, 'auditivos'), true);
-  assert.equal(finds(product('Tapón auditivo sintético de prueba', ['Ropa']), 'orejeras'), true);
   assert.equal(finds(product('Tapón auditivo sintético de prueba', ['Ropa']), 'auditiva'), true);
   // Con los ejemplos de la vista previa.
   assert.deepEqual(filterProducts(previewProducts, 'gafas').map(item => item.code), ['EJ-2001']);

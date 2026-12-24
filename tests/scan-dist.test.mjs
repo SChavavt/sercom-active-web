@@ -18,10 +18,26 @@ const HOME_TITLE = `${data.business.name} · ${data.business.titleLabel}`;
 // cada prueba falla solo por lo que prueba.
 const NOTICE_SLOT = '<!--aviso-->';
 const DEVELOPMENT_NOTICE_HTML = `<aside class="site-notice" aria-label="Aviso de sitio en preparación"><p class="site-notice__text"><strong>${DEVELOPMENT_NOTICE.split(' · ')[0]}</strong> · ${DEVELOPMENT_NOTICE.split(' · ').slice(1).join(' · ')}</p></aside>`;
-/** Llena el lugar del aviso de cada página de `files` según el modo de la revisión. */
-const site = (files, { preview = false, launch = false } = {}) => Object.fromEntries(Object.entries(files).map(([path, content]) => [
-  path, typeof content === 'string' ? content.replaceAll(NOTICE_SLOT, preview || launch ? '' : DEVELOPMENT_NOTICE_HTML) : content,
-]));
+// R-PUB-06, con --launch: la dirección del sitio de prueba y lo que cada página declara para los buscadores y para
+// compartirla. `sharing` son las etiquetas de la página en `path`; `addressOf`, su dirección; `sitemap`, el mapa.
+const SITE = 'https://sitio.example/';
+const addressOf = path => SITE + path.replace(/(^|\/)index\.html$/, '$1');
+const sharing = path => `${path === '404.html' ? '' : `<link rel="canonical" href="${addressOf(path)}">`}<meta property="og:title" content="Página"><meta property="og:image" content="https://otro.example/imagen.png">`;
+const sitemap = paths => `<?xml version="1.0"?><urlset>${paths.map(path => `<url><loc>${addressOf(path)}</loc></url>`).join('')}</urlset>`;
+/**
+ * Llena el lugar del aviso de cada página de `files` según el modo de la revisión. Con --launch, además, cada página
+ * que no declara nada para compartirla lleva lo que pide R-PUB-06, y se agrega el mapa del sitio si no viene uno.
+ */
+const site = (files, { preview = false, launch = false } = {}) => {
+  const isPage = path => path.endsWith('.html');
+  const filled = Object.fromEntries(Object.entries(files).map(([path, content]) => {
+    if (typeof content !== 'string') return [path, content];
+    const text = content.replaceAll(NOTICE_SLOT, preview || launch ? '' : DEVELOPMENT_NOTICE_HTML);
+    return [path, launch && isPage(path) && !text.includes('property="og:') ? text.replace('</head>', `${sharing(path)}</head>`) : text];
+  }));
+  if (!launch || 'sitemap.xml' in filled) return filled;
+  return { ...filled, 'sitemap.xml': sitemap(Object.keys(filled).filter(path => isPage(path) && path !== '404.html')) };
+};
 
 /**
  * Página mínima que cumple todas las reglas. `notice`: 'auto' (el aviso del modo, ver `site`), 'preview' (el aviso
@@ -279,7 +295,7 @@ test('R-RULE-12: noindex en cada página, robots.txt bloqueado y sin sitemap has
   assert.deepEqual(failures(await scan({ 'index.html': page('<h1>Inicio</h1>', { robots: "<meta content='NOINDEX,nofollow' name='robots'>" }) })), []);
 
   // Con --launch se exige lo contrario: los bloqueos se retiran a propósito.
-  const launched = { 'index.html': page('<h1>Inicio</h1>', { robots: '' }), 'robots.txt': 'User-agent: *\nAllow: /\n', 'sitemap-index.xml': '<sitemapindex/>' };
+  const launched = { 'index.html': page('<h1>Inicio</h1>', { robots: '' }), 'robots.txt': 'User-agent: *\nAllow: /\n' };
   assert.deepEqual(failures(await scan(launched, { launch: true })), []);
   assert.deepEqual(failedIds(await scan({}, { launch: true })), ['R-PUB-03']);
   await assert.rejects(scan({}, { launch: true, preview: true }), /se excluyen/);
@@ -1732,12 +1748,12 @@ test('otras reglas de la página: idioma, enlace de salto, imágenes, formulario
 });
 
 test('R-COPY-15: el título de la portada es el nombre del negocio, « · » y titleLabel', async () => {
-  assert.equal(HOME_TITLE, 'Sercom Active · Atención en Puebla');
+  assert.equal(HOME_TITLE, 'Sercom Active · Equipo de protección personal en Puebla');
   for (const options of [{}, { preview: true }]) {
     const home = title => ({ 'index.html': options.preview ? previewPage('<h1>Inicio</h1>', { title }) : page('<h1>Inicio</h1>', { title }) });
     assert.deepEqual(failures(await scan(home(HOME_TITLE), options)), [], JSON.stringify(options));
     // Las entidades y los espacios sobrantes no cambian el título que se lee.
-    assert.deepEqual(failures(await scan(home(`  ${data.business.name}\n&middot;   Atenci&oacute;n en Puebla `), options)), []);
+    assert.deepEqual(failures(await scan(home(`  ${data.business.name}\n&middot;   Equipo de protecci&oacute;n personal en Puebla `), options)), []);
     // La etiqueta del encabezado, el nombre solo, otro separador, un título vacío o ninguno.
     for (const title of [`${data.business.name} · Atención comercial en Puebla`, data.business.name, `${data.business.name} - ${data.business.titleLabel}`, '', 'Inicio · Sercom Active']) {
       const result = await scan(home(title), options);
@@ -1754,6 +1770,54 @@ test('R-COPY-15: el título de la portada es el nombre del negocio, « · » y t
   // Sin titleLabel en los datos, la portada no puede tener el título correcto.
   const data2 = { ...data, business: { ...data.business, titleLabel: undefined } };
   assert.ok(failedIds(await scan({}, { data: data2 })).includes('R-COPY-15'));
+});
+
+// R-PUB-06: lo que hace falta para que los buscadores y WhatsApp encuentren y muestren bien cada página.
+const LAUNCHED = { 'robots.txt': `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n` };
+const launchPage = (path, { canonical = `<link rel="canonical" href="${addressOf(path)}">`, title = '<meta property="og:title" content="Página">', image = '<meta property="og:image" content="https://otro.example/imagen.png">' } = {}) => (
+  page('<h1>Página</h1>', { robots: '', head: `${canonical}${title}${image}<meta property="og:type" content="website">` }));
+const shared = (files, options) => scan({ ...LAUNCHED, 'index.html': launchPage('index.html'), ...files }, { launch: true, ...options });
+const sharingFailures = async files => failures(await shared(files)).map(finding => [finding.id, finding.file]);
+
+test('R-PUB-06: con --launch cada página declara su dirección canónica, menos la 404; sin --launch no se pide', async () => {
+  assert.deepEqual(await sharingFailures({ 'contacto/index.html': launchPage('contacto/index.html'), '404.html': launchPage('404.html', { canonical: '' }) }), []);
+  for (const canonical of ['', '<link rel="canonical" href="https://sitio.example/otra/">', '<link rel="canonical" href="https://otro.example/contacto/">',
+    '<link rel="canonical" href="https://sitio.example/contacto">', '<link rel="canonical" href="https://sitio.example/contacto/"><link rel="canonical" href="https://sitio.example/">',
+    '<!-- <link rel="canonical" href="https://sitio.example/contacto/"> -->']) {
+    assert.deepEqual(await sharingFailures({ 'contacto/index.html': launchPage('contacto/index.html', { canonical }) }), [['R-PUB-06', 'contacto/index.html']], canonical);
+  }
+  // La dirección del sitio es la que declara la portada: sin ella, o sin https, falla una vez, en la portada.
+  for (const canonical of ['', '<link rel="canonical" href="http://sitio.example/">', '<link rel="canonical" href="/">']) {
+    assert.deepEqual(await sharingFailures({ 'index.html': launchPage('index.html', { canonical }), 'contacto/index.html': launchPage('contacto/index.html') }), [['R-PUB-06', 'index.html']], canonical);
+  }
+  assert.deepEqual(failures(await scan({ 'contacto/index.html': page('<h1>Contacto</h1>') })), []);
+  assert.deepEqual(failures(await scan({ 'index.html': previewPage('<h1>Inicio</h1>') }, { preview: true })), []);
+});
+
+test('R-PUB-06: con --launch cada página, también la 404, lleva og:title y una og:image completa que existe', async () => {
+  const image = address => ({ image: `<meta property="og:image" content="${address}">` });
+  assert.deepEqual(await sharingFailures({ 'contacto/index.html': launchPage('contacto/index.html', image(`${SITE}compartir.png`)), 'compartir.png': 'x' }), []);
+  for (const options of [{ title: '' }, { title: '<meta property="og:title" content=" ">' }, { image: '' }, image('/compartir.png'), image('compartir.png'), image(`${SITE}no-existe.png`)]) {
+    assert.deepEqual(await sharingFailures({ 'contacto/index.html': launchPage('contacto/index.html', options) }), [['R-PUB-06', 'contacto/index.html']], JSON.stringify(options));
+    assert.deepEqual(await sharingFailures({ '404.html': launchPage('404.html', { canonical: '', ...options }) }), [['R-PUB-06', '404.html']], JSON.stringify(options));
+  }
+});
+
+test('R-PUB-06: sitemap.xml tiene exactamente las páginas publicadas', async () => {
+  const pages = { 'index.html': launchPage('index.html'), 'contacto/index.html': launchPage('contacto/index.html'), '404.html': launchPage('404.html', { canonical: '' }) };
+  const all = ['index.html', 'contacto/index.html'];
+  assert.deepEqual(await sharingFailures({ ...pages, 'sitemap.xml': sitemap(all) }), []);
+  // Falta una página, sobra una (la 404, un índice .json, una que no existe) o se repite.
+  for (const paths of [['index.html'], [...all, '404.html'], [...all, 'catalogo/indice.json'], [...all, 'nada/index.html'], [...all, 'contacto/index.html']]) {
+    assert.deepEqual(await sharingFailures({ ...pages, 'sitemap.xml': sitemap(paths) }), [['R-PUB-06', 'sitemap.xml']], paths.join(', '));
+  }
+  // Sin mapa: el archivo no existe.
+  const directory = await makeTree({ ...LAUNCHED, ...pages });
+  try {
+    assert.deepEqual(failures(await scanDist(directory, { data, launch: true })).map(finding => [finding.id, finding.file]), [['R-PUB-06', 'sitemap.xml']]);
+  } finally {
+    await removeTree(directory);
+  }
 });
 
 test('R-PUB-04: la página 404 nunca declara una dirección canónica', async () => {

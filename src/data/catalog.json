@@ -1631,7 +1631,7 @@
       "characteristics": [
         "Nitrilo sin soporte con interior de algodón flocado",
         "Largo de 330 mm con puño guantelete",
-        "Espesor en la palma de 0.45 mm (18 milésimas de pulgada)",
+        "Espesor en la palma de 0.46 mm (18.1 milésimas de pulgada)",
         "Color verde con acabado Sandpatch"
       ],
       "saleUnit": "par",
@@ -1664,37 +1664,37 @@
       "standards": [
         {
           "text": "EN ISO 374-1:2016 JKLOPT",
-          "sourceUrl": "https://www.ansell.com/us/en/products/alphatec-solvex-37-175"
+          "sourceUrl": "https://www.ansell.com/mx/es/products/alphatec-37-175"
         },
         {
           "text": "EN 374 Tipo A",
-          "sourceUrl": "https://www.ansell.com/mx/es/products/alphatec-solvex-37-175/pds/70NULyhyLvJez7VCzlWrA"
+          "sourceUrl": "https://www.ansell.com/int/en/products/alphatec-37-175/pds/vP8cHavS24oSGoXye7MHsA"
         },
         {
           "text": "EN ISO 374-5:2016",
-          "sourceUrl": "https://www.ansell.com/us/en/products/alphatec-solvex-37-175"
+          "sourceUrl": "https://www.ansell.com/mx/es/products/alphatec-37-175"
         },
         {
           "text": "EN 388:2016 +A1:2018 4101X",
-          "sourceUrl": "https://www.ansell.com/us/en/products/alphatec-solvex-37-175"
+          "sourceUrl": "https://www.ansell.com/mx/es/products/alphatec-37-175"
         },
         {
           "text": "ANSI/ISEA 105-2024",
-          "sourceUrl": "https://www.ansell.com/mx/es/products/alphatec-solvex-37-175/pds/70NULyhyLvJez7VCzlWrA"
+          "sourceUrl": "https://www.ansell.com/mx/es/products/alphatec-37-175"
         },
         {
           "text": "FDA 21 CFR 177.2600",
-          "sourceUrl": "https://www.ansell.com/mx/es/products/alphatec-solvex-37-175/pds/70NULyhyLvJez7VCzlWrA"
+          "sourceUrl": "https://www.ansell.com/int/en/products/alphatec-37-175/pds/vP8cHavS24oSGoXye7MHsA"
         },
         {
           "text": "EN ISO 21420:2020",
-          "sourceUrl": "https://www.ansell.com/us/en/products/alphatec-solvex-37-175"
+          "sourceUrl": "https://www.ansell.com/mx/es/products/alphatec-37-175"
         }
       ],
       "documents": [
         {
           "label": "Hoja de datos del producto",
-          "url": "https://www.ansell.com/mx/es/products/alphatec-solvex-37-175/pds/70NULyhyLvJez7VCzlWrA"
+          "url": "https://www.ansell.com/mx/es/products/alphatec-37-175/pds/8bNpONKSLGSfuJiOo37KCA"
         }
       ],
       "image": {
@@ -1705,8 +1705,8 @@
         "usageConfirmed": true
       },
       "source": {
-        "url": "https://www.ansell.com/mx/es/products/alphatec-solvex-37-175/pds/70NULyhyLvJez7VCzlWrA",
-        "checkedOn": "2026-11-23"
+        "url": "https://www.ansell.com/mx/es/products/alphatec-37-175",
+        "checkedOn": "2026-12-24"
       },
       "approval": {
         "by": "Propietario del proyecto",

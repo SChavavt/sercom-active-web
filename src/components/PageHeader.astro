@@ -1,7 +1,7 @@
 ---
 // Bloque de título de las páginas interiores: la misma división que la portada.
-//   celda de 8 columnas: ruta de navegación (como etiqueta) o antetítulo, pictograma o logotipo opcional y el H1 de
-//   la página;
+//   celda de 8 columnas: ruta de navegación (como etiqueta) o antetítulo, pictograma o logotipo opcional, el H1 de
+//   la página y, bajo él, cuántos productos tiene su listado (`count`);
 //   celda de 4 columnas: `lead` (entrada) arriba y, debajo, lo que llegue por el slot (normalmente
 //   ActionRow con la acción clave). Sin `lead` ni slot, el título ocupa las doce columnas.
 // Debe ser el primer bloque dentro de <BaseLayout>; la página lleva un solo H1 (este).
@@ -22,11 +22,13 @@ interface Props {
   brandId?: string;
   /** Entrada de la página, en la celda de 4 columnas. */
   lead?: string;
+  /** Línea pequeña bajo el título: el total del listado («567 productos»). */
+  count?: string;
   /** id del H1; por omisión `titulo`. */
   id?: string;
 }
 
-const { title, breadcrumbs, eyebrow, icon, brandId, lead, id = 'titulo' } = Astro.props;
+const { title, breadcrumbs, eyebrow, icon, brandId, lead, count, id = 'titulo' } = Astro.props;
 const hasActions = Astro.slots.has('default');
 const hasSide = Boolean(lead) || hasActions;
 ---
@@ -37,6 +39,7 @@ const hasSide = Boolean(lead) || hasActions;
     {icon && <Icon name={icon} class="page-head__icon icon--fine" />}
     {brandId && <BrandLogo brandId={brandId} alt="" scale={1.35} class="page-head__logo" loading="eager" />}
     <h1 class="page-head__title t-title" id={id}>{title}</h1>
+    {count && <p class="page-head__count">{count}</p>}
   </div>
   {hasSide && (
     <div class="page-head__side span-4">

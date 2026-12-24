@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "project": "Sercom Active - catálogo Puebla",
-  "updated_on": "2026-12-21",
+  "updated_on": "2026-12-24",
   "purpose": "Registro central de fuentes para investigación e implementación. No contiene todavía productos importados ni una sincronización operativa.",
   "scope": {
     "excluded_entities": [
@@ -505,6 +505,20 @@
           "verification": "sin comprobar (2026-11-23): la página oficial lo enlaza como «PRODUCTOS», pero el servidor no dejó leer sus reglas de acceso automático y la página no se abrió"
         }
       ]
+    },
+    {
+      "entity_id": "safety-guardian",
+      "name": "Safety Guardian",
+      "entity_type": "brand",
+      "scope": "agregada_por_el_propietario_2026_12_24",
+      "source_status": "sin_fuente_localizada",
+      "checked_on": "2026-12-24",
+      "recommended_ingestion": "archivo_proporcionado_por_proveedor",
+      "unattended_api_or_feed_verified": false,
+      "monitoring_active": false,
+      "publication_policy": "review_changes_before_publish_initially",
+      "next_action": "Pedir al negocio o a su proveedor el logotipo original y el catálogo de la marca. Las búsquedas del 24 de diciembre de 2026 no encontraron su sitio, su catálogo ni quién la fabrica; dermacare.mx y las fichas de Derma Care no la nombran, así que ningún producto de otra marca se pasa a esta.",
+      "resources": []
     },
     {
       "entity_id": "derma-care",

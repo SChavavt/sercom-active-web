@@ -96,6 +96,10 @@ export const settings = {
   brokenTexts: [
     { sha256: '1c2ae6cb5a9a78fa8f4362e949bc81062bb9d05f1144ca3b52f5bae6d02b249c', products: ['SR1035'], reason: 'La primera línea del resumen y de las características trae una palabra cortada y pegada a la siguiente.' },
     { sha256: '6bcd099123486b7fad3179888dc3e552da712b9b036bc430f9618d12d994299b', products: ['SR1021'], reason: 'Una línea del resumen y de las características da una cifra de horas que no puede ser.' },
+    { sha256: 'f9385a70d06baad85cc36138a55436f55e0d347173b7e1ac11f60c7462dbdb4a', products: ['SR1003-45', 'SR1003-70', 'SR1003-90'], reason: 'Una línea del resumen y de las características trae una palabra sin su primera letra.' },
+    { sha256: 'fa34a2f4626eb92226c8cc852a9479bb95b5470773335ff7b92058284ddc7efb', products: ['SR1028-N45', 'SR1028-N70', 'SR1028-N90'], reason: 'La primera línea del resumen y de las características perdió su primera palabra: no dice de qué parte del cono habla.' },
+    { sha256: '1a9eda73c77f55decb64bd022a563a2c6ec30d49968579b30ed586327e81787e', products: ['SR1028-N90'], reason: 'Una línea del resumen y de las características trae una palabra sin su última letra.' },
+    { sha256: '7549e748ca1ca912df7c8d69832cd8a1afccc93b51c77ecaf8723228d8b90241', products: ['SG1045'], reason: 'La característica se corta a la mitad, en unas comillas que abren.' },
   ],
   // Una característica que la página publica en inglés: se deja fuera por su huella; el sitio está en español.
   englishTexts: [

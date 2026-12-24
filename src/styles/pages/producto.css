@@ -14,18 +14,19 @@
   position: relative;
   align-self: stretch;
 }
-/* Se queda bajo la cabecera fija: --masthead-shift es su alto real (SiteHeader), que crece con el texto espaciado o
-   agrandado; sin JavaScript, el alto del diseño */
+/* Se queda bajo la cabecera fija, con aire entre las dos: --masthead-shift es su alto real (SiteHeader), que crece con
+   el texto espaciado o agrandado; sin JavaScript, el alto del diseño */
+.producto__media { --sticky-top: calc(var(--masthead-shift, var(--masthead-h)) + var(--line) + var(--s-5)); }
 .producto__frame {
   position: sticky;
-  top: calc(var(--masthead-shift, var(--masthead-h)) + var(--line));
+  top: var(--sticky-top);
   display: grid;
   place-items: center;
   border-radius: var(--radius-l);
   /* sin fotografía: el rayado de corte de las tarjetas */
   background: repeating-linear-gradient(135deg, var(--blue-050) 0 7px, var(--blue-100) 7px 8px);
   aspect-ratio: 4 / 3;
-  max-height: calc(100vh - var(--masthead-shift, var(--masthead-h)) - var(--line));
+  max-height: calc(100vh - var(--sticky-top) - var(--s-5));
 }
 .producto__tag { position: absolute; z-index: 1; top: var(--s-6); left: var(--pad); }   /* sobre la fotografía */
 .producto__plate {
@@ -46,14 +47,14 @@
 .producto__figure {
   --credit-h: max(44px, calc(2 * var(--s-1) + var(--small) * var(--type-small-leading)));
   position: sticky;
-  top: calc(var(--masthead-shift, var(--masthead-h)) + var(--line));
+  top: var(--sticky-top);
   margin: 0;
 }
 .producto__figure .producto__frame {
   background: var(--mist);
   position: relative;
   top: auto;
-  max-height: calc(100vh - var(--masthead-shift, var(--masthead-h)) - var(--line) - var(--credit-h));
+  max-height: calc(100vh - var(--sticky-top) - var(--credit-h));
 }
 .producto__credit {
   display: flex;
@@ -243,10 +244,14 @@
 }
 
 @media (max-width: 699px) {
+  /* El nombre del producto se ve al abrir la ficha, sobre la barra fija: la ruta empieza en «Catálogo» («Inicio» está
+     en el encabezado y en la barra) y la categoría, que ya está en la ruta, no se repite sobre el nombre. */
+  .producto__crumbs .crumbs__item:first-child { display: none; }
+  .producto__cat { display: none; }
   .producto__frame { height: 200px; }
-  /* Una fotografía, en cambio, toma un marco de 4:3 de todo el ancho, con menos relleno: se dibuja casi del ancho de
+  /* Una fotografía, en cambio, toma un marco de 3:2 de todo el ancho, con menos relleno: se dibuja casi del ancho de
      la pantalla (ProductPhoto.astro calcula `sizes` con este marco). El pictograma no cambia. */
-  .producto__figure .producto__frame { height: auto; aspect-ratio: 4 / 3; }
+  .producto__figure .producto__frame { height: auto; aspect-ratio: 3 / 2; }
   .producto__figure .producto__img { padding: var(--s-3) var(--pad); }
   .producto__plate { height: 60%; }
   .producto__tag { top: var(--s-3); }

@@ -6,7 +6,7 @@
 //   - da a los enlaces de mensaje (los de WhatsApp y de correo dentro de las regiones que la página marca) el mensaje,
 //     con la regla de los enlaces largos (`draftLinks` de contact-core.mjs): si un enlace no cabe, NINGUNO lleva el
 //     texto, las etiquetas de las acciones cambian («Abrir WhatsApp para pegar mi lista»), la acción de copiar toma el
-//     dibujo principal y aparece el aviso de arriba de las acciones (también en la región viva, una vez, al cambiar);
+//     dibujo principal y pasa a ser la primera, con su línea de estado, y aparece el aviso de arriba de las acciones (también en la región viva, una vez, al cambiar);
 //   - a los demás enlaces de WhatsApp y de correo de la página (franja, encabezado, pie, barra fija del celular) les da el
 //     `href` que tiene en ese momento la acción de envío de su canal en cuanto el visitante cambió el mensaje: con el
 //     texto mientras cabe y SIN texto en el estado largo, como las acciones (quien copió su solicitud y abre WhatsApp
@@ -137,6 +137,11 @@ export function createMessagePage(root, { regions }) {
   const copyButton = root.querySelector('[data-copy-request]');
   const copyStatus = root.querySelector('[data-copy-status]');
   const live = root.querySelector('[data-live]');
+  // «Copiar solicitud» y su línea de estado, para ponerlas antes de las acciones de envío cuando el mensaje no cabe: el
+  // aviso dice «Primero copia tu solicitud». Impresas van al final; ahí vuelven, detrás de `beforeCopy`.
+  const copyGroup = [copyButton, copyStatus].filter(element => element !== null);
+  const beforeCopy = copyButton?.previousElementSibling ?? null;
+  const firstSend = sends.find(link => link.parentElement !== null && link.parentElement === copyButton?.parentElement) ?? null;
 
   let current = template;
   let fits = true;
@@ -202,12 +207,20 @@ export function createMessagePage(root, { regions }) {
     }));
   };
 
-  /** El estado largo: etiquetas, dibujo principal y aviso. */
+  /** El estado largo: etiquetas, dibujo principal, orden de las acciones y aviso. */
   const showFits = (/** @type {boolean} */ value) => {
     for (const label of labels) label.span.textContent = value ? label.short : label.long;
     for (const element of primaryFits) element.classList.toggle('action--primary', value);
     for (const element of primaryLong) element.classList.toggle('action--primary', !value);
     if (notice instanceof HTMLElement) notice.hidden = value;
+    if (!firstSend || !beforeCopy) return;
+    const first = firstSend.previousElementSibling === copyGroup[copyGroup.length - 1];
+    if (first === !value) return;
+    // Mover un elemento le quita el foco: se le devuelve si lo tenía.
+    const held = document.activeElement instanceof HTMLElement && copyGroup.some(element => element.contains(document.activeElement)) ? document.activeElement : null;
+    if (value) beforeCopy.after(...copyGroup);
+    else firstSend.before(...copyGroup);
+    held?.focus({ preventScroll: true });
   };
 
   /**

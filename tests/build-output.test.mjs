@@ -84,7 +84,7 @@ const FOLLETO = 'Folleto sintético de la prueba de compilación (edición 1)';
 const STORE_PHOTO = { file: 'msa-discovery-ii.jpg', alt: 'Foto sintética de una tienda en la prueba de compilación.', sourceUrl: 'https://tienda-sintetica.example/p/guante', via: 'Tienda Sintética', usageConfirmed: true };
 const FOLLETO_PHOTO = { file: 'msa-v-form.jpg', alt: 'Otra foto sintética de la prueba de compilación.', document: FOLLETO, usageConfirmed: true };
 const FOLLETO_NORM = 'Norma sintética SONDA-F7';
-const COPY_BRANDS = data.brands.map((brand, index) => (index === 0 ? { ...brand, printedDocuments: [{ name: FOLLETO, date: '2026-11' }] } : brand));
+const COPY_BRANDS = data.brands.map((brand, index) => (index === 0 ? { ...brand, printedDocuments: [{ name: FOLLETO, date: '2026-11', language: 'en' }] } : brand));
 const COPY_REGISTRY = { ...data.registry, sources: data.registry.sources.map(source => (source.entity_id === data.brands[0].id
   ? { ...source, resources: [...source.resources, { label: 'Folleto sintético', document: FOLLETO, type: 'printed_document', verification: 'sintético' }] }
   : source)) };
@@ -335,7 +335,7 @@ test('producción: la sonda imprime exactamente las categorías y las fichas apr
   assert.ok(json.products.every(product => product.isExample === false));
   assert.deepEqual(json.retiredProducts.map(product => product.id), real.publicRetiredIds);
   assert.deepEqual(json.categories.map(category => category.id), real.approvedCategoryIds);
-  assert.equal(json.brands.length, 17);
+  assert.equal(json.brands.length, 18);
   // El script de la página trae la búsqueda y los enlaces, sin datos.
   const scripts = [...files.keys()].filter(path => path.endsWith('.js'));
   assert.ok(scripts.length >= 2, 'la sonda debe producir scripts de navegador');
@@ -471,16 +471,16 @@ test('la sonda dibuja una foto local con el mismo componente que las fichas: un 
   // 84.6, y la de 999 × 1000, 126.8.
   const cardSizes = '(max-width: 426px) calc(50vw - 44px), (max-width: 437px) 169.3px, (max-width: 699px) calc(50vw - 49.4px), (max-width: 1099px) calc(50vw - 85.2px), (max-width: 1359px) calc(25vw - 87px), (max-width: 1456px) calc(25vw - 101.6px), 262.6px';
   // Ficha, 4:3: todo el ancho en celular y el alto de la caja por 4/3 en tableta y en computadora.
-  const pageSizes = '(max-width: 699px) calc(100vw - 80px), (max-width: 881px) calc(45.33vw - 53.4px), (max-width: 1099px) 346.5px, (max-width: 1359px) calc(58.33vw - 146.7px), (max-width: 1456px) calc(58.33vw - 174.7px), 675.3px';
+  const pageSizes = '(max-width: 699px) calc(88.88vw - 67.6px), (max-width: 881px) calc(45.33vw - 53.4px), (max-width: 1099px) 346.5px, (max-width: 1359px) calc(58.33vw - 146.7px), (max-width: 1456px) calc(58.33vw - 174.7px), 675.3px';
   const cases = [
     ['tarjeta', 'card', 'foto-sintetica', ['320w', '640w'], ['1200', '900'], cardSizes],
     ['ficha', 'page', 'foto-sintetica', ['320w', '640w', '1000w'], ['1200', '900'], pageSizes],
     ['tarjeta-700', 'card', 'foto-sintetica-700', ['320w', '640w'], ['700', '525'], cardSizes],
     ['ficha-700', 'page', 'foto-sintetica-700', ['320w', '640w', '700w'], ['700', '525'], pageSizes],
     ['tarjeta-400', 'card', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 437px) 84.6px, (max-width: 699px) calc(25vw - 24.7px), (max-width: 1099px) calc(25vw - 42.6px), (max-width: 1359px) calc(12.5vw - 43.5px), (max-width: 1456px) calc(12.5vw - 50.8px), 131.3px'],
-    ['ficha-400', 'page', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 699px) calc(50vw - 36px), (max-width: 881px) calc(22.66vw - 26.7px), (max-width: 1099px) 173.2px, (max-width: 1359px) calc(29.16vw - 73.4px), (max-width: 1456px) calc(29.16vw - 87.4px), 337.6px'],
+    ['ficha-400', 'page', 'foto-sintetica-400', ['320w', '400w'], ['400', '600'], '(max-width: 699px) calc(44.44vw - 33.8px), (max-width: 881px) calc(22.66vw - 26.7px), (max-width: 1099px) 173.2px, (max-width: 1359px) calc(29.16vw - 73.4px), (max-width: 1456px) calc(29.16vw - 87.4px), 337.6px'],
     ['tarjeta-999', 'card', 'foto-sintetica-999', ['320w', '640w'], ['999', '1000'], '(max-width: 341px) calc(50vw - 44px), (max-width: 437px) 126.8px, (max-width: 699px) calc(37.46vw - 37px), (max-width: 1099px) calc(37.46vw - 63.9px), (max-width: 1359px) calc(18.73vw - 65.2px), (max-width: 1456px) calc(18.73vw - 76.2px), 196.8px'],
-    ['ficha-999', 'page', 'foto-sintetica-999', ['320w', '640w', '999w'], ['999', '1000'], '(max-width: 699px) calc(74.92vw - 54px), (max-width: 881px) calc(33.96vw - 40px), (max-width: 1099px) 259.6px, (max-width: 1359px) calc(43.7vw - 109.9px), (max-width: 1456px) calc(43.7vw - 130.9px), 505.9px'],
+    ['ficha-999', 'page', 'foto-sintetica-999', ['320w', '640w', '999w'], ['999', '1000'], '(max-width: 699px) calc(66.6vw - 50.7px), (max-width: 881px) calc(33.96vw - 40px), (max-width: 1099px) 259.6px, (max-width: 1359px) calc(43.7vw - 109.9px), (max-width: 1456px) calc(43.7vw - 130.9px), 505.9px'],
   ];
   const published = new Map();
   for (const [id, place, stem, widths, [width, height], sizes] of cases) {
@@ -688,7 +688,7 @@ test('una foto que viene de la página de una tienda dice «Foto: marca, vía ti
   assert.ok((tag.match(/\brel="([^"]*)"/)?.[1] ?? '').split(/\s+/).includes('noopener'), tag);
 });
 
-test('una ficha desde un documento impreso lo nombra como texto, en el crédito de la foto y en la fila «Fuente»; la página de su marca también, sin enlace', () => {
+test('una ficha desde un documento impreso lo nombra como texto, en el crédito de la foto y en una nota al final; la página de su marca también, sin enlace', () => {
   const { files } = builds.norms;
   const page = files.get('productos/guante-con-folleto/index.html');
   assert.ok(page, 'la ficha desde el folleto debe compilarse');
@@ -696,10 +696,15 @@ test('una ficha desde un documento impreso lo nombra como texto, en el crédito 
   assert.ok(credit !== undefined, 'la ficha desde el folleto lleva el crédito de la foto');
   assert.doesNotMatch(credit, /<a\b/, 'el crédito no enlaza nada');
   assert.equal(unescape(credit.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim(), `Foto: ${data.brands[0].name} · ${FOLLETO}`);
-  // La fila «Fuente», con el nombre del documento como texto; la ficha con su fuente en una página no la lleva.
-  const row = page.match(/<dt class="data__key label">Fuente<\/dt>\s*<dd class="data__value">([^<]*)<\/dd>/)?.[1];
-  assert.equal(unescape(row ?? ''), FOLLETO);
-  assert.doesNotMatch(files.get('productos/guante-con-foto/index.html'), /<dt class="data__key label">Fuente<\/dt>/);
+  // La nota «Fuente: …», con el nombre del documento como texto, después de «Documentación»; ya no es una fila de datos.
+  // La ficha con su fuente en una página no la lleva.
+  assert.equal(page.split(`Fuente: ${FOLLETO}.`).length, 2, 'la ficha nombra su fuente una vez');
+  assert.ok(page.indexOf(`Fuente: ${FOLLETO}.`) > page.indexOf('id="documentacion-title"'), 'después de «Documentación»');
+  assert.doesNotMatch(page, /<dt class="data__key label">Fuente<\/dt>/);
+  assert.doesNotMatch(files.get('productos/guante-con-foto/index.html'), /Fuente: /);
+  // El documento está en inglés: lo que la ficha copia de él lleva su idioma; la que sale de una página, no.
+  assert.match(page, /<ol class="producto__list" lang="en">/);
+  assert.doesNotMatch(files.get('productos/guante-con-foto/index.html'), / lang="en"/);
   // La norma se publica con su texto; el documento no se enlaza en ningún lugar de la ficha.
   assert.ok(page.includes(FOLLETO_NORM), 'la norma de la ficha desde el folleto');
   for (const [, attributes, inner] of page.matchAll(/<a ([^>]*)>([\s\S]*?)<\/a>/g)) assert.ok(!unescape(`${attributes} ${inner}`).includes(FOLLETO), `un enlace nombra el documento: ${attributes}`);
@@ -800,7 +805,11 @@ test('el mensaje directo de una ficha con una sola variante la nombra; con ningu
   for (const product of real.approvedProducts) {
     const page = files.get(`productos/${product.id}/index.html`);
     const direct = [...page.matchAll(/<a [^>]*\bhref="([^"]*)"[^>]*\bdata-quote-direct\b/g)].map(match => unescape(match[1]));
-    assert.equal(direct.length, 2, `${product.id}: «Cotizar este producto» y «Cotizar por correo»`);
+    // «Cotizar este producto» y «Cotizar por correo», y con el mismo mensaje el WhatsApp y el correo del encabezado y el
+    // WhatsApp de la barra fija del celular: seis enlaces, dos direcciones.
+    assert.equal(direct.length, 6, `${product.id}: los enlaces con el mensaje de la ficha`);
+    const [whatsapp, mail] = [direct.filter(href => href.startsWith('https://wa.me/')), direct.filter(href => href.startsWith('mailto:'))];
+    assert.deepEqual([whatsapp.length, mail.length, new Set(whatsapp).size, new Set(mail).size], [4, 2, 1, 1], product.id);
     const card = catalogPage.match(new RegExp(`href="/productos/${product.id}/"[\\s\\S]*?<a class="product__action product__action--quote" href="([^"]*)"`))?.[1];
     assert.ok(card, `${product.id}: su tarjeta en el catálogo`);
     const variants = product.variants ?? [];
@@ -810,7 +819,7 @@ test('el mensaje directo de una ficha con una sola variante la nombra; con ningu
       expected += manufacturerCode && manufacturerCode !== label ? `${label} (${manufacturerCode})` : label;
       counts.one += 1;
     } else counts.other += 1;
-    for (const [where, href] of [['WhatsApp', direct[0]], ['correo', direct[1]], ['tarjeta', unescape(card)]]) {
+    for (const [where, href] of [['WhatsApp', whatsapp[0]], ['correo', mail[0]], ['tarjeta', unescape(card)]]) {
       assert.equal(variantLineOf(href), expected, `${product.id}, ${where}`);
     }
   }
@@ -919,12 +928,13 @@ test('cada variante muestra su código una vez: la que lleva su código como eti
   assert.equal(textOf(first).split('PRB-0001').length - 1, 1, `${path}: la variante cuya etiqueta es su código lo imprime ${textOf(first).split('PRB-0001').length - 1} veces`);
 });
 
-test('una ficha importada sin descripción deja la descripción del sitio en la página y no imprime un resumen vacío', () => {
+test('una ficha importada sin descripción se describe con sus propios datos y no imprime un resumen vacío', () => {
   const path = pathOf(NO_DESCRIPTION);
   const elements = pageElements('norms', path);
   const meta = elements.filter(element => element.name === 'meta' && element.attributes.get('name') === 'description');
-  assert.deepEqual(meta.map(element => element.attributes.get('content')), ['Venta, entrega y asesoría de productos de seguridad industrial. Atención comercial en Puebla.'],
-    `${path}: la ficha sin descripción debe llevar la descripción del sitio en <meta name="description">`);
+  const hands = data.catalog.categories.find(category => category.id === 'manos').name;
+  assert.deepEqual(meta.map(element => element.attributes.get('content')), [`${NO_DESCRIPTION.name} · ${BRAND.name} SONDA-SDE · ${hands}. Cotízalo con ${data.business.name}, atención comercial en Puebla.`],
+    `${path}: la ficha sin descripción debe decir su nombre, su marca, su código y su categoría en <meta name="description">`);
   assert.deepEqual(withClass(elements, 'producto__summary').map(textOf), [], `${path}: la ficha sin descripción imprime un resumen`);
 });
 
@@ -1033,41 +1043,62 @@ test('en un listado de dos páginas la barra lateral marca la fila del listado: 
   }
 });
 
-test('la barra lateral de una categoría pone primero las marcas con más productos en ella, y la de una marca, las que más tienen en el catálogo; sin productos, al final', () => {
+test('una categoría lista las marcas que tiene, y una marca sus categorías, de la que más productos a la que menos, con ese número y los dos filtros del catálogo; las demás marcas de la barra lateral, con su total', () => {
   const build = 'norms';
   const index = parseCatalogIndex(builds[build].files.get('catalogo/indice.json'));
   assert.ok(index.ok, index.reason);
+  const { products } = index;
   const byName = (a, b) => a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' }) || (a.id < b.id ? -1 : 1);
-  /** Las marcas de brands.json de más a menos productos según `count`, y por nombre con el mismo número. */
-  const expected = count => [...data.brands].sort((a, b) => count(b.id) - count(a.id) || byName(a, b)).map(brand => `/marcas/${brand.id}/`);
-  const total = id => index.products.filter(product => product.brandId === id).length;
-  const pages = [
-    ...data.catalog.categories.map(category => [`categorias/${category.id}/index.html`, id => index.products.filter(product => product.brandId === id && product.categoryIds.includes(category.id)).length]),
-    [`marcas/${PAGED_BRAND.id}/index.html`, total], [`marcas/${BRAND.id}/index.html`, total],
-  ].filter(([path]) => builds[build].files.has(path));
-  assert.ok(pages.length >= 3, 'la copia tiene páginas de categoría y de marca con productos');
-  for (const [path, count] of pages) {
-    const elements = pageElements(build, path);
-    // La forma de computadora (.catalog-nav__groups): sus filas de marca, visibles y plegadas, en el orden de la página.
-    const groups = elements.find(element => hasClass(element, 'catalog-nav__groups'));
-    if (!groups) continue;
-    const rows = allElements(groups).filter(element => element.name === 'a' && hasClass(element, 'catalog-nav__link') && (element.attributes.get('href') ?? '').startsWith('/marcas/'));
-    // La fila de la marca actual puede adelantarse al pliegue; en la página de una categoría no hay marca actual.
-    if (path.startsWith('marcas/')) continue;
-    assert.deepEqual(rows.map(row => row.attributes.get('href')), expected(count), `${path}: las marcas de la barra lateral`);
-  }
-  // En la página de una marca, la barra lateral lleva el mismo orden que el catálogo completo, con la fila de la marca en su lugar.
-  for (const [path] of pages.filter(([path]) => path.startsWith('marcas/'))) {
+  /** `entries` de más a menos productos según `count`, y por nombre con el mismo número. */
+  const sorted = (entries, count) => [...entries].sort((a, b) => count(b.id) - count(a.id) || byName(a, b));
+  const spoken = n => `${n.toLocaleString('en-US')} ${n === 1 ? 'producto' : 'productos'}`;
+  /** Los enlaces de una parte de la página, visibles y plegados, en su orden: [dirección, nombre accesible]. */
+  const linksOf = part => allElements(part).filter(element => element.name === 'a').map(link => [(link.attributes.get('href') ?? '').replaceAll('&amp;', '&'), link.attributes.get('aria-label') ?? textOf(link)]);
+  // La forma de computadora de la barra (.catalog-nav__groups): sus grupos, por título.
+  const groupsOf = path => {
     const groups = pageElements(build, path).find(element => hasClass(element, 'catalog-nav__groups'));
     assert.ok(groups, `${path}: la barra lateral`);
-    const rows = allElements(groups).filter(element => element.name === 'a' && hasClass(element, 'catalog-nav__link') && (element.attributes.get('href') ?? '').startsWith('/marcas/'));
-    const order = expected(total);
-    const own = `/${path.replace(/index\.html$/, '')}`;
-    const shown = rows.map(row => row.attributes.get('href'));
-    // La propia marca nunca queda plegada: si estaba después de la octava, se muestra justo después de las visibles.
+    return new Map(allElements(groups).filter(element => hasClass(element, 'catalog-nav__group')).map(group => [textOf(allElements(group).find(element => element.name === 'h2')), linksOf(group)]));
+  };
+
+  const categories = data.catalog.categories.filter(category => products.some(product => product.categoryIds.includes(category.id)));
+  assert.ok(categories.length >= 1, 'la copia tiene categorías con productos');
+  let narrowed = 0;
+  for (const category of categories) {
+    const path = `categorias/${category.id}/index.html`;
+    const inIt = products.filter(product => product.categoryIds.includes(category.id));
+    const count = id => inIt.filter(product => product.brandId === id).length;
+    const wanted = sorted(data.brands.filter(brand => count(brand.id) > 0), count)
+      .map(brand => [`/catalogo/?categoria=${category.id}&marca=${brand.id}`, `${brand.name}, ${spoken(count(brand.id))}`]);
+    narrowed += wanted.length;
+    const groups = groupsOf(path);
+    assert.deepEqual(groups.get('Marcas en esta categoría') ?? [], wanted, `${path}: las marcas de la barra lateral`);
+    assert.ok((groups.get('Categorías') ?? []).some(([href]) => href === `/categorias/${category.id}/`), `${path}: «Categorías» sigue llevando a cada categoría`);
+    // La lista de arriba (R-CAT-05), igual que la barra; solo en la página 1.
+    const elements = pageElements(build, path);
+    const strip = elements.find(element => hasClass(element, 'catalog-related__list'));
+    assert.deepEqual(strip ? linksOf(strip) : [], wanted.map(([href, name]) => [href, name.replace(', ', ' ')]), `${path}: «Marcas en esta categoría»`);
+    // El total de la categoría, junto a su título.
+    assert.deepEqual(elements.filter(element => hasClass(element, 'page-head__count')).map(textOf), [spoken(inIt.length)], `${path}: el total bajo el título`);
+  }
+  assert.ok(narrowed > 0, 'la copia tiene marcas en sus categorías');
+
+  const total = id => products.filter(product => product.brandId === id).length;
+  for (const { id } of [PAGED_BRAND, BRAND]) {
+    const path = `marcas/${id}/index.html`;
+    if (!builds[build].files.has(path) || total(id) === 0) continue;
+    const count = category => products.filter(product => product.brandId === id && product.categoryIds.includes(category)).length;
+    const groups = groupsOf(path);
+    const names = new Map(products.flatMap(product => product.categoryIds.map((category, at) => [category, product.categoryNames[at]])));
+    assert.deepEqual(groups.get('Categorías de esta marca'), sorted([...names].map(([category, name]) => ({ id: category, name })).filter(category => count(category.id) > 0), count)
+      .map(category => [`/catalogo/?categoria=${category.id}&marca=${id}`, `${category.name}, ${spoken(count(category.id))}`]), `${path}: las categorías de la barra lateral`);
+    // «Marcas» sigue llevando a cada marca, en el orden del catálogo completo. La propia nunca queda plegada: si estaba
+    // después de la octava, se muestra justo después de las visibles.
+    const order = sorted(data.brands, total).map(brand => `/marcas/${brand.id}/`);
+    const own = `/marcas/${id}/`;
     const visible = order.slice(0, 8);
-    const wanted = visible.includes(own) ? order : [...visible, own, ...order.slice(8).filter(href => href !== own)];
-    assert.deepEqual(shown, wanted, `${path}: las marcas de la barra lateral`);
+    assert.deepEqual((groups.get('Marcas') ?? []).map(([href]) => href), visible.includes(own) ? order : [...visible, own, ...order.slice(8).filter(href => href !== own)], `${path}: las marcas de la barra lateral`);
+    assert.deepEqual(pageElements(build, path).filter(element => hasClass(element, 'page-head__count')).map(textOf), [spoken(total(id))], `${path}: el total bajo el título`);
   }
 });
 

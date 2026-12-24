@@ -1,40 +1,54 @@
 ---
-// Plantilla de todas las páginas: <head> común (idioma es-MX, título, descripción, noindex, canónica solo
-// si se conoce la dirección del sitio y nunca en la 404, iconos, precarga de la fuente), enlace «Saltar al
-// contenido», el aviso de arriba (SiteNotice: el de vista previa en esa compilación; en producción, el de sitio en
-// preparación hasta el lanzamiento), la lámina con encabezado, <main id="contenido"> y pie, y la barra fija del
-// celular. Importa la hoja global una sola vez.
+// Plantilla de todas las páginas: <head> común (idioma es-MX, título, descripción, canónica solo si se conoce la
+// dirección del sitio y nunca en la 404, los datos para compartir, iconos, precarga de la fuente), enlace «Saltar al
+// contenido», la lámina con encabezado, <main id="contenido"> y pie, y la barra fija del celular. La vista previa lleva
+// además su aviso (SiteNotice) y `noindex`; producción, ninguno de los dos. Importa la hoja global una sola vez.
+//
+// Datos para compartir (Open Graph): lo que WhatsApp, el correo y las redes muestran de un enlace. Solo cuando se conoce
+// la dirección del sitio, porque la imagen y la página van con su dirección completa. La imagen es la de la marca
+// (public/compartir.png, 1200 × 630) o, en la ficha de un producto con foto, su foto (`image`).
+//
+// Contacto: los enlaces de WhatsApp y de correo del encabezado y de la barra fija llevan el mensaje general; una página
+// que trata de un producto pasa el suyo en `contact`, para que el botón que siempre está a la vista también lo nombre.
 //
 // Uso:  <BaseLayout title="Catálogo" description="…"> …bloques de la página… </BaseLayout>
 // El contenido va directo dentro de <main>: cada bloque es una fila de la lámina (ver docs/diseno.md).
 import '../styles/global.css';
 import fontLatin from '../assets/fonts/archivo-latin-wdth-normal.woff2?url';
-import { contactDetails } from '../lib/contact.mjs';
+import { absoluteUrl, contactDetails, contactLinks } from '../lib/contact.mjs';
 import { isPreview } from '../lib/site-data.mjs';
 import Dock from '../components/Dock.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteNotice from '../components/SiteNotice.astro';
+import type { PageContact, ShareImage } from '../types/site.ts';
 
 interface Props {
   /** Nombre de la página («Catálogo»). El título queda «Catálogo · Sercom Active». Sin él: el de la portada,
-   *  «Sercom Active · Atención en Puebla» (nombre y `titleLabel` de business.json). */
+   *  «Sercom Active · Equipo de protección personal en Puebla» (nombre y `titleLabel` de business.json). */
   title?: string;
   /** Descripción para buscadores y vistas previas de enlaces. Por omisión, la de la empresa. */
   description?: string;
   /** `false` en la página 404: el servidor la entrega en cualquier dirección desconocida, así que nunca declara
-   *  una dirección canónica. Las demás páginas la llevan cuando se conoce la dirección del sitio (SITE_URL). */
+   *  una dirección canónica. Las demás páginas la llevan cuando se conoce la dirección del sitio (siempre en producción). */
   canonical?: boolean;
+  /** Imagen para compartir la página; por omisión, la de la marca. */
+  image?: ShareImage;
+  /** Enlaces de contacto del encabezado y de la barra fija; por omisión, los del mensaje general. */
+  contact?: PageContact;
 }
 
 const { businessName, locationLabel, titleLabel } = contactDetails;
 const {
   title,
-  description = `Venta, entrega y asesoría de productos de seguridad industrial. ${locationLabel}.`,
+  description = `Venta y entrega de productos de seguridad industrial. ${locationLabel}.`,
   canonical: hasCanonical = true,
+  image = { src: '/compartir.png', type: 'image/png', width: 1200, height: 630, alt: `${businessName}: catálogo de equipo de protección personal` },
+  contact = contactLinks.general(),
 } = Astro.props;
 const pageTitle = title ? `${title} · ${businessName}` : `${businessName} · ${titleLabel}`;
 const canonical = hasCanonical && Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const shareImage = absoluteUrl(image.src, Astro.site);
 ---
 <!doctype html>
 <html lang="es-MX">
@@ -44,7 +58,25 @@ const canonical = hasCanonical && Astro.site ? new URL(Astro.url.pathname, Astro
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     {canonical && <link rel="canonical" href={canonical} />}
+    {shareImage && (
+      <Fragment>
+        <meta property="og:site_name" content={businessName} />
+        <meta property="og:type" content="website" />
+        <meta property="og:locale" content="es_MX" />
+        <meta property="og:title" content={title ?? pageTitle} />
+        <meta property="og:description" content={description} />
+        {canonical && <meta property="og:url" content={canonical} />}
+        <meta property="og:image" content={shareImage} />
+        <meta property="og:image:type" content={image.type} />
+        <meta property="og:image:width" content={String(image.width)} />
+        <meta property="og:image:height" content={String(image.height)} />
+        <meta property="og:image:alt" content={image.alt} />
+        <meta name="twitter:card" content="summary_large_image" />
+      </Fragment>
+    )}
     <meta name="theme-color" content="#ffffff" />
+    {/* Safari de iPhone convierte en llamada un código de producto de ocho cifras; los teléfonos ya llevan su enlace. */}
+    <meta name="format-detection" content="telephone=no" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -53,39 +85,40 @@ const canonical = hasCanonical && Astro.site ? new URL(Astro.url.pathname, Astro
     {/* De una lista a una ficha y de regreso, la foto de la tarjeta y la de la ficha son la misma imagen en movimiento
         (motion.css). El nombre `foto` solo puede llevarlo un elemento por página: se pone a la tarjeta de la ficha a
         la que se va, o de la que se viene, y se quita al terminar. Va en línea y antes de pintar: `pagereveal` ocurre
-        antes del primer cuadro. Un navegador sin transiciones entre páginas no manda ninguno de los dos eventos. */}
+        antes del primer cuadro. Un navegador sin transiciones entre páginas no manda ninguno de los dos eventos; si
+        descarta una transición, rechaza sus promesas: se atienden para que no quede como un error de la página. */}
     <script is:inline>
       (() => {
+        const quiet = () => {};
         const name = (url, transition) => {
-          if (!url || !transition) return;
+          if (!transition) return;
+          for (const step of [transition.ready, transition.updateCallbackDone, transition.finished]) step?.catch(quiet);
+          if (!url) return;
           const path = new URL(url).pathname;
           if (!path.startsWith('/productos/')) return;
           const media = document.querySelector(`.product__action--sheet[href="${path}"]`)?.closest('.product')?.querySelector('.product__media');
           if (!media) return;
           media.style.viewTransitionName = 'foto';
-          transition.finished.finally(() => { media.style.viewTransitionName = ''; });
+          const clear = () => { media.style.viewTransitionName = ''; };
+          transition.finished.then(clear, clear);
         };
         addEventListener('pageswap', event => name(event.activation?.entry?.url, event.viewTransition));
         addEventListener('pagereveal', event => name(window.navigation?.activation?.from?.url, event.viewTransition));
       })();
     </script>
-    {/* El sitio no está lanzado: ninguna página se indexa (se retira a propósito al publicar, junto con el aviso
-        de sitio en preparación de abajo). */}
-    <meta name="robots" content="noindex, nofollow" />
+    {/* Solo la vista previa pide que no la indexen: el sitio publicado está abierto a los buscadores. */}
+    {isPreview && <meta name="robots" content="noindex, nofollow" />}
   </head>
   <body>
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
-    {isPreview && <SiteNotice kind="preview" />}
-    {/* El sitio no está lanzado: cada página de producción lleva el aviso «Sitio en preparación» (se retira a
-        propósito al publicar, junto con el noindex de arriba: se borra esta línea; la vista previa conserva el suyo). */}
-    {!isPreview && <SiteNotice kind="development" />}
+    {isPreview && <SiteNotice />}
     <div class="sheet">
-      <SiteHeader />
+      <SiteHeader contact={contact} />
       <main id="contenido" tabindex="-1">
         <slot />
       </main>
       <SiteFooter />
     </div>
-    <Dock />
+    <Dock contact={contact} />
   </body>
 </html>

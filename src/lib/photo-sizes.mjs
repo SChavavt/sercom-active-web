@@ -37,7 +37,7 @@
 //   Tarjeta de una fila de cuatro desde 1100: 0.25L − 70 × 0.1875L − 60.5 (205 × 145.75 a 1100, 269.75 × 194.31 a 1359);
 //     desde 1360, 0.25L − 85 × 0.1875L − 71.75 (255 × 183.25 a 1360) hasta L = 1440: 275 × 198.25.
 //   Ficha (el contenido del marco menos el relleno del <img>):
-//     hasta 699:     L − 80 × 0.75L − 54 (240 × 186 a 320, 619 × 470.25 a 699): el marco de 4:3 de todo el ancho
+//     hasta 699:     L − 80 × 2L/3 − 152/3 (240 × 162.67 a 320, 619 × 415.33 a 699): el marco de 3:2 de todo el ancho
 //     700 a 881:     L − 96 × 0.34V − 40 (604 × 198 a 700, 785 × 259.5 a 881): el alto del marco es
 //                    clamp(200px, 34vw, 300px) y vw cuenta la ventana, con su barra
 //     882 a 1099:    L − 96 × 260 (786 × 259.88 a 882, donde 34vw todavía no llega a 300; 1003 × 260 a 1099): se
@@ -134,7 +134,7 @@ export const PHOTO_BOXES = Object.freeze({
     { upTo: null, width: [0, 275], height: [0, 198.25] },
   ])),
   page: Object.freeze(/** @type {BoxRange[]} */ ([
-    { upTo: 699, width: [1, -80], height: [0.75, -54] },
+    { upTo: 699, width: [1, -80], height: [2 / 3, -152 / 3] },
     { upTo: 881, width: [1, -96], height: [0.34, -40, 'vw'] },
     // 260 px desde 883; a 882 el marco mide 299.88 (34vw) y la caja 259.88: se declara el menor.
     { upTo: 1099, width: [1, -96], height: [0, 259.88] },
@@ -146,7 +146,7 @@ export const PHOTO_BOXES = Object.freeze({
 
 /** @param {unknown} place @returns {readonly number[]} */
 function widthsOf(place) {
-  if (typeof place !== 'string' || !Object.hasOwn(LISTS, place)) throw new RangeError(`El lugar de la foto es «card», «card-row» o «page»; llegó «${String(place)}».`);
+  if (typeof place !== 'string' || !Object.prototype.hasOwnProperty.call(LISTS, place)) throw new RangeError(`El lugar de la foto es «card», «card-row» o «page»; llegó «${String(place)}».`);
   return LISTS[/** @type {PhotoPlace} */ (place)];
 }
 

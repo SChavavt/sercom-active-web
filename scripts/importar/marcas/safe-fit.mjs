@@ -4,7 +4,9 @@
 // etiqueta «Título de la página» («SF-1800», «BH111», «ACN95»). Cuando el encabezado de la página es solo el código, el
 // nombre es lo que su página (o una página de su misma categoría del sitio) dice que es el producto, seguido del código
 // («Guante SF-1800»), como en Golden Eagle; cuando el encabezado ya lleva un nombre («TORRENT® BH111», «Torq Chem X™
-// SKG00093H»), el nombre es el encabezado como se publica. Los lentes son de la línea Bullhead Safety, que sus páginas
+// SKG00093H»), el nombre es el encabezado como se publica y, antes, lo que su página (o una de su misma categoría) dice que
+// es, porque una línea o un modelo no lo dicen («Lentes TORRENT BH111», «Guante Torq Chem X SKG00093H»), como en MCR
+// Safety y en MSA. Los lentes son de la línea Bullhead Safety, que sus páginas
 // nombran; la marca de la ficha es Safe-Fit.
 //
 // Cada producto está en la categoría del sitio cuya página lo enlaza. Las de guantes y las mangas van a manos (las mangas,
@@ -76,6 +78,13 @@ const UNLINKED_LENSES = ['BH133AF'];
 const WELDING_GLOVES = ['50MTC', '1200', '1200KB', '1200KB-16', 'SKG00117J', 'sfl641', 'SFT601', 'SFT601R', 'SFT602', 'SFT700'];
 /** Las mangas cuya página nombra la soldadura como un uso («Áreas de soldadura y fundición» en sus recomendaciones). */
 const WELDING_SLEEVES = ['SFT100Y200'];
+/** Los lentes: su encabezado es el nombre de la línea y el código («TORRENT® BH111»). */
+const LENSES = [
+  'BH111', 'BH111AF', 'BH125', 'BH133', 'BH133AF', 'BH136', 'BH181AF', 'BH191AF', 'BH2251AF', 'BH2251AFE', 'BH2253AF', 'BH2253AFE', 'BH2254AF', 'BH2256',
+  'BH233', 'BH2811', 'BH2811AF', 'BH2833', 'BH291', 'BH3061PFT', 'BH3131', 'BH361', 'BH466', 'BH511', 'BH511AF', 'BH516', 'BH861AF', 'BH863AF', 'BH866AF',
+];
+/** Los guantes cuyo encabezado es el nombre de la línea y el código («Torq Chem X™ SKG00093H»). */
+const NAMED_GLOVES = ['SKG00083F', 'SKG00093H', 'SKG00099A', 'SKG00100A', 'SKG00101E', 'SKG00117J', 'SKG00121G', 'TQ4005', 'TQ592'];
 /** El motivo de una línea que la página publica con palabras pegadas. */
 const GLUED = 'La descripción trae una palabra cortada y pegada a la siguiente.';
 
@@ -93,6 +102,7 @@ export const settings = {
     ...each(VESTS, 'Chaleco'), 'GLO-EB4': 'Chamarra', ...each(COVERALLS, 'Overol'), NWSC63: 'Cubierta para zapatos', ...each(BUMP_CAPS, 'Gorra'),
     ...each(RESPIRATORS, 'Respirador'),
   },
+  nounsBeforeName: { ...each(LENSES, 'Lentes'), ...each(NAMED_GLOVES, 'Guante') },
   categories: {
     'PROTECCION A CORTE': { categoryIds: ['manos'] },
     'USOS GENERALES': { categoryIds: ['manos'] },

@@ -300,6 +300,20 @@ export function sentencesOf(text, isBroken = () => false, options = {}) {
 }
 
 /**
+ * Las frases de la prosa de una página bajada: las de su resumen y las de cada párrafo de su descripción, partidas como
+ * las lee la descripción (`sentencesOf`). Una entrada de `brokenTexts` puede llevar la huella de una sola frase: la
+ * descripción se detiene antes de ella y conserva las anteriores, y la transformación la busca aquí para saber si sigue
+ * en la página.
+ * @param {Record<string, unknown>} row la fila tal como se bajó
+ * @param {Record<string, any>} [settings] la configuración de la marca
+ * @returns {string[]}
+ */
+export function pageSentences(row, settings) {
+  const paragraphs = [row?.summary, ...listOf(row?.description)].map(textOf).filter(Boolean);
+  return paragraphs.flatMap(text => sentencesOf(repairText(text).text, undefined, joinOptions(settings)).map(sentence => sentence.text));
+}
+
+/**
  * La descripción: las frases del principio del texto del fabricante (`summary` y si no hay, el primer párrafo de
  * `description`; o el que diga `descriptionFrom`), enteras y en orden, hasta `MAX_DESCRIPTION_LENGTH` caracteres. Se
  * detiene antes de la primera frase que no pasa o no cabe: nunca una frase cortada, nunca una frase posterior pegada

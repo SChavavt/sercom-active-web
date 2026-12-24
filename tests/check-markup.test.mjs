@@ -388,7 +388,7 @@ const crumb = (label, href) => `<li class="crumbs__item"><a class="crumbs__link"
 const crumbHere = label => `<li class="crumbs__item"><span aria-current="page">${label}</span></li>`;
 const BRAND_MARK = '<span class="brand__mark" aria-hidden="true"></span>';
 const brandCell = (href, name, extra = '', inside = '') => `<li class="span-2"><a class="brand cell-link" href="${href}"${extra}>${inside}<img class="brand-logo" src="/logo.svg" width="122" height="38" alt="${name}"></a></li>`;
-const brandCells = cells => `<ul class="brands grid12">${cells.join('')}<li class="span-2"><a class="brand brand--all cell-link" href="/marcas/"><span>Ver todas las marcas</span></a></li><li class="grid-fill" aria-hidden="true"></li></ul>`;
+const brandCells = cells => `<ul class="brands grid12">${cells.join('')}<li class="grid-fill" aria-hidden="true"></li></ul>`;
 const FOOTER_MARK = '<span class="footer__mark" aria-hidden="true"></span>';
 const FOOTER_LINKS = [['/catalogo/', 'Catálogo'], ['/marcas/', 'Marcas'], ['/contacto/', 'Contacto'], ['/privacidad/', 'Privacidad']];
 /** Pie con el enlace a `route` marcado como lo escribe SiteFooter; `change` altera ese pie para romper la regla. */

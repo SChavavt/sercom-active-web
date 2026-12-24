@@ -4,7 +4,7 @@
 // funciones puras con pruebas: qué deja «Deshacer» (`undoLines`), qué renglones repiten a otro (`duplicateStates`), qué
 // productos van en el mensaje (`listMessageItems`), qué variante llevan escrita los enlaces directos de un producto al
 // compilar (`onlyVariantText`) y qué llevan los de la ficha cuando el visitante elige (`directLinkValues`),
-// qué frase lleva la nota de lo que se guarda (`storageNoteText`) y cómo se nombra un renglón en los nombres de sus
+// cómo se llama «ninguna variante elegida» (`variantPrompt`), qué frase lleva la nota de lo que se guarda (`storageNoteText`) y cómo se nombra un renglón en los nombres de sus
 // controles (`rowLabelName`).
 // Apto para el navegador y para node:test: solo importa `text.mjs`; no lee datos ni toca el almacenamiento (eso es de
 // `quote-store.mjs`). `buildQuoteIndex`, `jsonForScript` y `onlyVariantText` se usan al compilar, y el validador del
@@ -58,8 +58,8 @@ export const MAX_UNIT_LENGTH = 60;
 
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
 const isRecord = value => typeof value === 'object' && value !== null && !Array.isArray(value);
-/** Un campo propio del objeto (nunca uno heredado). @param {Record<string, unknown>} record @param {string} key */
-const own = (record, key) => (Object.hasOwn(record, key) ? record[key] : undefined);
+/** Un campo propio del objeto (nunca uno heredado); sin `Object.hasOwn`, que falta en los iPhone con iOS 15.3 o anterior. @param {Record<string, unknown>} record @param {string} key */
+const own = (record, key) => (Object.prototype.hasOwnProperty.call(record, key) ? record[key] : undefined);
 /** @param {unknown} value @returns {value is string} */
 const isSlug = value => typeof value === 'string' && value.length <= MAX_ID_LENGTH && SLUG.test(value);
 /** Texto de una línea, recortado a `limit` caracteres completos (puntos de código). */
@@ -691,11 +691,51 @@ export function duplicateStates(rows) {
 
 // ---- frases ----------------------------------------------------------------------------------------------------
 
-/** Lo que dice el mensaje de un producto con variantes cuando no se eligió ninguna. */
-const VARIANT_PENDING = 'talla o color por definir';
+/**
+ * Las palabras, sin acentos, con que una etiqueta de variante dice una talla o un color («Casco, Verde», «Talla SM»).
+ * Las del inglés son las de las etiquetas que publica el fabricante.
+ */
+const SIZE_OR_COLOR = new Set(`talla tallas unitalla xs sm md lg xl xxl xxxl chica chico mediana mediano grande gde extragrande
+  pequena pequeno estandar small medium large color negro negra blanco blanca rojo roja azul verde amarillo amarilla naranja gris cafe rosa morado
+  morada marino lima plata plateado plateada dorado dorada miel marron transparente traslucido claro clara humo espejo ambar ahumado ahumada
+  clear smoke gray grey black white red blue green yellow orange amber brown indoor`.split(/\s+/));
+/**
+ * ¿La etiqueta dice una talla o un color? Lleva una de esas palabras, o una de sus partes («26 / Poliuretano») es, ella
+ * sola, una talla en letras («M», «2X») o en número. Las tallas de guantes y de calzado van de 5 a 60: un «1» o un «2»
+ * solos son otra cosa (reflejantes, un modelo).
+ * @param {string} label La etiqueta, ya normalizada (`normalizeText`).
+ */
+function isSizeOrColor(label) {
+  const parts = label.split(/ ?[/,;] ?/);
+  if (parts.some(part => /^(?:[sml]|[2-9]x[sl]?)$/.test(part))) return true;
+  if (parts.some(part => /^\d{1,2}(?:\.5)?$/.test(part) && Number(part) >= 5 && Number(part) <= 60)) return true;
+  return parts.some(part => part.split(/[^a-z0-9]+/).some(word => SIZE_OR_COLOR.has(word)));
+}
 
 /**
- * Para el mensaje: cadena vacía si el producto no tiene variantes; «talla o color por definir» si tiene y `variant` es
+ * Lo que dice el mensaje de un producto con variantes cuando no se eligió ninguna: «talla o color por definir» si más de
+ * la mitad de sus etiquetas son tallas o colores, y «opción por definir» si son otra cosa (largos, accesorios, códigos).
+ * @param {{ variants: readonly unknown[] } | null | undefined} product
+ * @returns {string}
+ */
+export function variantPending(product) {
+  const variants = /** @type {{ label?: unknown }[]} */ (Array.isArray(product?.variants) ? product.variants : []);
+  const labels = variants.map(variant => normalizeText(variant?.label)).filter(Boolean);
+  return labels.filter(isSizeOrColor).length * 2 > labels.length ? 'talla o color por definir' : 'opción por definir';
+}
+
+/**
+ * La primera opción de la lista de variantes, la de «ninguna elegida»: lo mismo, con mayúscula inicial.
+ * @param {{ variants: readonly unknown[] } | null | undefined} product
+ * @returns {string}
+ */
+export function variantPrompt(product) {
+  const text = variantPending(product);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/**
+ * Para el mensaje: cadena vacía si el producto no tiene variantes; lo de `variantPending` si tiene y `variant` es
  * `null`; «{etiqueta} ({código})» si hay una (solo la etiqueta si no tiene código o el código es la etiqueta).
  * @param {{ variants: readonly unknown[] } | null | undefined} product
  * @param {{ label: string, code?: string } | null | undefined} variant
@@ -703,10 +743,10 @@ const VARIANT_PENDING = 'talla o color por definir';
  */
 export function variantText(product, variant) {
   if (!Array.isArray(product?.variants) || product.variants.length === 0) return '';
-  if (!variant) return VARIANT_PENDING;
+  if (!variant) return variantPending(product);
   const label = oneLine(variant.label);
   const code = oneLine(variant.code);
-  if (!label) return code || VARIANT_PENDING;
+  if (!label) return code || variantPending(product);
   return code && code !== label ? `${label} (${code})` : label;
 }
 
@@ -725,7 +765,7 @@ export function onlyVariantText(product) {
 
 /**
  * Para una línea de estado, desde un renglón 'ok': «12 pares, Talla 8», «3 cajas» (un producto sin variantes),
- * «2 pares, talla o color por definir». La cantidad con `quantityLabel`; la variante, solo por su etiqueta. Cadena
+ * «2 pares, talla o color por definir» (`variantPending`). La cantidad con `quantityLabel`; la variante, solo por su etiqueta. Cadena
  * vacía para un renglón que no está en estado 'ok'.
  * @param {QuoteRow | null | undefined} row
  * @returns {string}
@@ -734,7 +774,7 @@ export function lineSummary(row) {
   if (row?.status !== 'ok') return '';
   const quantity = quantityLabel(row.line.quantity, row.line.unit);
   if (row.product.variants.length === 0) return quantity;
-  return `${quantity}, ${row.variant ? oneLine(row.variant.label) || VARIANT_PENDING : VARIANT_PENDING}`;
+  return `${quantity}, ${oneLine(row.variant?.label) || variantPending(row.product)}`;
 }
 
 /**
@@ -924,8 +964,8 @@ export function badgeText(count) {
 
 /**
  * El nombre de un renglón dentro de los nombres accesibles de sus controles («Quitar …», «Cantidad de …», «Unirlos: …»):
- * el del producto y, si el producto tiene más de una variante, la del renglón («Guante recubierto, Talla 8») o «talla o
- * color por definir» si no se eligió ninguna. Con el mismo producto en dos tallas, los controles de cada renglón se
+ * el del producto y, si el producto tiene más de una variante, la del renglón («Guante recubierto, Talla 8») o lo de
+ * `variantPending` si no se eligió ninguna («talla o color por definir»). Con el mismo producto en dos tallas, los controles de cada renglón se
  * nombran distinto, como se ven. Un renglón retirado lleva solo el nombre del producto; uno que la página no ubica,
  * cadena vacía.
  * @param {QuoteRow | null | undefined} row
@@ -935,7 +975,7 @@ export function rowLabelName(row) {
   if (!row || row.status === 'unknown') return '';
   const name = oneLine(row.product.name);
   if (row.status !== 'ok' || row.product.variants.length < 2) return name;
-  return `${name}, ${row.variant ? oneLine(row.variant.label) || VARIANT_PENDING : VARIANT_PENDING}`;
+  return `${name}, ${oneLine(row.variant?.label) || variantPending(row.product)}`;
 }
 
 /**

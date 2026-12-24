@@ -35,8 +35,10 @@
 // tienda, porque el sitio del fabricante no la da (image.via), dice «Foto: {marca}, vía {tienda}» y enlaza la página de
 // la tienda; su nombre accesible es «Foto de {marca}, vía {tienda}, página de la tienda (se abre en otra pestaña)». Sin foto (pictograma), en un retirado y en las
 // tarjetas no hay crédito.
-// Fuente: una ficha que sale de un documento impreso de su fabricante (sourceDocument) lleva, después de «Unidad de
-// venta», la fila «Fuente» con el nombre del documento, como texto: no hay página que enlazar. Las demás no la llevan.
+// Fuente: una ficha que sale de un documento impreso de su fabricante (sourceDocument) lo nombra en una nota al final
+// de los datos («Fuente: …»), como texto: no hay página que enlazar. Las demás no la llevan. Si ese documento está en
+// inglés (documentLanguage), lo que la ficha copia de él, las características y las especificaciones, va marcado con
+// ese idioma para el lector de pantalla.
 // Producto retirado (R-STATE-04): la misma dirección conserva una página informativa. La ruta y «Más productos…»
 // son los de la ficha; la hoja y la banda de solicitud especial las imprime RetiredProduct (ver su comentario).
 // Textos: brief 6.4 y brief de la ficha. Estilos: src/styles/pages/producto.css.
@@ -56,10 +58,11 @@ import SectionHead from '../../components/SectionHead.astro';
 import StepperScript from '../../components/StepperScript.astro';
 import Tag from '../../components/Tag.astro';
 import { categoryIcon } from '../../lib/icons.ts';
+import { shareImage } from '../../lib/product-photo-files.ts';
 import { isLongProductName } from '../../lib/product-title.mjs';
 import { absoluteUrl, contactDetails, contactLinks } from '../../lib/contact.mjs';
 import { onlyVariantText } from '../../lib/quote-list.mjs';
-import { EXAMPLE_TAG, getBrand, getCategory, getProduct, getRetiredProduct, moreProducts, paths, retiredProducts, routes } from '../../lib/site-data.mjs';
+import { documentLanguage, EXAMPLE_TAG, getBrand, getCategory, getProduct, getRetiredProduct, moreProducts, paths, retiredProducts, routes } from '../../lib/site-data.mjs';
 // Después de la plantilla, para que la hoja de la página vaya detrás de la hoja global.
 import '../../styles/pages/producto.css';
 
@@ -78,7 +81,7 @@ const brand = item.brandId ? getBrand(item.brandId) : undefined;
 // Nombre largo (más de 50 caracteres): en computadora el H1 baja un paso y la ruta se queda en un renglón (producto.css).
 const longName = product ? isLongProductName(product.name) : false;
 
-// Mensajes de cotización: llevan la dirección de la ficha. Sin SITE_URL la agrega PageLinkScript al cargar la página.
+// Mensajes de cotización: llevan la dirección de la ficha. En la vista previa la agrega PageLinkScript al cargar la página.
 const pageUrl = absoluteUrl(item.url, Astro.site);
 const pageLink = pageUrl ? undefined : item.url;
 const reference = { brandName: item.brandName, code: item.code, name: item.name, url: pageUrl };
@@ -87,9 +90,18 @@ const quote = contactLinks.product({ ...reference, variant: product ? onlyVarian
 const datasheet = contactLinks.datasheet(reference);
 // Producto retirado: el mensaje pide una alternativa, con la misma regla para la línea «Enlace».
 const alternatives = contactLinks.retired(reference);
+// WhatsApp y el correo del encabezado y de la barra fija del celular llevan el mismo mensaje que la ficha.
+const contact = product ? { ...quote, pageLink, quote: true } : { ...alternatives, pageLink };
+// La foto con que se comparte la ficha; solo con la dirección del sitio, que es cuando BaseLayout la imprime.
+const image = product && Astro.site ? await shareImage(product.image) : undefined;
 const title = product ? product.name : `${item.name} (producto retirado)`;
-// Un producto importado sin descripción (`summary: ''`) deja el texto del sitio que pone BaseLayout, nunca uno vacío.
-const description = product ? product.summary || undefined : `Este producto ya no forma parte del catálogo. ${contactDetails.locationLabel} para revisar alternativas.`;
+// Un producto importado sin descripción (`summary: ''`) se describe con sus propios datos: nombre, marca, código y categoría.
+const place = contactDetails.locationLabel.charAt(0).toLowerCase() + contactDetails.locationLabel.slice(1);
+const facts = [item.name, [item.brandName, item.code].filter(Boolean).join(' '), category?.name].filter(Boolean).join(' · ');
+const description = product ? product.summary || `${facts}. Cotízalo con ${contactDetails.businessName}, ${place}.` : `Este producto ya no forma parte del catálogo. ${contactDetails.locationLabel} para revisar alternativas.`;
+
+// El idioma de lo que la ficha copia de un documento impreso, si no es español.
+const textLanguage = product ? documentLanguage(product.sourceDocument) : undefined;
 
 // Variantes: una fila por variante en computadora, cuatro por fila en tableta y dos en celular.
 const variantCount = product?.variants.length ?? 0;
@@ -113,7 +125,7 @@ const MORE_LIMIT = 4;
 const nearby = moreProducts(item.id, MORE_LIMIT);
 const more = { title: nearby.fromCategory ? 'Más productos de esta categoría' : 'Más productos del catálogo', items: nearby.items };
 ---
-<BaseLayout title={title} description={description}>
+<BaseLayout title={title} description={description} image={image} contact={contact}>
   <div class="producto__crumbs cell" data-long={longName ? '' : undefined}>
     <Breadcrumbs
       items={[
@@ -183,12 +195,6 @@ const more = { title: nearby.fromCategory ? 'Más productos de esta categoría' 
             <dd class="data__value">{product.saleUnit}</dd>
           </div>
         )}
-        {product.sourceDocument && (
-          <div class="data__row">
-            <dt class="data__key label">Fuente</dt>
-            <dd class="data__value">{product.sourceDocument}</dd>
-          </div>
-        )}
       </dl>
 
       {product.summary && <div class="producto__summary cell"><p>{product.summary}</p></div>}
@@ -205,7 +211,7 @@ const more = { title: nearby.fromCategory ? 'Más productos de esta categoría' 
       {product.characteristics.length > 0 && (
         <section class="producto__part" aria-labelledby="caracteristicas-title">
           <h2 class="producto__part-title t-h3" id="caracteristicas-title">Características</h2>
-          <ol class="producto__list">
+          <ol class="producto__list" lang={textLanguage}>
             {product.characteristics.map((item, index) => (
               <li class="producto__item">
                 <span class="producto__num" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
@@ -221,7 +227,7 @@ const more = { title: nearby.fromCategory ? 'Más productos de esta categoría' 
       product.specifications.length > 0 && (
         <section class="producto__part" aria-labelledby="especificaciones-title">
           <h2 class="producto__part-title t-h3" id="especificaciones-title">Especificaciones</h2>
-          <dl class="producto__specs">
+          <dl class="producto__specs" lang={textLanguage}>
             {product.specifications.map(row => (
               <div class="producto__spec">
                 <dt class="producto__spec-name">{row.name}</dt>
@@ -279,6 +285,8 @@ const more = { title: nearby.fromCategory ? 'Más productos de esta categoría' 
           )}
         </ul>
       </section>
+
+      {product.sourceDocument && <Note icon="file-text">Fuente: {product.sourceDocument}.</Note>}
     </div>
   </section>
 

@@ -1,6 +1,6 @@
 ---
 // Script compartido de los enlaces de cotización: agrega la línea «Enlace» con la dirección de la ficha al
-// mensaje de WhatsApp o de correo cuando la compilación no la conocía (sin SITE_URL, `absoluteUrl()` es
+// mensaje de WhatsApp o de correo cuando la compilación no la conocía (en la vista previa, `absoluteUrl()` es
 // `undefined`). Lo usan ProductCard y la ficha de producto; Astro lo incluye una sola vez por página. Cada enlace se
 // completa con `completePageLink` (src/lib/page-link.mjs), la misma función con que la búsqueda del catálogo completa
 // la tarjeta de un resultado antes de ponerla en la página.
@@ -11,7 +11,7 @@
 // cada uno con `withPageLink` y quita el atributo: así también un clic central, «Abrir en una pestaña nueva»,
 // «Copiar enlace» o una pulsación larga en el celular llevan la línea. Un enlace que aparezca después se
 // completa al hacer clic. `withPageLink` nunca agrega una segunda línea «Enlace».
-// Mejora progresiva: sin JavaScript el mensaje sale igual, sin el enlace. Con SITE_URL el enlace ya viene
+// Mejora progresiva: sin JavaScript el mensaje sale igual, sin el enlace. En producción el enlace ya viene
 // completo en el HTML y no lleva el atributo.
 // Abrir WhatsApp o el correo no es un envío: el script no muestra ninguna confirmación.
 ---

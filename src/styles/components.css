@@ -4,7 +4,7 @@
    Cada bloque corresponde a un componente de src/components/ (ver docs/diseno.md).
    ========================================================================== */
 
-/* 4.1 Aviso de arriba: vista previa, o sitio en preparación hasta el lanzamiento */
+/* 4.1 Aviso de arriba: solo en la vista previa */
 .site-notice { background: var(--ink); color: var(--white); }
 .site-notice__text {                                      /* mismos márgenes que la lámina (layout.css) */
   --sheet-w: min(100% - var(--edge-left) - var(--edge-right), var(--sheet-max));
@@ -219,7 +219,9 @@
 }
 .masthead__cta:hover { background: var(--blue-700); }
 .masthead__cta:active { background: var(--blue-800); }
-.masthead__cta[aria-current="page"] { box-shadow: inset 0 -4px 0 var(--white); }   /* en /cotizar/: la barra blanca equivale a la azul bajo el enlace actual */
+/* En /cotizar/: el texto subrayado en blanco equivale a la barra azul bajo el enlace actual del menú. Una barra al borde
+   del botón se cortaba en sus esquinas redondeadas y se veía como un segundo botón detrás. */
+.masthead__cta[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 
 /* Número de productos de la lista junto a «Cotizar mi lista» (QuoteCount): una cajita recta con cifras tabulares, en
    el color inverso de su fondo (azul sólido con cifras blancas sobre blanco; blanca con cifras azules en el bloque
@@ -464,10 +466,6 @@ button.action { width: 100%; margin: 0; border: 0; text-align: left; }
 .brand-logo { max-width: 100%; height: auto; }
 .brand .brand-logo { transition: transform var(--ease-lift); }
 .brand:hover .brand-logo { transform: scale(1.06); }
-.brand--all { flex-direction: row; justify-content: space-between; gap: var(--s-3); background: var(--blue); color: var(--white); font-size: 1.125rem; text-align: left; }
-.brand--all .icon { transition: transform var(--ease); }
-.brand--all:hover { background: var(--blue-700); }
-.brand--all:hover .icon { transform: translateX(4px); }
 /* Con nombre y número de productos (/marcas/): los logotipos de una fila comparten su línea y los nombres, la suya */
 .brands--named .brand { justify-content: flex-start; gap: var(--s-3); min-height: 168px; padding-block: var(--s-6) var(--s-5); }
 .brands--named .brand-logo { flex: none; max-height: 64px; margin-block: auto; object-fit: contain; }
@@ -686,6 +684,7 @@ button.action { width: 100%; margin: 0; border: 0; text-align: left; }
 .page-head__icon { width: 64px; height: 64px; margin-top: var(--s-3); margin-left: -3px; color: var(--blue); }
 .page-head__logo { margin-top: var(--s-5); }
 .page-head__logo + .page-head__title { margin-top: 0; }
+.page-head__count { margin-top: calc(-1 * var(--s-3)); color: var(--grey-700); font-weight: var(--type-strong-weight); font-variant-numeric: tabular-nums; }   /* el total del listado, pegado a su título */
 .page-head { column-gap: var(--s-9); }
 .page-head__side { display: flex; flex-direction: column; justify-content: flex-end; gap: var(--s-3); padding-bottom: var(--s-8); }
 .page-head__intro { padding: var(--s-7) 0 var(--s-3); }
@@ -825,7 +824,8 @@ button.action { width: 100%; margin: 0; border: 0; text-align: left; }
   transition: background-color var(--ease);
 }
 .stepper__btn:last-child { border-radius: 0 calc(var(--radius) - var(--line)) calc(var(--radius) - var(--line)) 0; }
-.stepper__btn:hover { background: var(--blue-100); }
+/* Solo con un puntero que pasa por encima: en una pantalla táctil el tinte se quedaba puesto después de tocar */
+@media (hover: hover) { .stepper__btn:hover { background: var(--blue-100); } }
 .stepper__btn:active { background: var(--blue-200); }
 .stepper__btn[aria-disabled="true"],
 .stepper__btn[aria-disabled="true"]:hover,

@@ -4,7 +4,7 @@
 // Uso:  node scripts/check-links.mjs [carpeta] [--site=https://dominio]
 //   carpeta   carpeta compilada; por omisión `dist`
 //   --site    dirección pública del sitio: sus enlaces absolutos se revisan como internos.
-//             Por omisión se usa la variable SITE_URL, la misma que lee astro.config.mjs.
+//             Por omisión, la dirección con que compila astro.config.mjs (`siteAddress` de src/lib/build-mode.mjs).
 //
 // Qué revisa en cada página HTML, en cada hoja de estilo y en cada archivo .json:
 //   1. Cada href, src, srcset, poster, action, url() e image-set() interno lleva a un archivo de la carpeta. La ruta de una
@@ -31,6 +31,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { siteAddress } from '../src/lib/build-mode.mjs';
 import { formatCount } from '../src/lib/pagination.mjs';
 
 export const RULE_ID = 'R-RULE-30';
@@ -379,7 +380,7 @@ async function main(argv) {
     console.error(`Opción no reconocida: ${unknown.join(', ')}\n${usage}`);
     return 2;
   }
-  const site = flags.find(flag => flag.startsWith('--site='))?.slice('--site='.length) || process.env.SITE_URL || undefined;
+  const site = flags.find(flag => flag.startsWith('--site='))?.slice('--site='.length) || siteAddress(process.env.SITE_URL, false);
   const target = argv.find(arg => !arg.startsWith('--')) ?? 'dist';
   let result;
   try {

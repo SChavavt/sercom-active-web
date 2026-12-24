@@ -50,17 +50,17 @@
     {
       "id": "golden-eagle-bate-cfe-z",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=112",
-      "sha256": "0e176c966d392727da4e553c6dd6864d71ee930a262c965cfe2db614cd832e15"
+      "sha256": "92a89fe09a627d963c8a08793c0b2db00c096597d59f0bb55f29459dfe18e8fd"
     },
     {
       "id": "golden-eagle-bate-kn2d",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=114",
-      "sha256": "c5db37bd573fcaabf020d25b3053a22ee8666e22fafa903c153c5d446e22104d"
+      "sha256": "88c98026118bf71bbb38476fcb2436ff3a63428892fee61485aedaff6bcc230a"
     },
     {
       "id": "golden-eagle-bate-z2",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=113",
-      "sha256": "04e89637f20e53429af7d4524abb3dbe7d502b71f6f58d4fca34bae857704458"
+      "sha256": "73b0fb8e68183f1c1f3269d4356b8e1dfec63743c54c5ce5e4ccce8abf4c97fe"
     },
     {
       "id": "golden-eagle-cp-5",
@@ -210,7 +210,7 @@
     {
       "id": "golden-eagle-gesa170",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=120",
-      "sha256": "4f32ddf0d8eab753703886d2b38c0bf0f4af7414f7519220e2656ddfceeb8ae6"
+      "sha256": "a243adc7ef2e229ae6e224abc72adb78078e839d0b652182d7b015db2ccfe8ac"
     },
     {
       "id": "golden-eagle-k118",
@@ -255,7 +255,7 @@
     {
       "id": "golden-eagle-lr100-r",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=110",
-      "sha256": "afe2689688ef87e151542ffa8ab53c15d40fb33c506945aea8196786f9303ae7"
+      "sha256": "144034a9953cff41e9b9eb91761fb4e1676f027d5f9ecb303916d80900348e01"
     },
     {
       "id": "golden-eagle-lr200",
@@ -265,7 +265,7 @@
     {
       "id": "golden-eagle-lr300-a",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=106",
-      "sha256": "e71c04bdbf6989d36fa2fada9101b9cbaa6327048bda4e5ec46f537ab7935e64"
+      "sha256": "524af485f768202e9c152d67a4b302a10e4c007d94e3caa40c79519566d27d01"
     },
     {
       "id": "golden-eagle-lr300-r",
@@ -275,12 +275,12 @@
     {
       "id": "golden-eagle-lr400",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=105",
-      "sha256": "be9b80ffb13d93fe0fd959003541c9c697b3ca4c579dc05caf194b85ab5e20c0"
+      "sha256": "980217f31876ee703562981e82b835ea13e5b53202bc7db0902b2af79973becc"
     },
     {
       "id": "golden-eagle-lrv10",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=148",
-      "sha256": "a14e6edf41a231d7679951e465db95076b3de6809898452a512ae2c97146ed69"
+      "sha256": "a2e55f0a2b6cae2ba6f0f2d49f802bec3238325936956cc2b0c8da45a53c7a60"
     },
     {
       "id": "golden-eagle-n506-silver",
@@ -330,7 +330,7 @@
     {
       "id": "golden-eagle-pc100k-an1p2e",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=23",
-      "sha256": "f785449b4f4970c62650c9e2a1630867c8c04a9598c1cee0cd6798efa2f6f8b9"
+      "sha256": "ef906575db520501754bb176a6910940150660f4776e4dfba137dfe36e2c7b90"
     },
     {
       "id": "golden-eagle-pc100k-ans5e",
@@ -450,37 +450,37 @@
     {
       "id": "golden-eagle-pf-00",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=61",
-      "sha256": "2644ed0c9ca775443b8e1ed5c041e7ad9589a14734758602cbaaa79c78acdb87"
+      "sha256": "f236eeffc83679b253c47947bf00ee531caa75e3861b79a0dad704d891c19e6b"
     },
     {
       "id": "golden-eagle-pf-101",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=62",
-      "sha256": "7853b15c9c7669fe8be1858b83d7ac5e0e1ff1378fac9d84a12450ae5a73303d"
+      "sha256": "622749d3b04a42fd5c4f2f0de71a6f40669693ac0e3a4ac482292fb70f80fdcb"
     },
     {
       "id": "golden-eagle-pf-201",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=63",
-      "sha256": "3bd8ad2e73cd8bbd6bf3a720578835d4ae291d7a4212b9d6c0dda0b3962eff38"
+      "sha256": "dced84b9bba243e1cad3d84df990accf0f625f2fc5dc177e74d71559eaabbdf7"
     },
     {
       "id": "golden-eagle-pf-201d",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=64",
-      "sha256": "d9d1c85b4293d2d5226dbf98fd384d63888c4d5e6e0dcf3664afb82a4efa66fd"
+      "sha256": "e5dd1b7a325e04de708c28ae97691a99f2268fdcad608ac8dbb213bd4691a908"
     },
     {
       "id": "golden-eagle-pf-301",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=65",
-      "sha256": "db2162ea3e44aa12f8dd3a8f7d88e27d4eabdb59ebe26bc042f12016d0df67e0"
+      "sha256": "558852bbdcb4b3a460ea1df6f9da04041136cf5162a26ded48baa9af0c230b3b"
     },
     {
       "id": "golden-eagle-pf-z00",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=66",
-      "sha256": "e6a543c18232d745887abae40f85b5e95ce2312f2ba34c49126b29ac65228107"
+      "sha256": "f2f5340914a66d31b0912ac75c5db285d21234274941635b7d890e2e5fcdeb70"
     },
     {
       "id": "golden-eagle-pf-z00d",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=67",
-      "sha256": "32faf8c0cdaee6f684592704fd7a8707a277ffb65ea0ab127c025531a5bd41e1"
+      "sha256": "f724b8d17a2815fa3a0161383b197d08edb0fd1f0e84b3d0e35d27ff66a4f089"
     },
     {
       "id": "golden-eagle-re1801000-1",
@@ -505,17 +505,17 @@
     {
       "id": "golden-eagle-sa08la015",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=121",
-      "sha256": "f007b6940946cea979fcc4e8d1bb627d42b2953becb92667a1e27c131834da4f"
+      "sha256": "9181a31ff55f93d3bba19bb8f72b81b0ff348e045599ca9fd730a920f4233ff7"
     },
     {
       "id": "golden-eagle-sa08la020",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=122",
-      "sha256": "3553fc2587e2bd81e4b39f5464b0855cb39b1c57f7e45cadc389df32860fb4b6"
+      "sha256": "0b4f48eaf93a98c872c07d8ed22061700975a6e302558eb2d51f49f41ffebd89"
     },
     {
       "id": "golden-eagle-sa08la022",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=123",
-      "sha256": "9c37d31ace49f56cf8e58482733d1f639e9546b1f8e6cdf8961c3f14c62c9d23"
+      "sha256": "dabe9a6e08ce1ab758bc3461b160f123137523a3cb621e6c39729adba13fcb26"
     },
     {
       "id": "golden-eagle-sa08la024",
@@ -525,7 +525,7 @@
     {
       "id": "golden-eagle-sa08la025",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=125",
-      "sha256": "2374d6d2737d19fe85baa3fd19173cd17b65fb0519858700b0b5eff08ff38d86"
+      "sha256": "0eed7a41476459cc9596ad3c48dc01ff0c951d771e24bb24152ea34f51f20da1"
     },
     {
       "id": "golden-eagle-sa08la026",
@@ -575,7 +575,7 @@
     {
       "id": "golden-eagle-sap-g",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=76",
-      "sha256": "0b257187a6ab08ded534b233cf068cdd719b3e1340d7a66eac284ad3f462d8b2"
+      "sha256": "923df6f5f9237dc86cc2d8a55cf12a16fb6145d7cbd08c2cac322e90ef294ffd"
     },
     {
       "id": "golden-eagle-sap-ult",
@@ -720,7 +720,7 @@
     {
       "id": "golden-eagle-sax-dg",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=69",
-      "sha256": "c7ae4446fcce0c2c3018f9c99e27c4189629b77f11a8b5bdd9aebee21a384104"
+      "sha256": "107a38737fa50cab2eb9168df0e4cd28c7d1e7fba2fc67c5707e3e691bf0436d"
     },
     {
       "id": "golden-eagle-sax-g",
@@ -785,7 +785,7 @@
     {
       "id": "golden-eagle-ult300-kpd",
       "page": "https://www.goldeneagle.com.mx/producto/?producto=18",
-      "sha256": "0153139cd72a0c40d693c46d339b61c539f808fc51231b71f58710a289126e26"
+      "sha256": "450b03ad4ce6917ab123882f76921a0ad886fb8b2d4d4eb8b6b4fecb63f944bc"
     },
     {
       "id": "golden-eagle-ult300-s7",

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { isPreviewFlag, PREVIEW_FLAG, previewFlagWarning } from '../src/lib/build-mode.mjs';
+import { isPreviewFlag, PREVIEW_FLAG, previewFlagWarning, PUBLIC_SITE_URL, siteAddress } from '../src/lib/build-mode.mjs';
 import { listFiles, readJson, readText, ROOT } from './helpers.mjs';
 
 const packageJson = await readJson('package.json');
@@ -46,6 +46,22 @@ test('un valor no reconocido se avisa y se trata como producción', () => {
   }
 });
 
+test('la dirección pública se escribe en un solo lugar; SITE_URL la cambia y la vista previa no lleva ninguna', async () => {
+  const address = new URL(PUBLIC_SITE_URL);
+  assert.equal(address.protocol, 'https:');
+  assert.equal(address.origin, PUBLIC_SITE_URL, 'solo https://dominio, sin ruta ni diagonal final');
+  for (const value of [undefined, '', '  ']) {
+    assert.equal(siteAddress(value, false), PUBLIC_SITE_URL, JSON.stringify(value));
+    assert.equal(siteAddress(value, true), undefined, JSON.stringify(value));
+  }
+  assert.equal(siteAddress(' https://otro.example ', false), 'https://otro.example');
+  assert.equal(siteAddress('https://otro.example', true), 'https://otro.example');
+  // Cambiar de dominio es cambiar esa línea: ningún otro archivo de la compilación la lleva escrita.
+  const written = [];
+  for (const path of [...sourceFiles, 'astro.config.mjs', 'vercel.json', 'package.json']) if ((await readText(path)).includes(address.host)) written.push(path);
+  assert.deepEqual(written, ['src/lib/build-mode.mjs']);
+});
+
 test('los scripts de npm no dependen de la sintaxis de una terminal', () => {
   const { scripts } = packageJson;
   assert.equal(scripts.build, 'npm run validate:catalog && astro build');
@@ -66,8 +82,8 @@ test('«npm run verify» compila los dos modos y revisa las dos salidas', () => 
   assert.deepEqual(steps, [
     'npm run build:preview',
     'npm run build',
-    // Producción con --strict: en la etapa 1 la lista de avisos (normas, certificaciones) debe estar vacía.
-    'node scripts/scan-dist.mjs dist --strict',
+    // Producción con --strict (la lista de avisos debe estar vacía) y --launch (la versión publicada: R-PUB-03, R-PUB-06).
+    'node scripts/scan-dist.mjs dist --strict --launch',
     'node scripts/scan-dist.mjs dist-preview --preview',
     'node scripts/check-links.mjs dist',
     'node scripts/check-links.mjs dist-preview',
@@ -94,8 +110,14 @@ test('ningún archivo del repositorio activa la vista previa en una compilación
 
   const vercel = await readJson('vercel.json');
   // El alojamiento publica dist/ solo si la salida pasa el escáner de reglas, el verificador de enlaces y el de marcado.
-  assert.equal(vercel.buildCommand, 'npm run check && npm test && npm run build && node scripts/scan-dist.mjs dist --strict && node scripts/check-links.mjs dist && node scripts/check-markup.mjs dist');
+  assert.equal(vercel.buildCommand, 'npm run check && npm test && npm run build && node scripts/scan-dist.mjs dist --strict --launch && node scripts/check-links.mjs dist && node scripts/check-markup.mjs dist');
   assert.equal(vercel.outputDirectory, 'dist');
+  // Los encabezados de seguridad van en todas las respuestas; sin una política de contenido, que rompería los scripts en línea.
+  assert.deepEqual(vercel.headers, [{ source: '/(.*)', headers: [
+    { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+    { key: 'X-Content-Type-Options', value: 'nosniff' },
+    { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  ] }]);
   const committed = [await readText('vercel.json'), await readText('.env.example'), await readText('.github/workflows/quality.yml')];
   for (const text of committed) assert.doesNotMatch(text, /CATALOG_PREVIEW|build:preview(?!\b.*verify)|catalog-preview/);
   // Archivos .env que Vite cargaría: solo existe el de ejemplo, que no define la bandera.
@@ -748,7 +770,7 @@ const BROWSER_MODULES = {
 const BROWSER_PACKAGES = {};
 // Lo que solo corre al compilar: la capa de datos, lo que la arma y la valida, y cualquier archivo de datos. Un script
 // que alcanza uno lleva los datos al navegador; la revisión no sigue lo que ese módulo importa.
-const BUILD_ONLY = /^src\/data\/|\.json$|^src\/lib\/(?:site-data|site-data-core|contact|catalog-policy|catalog-merge|build-mode)\.mjs$/;
+const BUILD_ONLY = /^src\/data\/|\.json$|^src\/lib\/(?:site-data|site-data-core|contact|catalog-policy|catalog-merge|build-mode|search-keywords)\.mjs$/;
 // Lo que no usa el código de un módulo para el navegador ni el de un <script> (leído sin comentarios).
 const BROWSER_FORBIDDEN = /\bnode:|\bastro:|\bprocess\.|import\.meta|\brequire\(|\.json\b|__CATALOG_PREVIEW__/;
 // Un bloque de datos (`<script type="application/json">`): el navegador no lo ejecuta.
