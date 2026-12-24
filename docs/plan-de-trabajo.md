@@ -28,9 +28,11 @@ El propietario aprobó cuatro pasos el 18 de noviembre de 2026, con la indicaci�
 
 **Se acepta cuando** cada ficha pasa el validador y las comprobaciones, la compilación de producción muestra las categorías y los productos aprobados, y quien dirige el proyecto revisa cada entrega y la integra o pide cambios. El procedimiento de una ficha está en [`catalogo-y-actualizaciones.md`](catalogo-y-actualizaciones.md); la evidencia, en [`ESTADO.md`](ESTADO.md#47-criterios-de-aceptación-del-paso-3).
 
-## Paso 4. Publicación y QR — pendiente
+## Paso 4. Publicación y QR — publicado; faltan las pruebas en teléfonos
 
-**Entrega.** Alojamiento creado en una cuenta del propietario o de Sercom (propuesta: Cloudflare Pages en su plan gratuito); dirección estable de producción; retiro en producción de `noindex`, del `robots.txt` bloqueante y del aviso de sitio en preparación, después de decidir qué pasa con la vista previa, que comparte los dos primeros; `SITE_URL`, sitemap y metadatos para compartir; el QR en SVG y PNG, una guía breve y la hoja de seguimiento comercial que pide el plan. La lista completa está en [`publicacion.md`](publicacion.md#4-lista-de-lanzamiento).
+**Hecho.** El sitio está en Vercel desde diciembre de 2026, en <https://sercom-catalogo.vercel.app>. El 24 de diciembre de 2026, a pedido de quien dirige el proyecto, producción dejó de llevar el aviso de sitio en preparación y los bloqueos a los buscadores, y ganó dirección canónica, mapa del sitio, metadatos para compartir y encabezados seguros; la vista previa conserva su aviso y sus bloqueos. Ese día se entregó un QR hacia esa dirección. **Falta** lo que pide el negocio, probar los contactos y el sitio en teléfonos reales y decidir si habrá dominio propio.
+
+**Entrega, como se aprobó.** Alojamiento creado en una cuenta del propietario o de Sercom (propuesta: Cloudflare Pages en su plan gratuito); dirección estable de producción; retiro en producción de `noindex`, del `robots.txt` bloqueante y del aviso de sitio en preparación, después de decidir qué pasa con la vista previa, que comparte los dos primeros; `SITE_URL`, sitemap y metadatos para compartir; el QR en SVG y PNG, una guía breve y la hoja de seguimiento comercial que pide el plan. La lista completa está en [`publicacion.md`](publicacion.md#4-lista-de-lanzamiento).
 
 **Se acepta cuando** las confirmaciones del negocio que bloquean la publicación están resueltas, el escáner pasa con `--launch`, los contactos se probaron en un teléfono real, el sitio se revisó en computadora, tableta y celular, está documentado cómo volver a una versión anterior y el QR impreso en tamaño real abre el sitio en varios teléfonos.
 
