@@ -240,8 +240,6 @@
   .register__link { min-height: 88px; padding: var(--s-4) var(--s-4) var(--s-4) var(--pad); }
 
   .brand { min-height: 88px; padding: var(--s-2) var(--s-3); }
-  .brand--all { flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--s-1); padding-inline: var(--s-3); font-size: 0.9375rem; }
-  .brand--all .icon { width: 18px; height: 18px; margin-left: -4px; }
   .note { align-items: flex-start; }
   .note .icon { margin-top: 1px; }
 
@@ -444,7 +442,7 @@
   /* superficies sin borde, campos, botones y filas de acción. Los dos buscadores llevan el contorno en su caja */
   :where(.kit, .band, .step, .contact__intro, .empty, .producto__frame, .producto__retired, .catalog-search__field,
     input:not([type="hidden"], .catalog-search__input, .masthead__search-input), button, select, textarea, .btn, .action,
-    .tag, .monogram, .entry__go, .faq__sign, .brand--all, .masthead__cta, .masthead__search, .catpanel,
+    .tag, .monogram, .entry__go, .faq__sign, .masthead__cta, .masthead__search, .catpanel,
     .dock__link, .skip-link, .site-notice, .pager__number--current) {
     outline: var(--line) solid CanvasText;
   }

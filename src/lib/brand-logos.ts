@@ -11,7 +11,7 @@ const AREA = 4600;
 const MAX_WIDTH = 136;
 const MAX_HEIGHT = 58;
 /** Corrección a ojo: las placas y las letras macizas pesan más que su superficie; los dibujos con aire, menos. */
-const WEIGHT: Readonly<Record<string, number>> = { '3m': 0.84, msa: 0.9, 'mcr-safety': 1.12, 'safe-fit': 1.08, lakeland: 1.04 };
+const WEIGHT: Readonly<Record<string, number>> = { '3m': 0.84, msa: 0.9, 'mcr-safety': 1.12, 'safe-fit': 1.08, lakeland: 1.04, 'safety-guardian': 1.22 };
 
 export interface BrandLogo { src: string; width: number; height: number }
 

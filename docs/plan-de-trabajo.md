@@ -60,7 +60,7 @@ La lista al día, con quién responde y lo que bloquea cada punto, está en [`ES
 - La aprobación de todos los textos del sitio por el contacto comercial, incluidos los del paso 2, los de las 46 fichas escritas a mano del paso 3 y el aviso de privacidad, que la empresa revisa. El texto de una ficha importada es el de su fabricante, tal como lo publica.
 - La prueba del número de WhatsApp en un teléfono real.
 - El material de las seis marcas que no dejan bajar sus productos con un programa (Ansell, 3M, Lakeland, Moldex, Herhild y Duramil): una lista de modelos o sus catálogos en archivo, y qué hacer con las fotos de sus 22 fichas escritas a mano.
-- «Derma Care» o «Safety Guardian» en la lista de marcas.
+- De Safety Guardian, que entró el 24 de diciembre de 2026 sin productos: su logotipo original y su catálogo.
 - La dirección y los teléfonos de Puebla, y si se recibe a clientes en persona.
 - El logotipo vectorial original.
 - Las condiciones comerciales (facturación, mínimos, cobertura, pagos, entregas, devoluciones) y si se pueden usar afirmaciones como «más de 25 años», los servicios o la tienda en línea.

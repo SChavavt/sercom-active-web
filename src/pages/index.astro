@@ -99,8 +99,8 @@ const steps = [
 
   {/* 5. Marcas */}
   <section class="section" id="marcas" aria-labelledby="marcas-title">
-    <SectionHead title="Marcas que manejamos" id="marcas-title" />
-    <BrandCells brands={brands} allLink={{ href: routes.brands, label: 'Ver todas las marcas' }} />
+    <SectionHead title="Marcas que manejamos" id="marcas-title" more={{ href: routes.brands, label: 'Ver todas las marcas' }} />
+    <BrandCells brands={brands} />
     <Note>Disponibilidad por marca y modelo sujeta a confirmación al cotizar.</Note>
   </section>
 

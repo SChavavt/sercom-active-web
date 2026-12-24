@@ -65,7 +65,7 @@ Cada vez que se genera el sitio (una *compilación*) sale una de dos versiones. 
 | `docs/publicacion.md` | Comprobaciones, alojamiento, lista de lanzamiento y cómo cambiar de dominio |
 | `docs/licencias-de-terceros.md` | Licencias de la fuente, de los iconos y de las dependencias, y de dónde vienen las fotos de producto |
 | `docs/Sercom_Active_Plan_Maestro_Web_y_Catalogo.pdf` | Plan maestro v1.2 |
-| `research/Sercom_Active_Fuentes_Catalogos.json` | Registro de investigación: 21 entidades (4 retiradas del portal) y 43 referencias; no es un catálogo de productos |
+| `research/Sercom_Active_Fuentes_Catalogos.json` | Registro de investigación: 22 entidades (4 retiradas del portal) y 43 referencias; no es un catálogo de productos |
 | `src/data/business.json` | Contacto, horario y datos del negocio |
 | `src/data/catalog.json` | Categorías y productos escritos a mano; solo los aprobados se muestran |
 | `src/data/importado/` | Las fichas que escribe el importador, un archivo por marca con su manifiesto ([`docs/importar-un-catalogo.md`](docs/importar-un-catalogo.md)) |

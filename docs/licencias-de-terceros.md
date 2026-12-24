@@ -9,7 +9,7 @@ Material de terceros incluido en el repositorio y en el sitio compilado. El logo
 | Iconos de Tabler Icons (7) | `src/assets/icons/icons.json` | MIT |
 | Icono de WhatsApp de Simple Icons (1) | `src/assets/icons/icons.json` | CC0 1.0 |
 | Fotografías de producto (51 de las fichas escritas a mano: 43 de las 46 y 8 de PIP; con las importaciones de noviembre de 2026 y la de Safe-Fit, 1,656 en total) | `src/assets/productos/` o una dirección `https`, según la ficha | La de cada foto, con su uso confirmado y su origen en la ficha (sección «Fotografías de producto») |
-| Logotipos de las diecisiete marcas que manejamos | `src/assets/marcas/` | Marcas registradas de sus titulares, usadas para identificar sus productos (sección «Logotipos de las marcas») |
+| Logotipos de las dieciocho marcas que manejamos | `src/assets/marcas/` | Marcas registradas de sus titulares, usadas para identificar sus productos (sección «Logotipos de las marcas») |
 
 Solo los iconos que una página usa llegan a su HTML (se imprimen en línea al compilar). Las licencias de la tipografía y de los iconos no exigen un crédito visible en el sitio; las fotografías de producto llevan uno (sección «Fotografías de producto»).
 
@@ -40,7 +40,7 @@ El texto completo de la licencia está en `src/assets/fonts/OFL-Archivo.txt` y d
 
 Desde el 22 de diciembre de 2026, por decisión de quien dirige el proyecto, «Marcas que manejamos» y la página de cada marca muestran su logotipo. Son marcas registradas de sus titulares: ninguna licencia de este repositorio las cubre. Se usan solo para identificar la marca de los productos que la empresa cotiza, sin sugerir que la empresa es su distribuidor oficial o autorizado, en sus colores y sin alterar su dibujo ([`diseno.md`](diseno.md#14-reglas)). Nadie ha pedido permiso por escrito a los titulares; si uno lo pide, su logotipo se quita borrando su archivo (la celda muestra el nombre) y su renglón de esta tabla.
 
-Consultados el 22 de diciembre de 2026. «Trazo» quiere decir que el dibujo vectorial se sacó del documento tal como está; «mapa de bits», que la imagen solo se recortó a su dibujo y se redujo.
+Consultados el 22 de diciembre de 2026; el de Safety Guardian, el 24. «Trazo» quiere decir que el dibujo vectorial se sacó del documento tal como está; «mapa de bits», que la imagen solo se recortó a su dibujo y se redujo.
 
 | Archivo | De dónde salió | Qué se hizo |
 | --- | --- | --- |
@@ -59,6 +59,7 @@ Consultados el 22 de diciembre de 2026. «Trazo» quiere decir que el dibujo vec
 | `mr-seguridad.webp` | https://mrseguridad.com/, la versión sin lema | Mapa de bits |
 | `msa.svg` | https://mx.msasafety.com/, versión para fondo claro | Sin cambios |
 | `pip.webp` | Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016) que entregó el negocio, portada | Mapa de bits hecho del dibujo vectorial, sin la foto del fondo |
+| `safety-guardian.svg` | La imagen de marcas de la empresa (900 × 309 px, ahí mide unos 112 × 34 px), que entregó el negocio | Redibujado a mano sobre esa imagen, porque no se encontró un sitio, un catálogo ni un archivo de la marca. La imagen está estirada 1.42 veces a lo ancho y aquí se corrigió. Las letras de «SG» y «SAFETY GUARDIAN» no se distinguen bien en ella: son contornos de Archivo (OFL) inclinados, parecidos y no los originales. **Se cambia por el logotipo original en cuanto el negocio lo entregue** |
 | `safe-fit.webp` | https://www.safe-fit.com/, cabecera | Mapa de bits |
 | `uvex.svg` | Folleto «Honeywell Uvex SVP Series» que publica WebstaurantStore (https://www.webstaurantstore.com/documents/pdf/brochure/honeywell_uvex_svp_series_brochure.pdf), portada | Trazo, sin la palabra «Honeywell» de arriba |
 

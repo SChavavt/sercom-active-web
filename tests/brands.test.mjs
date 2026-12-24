@@ -7,7 +7,7 @@ import { allKeys, allStrings, loadProjectData } from './helpers.mjs';
 const { brands, registry } = await loadProjectData();
 
 // «Marcas que manejamos», en el orden de la empresa.
-const ORDER = ['ansell', '3m', 'duramil', 'uvex', 'lakeland', 'mcr-safety', 'espomega', 'moldex', 'msa', 'herhild', 'jyrsa', 'golden-eagle', 'derma-care', 'dupont', 'mr-seguridad', 'safe-fit', 'pip'];
+const ORDER = ['ansell', '3m', 'duramil', 'uvex', 'lakeland', 'mcr-safety', 'espomega', 'moldex', 'msa', 'herhild', 'jyrsa', 'golden-eagle', 'safety-guardian', 'derma-care', 'dupont', 'mr-seguridad', 'safe-fit', 'pip'];
 // Las entidades del registro que salieron del portal por decisión de quien dirige el proyecto (23 de noviembre de
 // 2026): siguen en el registro con la marca `portal` y no están en brands.json.
 const WITHDRAWN = ['alto', 'infra', 'dry-pro', 'hawk'];
@@ -33,7 +33,7 @@ const LINKS = {
   'mr-seguridad': [{ label: PDF, url: 'https://drive.google.com/file/d/1IeQneb8omgWD7EAb8G8WCf2MvJMB4EEp/view?usp=sharing', edition: '2026 v1.1' }, { label: SITE, url: 'https://mrseguridad.com/' }],
   'safe-fit': [{ label: PDF, url: 'https://www.safe-fit.com/s/Catalogo-Safe-Fit-2026-byly.pdf', edition: '2026' }, { label: SITE, url: 'https://www.safe-fit.com' }],
 };
-const WITHOUT_LINK = ['espomega', 'pip'];
+const WITHOUT_LINK = ['espomega', 'safety-guardian', 'pip'];
 // Los únicos documentos impresos que declara una marca (PIP, decisión de quien dirige el proyecto del 20 de diciembre de
 // 2026): sus fichas los citan en lugar de una dirección, y la página los nombra como texto.
 const PRINTED = { pip: [{ name: 'Folleto G-Tek KEV de PIP (pieza .83427, diciembre de 2016)', date: '2016-12', language: 'en' }] };
@@ -58,13 +58,13 @@ const withReturnedBrand = (id, change) => {
   return list;
 };
 
-test('brands.json lista las diecisiete marcas en el orden acordado', () => {
-  assert.equal(brands.length, 17);
+test('brands.json lista las dieciocho marcas en el orden acordado', () => {
+  assert.equal(brands.length, 18);
   assert.deepEqual(brands.map(brand => brand.id), ORDER);
 });
 
 test('las cuatro entidades retiradas del portal siguen en el registro con su marca, y ninguna está en brands.json', () => {
-  assert.equal(registry.sources.length, 21);
+  assert.equal(registry.sources.length, 22);
   const marked = registry.sources.filter(source => Object.hasOwn(source, 'portal'));
   assert.deepEqual(marked.map(source => source.entity_id), WITHDRAWN);
   for (const source of marked) {
@@ -474,7 +474,7 @@ test('un documento impreso del registro no se enlaza: no tiene dirección, no di
     assert.ok(!resource.verification.startsWith('accesible'), resource.document);
   }
   // Como enlace de la marca, sin dirección: lo rechaza la forma del enlace.
-  assert.match(crossCheckBrands(withBrand('pip', brand => { brand.manufacturerLinks = [{ label: PDF }]; }), registry).join('\n'), /brands\[16\] \(pip\)\.manufacturerLinks\[0\]\.url: falta/);
+  assert.match(crossCheckBrands(withBrand('pip', brand => { brand.manufacturerLinks = [{ label: PDF }]; }), registry).join('\n'), /brands\[17\] \(pip\)\.manufacturerLinks\[0\]\.url: falta/);
   // Con una dirección en el registro, el documento impreso se rechaza: no se enlaza.
   const withUrl = { ...registry, sources: registry.sources.map(source => (source.entity_id === 'pip'
     ? { ...source, resources: source.resources.map(resource => ({ ...resource, url: 'https://folleto.invalid/sintetico.pdf' })) } : source)) };
@@ -495,7 +495,7 @@ test('crossCheckBrands exige los mismos documentos impresos en brands.json y en 
 
 test('validateBrands revisa los documentos impresos de una marca: una lista de objetos con name y date, sin repetir el nombre en ninguna marca', () => {
   const errorsOf = change => validateBrands(withBrand('pip', change));
-  const at = 'brands[16] (pip).printedDocuments';
+  const at = 'brands[17] (pip).printedDocuments';
   assert.deepEqual(errorsOf(brand => { brand.printedDocuments = []; }), [`${at}: debe ser una lista con al menos un documento, cada uno con name y date; si la marca no tiene ninguno, quita la clave.`]);
   assert.deepEqual(errorsOf(brand => { brand.printedDocuments = 'folleto'; }), [`${at}: debe ser una lista con al menos un documento, cada uno con name y date; si la marca no tiene ninguno, quita la clave.`]);
   assert.deepEqual(errorsOf(brand => { brand.printedDocuments = ['folleto']; }), [`${at}[0]: debe ser un objeto con name y date.`]);

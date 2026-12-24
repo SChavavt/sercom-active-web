@@ -1,7 +1,6 @@
 ---
 // Celdas de marca (`.brands`): el logotipo de cada marca, centrado en su celda; seis por fila en computadora y tres en
 // tableta y celular (con `counts`, dos en celular). Cada celda lleva a la página de la marca. Una marca sin logotipo muestra su nombre.
-// `allLink` agrega al final la celda azul «Ver todas las marcas» (en la portada; no en /marcas/).
 // `counts` escribe bajo el logotipo el nombre de la marca y cuántos productos tiene («3 productos», «1 producto»); con
 // cero no se muestra ningún número (/marcas/).
 // Si la última fila queda incompleta, una celda blanca la completa: nunca queda a la vista el fondo del bloque.
@@ -13,21 +12,18 @@ import { brandLogo } from '../lib/brand-logos.ts';
 import { gridFill } from '../lib/grid-fill.mjs';
 import BrandLogo from './BrandLogo.astro';
 import GridFill from './GridFill.astro';
-import Icon from './Icon.astro';
 
 interface Props {
   brands: readonly PublicBrand[];
-  /** Celda final en azul sólido. */
-  allLink?: { href: string; label: string };
   /** Escribe el nombre de cada marca y el número de productos de la que tiene alguno. */
   counts?: boolean;
   /** Id de la marca de la página actual: su celda se marca. */
   currentId?: string;
 }
 
-const { brands, allLink, counts = false, currentId } = Astro.props;
+const { brands, counts = false, currentId } = Astro.props;
 const countLabel = (count: number) => `${count} ${count === 1 ? 'producto' : 'productos'}`;
-const fills = gridFill(brands.length + (allLink ? 1 : 0), { lg: { span: 2 }, md: { span: 4 }, sm: { span: counts ? 6 : 4 } });
+const fills = gridFill(brands.length, { lg: { span: 2 }, md: { span: 4 }, sm: { span: counts ? 6 : 4 } });
 const cell = `span-2 span-md-4 ${counts ? 'span-sm-6' : 'span-sm-4'}`;
 ---
 <ul class:list={['brands', 'grid12', { 'brands--named': counts }]}>
@@ -38,6 +34,5 @@ const cell = `span-2 span-md-4 ${counts ? 'span-sm-6' : 'span-sm-4'}`;
       <li class={cell}><a class="brand cell-link" href={brand.url} aria-current={current ? 'page' : undefined}>{current && <span class="brand__mark" aria-hidden="true"></span>}<BrandLogo brandId={brand.id} alt={named ? '' : brand.name} />{named && <span class="brand__name">{brand.name}{counts && brand.productCount > 0 && <span class="brand__count label">{countLabel(brand.productCount)}</span>}</span>}</a></li>
     );
   })}
-  {allLink && <li class={cell}><a class="brand brand--all cell-link" href={allLink.href}><span>{allLink.label}</span><Icon name="arrow-right" class="icon--24" /></a></li>}
   <GridFill as="li" cells={fills} />
 </ul>
