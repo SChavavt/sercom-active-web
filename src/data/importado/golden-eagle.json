@@ -610,23 +610,15 @@
         "alturas"
       ],
       "status": "approved",
-      "description": "Bandola fabricada en fibra aramida de 45 mm de ancho con 2 ganchos de acero de 3/4” con orificio interior plano. Resistencia a la tensión: 3,855 kg / 8,500 lbs. Longitud: 1.83 m máx. / 1.20 m mín. Ajustable. *Disponible en otras opciones de banda (Kevlar DuPont TM, Kevlar/Nomex, etc.).",
+      "description": "Bandola fabricada en fibra aramida de 45 mm de ancho con 2 ganchos de acero de 3/4” con orificio interior plano. Resistencia a la tensión: 3,855 kg / 8,500 lbs.",
       "specifications": [
         {
           "name": "Sistema",
           "value": "Posicionamiento"
         },
         {
-          "name": "Material",
-          "value": "Kevlar DuPontTM"
-        },
-        {
           "name": "Ganchos",
           "value": "Acero 2 ganchos de 3/4\" orificio interior plano"
-        },
-        {
-          "name": "Longitud",
-          "value": "415000-AK-16: 1.60 m / 5.2 ft. máx. 1.15 m / 3.7 ft. min. 415000-AK-19: 1.90 m / 6.2 ft max. 1.15 m/ 4 ft. min. 415000-AK-23: 2.30 m/ 7.5 ft. máx. 1.40 m/ 4.5 ft. min."
         },
         {
           "name": "Peso",
@@ -686,7 +678,7 @@
         "alturas"
       ],
       "status": "approved",
-      "description": "Bandola fabricada en fibra aramida de 45 mm de ancho con 2 ganchos 3/4\" dieléctricos clasificación 9kV. Resistencia a la tensión: 3,855 kg / 8,500 lbs. Longitud: 1.83 m máx. / 1.20 m mín. Ajustable. *Disponible en otras opciones de banda (Kevlar DuPont TM, Kevlar/Nomex, etc.).",
+      "description": "Bandola fabricada en fibra aramida de 45 mm de ancho con 2 ganchos 3/4\" dieléctricos clasificación 9kV. Resistencia a la tensión: 3,855 kg / 8,500 lbs.",
       "specifications": [
         {
           "name": "Sistema",
@@ -699,10 +691,6 @@
         {
           "name": "Ganchos",
           "value": "Dieléctricos clasificación 9kV, 2 ganchos de 3/4\" orificio interior plano"
-        },
-        {
-          "name": "Longitud",
-          "value": "415000-AKND-16: 1.60 m / 5.2 ft. máx. 1.15 m / 3.7 ft. min. 415000-AKND-19: 1.90 m / 6.2 ft max. 1.15 m/ 4 ft. min. 415000-AKND-23: 2.30 m/ 7.5 ft. máx. 1.40 m/ 4.5 ft. min."
         },
         {
           "name": "Peso",
@@ -769,16 +757,8 @@
           "value": "Posicionamiento"
         },
         {
-          "name": "Material",
-          "value": "Kevlar DuPontTM"
-        },
-        {
           "name": "Ganchos",
           "value": "Acero 2 ganchos de 3/4\" orificio interior plano"
-        },
-        {
-          "name": "Longitud",
-          "value": "415000-AKC-16: 1.60 m / 5.2 ft. máx. 1.15 m / 3.7 ft. min. 415000-AKC-19: 1.90 m / 6.2 ft max. 1.15 m/ 4 ft. min. 415000-AKC-23: 2.30 m/ 7.5 ft. máx. 1.40 m/ 4.5 ft. min."
         },
         {
           "name": "Peso",
@@ -3161,10 +3141,6 @@
           "value": "Aluminio"
         },
         {
-          "name": "Dimensiones",
-          "value": "Altura máxima 7ft (2.1m) Diámetro de trabajo 6.5 ft (20m)"
-        },
-        {
           "name": "Peso",
           "value": "18.9 kg."
         },
@@ -3729,7 +3705,7 @@
         "alturas"
       ],
       "status": "approved",
-      "description": "Eslinga de posicionamiento fabricada en cadena de acero de 1/4\" de diámetro, con 2 ganchos de acero chicos 3/4” y 1 grande de 2 1/4”. Longitud: 0.90 m.",
+      "description": "Eslinga de posicionamiento fabricada en cadena de acero de 1/4\" de diámetro, con 2 ganchos de acero chicos 3/4” y 1 grande de 2 1/4”.",
       "specifications": [
         {
           "name": "Sistema",
@@ -3742,10 +3718,6 @@
         {
           "name": "Ganchos",
           "value": "Acero, 2 chicos de 3/4”, 1 grande de 2 1/4”"
-        },
-        {
-          "name": "Longitud",
-          "value": "408000-R: 0.65 m / 2 ft"
         },
         {
           "name": "Peso",
@@ -3888,7 +3860,7 @@
         "alturas"
       ],
       "status": "approved",
-      "description": "Eslinga de posicionamiento fabricada en banda de poliéster de alta tenacidad de 1” de ancho con 2 ganchos de acero de 3/4”. Longitud: Ajustable. 1.83 m máx. / 1.20 m min.",
+      "description": "Eslinga de posicionamiento fabricada en banda de poliéster de alta tenacidad de 1” de ancho con 2 ganchos de acero de 3/4”. Longitud: Ajustable.",
       "specifications": [
         {
           "name": "Sistema",
@@ -3901,10 +3873,6 @@
         {
           "name": "Ganchos",
           "value": "Acero 2 de 3/4”"
-        },
-        {
-          "name": "Longitud",
-          "value": "411000-A-18: 1.83 m / 5 ft máx. 1.20 m / 4 ft min. 411000-A-12: 1.20 m / 4 ft máx. 0.85 m / 2.5 ft min. 411000-A-15: 1.50 m / 5 ft máx. 1.00 m / 3.5 ft min."
         },
         {
           "name": "Peso",
@@ -3932,7 +3900,7 @@
       "variants": [
         {
           "id": "411000-a-18",
-          "label": "1.83 m / 5 ft máx. 1.20 m / 4 ft min.",
+          "label": "411000-A-18",
           "manufacturerCode": "411000-A-18"
         },
         {
@@ -4057,15 +4025,10 @@
         "alturas"
       ],
       "status": "approved",
-      "description": "Eslinga de posicionamiento de cuerda Kernmantle de 11 mm de diámetro con 2 ganchos carabineros de acero de doble seguro y bloqueador de aluminio. Diseñado para ser utilizado como sistema de restricción o de posicionamiento. Longitud máxima 2 m.",
       "specifications": [
         {
           "name": "Sistema",
           "value": "Bloqueador de aluminio para posicionamiento"
-        },
-        {
-          "name": "Material",
-          "value": "Cuerda Kernmantle de 12.70 mm / 1/2” de diámetro"
         },
         {
           "name": "Agarrasogas",
@@ -4158,10 +4121,6 @@
         {
           "name": "Mecanismo",
           "value": "Doble seguro"
-        },
-        {
-          "name": "Longitud",
-          "value": "10 m / 49 ft"
         },
         {
           "name": "Peso",
@@ -4911,7 +4870,7 @@
         "alturas"
       ],
       "status": "approved",
-      "description": "Diseñado para protección contra caídas y posicionamiento. Banda de fibra aramida con 1 anillo D dorsal deslizable, 2 anillos D en anillo D dorsal deslizable, 2 anillos D en laterales y 5 puntos de ajuste. Herrajes dieléctricos Clasificación 9kV.",
+      "description": "Diseñado para protección contra caídas y posicionamiento.",
       "specifications": [
         {
           "name": "Sistema",
@@ -7027,7 +6986,7 @@
         "alturas"
       ],
       "status": "approved",
-      "description": "Banda de poliéster de alta tenacidad de 1 3/4” de ancho con anillo D de acero. 311000-090: 90 cm. 311000-120: 120 cm. 311000-180: 180 cm.",
+      "description": "Banda de poliéster de alta tenacidad de 1 3/4” de ancho con anillo D de acero.",
       "specifications": [
         {
           "name": "Sistema",
@@ -7040,10 +6999,6 @@
         {
           "name": "Anillo d",
           "value": "Acero"
-        },
-        {
-          "name": "Longitudes",
-          "value": "311000-90: 90 cm / 2.9 ft 311000-150: 150 cm / 4.9 ft 311000-180: 180 cm / 5.9 ft"
         },
         {
           "name": "Aplicación",
@@ -7076,7 +7031,7 @@
         },
         {
           "id": "311000-150",
-          "label": "150 cm / 4.9 ft",
+          "label": "311000-150",
           "manufacturerCode": "311000-150"
         },
         {
@@ -7120,7 +7075,7 @@
         "alturas"
       ],
       "status": "approved",
-      "description": "Banda de poliéster de alta tenacidad de 1 3/4\" de ancho con respaldo de 3”. Con anillos D de acero. 321000-090: 90 cm. 321000-120: 120 cm. 321000-180: 180 cm.",
+      "description": "Banda de poliéster de alta tenacidad de 1 3/4\" de ancho con respaldo de 3”. Con anillos D de acero.",
       "specifications": [
         {
           "name": "Sistema",
@@ -7133,10 +7088,6 @@
         {
           "name": "Anillo D",
           "value": "2 de acero"
-        },
-        {
-          "name": "Longitudes",
-          "value": "321000-90: 90 cm / 2.9 ft 321000-150: 150 cm / 4.9 ft 321000-180: 180 cm / 5.9 ft"
         },
         {
           "name": "Aplicación",
@@ -7169,7 +7120,7 @@
         },
         {
           "id": "321000-150",
-          "label": "150 cm / 4.9 ft",
+          "label": "321000-150",
           "manufacturerCode": "321000-150"
         },
         {
@@ -7213,7 +7164,7 @@
         "alturas"
       ],
       "status": "approved",
-      "description": "Banda de poliéster de alta tenacidad de 1 3/4” de ancho con anillo D de acero y funda protectora. 313000-090: 90 cm. 313000-120: 120 cm. 313000-180: 180 cm.",
+      "description": "Banda de poliéster de alta tenacidad de 1 3/4” de ancho con anillo D de acero y funda protectora.",
       "specifications": [
         {
           "name": "Sistema",
@@ -7226,10 +7177,6 @@
         {
           "name": "Anillo D",
           "value": "Acero"
-        },
-        {
-          "name": "Longitudes",
-          "value": "313000-90: 90 cm / 2.9 ft 313000-150: 150 cm / 4.9 ft 313000-180: 180 cm / 5.9 ft"
         },
         {
           "name": "Aplicación",
@@ -7266,7 +7213,7 @@
         },
         {
           "id": "313000-150",
-          "label": "150 cm / 4.9 ft",
+          "label": "313000-150",
           "manufacturerCode": "313000-150"
         },
         {
@@ -7310,7 +7257,7 @@
         "alturas"
       ],
       "status": "approved",
-      "description": "Banda de poliéster de alta tenacidad de 1 3/4” de ancho con funda negra y anillo dieléctrico clasificación 9kV. 313000-D-090: 90 cm. 313000-D-120: 120 cm. 313000-D-180: 180 cm.",
+      "description": "Banda de poliéster de alta tenacidad de 1 3/4” de ancho con funda negra y anillo dieléctrico clasificación 9kV.",
       "specifications": [
         {
           "name": "Sistema",
@@ -7323,10 +7270,6 @@
         {
           "name": "Anillo D",
           "value": "Dieléctrico clasificación 9kV"
-        },
-        {
-          "name": "Longitudes",
-          "value": "313000D-90: 90 cm / 2.9 ft 313000D-150: 150 cm / 4.9 ft 313000D-180: 180 cm / 5.9 ft"
         },
         {
           "name": "Aplicación",
@@ -7390,7 +7333,7 @@
         "alturas"
       ],
       "status": "approved",
-      "description": "Banda de poliéster de alta tenacidad de 1 3/4” de ancho con anillo D dieléctrico clasificación 9kV. 311000-D-090: 90 cm. 311000-D-120: 120 cm. 311000-D-180: 180 cm.",
+      "description": "Banda de poliéster de alta tenacidad de 1 3/4” de ancho con anillo D dieléctrico clasificación 9kV.",
       "specifications": [
         {
           "name": "Sistema",
@@ -7407,10 +7350,6 @@
         {
           "name": "Aplicación",
           "value": "Anclaje tipo tie off"
-        },
-        {
-          "name": "Longitudes",
-          "value": "311000-D90: 90 cm / 2.9 ft 311000-D150: 150 cm / 4.9 ft 311000-D180: 180 cm/ 5.9 ft"
         },
         {
           "name": "Peso",
@@ -7466,7 +7405,7 @@
         "alturas"
       ],
       "status": "approved",
-      "description": "Banda aramida de 1 3/4” de ancho con anillo D de acero. 314000-K/C-090: 90 cm. 314000-K/C-120: 120 cm. 314000-K/C-180: 180 cm. *Disponible en otras opciones de banda (Kevlar DuPont TM, Kevlar/Nomex, etc.).",
+      "description": "Banda aramida de 1 3/4” de ancho con anillo D de acero.",
       "specifications": [
         {
           "name": "Sistema",
@@ -7483,10 +7422,6 @@
         {
           "name": "Aplicación",
           "value": "Anclaje tipo tie off"
-        },
-        {
-          "name": "Longitudes",
-          "value": "314000-K/C-90: 90 cm / 2.9 ft 314000-K/C-150: 120 cm / 4.9 ft 314000-K/C-180: 180 cm / 5.9 ft"
         },
         {
           "name": "Peso",
@@ -7519,7 +7454,7 @@
         },
         {
           "id": "314000-k-c-150",
-          "label": "120 cm / 4.9 ft",
+          "label": "314000-K/C-150",
           "manufacturerCode": "314000-K/C-150"
         },
         {
@@ -7563,7 +7498,7 @@
         "alturas"
       ],
       "status": "approved",
-      "description": "Banda aramida de 1 3/4” de ancho con anillo D dieléctrico clasificación 9kV. 314000-KND/C-090: 90 cm. 314000-KND/C-120: 120 cm. 314000-KND/C-180: 180 cm. *Disponible en otras opciones de banda (Kevlar DuPont TM, Kevlar/Nomex, etc.).",
+      "description": "Banda aramida de 1 3/4” de ancho con anillo D dieléctrico clasificación 9kV.",
       "specifications": [
         {
           "name": "Sistema",
@@ -7576,10 +7511,6 @@
         {
           "name": "Anillo D",
           "value": "Dieléctrico clasificación 9kV"
-        },
-        {
-          "name": "Longitudes",
-          "value": "314000D-KND/C-90: 90 cm / 2.9 ft 314000D-KND/C-150: 150 cm / 4.9 ft 314000D-KND/C-180: 180 cm / 5.9 ft"
         },
         {
           "name": "Aplicación",
@@ -7909,15 +7840,10 @@
         "alturas"
       ],
       "status": "approved",
-      "description": "Eslinga de rescate para espacios confinados, fabricada en banda de poliéster con longitud de 1.9 m / 6.2\".",
       "specifications": [
         {
           "name": "Sistema",
           "value": "Poliéster y herraje de acero"
-        },
-        {
-          "name": "Longitud",
-          "value": "1.9 m / 6.2\""
         },
         {
           "name": "Peso",
@@ -7978,10 +7904,6 @@
         {
           "name": "Velocidad máx. de decenso",
           "value": "2 m / s"
-        },
-        {
-          "name": "Peso",
-          "value": "0.34 kg / 760 lbs"
         }
       ],
       "standards": [
@@ -8034,10 +7956,6 @@
         {
           "name": "Material",
           "value": "Aluminio con acabado anodizado negro"
-        },
-        {
-          "name": "Peso",
-          "value": "0.96 kg / 0.432 lbs"
         }
       ],
       "standards": [
@@ -8142,10 +8060,6 @@
         {
           "name": "Herraje",
           "value": "Acero"
-        },
-        {
-          "name": "Longitud",
-          "value": "1 - 150cm / 0.393\" - 59.05\""
         },
         {
           "name": "Peso",
@@ -8940,23 +8854,14 @@
         "alturas"
       ],
       "status": "approved",
-      "description": "Banda tubular de poliéster de alta tenacidad de 2” de ancho con ganchos de acero, 1 chico de 3/4” y 1 grande de 2 1/4” . Longitud: 1.83 m.",
       "specifications": [
         {
           "name": "Sistema",
           "value": "Contra Caídas"
         },
         {
-          "name": "Banda",
-          "value": "Banda poliéster tubular de alta tenacidad 1 1/2” de ancho"
-        },
-        {
           "name": "Ganchos",
           "value": "Acero, 1 gancho grande de 2 1/4”, 1 gancho chico de 3/4”"
-        },
-        {
-          "name": "Longitud",
-          "value": "Acero, 1 gancho de 3/4”, 1 gancho de 2 1/4”"
         },
         {
           "name": "Elongación máxima",
@@ -11663,10 +11568,6 @@
           "value": "Acero, 2 ganchos 2 1/4, 1 gancho de 3/4”"
         },
         {
-          "name": "Longitud",
-          "value": "222000-G18: 21.83 m / 6 ft 222000-G12: 1.20 m / 4 ft 222000-G15: 1.50 m / 5 ft"
-        },
-        {
           "name": "Elongación máxima",
           "value": "1.2 m / 48”"
         },
@@ -12348,10 +12249,6 @@
         {
           "name": "Banda",
           "value": "Banda de poliéster de alta tenacidad"
-        },
-        {
-          "name": "Anillos D",
-          "value": "Aluminio, 1 dorsal eslizable, 1 en esternal"
         },
         {
           "name": "Herrajes",

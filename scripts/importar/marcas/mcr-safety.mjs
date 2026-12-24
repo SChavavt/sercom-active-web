@@ -49,8 +49,11 @@ export const settings = {
   // «Equipo de soldadura» o «Equipo FR» (se lee como una máquina o un equipo); una manga, «Tela de Mezclilla»; y el
   // soporte de una careta, «Arnés» (se lee como el de trabajo en alturas). Su nombre es lo que su página dice que son
   // («Guantes de Trabajo para Soldadura», «Mangas con Correa», «La manga SX39818», «Mandil para Soldar», «Delantal de
-  // soldador», «Jeans FR»; el soporte, como sus páginas hermanas: «Soporte para Careta»), seguido del código.
+  // soldador», «Jeans FR»; el soporte, como sus páginas hermanas: «Soporte para Careta»), seguido del código. Dos nombres
+  // más: el de SX9420KN trae una palabra cortada, y el de 96799 dice que su tejido es negro (el de 96799B) cuando su página
+  // dice que es blanco y su foto lo muestra.
   nouns: {
+    SX9420KN: 'Guante', 96799: 'Guantes Shogun',
     22: 'Goggles de Seguridad', 4500: 'Guantes', '38423MW': 'Mangas', 39142: 'Mandil', 39423: 'Mangas', 39136: 'Delantal', P2D: 'Jeans',
     SX39818: 'Manga', 103: 'Soporte para careta',
   },
@@ -129,8 +132,10 @@ export const settings = {
     432016: ['manos', 'soldadura'], 39423: ['manos', 'soldadura'], 39818: ['manos'],
   },
   // La foto principal de ST1 mide 386 px: la primera de su galería en alta resolución (ST110AF, un modelo de la serie),
-  // bajada aparte el 21 de diciembre de 2026.
+  // bajada aparte el 21 de diciembre de 2026. La de SX9507LAC era la de otro guante (SX9507HG, todo tejido); su página ya
+  // muestra la suya, con la palma de carnaza, bajada aparte el 24 de diciembre de 2026.
   mainPhotos: [
+    { url: 'https://www.mcrsafety.com.mx/sx9507lac', file: 'fotos-agregadas/mcr-safety-sx9507lac.jpg', photoUrl: 'https://cdn11.bigcommerce.com/s-pftsnrj638/images/stencil/original/products/14908/68986/sx9507lac__52305.1796841360.jpg', reason: 'La foto bajada es la de otro guante (SX9507HG); es la que su propia página muestra ahora, con la palma de carnaza.' },
     { url: 'https://www.mcrsafety.com.mx/st1', file: 'fotos-agregadas/mcr-safety-st1.jpg', photoUrl: 'https://cdn11.bigcommerce.com/s-pftsnrj638/images/stencil/original/products/12228/68438/mcr-ST110AF_1-xhires__46708.1776451213.jpg', reason: 'Su foto principal mide 386 px; es la primera de su galería, del modelo ST110AF de la serie.' },
   ],
   acknowledged: [

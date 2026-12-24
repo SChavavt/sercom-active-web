@@ -23,6 +23,10 @@ export const settings = {
   descriptionLines: true,
   bulletItems: true,
   dropSpecValuesStartingWith: ['Elige una opción'],
+  // Una característica de cinco chamarras y un overol con una letra pegada a la palabra siguiente: se deja fuera por su huella, sin copiarla.
+  brokenTexts: [
+    { sha256: 'e386ee051ce597ee48bfe40bcb1624c4fd920b044db4d74b38cd8c754aeb1a59', products: ['ECO-112SC', 'ECO-401', 'ECO-405', 'ECO-408', 'ECO-40CRT', 'ECO-50CRT'], reason: 'La característica trae una letra pegada a la palabra siguiente.' },
+  ],
   documentLabels: { one: 'Ficha técnica del fabricante (PDF)', several: 'Ficha técnica del fabricante: {nombre} (PDF)' },
   categories: {
     'Protección contra caídas': { categoryIds: ['alturas'] },

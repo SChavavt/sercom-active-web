@@ -110,22 +110,22 @@ commit**. El camino completo:
 5. Abrir la solicitud de cambios. GitHub corre ahí las comprobaciones completas (el flujo «Verificar catálogo y
    sitio»: `npm ci`, `check`, `test`, `build` y `verify`).
 
-**Lo que pesa.** Con las descargas de noviembre de 2026 de las ocho primeras marcas y la de Safe-Fit, las nueve marcas
-suben 1,615 archivos y 83,004,919 bytes: los 9 archivos de las marcas (3,318,254 bytes), sus 9 manifiestos (335,829) y
-1,597 fotos WebP (79,350,836). Los 9 informes, que no se suben, pesan 211,528 bytes. Por marca (archivo, manifiesto y
-fotos):
+**Lo que pesa.** Con las descargas de noviembre de 2026 de las ocho primeras marcas, la de Safe-Fit y las fotos elegidas
+en `mainPhotos` (24 de diciembre de 2026), las nueve marcas suben 1,622 archivos y 82,963,828 bytes: los 9 archivos de
+las marcas (3,313,825 bytes), sus 9 manifiestos (335,829) y 1,604 fotos WebP (79,314,174). Los 9 informes, que no se
+suben, pesan alrededor de 210 KB. Por marca (archivo, manifiesto y fotos):
 
 | Marca | Fotos | Bytes |
 | --- | --- | --- |
-| Golden Eagle | 158 | 3,453,675 |
-| MR Seguridad | 199 | 5,774,877 |
-| Derma Care | 230 | 8,482,150 |
-| JYRSA | 280 | 16,334,214 |
+| Golden Eagle | 158 | 3,448,359 |
+| MR Seguridad | 199 | 5,774,689 |
+| Derma Care | 229 | 8,422,726 |
+| JYRSA | 280 | 16,333,860 |
 | DuPont | 6 | 70,967 |
-| UVEX | 1 | 18,856 |
-| MCR Safety | 311 | 14,474,871 |
-| MSA | 192 | 7,607,301 |
-| Safe-Fit | 220 | 26,788,008 |
+| UVEX | 3 | 38,121 |
+| MCR Safety | 312 | 14,372,048 |
+| MSA | 197 | 7,714,518 |
+| Safe-Fit | 220 | 26,788,540 |
 
 ## Lo que hace con cada página
 
@@ -196,8 +196,11 @@ se le quita el signo. Una comparación con su cifra al principio («>40 kN», «
 del fabricante trae rota (una palabra cortada y pegada a la siguiente, una cifra que no puede ser) y que la
 configuración nombra por la huella de la línea limpia (`brokenTexts`) no se publica en ninguna parte: ni sola, ni unida
 a la línea que la sigue, ni partida en frases, en la descripción, en las características o en la tabla. Se cuenta bajo
-«texto roto en la página del fabricante»: no se completa ni se corrige. Una entrada cuya huella no está en ninguna
-línea de lo bajado de sus productos va al informe con «ya no está en la página: revisar el ajuste». Un texto en
+«texto roto en la página del fabricante»: no se completa ni se corrige. La huella puede ser también la de una frase
+entera del resumen o de la descripción, cuando la página los publica en una sola línea: la descripción se detiene antes
+de esa frase y conserva las anteriores. Así se dejan fuera las medidas de Golden Eagle que no pueden ser o que la misma
+página contradice: si no se sabe cuál es la buena, las dos. Una entrada cuya huella no está en ninguna línea ni en
+ninguna frase de lo bajado de sus productos va al informe con «ya no está en la página: revisar el ajuste». Un texto en
 inglés que la prueba común no puede decir (una línea de menos de ocho palabras, una lista de la tabla con un elemento en
 inglés) y que la configuración nombra por la huella del texto como se publicaría (`englishTexts`) se deja fuera entero y
 se cuenta bajo «en inglés (englishTexts)»: no se traduce ni se le quita el elemento en inglés. Los nombres de producto y
@@ -283,14 +286,14 @@ que la prueba de origen nombra una por una.
 | `oneSelector` | `true`: lo bajado son las opciones de cada selector de la página, no sus combinaciones. Un producto cuyas opciones llevan dos nombres de atributo o más (dos selectores, como la talla y el color) no lleva variantes: cada opción se cuenta bajo «opciones de dos selectores o más: sus combinaciones no se publican». Las de un solo selector son variantes como siempre | `true` |
 | `variantsNotOffered` | las variantes que no se ofrecen, por el valor de un atributo | `[{ attribute: 'Estado', value: 'Descontinuado' }]` |
 | `dropValues` | valores publicados que no son del producto (una talla que una hoja de cálculo volvió un número de fecha), por su texto exacto y, si hace falta, solo para los productos que nombra por código o por dirección: la fila de la tabla o la variante (por su etiqueta o un atributo) con ese valor se deja fuera entera y se cuenta en su propia línea del informe; si no queda ninguna variante, el producto no tiene variantes | `[{ value: '99999', products: ['SIN-7'] }]` |
-| `brokenTexts` | líneas que la página del fabricante publica rotas, por la huella sha256 de la línea limpia (para no copiarla en la configuración), los productos que la llevan, por código o por dirección, y el motivo (20 caracteres o más): esa línea no se publica en ninguna parte (ni unida a la siguiente ni partida en frases) y se cuenta como texto roto, también cuando la descripción se detiene antes de llegar a ella; una huella que no está en ninguna línea de lo bajado de sus productos se dice en el informe | `[{ sha256: '<64 cifras>', products: ['SIN-9'], reason: 'La línea trae una palabra cortada y pegada.' }]` |
+| `brokenTexts` | líneas que la página del fabricante publica rotas, por la huella sha256 de la línea limpia (para no copiarla en la configuración), los productos que la llevan, por código o por dirección, y el motivo (20 caracteres o más): esa línea no se publica en ninguna parte (ni unida a la siguiente ni partida en frases) y se cuenta como texto roto, también cuando la descripción se detiene antes de llegar a ella; la huella de una frase entera del resumen o de la descripción detiene la descripción antes de esa frase; una huella que no está en ninguna línea ni en ninguna frase de lo bajado de sus productos se dice en el informe | `[{ sha256: '<64 cifras>', products: ['SIN-9'], reason: 'La línea trae una palabra cortada y pegada.' }]` |
 | `englishTexts` | textos que la página del fabricante publica en inglés y que la prueba común no puede decir (una línea corta, una lista de la tabla con un elemento en inglés), por la huella sha256 del texto como se publicaría (para no copiarlo en la configuración), los productos que lo llevan, por código o por dirección (sin `products`, todos los de la marca), y el motivo (20 caracteres o más): ese texto se deja fuera entero (una característica, una frase de la descripción, el valor o el nombre de una fila de la tabla, la etiqueta de una variante, que con `codeAsLabel` pasa a ser su código) y se cuenta bajo «en inglés (englishTexts)»; una entrada que no deja fuera nada se dice en el informe | `[{ sha256: '<64 cifras>', reason: 'Una característica en inglés.' }]` |
 | `documentLabels` | la etiqueta de la ficha técnica: `one` cuando el producto tiene un documento; `several`, con `{nombre}` (el nombre publicado del documento sin «.pdf», o el del archivo de su dirección), cuando tiene varios | `{ one: 'Ficha técnica del producto (PDF)', several: 'Ficha técnica del producto: {nombre} (PDF)' }` |
 | `documentLabelsAsPublished` | las etiquetas de los documentos se usan como las publica el fabricante (no va con `documentLabels`) | `true` |
 | `saleUnits` | categoría del sitio → unidad de venta, para los productos cuyas categorías están todas en la tabla | `{ calzado: 'par' }` |
 | `placeholderPhotos` | fotos de relleno que no se usan, por su dirección o por un sha256: vale el sha256 de los bytes del archivo bajado y también el campo `images[].sha256` que la descarga declara (casi nunca son el mismo: la descarga calcula el suyo de otra forma, así que cualquiera de los dos sirve). Una ficha de antes que se conserva porque su página volvió sin datos (también con otro código) queda sin foto si la que su página publica esta vez es de relleno; la que se conserva por otro motivo (ya no está en lo bajado, su página quedó retenida o no respondió, el validador rechaza su versión de esta vez) guarda su foto hasta que su página vuelva con datos o `withoutPhoto` se la quite | `['https://fabricante.mx/sin-foto.png']` |
 | `withoutPhoto` | productos que se escriben sin foto (su fabricante pidió quitarla), por código o por dirección, cada uno con su motivo: la ficha se escribe sin `image` y su foto se quita de `src/assets/productos/` | `[{ model: 'SIN-3', reason: 'El fabricante pidió quitar la foto.' }]` |
-| `mainPhotos` | la foto principal que se escribe para un producto cuya página publica una foto de relleno, ninguna o una de menos de 400 px, por código (`model`) o por dirección (`url`): `file` es la foto ya bajada, relativa a la carpeta de la descarga (sin `/` al principio ni `..`), `photoUrl` la dirección `https` de donde se bajó y `reason` por qué. Debe ser una foto del mismo modelo publicada por el fabricante; la ficha sigue citando la página del producto como fuente. Si el archivo no está, el producto queda sin foto («el archivo de la foto no está en la carpeta»); una entrada que no nombra ningún producto se dice en el informe | `[{ url: 'https://fabricante.mx/st1', file: 'fotos-agregadas/st1.jpg', photoUrl: 'https://cdn.fabricante.mx/st1.jpg', reason: 'La página muestra la foto de relleno.' }]` |
+| `mainPhotos` | la foto principal que se escribe para un producto cuya página publica una foto de relleno, ninguna, una de menos de 400 px o la de otro producto, por código (`model`) o por dirección (`url`): `file` es la foto ya bajada, relativa a la carpeta de la descarga (sin `/` al principio ni `..`), `photoUrl` la dirección `https` de donde se bajó y `reason` por qué. Debe ser una foto del mismo modelo publicada por el fabricante; la ficha sigue citando la página del producto como fuente. Si el archivo no está, el producto queda sin foto («el archivo de la foto no está en la carpeta»); una entrada que no nombra ningún producto se dice en el informe | `[{ url: 'https://fabricante.mx/st1', file: 'fotos-agregadas/st1.jpg', photoUrl: 'https://cdn.fabricante.mx/st1.jpg', reason: 'La página muestra la foto de relleno.' }]` |
 | `retired` | productos que el negocio dejó de ofrecer, por código o por id, con su motivo | `[{ model: 'SIN-5', reason: 'Se dejó de ofrecer.' }]` |
 | `acknowledged` | hallazgos de la revisión de lo bajado que alguien revisó y están bien: la revisión, los productos que cubre (`products`, por dirección o por código, sin distinguir mayúsculas, acentos, espacios ni guiones, como el catálogo compara modelos) o cuántas filas como máximo (`max`), y el motivo (20 caracteres o más, no solo signos) | `[{ check: 'paginas-sin-200', max: 3, reason: 'Productos que el fabricante retiró y todavía lista.' }]` |
 
@@ -488,8 +491,9 @@ descarga. En este orden:
    no se leen»;
 8. por código, los productos que pierden un texto con «100 %» (abajo), también el que se retiene porque su nombre lo
    lleva;
-9. las entradas de `brokenTexts` cuya huella ya no está en ninguna línea de lo bajado de sus productos: «ya no está en
-   la página: revisar el ajuste», y las de `englishTexts` que esta vez no dejaron fuera ningún texto: «no dejó fuera ningún texto: revisar el ajuste»;
+9. las entradas de `brokenTexts` cuya huella ya no está en ninguna línea ni en ninguna frase de lo bajado de sus
+   productos: «ya no está en la página: revisar el ajuste», y las de `englishTexts` que esta vez no dejaron fuera ningún
+   texto: «no dejó fuera ningún texto: revisar el ajuste»;
    después, las de `withoutPhoto` que no nombran ninguna página leída ni ninguna ficha de antes, y las de
    `placeholderPhotos` que no son la foto principal de ninguna página de lo bajado (por su dirección, por el sha256 que
    la descarga declara o por el de los bytes del archivo): «revisar el ajuste». Estas dos se dicen también en la

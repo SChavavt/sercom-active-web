@@ -60,7 +60,7 @@
         },
         {
           "id": "10082281",
-          "label": "66nguera de Optivisor OPTIMAIR 3000",
+          "label": "10082281",
           "manufacturerCode": "10082281"
         }
       ],
@@ -2473,7 +2473,6 @@
       "status": "approved",
       "description": "El Autorrescatador MSAW65 ofrece protección respiratoria de emergencia contra monóxido de carbono, gas que resulta de incendios subterráneos o explosiones.",
       "characteristics": [
-        "El Autorrescatador W65 utiliza catalizador de oxidación HopcalitaRpara convertir monóxido de carbono en dioxido de carbono no toxico",
         "Aumenta la seguridad en condiciones mineras subterráneas",
         "Se puede transportar con correa o en El hombro: Listo para su uso inmediato",
         "Vida útil prolongada (más de 4 horas)",
@@ -3067,9 +3066,9 @@
         "El drenaje automático elimina los líquidos del colector",
         "Filtro de segunda etapa para aceite fusionado y partículas ultra finas",
         "Indicador de cambio de Filtro, cambiará de verde a rojo cuando sea necesario reemplazar el filtro",
-        "Elimina 99% de la ceitey las partículas dehasta 0.01 micrones",
         "Filtro de tercera etapa para carbón",
-        "El Indicador de Cambio de Filtro de color verde a rojo"
+        "El Indicador de Cambio de Filtro de color verde a rojo",
+        "Elimina los vapores orgánicos, olores y sabores"
       ],
       "variants": [
         {
@@ -3109,7 +3108,7 @@
         },
         {
           "id": "10107822",
-          "label": "CAJA DE CONEXI╙N REMOTA DE 4 SALIDAS",
+          "label": "10107822",
           "manufacturerCode": "10107822"
         },
         {
@@ -3149,7 +3148,7 @@
         },
         {
           "id": "455020",
-          "label": "Manguera de Lφnea de AireNeopreno 3/8ID",
+          "label": "455020",
           "manufacturerCode": "455020"
         },
         {
@@ -8549,7 +8548,6 @@
       "characteristics": [
         "Se adaptan sobre la mayoría de los lentes correctivos",
         "Protectores laterales integradas",
-        "Lentes claros o con tono 5 (lentes con tono 5 diseñados para trabajos de soldadura y cobresoldadura en donde se recomienda la proteccióncon tono 5)",
         "Igual que los lentes Plant Visitor excepto con recubrimiento Tuff-Stuff contra rayones"
       ],
       "specifications": [
@@ -9109,7 +9107,6 @@
         "ojos-y-cara"
       ],
       "status": "approved",
-      "description": "Gafas de seguridad de alto desempeño con diseño moderno bicolor y armazón interno suave para máxima comodidad. Incorporan lente único de policarbonato con protección UV 400, recubrimiento antiempaño premium K&N y resistencia a impactos extremos de hasta 273 km/h.",
       "characteristics": [
         "Lente Acetato, Un solo lente",
         "Armazón, PVC, Ventilación indirecta",
@@ -9117,8 +9114,8 @@
         "Banda ajustable, Textil elástico, Ajuste elástico en las partes laterales del armazón",
         "Armazón: transparente Lente: claro",
         "Lente de acetato para resistencia a químicos",
-        "Contornos faciales exibles y puente universal para mejor ajuste",
-        "El puente universal se puede ajustar con un respirador perfectamente y ofrece comodidad al mismo tiempo"
+        "El puente universal se puede ajustar con un respirador perfectamente y ofrece comodidad al mismo tiempo",
+        "Resistencia contra impacto de partículas"
       ],
       "specifications": [
         {
@@ -11126,7 +11123,7 @@
         },
         {
           "id": "10108573",
-          "label": "Respirador Advantage 4100 de un solopuerto, con arnés de kevlar para la cabeza, silicona. Talla mediano",
+          "label": "10108573",
           "manufacturerCode": "10108573"
         },
         {
@@ -12169,7 +12166,7 @@
       "variants": [
         {
           "id": "10087429",
-          "label": "Orejeraáleft/RIGHTáM,áazul, casco",
+          "label": "10087429",
           "manufacturerCode": "10087429"
         },
         {
@@ -12403,7 +12400,8 @@
       "brandId": "msa",
       "name": "Protección auditiva Gallet FIXF y auriculares de comunicación",
       "categoryIds": [
-        "cabeza"
+        "cabeza",
+        "auditiva"
       ],
       "status": "approved",
       "description": "Considerando la opinión de bomberos de todo el mundo, MSA desarrolló una gama de auriculares de comunicación integrados de alto rendimiento, diseñados específicamente para los cascos Gallet F1XF.",
@@ -12933,8 +12931,7 @@
         "Montaje de una sola pieza tanto con regulador de primera etapa y la válvula de cilindro",
         "De tamaño pequeño y perfil para uso en espacios confinados",
         "Elección de colocación cilindro a la cadera para mayor libertad y versatilidad",
-        "Montura standby para el regulador de segunda etapa",
-        "cilindros de 5,10 o 15 minutos"
+        "Montura standby para el regulador de segunda etapa"
       ],
       "specifications": [
         {
@@ -14304,7 +14301,7 @@
         },
         {
           "id": "10090853",
-          "label": "KIT COMPLETO CARRIER, ALTA PRESI╙N, M7",
+          "label": "10090853",
           "manufacturerCode": "10090853"
         },
         {
@@ -14523,7 +14520,7 @@
         },
         {
           "id": "sfpls350200",
-          "label": "Sistema completo Sure-Climb 60ft (60m), permanente",
+          "label": "SFPLS350200",
           "manufacturerCode": "SFPLS350200"
         },
         {
